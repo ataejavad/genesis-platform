@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
 import { type WriterInput, type WriterOut, writeWeek, writerEnabled } from "@/agents/media-writer";
-import { type Cta, MEDIA, type MediaChannel, type MediaTheme, mediaFocus, type Slot } from "@/config/media";
+import { type Cta, HOOK_CHARS, MEDIA, type MediaChannel, type MediaTheme, mediaFocus, type Slot } from "@/config/media";
 import type { Db, DbOrTx } from "@/db";
-import { agentRuns, checkups, leads, mediaPosts, partners, prospects, radarItems, touches } from "@/db/schema";
+import { agentRuns, checkups, leads, mediaPosts, partners, prospects, radarItems, socialStats, touches } from "@/db/schema";
 import type { SocialPublisher } from "@/providers/social";
 import { type Actor, actorRef } from "./actor";
 import { runAgent, spentEur } from "./agents";
@@ -52,6 +52,41 @@ export function ctaLink(p: Pick<Post, "id" | "cta" | "lang" | "industry">, appUr
   const locale = LOCALE[p.lang] ?? "en-gb";
   const from = `media-${p.id.slice(0, 8)}`;
   return p.cta === "checkup" ? `${appUrl}/${locale}/checkup?from=${from}${p.industry ? `&industry=${p.industry}` : ""}` : `${appUrl}/${locale}?from=${from}#newsletter`;
+}
+
+/* ───────────── two versions per post, the problem hook (lessons 2026-11-28, src/config/media.ts MEDIA_LESSONS) ───────────── */
+
+/** The opening LinkedIn shows before "…see more": the first two non-empty lines. */
+export const hookOf = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("\n");
+
+/**
+ * What is wrong with a post's opening, for the draft card (empty = fine). A cheap check, not a judge: the opening must fit
+ * before "…see more" and carry something concrete (a number, €, %, hours) or speak to the reader ("you", "your").
+ */
+export function hookIssues(text: string): string[] {
+  const hook = hookOf(text);
+  const out: string[] = [];
+  if (hook.length > HOOK_CHARS) out.push(`opening is ${hook.length} characters; LinkedIn hides everything after ~${HOOK_CHARS} behind "see more"`);
+  if (!/\d|€|%|\byou(r)?\b/i.test(hook)) out.push("opening names no concrete problem (no number, € or 'you'): readers scroll past");
+  if (/^(news|breaking|update|new|announcing|we are|legend partner)\b/i.test(hook)) out.push("opening is a headline or about us, not the reader's problem");
+  return out;
+}
+
+/**
+ * The founder-profile version when the writer gave none (rule-based week, radar posts): the same problem hook and body, framed in
+ * Javad's own voice. The AI writer normally writes a real first-person version (src/agents/media-writer.ts textPersonal).
+ */
+export function personalFallback(body: string, brand = planEnv().brand) {
+  const text = body.trim();
+  const hashtags = text.match(/(\n+(#\w+\s*)+)$/)?.[0] ?? "";
+  const main = hashtags ? text.slice(0, -hashtags.length).trimEnd() : text;
+  return `${main}\n\nWhy I share this: I'm building ${brand} so small firms get problems like this solved and pay for the result, not for software. What would you do first?${hashtags ? `\n\n${hashtags.trim()}` : ""}`;
 }
 
 /* ───────────── weekly drafts ───────────── */
@@ -167,7 +202,8 @@ export async function weeklyDrafts(db: Db, now = new Date(), opts: { force?: boo
     for (const it of items) {
       const p = plan[it.index];
       if (!p) continue;
-      rows.push({ ...base, channel, position: it.index, theme: p.theme, lang: p.lang, cta: p.cta, title: it.title, body: it.text, bodyFa: it.textFa, sourceUrl: it.sourceUrl ?? null, sourceTitle: it.sourceTitle ?? null, scheduledFor: slotOf(monday, p.slot) });
+      const bodyPersonal = channel === "linkedin" ? (it.textPersonal ?? personalFallback(it.text)) : null;
+      rows.push({ ...base, channel, position: it.index, theme: p.theme, lang: p.lang, cta: p.cta, title: it.title, body: it.text, bodyPersonal, bodyFa: it.textFa, sourceUrl: it.sourceUrl ?? null, sourceTitle: it.sourceTitle ?? null, scheduledFor: slotOf(monday, p.slot) });
     }
   }
   for (const [i, n] of out.newsletter.entries()) {
@@ -235,12 +271,12 @@ export async function todayPost(db: Db, now = new Date(), opts: { manual?: boole
     const out = await runAgent(db, "media-writer", "day", () => write(input), { day });
     const it = out.linkedin[0];
     if (!it) throw new Error("the writer returned no LinkedIn post");
-    row = { ...base, position: 0, theme: "news", cta: "checkup", title: it.title, body: it.text, bodyFa: it.textFa, sourceUrl: it.sourceUrl ?? null, sourceTitle: it.sourceTitle ?? null, writer };
+    row = { ...base, position: 0, theme: "news", cta: "checkup", title: it.title, body: it.text, bodyPersonal: it.textPersonal ?? personalFallback(it.text), bodyFa: it.textFa, sourceUrl: it.sourceUrl ?? null, sourceTitle: it.sourceTitle ?? null, writer };
   } catch (err) {
     error = err instanceof Error ? err.message.slice(0, 200) : "failed";
     writer = "radar";
     const r = recent.find((x) => x.linkedin && !used.has(x.maker ?? x.title) && !taken({ title: x.maker ?? x.title, url: x.url }));
-    if (r) row = { ...base, position: 0, theme: "solution", cta: "newsletter", title: `${r.maker ?? r.title}`.slice(0, 140), body: r.linkedin!, bodyFa: r.summaryFa, sourceUrl: r.url, sourceTitle: r.source, writer };
+    if (r) row = { ...base, position: 0, theme: "solution", cta: "newsletter", title: `${r.maker ?? r.title}`.slice(0, 140), body: r.linkedin!, bodyPersonal: personalFallback(r.linkedin!), bodyFa: r.summaryFa, sourceUrl: r.url, sourceTitle: r.source, writer };
   }
   if (!row) return { day, drafts: 0, ...(error ? { error } : {}) };
   const [{ pos }] = await db.select({ pos: sql<number>`coalesce(max(${mediaPosts.position}), ${DAILY_POSITION - 1})::int` }).from(mediaPosts).where(and(eq(mediaPosts.week, week), eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.lang, "en"), gte(mediaPosts.position, DAILY_POSITION)));
@@ -301,14 +337,16 @@ export async function decideMedia(db: Db, actor: Actor, id: string, approve: boo
 }
 
 /** Edit text before (or after) approval; an approved piece goes back to draft, so what is published is what Javad saw. */
-export async function editMedia(db: Db, actor: Actor, id: string, v: { title?: string; body: string }) {
+export async function editMedia(db: Db, actor: Actor, id: string, v: { title?: string; body: string; bodyPersonal?: string }) {
   const body = v.body.trim();
   if (body.length < 20) throw new AppError(400, "invalid", "text too short");
+  const personal = v.bodyPersonal?.trim();
+  if (personal !== undefined && personal.length > 0 && personal.length < 20) throw new AppError(400, "invalid", "personal text too short");
   return db.transaction(async (tx) => {
     const [p] = await tx.select().from(mediaPosts).where(eq(mediaPosts.id, id)).for("update");
     if (!p) throw notFound("media post");
     if (!["draft", "approved"].includes(p.status)) throw conflict(`already ${p.status}`);
-    const [row] = await tx.update(mediaPosts).set({ title: v.title?.trim() || p.title, body, status: "draft", decidedBy: null, decidedAt: null }).where(eq(mediaPosts.id, id)).returning();
+    const [row] = await tx.update(mediaPosts).set({ title: v.title?.trim() || p.title, body, ...(personal !== undefined ? { bodyPersonal: personal || null } : {}), status: "draft", decidedBy: null, decidedAt: null }).where(eq(mediaPosts.id, id)).returning();
     await audit(tx, actor, "media.edited", { type: "media_post", id }, { title: p.title, status: p.status }, { title: row.title, status: "draft" });
     return row;
   });
@@ -374,7 +412,7 @@ export async function publishDue(db: Db, publisher: SocialPublisher, now = new D
         });
         continue;
       }
-      const r = await publisher.publish({ id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.body, link: ctaLink(p) });
+      const r = await publisher.publish({ id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.body, personalText: p.channel === "linkedin" ? (p.bodyPersonal ?? personalFallback(p.body)) : null, link: ctaLink(p) });
       await db.transaction(async (tx) => {
         if (r.mode === "posted") {
           await tx.update(mediaPosts).set({ status: "posted", publishedAt: now, publisher: publisher.provider, publishedRef: r.url ?? r.ref }).where(eq(mediaPosts.id, p.id));
@@ -411,6 +449,60 @@ export async function newSubscribers(db: DbOrTx, from: Date, to = new Date()) {
   return Number(r?.n ?? 0);
 }
 
+/* ───────────── weekly reach (LinkedIn has no free analytics API: numbers are read once a week and recorded here) ───────────── */
+
+export const SOCIAL_ACCOUNTS = ["linkedin-page", "linkedin-personal"] as const;
+export type SocialAccount = (typeof SOCIAL_ACCOUNTS)[number];
+const count = (v: unknown) => {
+  const n = Math.round(Number(v ?? 0));
+  if (!Number.isFinite(n) || n < 0 || n > 1e8) throw new AppError(400, "invalid", "numbers must be 0 or more");
+  return n;
+};
+
+/** Record (or correct) one account's numbers for a week; `week` = any date in it, stored as that week's Monday. */
+export async function recordSocialStats(
+  db: Db,
+  actor: Actor,
+  v: { week: string; account: string; impressions: unknown; followers: unknown; reactions?: unknown; comments?: unknown; clicks?: unknown; posts?: unknown },
+) {
+  if (!(SOCIAL_ACCOUNTS as readonly string[]).includes(v.account)) throw new AppError(400, "invalid", "unknown account");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.week)) throw new AppError(400, "invalid", "week must be a date");
+  const week = addDays(v.week, 1 - isoDow(v.week));
+  const vals = { impressions: count(v.impressions), followers: count(v.followers), reactions: count(v.reactions), comments: count(v.comments), clicks: count(v.clicks), posts: count(v.posts) };
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select().from(socialStats).where(and(eq(socialStats.week, week), eq(socialStats.account, v.account)));
+    const [row] = await tx
+      .insert(socialStats)
+      .values({ week, account: v.account, ...vals, recordedBy: actorRef(actor) })
+      .onConflictDoUpdate({ target: [socialStats.week, socialStats.account], set: { ...vals, recordedBy: actorRef(actor), updatedAt: new Date() } })
+      .returning();
+    await emit(tx, actor, "media.reach_recorded", { type: "social_stats", id: row.id }, { week, account: v.account, impressions: vals.impressions, followers: vals.followers });
+    await audit(tx, actor, "media.reach_recorded", { type: "social_stats", id: row.id }, before ? { impressions: before.impressions, followers: before.followers } : null, { week, account: v.account, ...vals });
+    return row;
+  });
+}
+
+/** The last `weeks` weeks of reach per account, newest first, with the change in followers against the week before. */
+export async function socialReach(db: DbOrTx, weeks = 8) {
+  const rows = await db.select().from(socialStats).orderBy(desc(socialStats.week)).limit(weeks * SOCIAL_ACCOUNTS.length + SOCIAL_ACCOUNTS.length);
+  const byWeek = new Map<string, Partial<Record<SocialAccount, typeof socialStats.$inferSelect>>>();
+  for (const r of rows) byWeek.set(r.week, { ...byWeek.get(r.week), [r.account]: r });
+  const list = [...byWeek.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  return list.slice(0, weeks).map(([week, acc], i) => {
+    const prev = list[i + 1]?.[1];
+    const one = (a: SocialAccount) => {
+      const r = acc[a];
+      if (!r) return null;
+      const p = prev?.[a];
+      return { impressions: r.impressions, followers: r.followers, newFollowers: p ? r.followers - p.followers : null, reactions: r.reactions, comments: r.comments, clicks: r.clicks, posts: r.posts };
+    };
+    return { week, page: one("linkedin-page"), personal: one("linkedin-personal") };
+  });
+}
+
+/** Monday of the week before `now`: the week whose numbers should be recorded by now. */
+export const lastWeekMonday = (now: Date) => addDays(weekMonday(now), -7);
+
 export async function mediaKpi(db: Db, now = new Date()) {
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const subs = (await subscribers(db)).length;
@@ -431,6 +523,8 @@ export async function mediaKpi(db: Db, now = new Date()) {
     handed: by("handed"),
     lastIssue: lastIssue ? { at: lastIssue.publishedAt, recipients: lastIssue.recipients, subject: lastIssue.title } : null,
     spentEurMonth: await spentEur(db, "media-writer", month),
+    reach: await socialReach(db, 8),
+    reachWeekDue: lastWeekMonday(now),
   };
 }
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Cta, MediaTheme } from "@/config/media";
+import { type Cta, MEDIA_LESSONS, type MediaTheme } from "@/config/media";
 import { BRAND_VOICE } from "@/config/brand";
 import { ask, extractJson, llmEnabled } from "@/providers/llm";
 
@@ -19,6 +19,8 @@ const piece = z.object({
   index: z.number().int().min(0).max(20),
   title: z.string().min(3).max(140),
   text: z.string().min(80).max(2600),
+  /** LinkedIn only: the same post for the founder's personal profile, first person */
+  textPersonal: z.string().min(80).max(2600).nullish(),
   textFa: z.string().min(20).max(4000),
   sourceUrl: z.url().max(500).nullish(),
   sourceTitle: z.string().max(200).nullish(),
@@ -50,7 +52,8 @@ export type WriterInput = {
 
 const instructions = (i: WriterInput) => `You write the weekly media of ${i.brand}, a small EU company that removes the problems that cost small firms time
 and money and is paid for the result (we sell outcomes, never software, tools or "AI tokens"). Today is ${i.today}.
-Audience focus: ${i.focus.name} in ${i.focus.country}. Posts go on the ${i.brand} company page (LinkedIn, Facebook, Instagram), written as "we" (Javad 2026-11-24).
+Audience focus: ${i.focus.name} in ${i.focus.country}. Every LinkedIn post goes out twice: "text" on the ${i.brand} company page
+(also Facebook, Instagram), written as "we"; "textPersonal" on the personal profile of the founder ${i.founder}, written as "I".
 
 ${BRAND_VOICE}
 
@@ -68,7 +71,11 @@ Themes:
 - newsletter: the hub of all of it. Subject line + plain-text body (no HTML, no markdown tables): 1 new technology or rule and how to use it,
   1 number from the industry, 1 short story from our work, 1 question to the readers. Sources as plain URLs at the end of their section.
 
-Rules for every LinkedIn post: hook in the first line (under 12 words), short paragraphs, 600–1300 characters, max 3 hashtags at the end,
+Lessons from our own posts (follow them, they come from real numbers):
+${MEDIA_LESSONS.map((l) => `- ${l}`).join("\n")}
+
+Rules for every LinkedIn post: the first line is the problem hook (under 12 words) and lines 1–2 together stay under 210 characters,
+short paragraphs, 600–1300 characters, max 3 hashtags at the end,
 no links inside the text (we add the link), no emojis walls, no hype words ("revolutionary", "game-changer"), no promises we cannot keep,
 plain words a busy business owner understands. YouTube script: 45–60 seconds spoken, a hook in 3 seconds, one problem, one fix, one call
 to action; mark [SHOT] for what to show. Write each text in its language; textFa is a faithful Persian translation for the founder's review.
@@ -85,7 +92,7 @@ Already used, do not repeat: ${i.used.join(" | ") || "none"}
 The founder rejected these before; avoid what made them weak: ${i.rejected.map((r) => `"${r.title}"${r.note ? ` (note: ${r.note})` : ""}`).join("; ") || "none"}
 
 Reply with one JSON object in a \`\`\`json block:
-{"linkedin":[{"index","title" (internal, short),"text","textFa","sourceUrl","sourceTitle"}],
+{"linkedin":[{"index","title" (internal, short),"text" (company page, "we"),"textPersonal" (founder profile, "I"),"textFa" (of text),"sourceUrl","sourceTitle"}],
  "youtube":[{"index","title","text","textFa"}],
  "newsletter":[{"lang" (two letters),"subject","text","summaryFa" (3 lines in Persian)}]}`;
 
