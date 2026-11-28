@@ -11,7 +11,7 @@ import { planEnv } from "./crm";
 import { conflict, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { loadResearch } from "./hubs";
-import { isoWeek, nextFree } from "./media";
+import { isoWeek, nextFree, personalFallback } from "./media";
 import { romeDay } from "./orchestrator";
 import { listPackages } from "./projects";
 
@@ -178,7 +178,7 @@ export async function decideRadar(db: Db, actor: Actor, id: string, action: Rada
       // Javad saw this exact text with the proposal: the post is approved and waits for its slot (20 h from other posts)
       const [draft] = await tx
         .insert(mediaPosts)
-        .values({ channel: "linkedin", week, position: Number(pos) + 1, theme: "solution", lang: "en", title: `${r.maker ?? r.title}`.slice(0, 140), body: r.linkedin, bodyFa: r.summaryFa, sourceUrl: r.url, sourceTitle: r.source, cta: "newsletter", status: "draft", writer: "ai" })
+        .values({ channel: "linkedin", week, position: Number(pos) + 1, theme: "solution", lang: "en", title: `${r.maker ?? r.title}`.slice(0, 140), body: r.linkedin, bodyPersonal: personalFallback(r.linkedin), bodyFa: r.summaryFa, sourceUrl: r.url, sourceTitle: r.source, cta: "newsletter", status: "draft", writer: "ai" })
         .returning();
       const [post] = await tx.update(mediaPosts).set({ status: "approved", scheduledFor: await nextFree(tx, draft, now), decidedBy: actorRef(actor), decidedAt: now }).where(eq(mediaPosts.id, draft.id)).returning();
       mediaPostId = post.id;

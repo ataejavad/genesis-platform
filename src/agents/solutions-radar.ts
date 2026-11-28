@@ -85,8 +85,9 @@ For each pick:
   5 = a must-have for one of our industries). effort: low | medium | high.
 - takeaway: OUR impact analysis for business owners (never a paraphrase of the source's sentences): what it changes
   for a small firm, who should act, what to do this month. en always; it and de as faithful translations.
-- linkedin: an English LinkedIn post for our company page (600–1300 characters). First line is a hook under 12 words.
-  Name the problem with a number when you have one, then our take; mention the maker and that the link is in the
+- linkedin: an English LinkedIn post for our company page (600–1300 characters). The first two lines (under 210
+  characters, before LinkedIn's "see more") name a concrete problem the reader has: who, and what it costs them (€, hours,
+  a number); never a headline or our name. First line under 12 words. Then our take; mention the maker and that the link is in the
   comments. Plain words, short paragraphs, no hype ("revolutionary", "game-changer"), no emoji walls, at most 3
   hashtags at the end, no links in the text. Never write "AI agent", "tokens" or "LLM" for customers: say what it does.
 - summaryFa: a short Persian summary for our founder: what it is, which problem, which industries, our move and why.

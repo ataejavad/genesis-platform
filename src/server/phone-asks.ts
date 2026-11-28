@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { MEDIA } from "@/config/media";
 import { experiments, mediaPosts, partners, phoneAsks, prospects, radarItems, touches } from "@/db/schema";
 import { DECISION_LABEL, type RadarDecision } from "@/config/radar";
 import type { AdminChat, ApprovalPress, DecisionAsk } from "@/providers/admin-chat";
@@ -8,7 +9,7 @@ import { type Actor, actorRef } from "./actor";
 import { conflict, AppError } from "./errors";
 import { audit } from "./events";
 import { decideExperiment } from "./improve";
-import { confirmMediaPosted, ctaLink, decideMedia } from "./media";
+import { confirmMediaPosted, ctaLink, decideMedia, hookIssues, personalFallback } from "./media";
 import { approveSequence, rejectSequence } from "./outreach";
 import { decideApplication } from "./partners";
 import { decideRadar } from "./radar";
@@ -175,18 +176,20 @@ const CHANNEL_FA: Record<string, string> = { linkedin: "💼 لینکدین", yo
 const THEME_FA: Record<string, string> = { news: "خبر + تحلیل ما", pain: "درد صنف", build: "ساختن شرکت با ایجنت‌ها", solution: "راه‌حل تازه از رادار", digest: "شماره هفتگی" };
 const romeTime = (d: Date | null) => (d ? new Intl.DateTimeFormat("fa-IR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(d) : "—");
 type MediaRow = typeof mediaPosts.$inferSelect;
-const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed:${hash([p.publishedRef])}` : hash([p.title, p.body]));
+const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed:${hash([p.publishedRef])}` : hash(p.bodyPersonal ? [p.title, p.body, p.bodyPersonal] : [p.title, p.body]));
 
 function mediaAsk(p: MediaRow): Omit<DecisionAsk, "ref"> {
   if (p.status === "handed" && p.channel === "linkedin") {
+    // one post, two accounts (Javad 2026-11-28): his profile through the one-tap link, the company page by paste
     return {
-      title: `⏰ وقت پست لینکدین: ${p.title}`,
+      title: `⏰ وقت پست لینکدین (پروفایل خودت + صفحه شرکت): ${p.title}`,
       lines: [
-        "۱) «📲 باز کردن لینکدین» را بزن؛ متن آماده است، فقط Post را بزن.",
-        "۲) بعد اینجا «✅ پست کردم» را بزن.",
-        `اگر لینکدین متن را پر نکرد، این را کپی کن:\n\n${cut(p.body, 2600)}\n\n👉 ${ctaLink(p)}`,
+        "۱) پروفایل خودت: «📲 باز کردن لینکدین» را بزن؛ متن اول‌شخص آماده است، عکس را اضافه کن و Post بزن.",
+        `۲) صفحه شرکت: این لینک را باز کن و متن پایین را بچسبان:\n${MEDIA.linkedinPageComposer}\n\n${cut(p.body, 1500)}\n\n👉 ${ctaLink(p)}`,
+        "۳) بعد اینجا «✅ هر دو را پست کردم» را بزن.",
+        `اگر لینکدین متن پروفایل را پر نکرد، این را کپی کن:\n\n${cut(p.bodyPersonal ?? personalFallback(p.body), 1500)}\n\n👉 ${ctaLink(p)}`,
       ],
-      approveLabel: "✅ پست کردم",
+      approveLabel: "✅ هر دو را پست کردم",
       rejectLabel: "⏭ این یکی را نمی‌گذارم",
       link: p.publishedRef?.startsWith("https://") ? `/api/media/${p.id}/share` : `/cockpit/media#${p.id}`,
       linkLabel: "📲 باز کردن لینکدین",
@@ -202,15 +205,19 @@ function mediaAsk(p: MediaRow): Omit<DecisionAsk, "ref"> {
     };
   }
   const isIssue = p.channel === "newsletter";
+  const isPost = p.channel === "linkedin";
+  const hook = isPost ? hookIssues(p.body) : [];
   return {
     title: `${CHANNEL_FA[p.channel] ?? p.channel} (${p.lang}) · ${THEME_FA[p.theme] ?? p.theme}: ${p.title}`,
     lines: [
-      isIssue ? `موضوع ایمیل: ${p.title}\n\n${cut(p.body, 1500)}` : cut(p.body, 1500),
-      p.bodyFa ? `${isIssue ? "خلاصه" : "ترجمه"} فارسی:\n${cut(p.bodyFa, 1200)}` : "",
+      hook.length ? `⚠️ شروع پست ضعیف است (دو خط اول باید یک مشکل مشخص مشتری را بگوید): ${hook.join("؛ ")}` : "",
+      isIssue ? `موضوع ایمیل: ${p.title}\n\n${cut(p.body, 1500)}` : isPost ? `🏢 صفحه شرکت:\n${cut(p.body, 1300)}` : cut(p.body, 1500),
+      isPost ? `👤 پروفایل خودت:\n${cut(p.bodyPersonal ?? personalFallback(p.body), 1300)}` : "",
       p.sourceUrl ? `منبع: ${p.sourceTitle ?? ""} ${p.sourceUrl}` : "",
       `زمان انتشار: ${romeTime(p.scheduledFor)} (اگر گذشته باشد، اولین وقت آزاد)`,
       `لینک انتهای پست: ${p.cta === "checkup" ? "چک‌آپ رایگان" : "عضویت خبرنامه"}`,
       p.writer === "rules" ? "⚠️ نسخه ساده از تحقیق هاب (مدل هوش مصنوعی در دسترس نبود)" : "",
+      p.bodyFa ? `${isIssue ? "خلاصه" : "ترجمه"} فارسی${isPost ? " (نسخه شرکت)" : ""}:\n${cut(p.bodyFa, isPost ? 700 : 1200)}` : "",
     ],
     approveLabel: isIssue ? "✅ تأیید، ارسال سر وقت" : "✅ تأیید",
     rejectLabel: "❌ رد",

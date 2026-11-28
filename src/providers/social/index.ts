@@ -10,7 +10,8 @@ import { manualPublisher } from "./manual";
  * Newsletter issues go through the email provider (src/providers/email), not through this kind.
  */
 
-export type SocialPost = { id: string; channel: "linkedin" | "youtube"; text: string; link: string | null };
+/** text = the company-page version; personalText = the founder-profile version (LinkedIn posts go out on both, Javad 2026-11-28) */
+export type SocialPost = { id: string; channel: "linkedin" | "youtube"; text: string; personalText?: string | null; link: string | null };
 
 /** posted: the network has it now. handed: a person finishes it (`shareUrl` opens the filled-in composer, null = copy the text). */
 export type PublishResult = { mode: "posted"; ref: string; url?: string } | { mode: "handed"; shareUrl: string | null };

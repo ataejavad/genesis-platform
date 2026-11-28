@@ -1,7 +1,8 @@
 /*
- * Media engine plan (doc 11 §5–§7, Javad "turn it on" 2026-11-21). The newsletter is the hub we own; LinkedIn posts on
- * the Legend Partner COMPANY page feed it (Javad 2026-11-24: English only, company page not his profile, no video for now to
- * save model cost; images + text). Every piece links to the newsletter or the free check-up.
+ * Media engine plan (doc 11 §5–§7, Javad "turn it on" 2026-11-21). The newsletter is the hub we own; LinkedIn posts feed it
+ * (Javad 2026-11-24: English only, no video for now to save model cost; images + text). Every piece links to the newsletter or
+ * the free check-up. Javad 2026-11-28: every LinkedIn post goes out on BOTH the company page ("we") and his personal profile
+ * (first-person founder voice), and its first two lines name a concrete customer problem (lesson below).
  * Change the week's mix here; the agent, the schedule and the cockpit read it.
  */
 
@@ -17,7 +18,9 @@ export const MEDIA = {
   linkedinPage: "https://www.linkedin.com/company/legendpartner",
   /** one industry × country first (doc 11 §9.3: narrow beats broad); env MEDIA_FOCUS="installers-IT" overrides */
   focus: { industry: "installers", country: "IT" },
-  /** 3–5 posts a week on the Legend Partner LinkedIn company page (doc 11 §5), English only (Javad 2026-11-24) */
+  /** where Javad posts as the page: LinkedIn opens the page's own composer (the feed composer posts as his profile) */
+  linkedinPageComposer: "https://www.linkedin.com/company/legendpartner/admin/page-posts/published/?share=true",
+  /** 3–5 posts a week, each on the company page AND Javad's profile (doc 11 §5), English only (Javad 2026-11-24 / 11-28) */
   linkedin: [
     { theme: "news", lang: "en", cta: "checkup", slot: { weekday: 2, at: "08:30" } },
     { theme: "pain", lang: "en", cta: "newsletter", slot: { weekday: 3, at: "12:30" } },
@@ -39,6 +42,21 @@ export const MEDIA = {
   /** drafts not decided after this many hours: ops-watch reminds (the week's posts lose their slot) */
   draftHours: 72,
 };
+
+/**
+ * Lessons from what we published, fed into every writer prompt and checked on every draft (src/server/media.ts#hookIssues).
+ * 2026-11-28: first 4 company-page posts = 75 impressions, 0 reactions, 0 clicks, 0 followers. Why: a page with no followers is
+ * shown to almost nobody; the opening lines were headlines, not a problem the reader has. Best post (34) = a concrete Italy market
+ * number. LinkedIn cuts the post after about 2 lines (≈210 characters on desktop, less on phones) behind "…see more".
+ */
+export const MEDIA_LESSONS = [
+  "The first two lines (before LinkedIn's '…see more', under 210 characters) open with a concrete problem the reader has: who, what it costs them (a number, € or hours) or what they miss. Never a headline, a greeting or our name.",
+  "Every LinkedIn post has two versions: the company page ('we', Legend Partner) and Javad's personal profile ('I', founder voice: what he saw, what he thinks, one honest opinion). Both open with the same problem hook; the personal one is not a copy with 'I' swapped in.",
+  "Concrete local numbers beat general statements (best post so far: an Italy insulation market number).",
+  "End with one question the reader can answer in a comment; comments in the first hour widen reach more than likes.",
+];
+/** characters LinkedIn shows before "…see more" (desktop); the hook must fit */
+export const HOOK_CHARS = 210;
 
 export const THEME_LABEL: Record<MediaTheme | "digest", string> = {
   news: "industry news + our impact take",

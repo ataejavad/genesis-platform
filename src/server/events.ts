@@ -85,6 +85,7 @@ export type EventType =
   | "supply.gap"
   | "supply.invited"
   | "media.published"
+  | "media.reach_recorded"
   | "radar.shortlisted";
 
 // Call inside the same transaction as the change it describes (transactional outbox).

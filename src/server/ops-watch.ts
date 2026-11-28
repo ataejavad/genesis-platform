@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, mediaPosts, orders, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
+import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { MEDIA } from "@/config/media";
 import { RADAR } from "@/config/radar";
@@ -84,6 +84,14 @@ export async function opsWatch(db: Db, now = new Date()) {
   const mediaDrafts = await db.select({ id: mediaPosts.id }).from(mediaPosts).where(and(eq(mediaPosts.status, "draft"), lt(mediaPosts.createdAt, before(MEDIA.draftHours))));
   if (mediaDrafts.length) items.push({ key: `media_drafts:${now.toISOString().slice(0, 10)}`, kind: "media", text: `${mediaDrafts.length} media drafts wait for your OK for over ${MEDIA.draftHours / 24} days (this week's posts and newsletter)`, link: "/cockpit/media" });
   const handed = await db.select({ id: mediaPosts.id, title: mediaPosts.title, channel: mediaPosts.channel }).from(mediaPosts).where(and(eq(mediaPosts.status, "handed"), lt(mediaPosts.updatedAt, before(MEDIA.handedHours))));
+  // weekly LinkedIn reach (no free API): from Tuesday, last week's company-page numbers should be in Cockpit › Media
+  const romeToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(now);
+  const dow = new Date(`${romeToday}T12:00:00Z`).getUTCDay() || 7;
+  const reachWeek = new Date(Date.parse(`${romeToday}T12:00:00Z`) - (dow - 1 + 7) * 864e5).toISOString().slice(0, 10);
+  if (dow !== 1) {
+    const [have] = await db.select({ id: socialStats.id }).from(socialStats).where(and(eq(socialStats.week, reachWeek), eq(socialStats.account, "linkedin-page"))).limit(1);
+    if (!have) items.push({ key: `media_reach:${reachWeek}`, kind: "media", text: `LinkedIn numbers for the week of ${reachWeek} are missing (impressions, followers): record them in Cockpit › Media`, link: "/cockpit/media#reach" });
+  }
   for (const h of handed) items.push({ key: `media_handed:${h.id}`, kind: "media", text: `${h.channel === "linkedin" ? "LinkedIn post" : "Video"} "${h.title}" not confirmed as posted for ${MEDIA.handedHours / 24} days: post it or skip it`, link: `/cockpit/media#${h.id}` });
 
   // radar: proposals are news; undecided after RADAR.decideHours they lose their value

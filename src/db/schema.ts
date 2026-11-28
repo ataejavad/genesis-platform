@@ -1496,7 +1496,11 @@ export const mediaPosts = pgTable(
     industry: text("industry"),
     country: text("country"),
     title: text("title").notNull(),
+    // the company-page version ("we")
     body: text("body").notNull(),
+    // the same post in Javad's first-person founder voice for his personal profile (Javad 2026-11-28: every LinkedIn post goes
+    // out on BOTH the company page and his profile; personal posts reach far more people than a new page with 0 followers)
+    bodyPersonal: text("body_personal"),
     // Persian translation for Javad's review; never published
     bodyFa: text("body_fa"),
     sourceUrl: text("source_url"),
@@ -1522,6 +1526,31 @@ export const mediaPosts = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("media_posts_week_idx").on(t.week, t.channel, t.lang, t.position), index("media_posts_status_idx").on(t.status, t.scheduledFor)],
+);
+
+// Weekly reach of our social accounts (Javad 2026-11-28: first 4 company-page posts = 75 impressions, 0 followers). LinkedIn gives
+// no free analytics API, so the numbers are read from LinkedIn analytics once a week (by Javad or an agent in his browser) and
+// recorded in Cockpit › Media. Aggregate public numbers only; no personal data.
+export const socialStats = pgTable(
+  "social_stats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Monday (Rome date) of the week the numbers cover
+    week: text("week").notNull(),
+    // linkedin-page | linkedin-personal | facebook | instagram
+    account: text("account").notNull(),
+    impressions: integer("impressions").notNull().default(0),
+    // followers at the end of the week (total, not new)
+    followers: integer("followers").notNull().default(0),
+    reactions: integer("reactions").notNull().default(0),
+    comments: integer("comments").notNull().default(0),
+    clicks: integer("clicks").notNull().default(0),
+    posts: integer("posts").notNull().default(0),
+    recordedBy: text("recorded_by"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("social_stats_week_idx").on(t.week, t.account)],
 );
 
 /* ───────────── Solutions radar (Javad 2026-11-24: daily new products → problem, industries, resell / build / ignore) ───────────── */

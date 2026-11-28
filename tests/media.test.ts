@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { WriterInput, WriterOut } from "@/agents/media-writer";
 import { MEDIA } from "@/config/media";
-import { agentRuns, events, leads, mediaPosts, notifications, radarItems } from "@/db/schema";
+import { agentRuns, events, leads, mediaPosts, notifications, radarItems, socialStats } from "@/db/schema";
 import { type ApprovalPress, mockAdminChat } from "@/providers/admin-chat";
 import { mockPublisher } from "@/providers/social";
 import { handlePress, sendWaitingAsks } from "@/server/admin-chat";
-import { confirmMediaPosted, decideMedia, editMedia, isoWeek, mediaKpi, publicMedia, publishDue, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
+import { confirmMediaPosted, decideMedia, editMedia, hookIssues, isoWeek, mediaKpi, personalFallback, publicMedia, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -188,5 +188,59 @@ describe("media engine", () => {
     expect(mails.every((m) => m.unsubscribeUrl?.includes("/api/v1/leads/unsubscribe"))).toBe(true);
     const k = await mediaKpi(db, new Date(monday.getTime() + 4 * 24 * HOUR));
     expect(k).toMatchObject({ subscribers: 2, publishedMonth: MEDIA.newsletter.langs.length });
+  });
+
+  it("every LinkedIn post has a company version and a founder-profile version; the one-tap link carries the personal one", async () => {
+    const out = week();
+    out.linkedin[0].textPersonal = `I saw this today. ${text(0)}`;
+    await weeklyDrafts(db, monday, { write: writer(out).write });
+    const rows = (await all()).filter((p) => p.channel === "linkedin");
+    expect(rows.every((p) => (p.bodyPersonal ?? "").length > 20)).toBe(true);
+    const first = rows.find((p) => p.position === 0)!;
+    expect(first.bodyPersonal).toMatch(/^I saw this today/);
+    expect(rows.find((p) => p.position === 1)!.bodyPersonal).toContain("Why I share this"); // no personal text from the writer: fallback
+    expect((await all()).find((p) => p.channel === "newsletter")?.bodyPersonal).toBeNull();
+    // the draft card shows both versions
+    const chat = mockAdminChat();
+    await sendWaitingAsks(db, chat, 20);
+    const card = chat.decisions.find((d) => d.title.includes("LinkedIn 0"))!.lines.join("\n");
+    expect(card).toContain("صفحه شرکت");
+    expect(card).toContain("I saw this today");
+    // Javad edits the personal version; approving and publishing hands the personal text to the one-tap link
+    await editMedia(db, javad, first.id, { body: first.body, bodyPersonal: `My own words about this problem. ${text(1)}` });
+    await decideMedia(db, javad, first.id, true, undefined, monday);
+    const publisher = mockPublisher();
+    await publishDue(db, publisher, new Date(monday.getTime() + 3 * 24 * HOUR));
+    const sent = publisher.published.find((x) => x.id === first.id)!;
+    expect(sent.text).toBe(first.body.trim());
+    expect(sent.personalText).toMatch(/^My own words/);
+    const chat2 = mockAdminChat();
+    await sendWaitingAsks(db, chat2, 20);
+    const handed = chat2.decisions.find((d) => d.title.includes("وقت پست لینکدین"))!;
+    expect(handed.lines.join("\n")).toContain(MEDIA.linkedinPageComposer);
+    expect(handed.approveLabel).toContain("هر دو");
+  });
+
+  it("flags a post whose first two lines carry no concrete problem", () => {
+    expect(hookIssues("Small installers in Italy lose €4,000 a year on unpaid quotes.\nHere is the fix.\n\nMore text")).toEqual([]);
+    expect(hookIssues("News from the insulation market\nA new report came out")).toHaveLength(2);
+    expect(hookIssues(`${"word ".repeat(30)}\n${"more ".repeat(30)} 5`)[0]).toMatch(/see more/);
+    expect(personalFallback("Problem line.\n\nBody.\n\n#a #b", "Legend Partner")).toMatch(/Why I share this[\s\S]*#a #b$/);
+  });
+
+  it("records weekly reach per account and shows the change in followers", async () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+    await recordSocialStats(db, javad, { week: "2026-11-25", account: "linkedin-page", impressions: 75, followers: 0, posts: 4 });
+    await recordSocialStats(db, javad, { week: "2026-11-30", account: "linkedin-page", impressions: "300", followers: "40" });
+    await recordSocialStats(db, javad, { week: "2026-11-30", account: "linkedin-personal", impressions: 900, followers: 512 });
+    await recordSocialStats(db, javad, { week: "2026-12-02", account: "linkedin-page", impressions: 320, followers: 42 }); // a correction of the same week
+    expect(await db.select().from(socialStats)).toHaveLength(3);
+    await expect(recordSocialStats(db, javad, { week: "2026-11-30", account: "x", impressions: 1, followers: 1 })).rejects.toThrow(/unknown account/);
+    await expect(recordSocialStats(db, javad, { week: "2026-11-30", account: "linkedin-page", impressions: -1, followers: 1 })).rejects.toThrow(/0 or more/);
+    const k = await mediaKpi(db, now);
+    expect(k.reach[0]).toMatchObject({ week: "2026-11-30", page: { impressions: 320, followers: 42, newFollowers: 42 }, personal: { impressions: 900, newFollowers: null } });
+    expect(k.reach[1]).toMatchObject({ week: "2026-11-23", page: { impressions: 75, posts: 4 } });
+    expect(k.reachWeekDue).toBe("2026-11-23");
+    expect((await db.select().from(events)).filter((e) => e.type === "media.reach_recorded")).toHaveLength(4);
   });
 });
