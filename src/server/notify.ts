@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { requestTick } from "./tick-soon";
 import { hashPassword } from "better-auth/crypto";
 import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { buySellWhat } from "@/config/buy-sell-copy";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { account, companyProfile, contracts, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
@@ -202,7 +203,7 @@ export async function notifyEvent(db: Db, e: Event) {
     case "lead.captured": {
       const [l] = await db.select().from(leads).where(eq(leads.id, id!));
       if (!l || l.confirmedAt || l.unsubscribedAt) return;
-      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: l.hook, link: leadConfirmUrl(l.id) }, e.id);
+      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: buySellWhat(l.hook, l.locale) ?? l.hook, link: leadConfirmUrl(l.id) }, e.id);
       return;
     }
   }

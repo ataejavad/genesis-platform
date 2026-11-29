@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDb } from "@/db";
+import { buySellCopy } from "@/config/buy-sell-copy";
 import { copyFor } from "@/config/site-copy";
 import { listPublished } from "@/server/content";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
@@ -17,6 +18,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   // Demo of logged-in personalisation (doc 15 §6و): ?as=glas-becker shows the site as that customer sees it.
   const { as } = await searchParams;
   const c = copyFor(locale);
+  const bs = buySellCopy(locale);
   const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
   const checkup = `/${locale}/checkup`;
   // A known industry (saved choice, or the demo customer ?as=glas-becker) turns the home page specialist.
@@ -70,6 +72,15 @@ export default async function LocaleHome({ params, searchParams }: Props) {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="buy-sell">
+        <div className="wrap-site">
+          <div className="callout ai row">
+            <div className="grow"><b>{bs.home.title}</b><div className="muted small">{bs.home.sub}</div></div>
+            <Link className="btn sm" href={`/${locale}/buy-sell`}>{bs.home.more} →</Link>
           </div>
         </div>
       </section>

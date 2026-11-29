@@ -74,7 +74,7 @@ export function Newsletter({ c, hub, locale, industry = "general", country, bran
           <div className="row">
             <label className="sr-only" htmlFor={inputId}>{c.newsletter.placeholder}</label>
             <input id={inputId} name="email" type="email" required placeholder={c.newsletter.placeholder} className="ltr" style={{ width: 230 }} />
-            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", opacity: 0 }} />
             <button className="btn primary" disabled={state === "busy"}>{c.newsletter.cta}</button>
           </div>
           <label className="small check" style={{ maxWidth: 420 }}><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setMsg(""); }} /> {consentText}</label>

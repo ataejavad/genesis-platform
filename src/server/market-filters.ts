@@ -65,7 +65,7 @@ export async function demandWithoutHub(db: Db, hubIndustries: string[], now = ne
   const since = new Date(now.getTime() - 90 * 864e5);
   const skip = hubIndustries.length ? hubIndustries : ["-"];
   const c = await db.select({ industry: checkups.industry, country: checkups.country, n: count() }).from(checkups).where(and(gte(checkups.createdAt, since), notInArray(checkups.industry, skip))).groupBy(checkups.industry, checkups.country);
-  const l = await db.select({ industry: leads.industry, country: leads.country, n: count() }).from(leads).where(and(gte(leads.createdAt, since), notInArray(leads.industry, skip))).groupBy(leads.industry, leads.country);
+  const l = await db.select({ industry: leads.industry, country: leads.country, n: count() }).from(leads).where(and(gte(leads.createdAt, since), notInArray(leads.industry, [...skip, "any"]))).groupBy(leads.industry, leads.country);
   const m = new Map<string, { industry: string; country: string; checkups: number; leads: number }>();
   for (const r of c) m.set(`${r.industry}|${r.country}`, { industry: r.industry, country: r.country, checkups: r.n, leads: 0 });
   for (const r of l) {
