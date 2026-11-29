@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, LOCALES } from "@/config/locales";
 import { copyFor } from "@/config/site-copy";
+import { servicesCopy } from "@/config/services-copy";
 import { pick } from "@/mock/site";
 import { visitorIndustry } from "@/ui/site/country";
 import { CookieBanner, Newsletter, RememberFrom } from "@/ui/site/SiteClient";
@@ -72,6 +73,7 @@ export default async function SiteLayout({ children, params }: { children: React
             <div className="stack">
               <b style={{ color: "var(--fg)" }}>{c.nav.market}</b>
               <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>
+              <Link href={`${home}/services`}>{servicesCopy(locale).nav}</Link>
               <Link href={`${home}/market`}>{c.nav.market}</Link>
               <Link href={`${home}/explore`}>{c.nav.explore}</Link>
               <Link href={`${home}/tools`}>{c.nav.tools}</Link>

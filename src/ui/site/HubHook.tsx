@@ -119,7 +119,7 @@ export function HubHook({ hook, deadlines, copy, brand, locale, industry, countr
               <div className="row">
                 <label className="sr-only" htmlFor="hook-email">{copy.email}</label>
                 <input id="hook-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.email} className="ltr" style={{ flex: 1, minWidth: 220 }} />
-                <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
+                <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", opacity: 0 }} />
                 <button className="btn primary" disabled={state === "sending"}>{copy.cta}</button>
               </div>
               <label className="small check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {consentText}</label>
