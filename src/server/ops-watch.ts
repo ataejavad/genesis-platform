@@ -11,6 +11,7 @@ import { realJob, realOrder, realOrg, realPartner, realProject } from "./demo";
 import { offerJob } from "./partners";
 import { lowMargins, notices } from "./service";
 import { recruitFor } from "./supply";
+import { reconnectDue } from "./social";
 
 /*
  * Ops watchdog (process auditor at run time). Every hour it looks for work that stopped moving: jobs nobody
@@ -93,6 +94,10 @@ export async function opsWatch(db: Db, now = new Date()) {
     if (!have) items.push({ key: `media_reach:${reachWeek}`, kind: "media", text: `LinkedIn numbers for the week of ${reachWeek} are missing (impressions, followers): record them in Cockpit › Media`, link: "/cockpit/media#reach" });
   }
   for (const h of handed) items.push({ key: `media_handed:${h.id}`, kind: "media", text: `${h.channel === "linkedin" ? "LinkedIn post" : "Video"} "${h.title}" not confirmed as posted for ${MEDIA.handedHours / 24} days: post it or skip it`, link: `/cockpit/media#${h.id}` });
+
+  // social accounts: a refused or expiring token stops posting by itself (LinkedIn: every 60 days); one tap reconnects it
+  for (const a of await reconnectDue(db, now))
+    items.push({ key: `social_reconnect:${a.target}:${now.toISOString().slice(0, 10)}`, kind: "media", text: a.expired ? `${a.label} stopped posting by itself (${a.error ? "the network refused the sign-in" : "sign-in expired"}): press Reconnect in Cockpit › Media › Accounts (posts go to you by hand meanwhile)` : `${a.label} sign-in expires ${a.expiresAt?.toISOString().slice(0, 10)}: press Reconnect in Cockpit › Media › Accounts (one tap)`, link: "/cockpit/media#accounts" });
 
   // radar: proposals are news; undecided after RADAR.decideHours they lose their value
   const radarWaiting = await db.select({ id: radarItems.id }).from(radarItems).where(and(eq(radarItems.status, "proposed"), lt(radarItems.createdAt, before(RADAR.decideHours))));

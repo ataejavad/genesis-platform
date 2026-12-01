@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { MEDIA } from "@/config/media";
 import { experiments, mediaPosts, partners, phoneAsks, prospects, radarItems, touches } from "@/db/schema";
 import { DECISION_LABEL, type RadarDecision } from "@/config/radar";
 import type { AdminChat, ApprovalPress, DecisionAsk } from "@/providers/admin-chat";
@@ -9,7 +8,8 @@ import { type Actor, actorRef } from "./actor";
 import { conflict, AppError } from "./errors";
 import { audit } from "./events";
 import { decideExperiment } from "./improve";
-import { confirmMediaPosted, ctaLink, decideMedia, hookIssues, personalFallback } from "./media";
+import { confirmMediaPosted, ctaLink, decideMedia, handedChannels, hookIssues, personalFallback, postedChannels } from "./media";
+import { adaptFor } from "./social";
 import { approveSequence, rejectSequence } from "./outreach";
 import { decideApplication } from "./partners";
 import { decideRadar } from "./radar";
@@ -37,6 +37,7 @@ type Kind = {
 };
 
 const hash = (parts: unknown[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+const FA_NUM = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
 const cut = (s: string | null | undefined, n: number) => (!s ? "" : s.length > n ? `${s.slice(0, n)}…` : s);
 
 /* ───────────── outbound first messages ───────────── */
@@ -176,23 +177,38 @@ const CHANNEL_FA: Record<string, string> = { linkedin: "💼 لینکدین", yo
 const THEME_FA: Record<string, string> = { news: "خبر + تحلیل ما", pain: "درد صنف", build: "ساختن شرکت با ایجنت‌ها", solution: "راه‌حل تازه از رادار", digest: "شماره هفتگی" };
 const romeTime = (d: Date | null) => (d ? new Intl.DateTimeFormat("fa-IR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(d) : "—");
 type MediaRow = typeof mediaPosts.$inferSelect;
-const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed:${hash([p.publishedRef])}` : hash(p.bodyPersonal ? [p.title, p.body, p.bodyPersonal] : [p.title, p.body]));
+const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed:${hash([p.publishedRef, JSON.stringify(handedChannels(p).map((c) => c.target))])}` : hash(p.bodyPersonal ? [p.title, p.body, p.bodyPersonal] : [p.title, p.body]));
 
 function mediaAsk(p: MediaRow): Omit<DecisionAsk, "ref"> {
   if (p.status === "handed" && p.channel === "linkedin") {
-    // one post, two accounts (Javad 2026-11-28): his profile through the one-tap link, the company page by paste
+    // what the API could not post (account not connected, or it refused): Javad posts those by hand (Javad 2026-12-01)
+    const left = handedChannels(p);
+    const done = postedChannels(p);
+    const onlyLinkedin = left.every((c) => c.network === "linkedin");
+    const names = left.map((c) => (onlyLinkedin ? (c.voice === "personal" ? "پروفایل خودت" : "صفحه شرکت") : c.labelFa)).join(" + ");
+    const personal = left.find((c) => c.voice === "personal");
+    const link = ctaLink(p);
+    let n = 0;
+    const steps = left.map((c) =>
+      c.voice === "personal"
+        ? `${FA_NUM[++n]}) ${c.labelFa}: «📲 باز کردن لینکدین» را بزن؛ متن اول‌شخص آماده است، عکس را اضافه کن و Post بزن.`
+        : `${FA_NUM[++n]}) ${c.labelFa}: این لینک را باز کن و متن پایین را بچسبان:\n${c.composer}\n\n${cut(adaptFor(c, { id: p.id, body: p.body, bodyPersonal: p.bodyPersonal, link, imageUrl: null }).text, 1500)}`,
+    );
+    const failed = left.filter((c) => p.targets?.[c.target]?.error).map((c) => `⚠️ ${c.labelFa} خودکار نشد: ${cut(p.targets[c.target].error, 160)}`);
     return {
-      title: `⏰ وقت پست لینکدین (پروفایل خودت + صفحه شرکت): ${p.title}`,
+      title: `⏰ وقت پست ${onlyLinkedin ? "لینکدین " : ""}(${names}): ${p.title}`,
       lines: [
-        "۱) پروفایل خودت: «📲 باز کردن لینکدین» را بزن؛ متن اول‌شخص آماده است، عکس را اضافه کن و Post بزن.",
-        `۲) صفحه شرکت: این لینک را باز کن و متن پایین را بچسبان:\n${MEDIA.linkedinPageComposer}\n\n${cut(p.body, 1500)}\n\n👉 ${ctaLink(p)}`,
-        "۳) بعد اینجا «✅ هر دو را پست کردم» را بزن.",
-        `اگر لینکدین متن پروفایل را پر نکرد، این را کپی کن:\n\n${cut(p.bodyPersonal ?? personalFallback(p.body), 1500)}\n\n👉 ${ctaLink(p)}`,
+        done.length ? `✅ خودکار منتشر شد: ${done.map((c) => c.labelFa).join("، ")}` : "",
+        ...failed,
+        ...steps,
+        `${FA_NUM[++n]}) بعد اینجا «${left.length > 1 ? (left.length === 2 ? "✅ هر دو را پست کردم" : "✅ همه را پست کردم") : "✅ پست کردم"}» را بزن.`,
+        personal ? `اگر لینکدین متن پروفایل را پر نکرد، این را کپی کن:\n\n${cut(p.bodyPersonal ?? personalFallback(p.body), 1500)}\n\n👉 ${link}` : "",
+        "برای اینکه دفعه بعد خودکار برود: کابین › Media › Accounts › Connect",
       ],
-      approveLabel: "✅ هر دو را پست کردم",
+      approveLabel: left.length > 1 ? (left.length === 2 ? "✅ هر دو را پست کردم" : "✅ همه را پست کردم") : "✅ پست کردم",
       rejectLabel: "⏭ این یکی را نمی‌گذارم",
-      link: p.publishedRef?.startsWith("https://") ? `/api/media/${p.id}/share` : `/cockpit/media#${p.id}`,
-      linkLabel: "📲 باز کردن لینکدین",
+      link: personal && p.publishedRef?.startsWith("https://") ? `/api/media/${p.id}/share` : `/cockpit/media#${p.id}`,
+      linkLabel: personal ? "📲 باز کردن لینکدین" : "🗂 باز کردن در کابین",
     };
   }
   if (p.status === "handed") {

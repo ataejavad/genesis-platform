@@ -86,7 +86,9 @@ export type EventType =
   | "supply.invited"
   | "media.published"
   | "media.reach_recorded"
-  | "radar.shortlisted";
+  | "radar.shortlisted"
+  | "social.connected"
+  | "social.needs_reconnect";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

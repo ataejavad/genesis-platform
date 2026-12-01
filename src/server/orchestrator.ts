@@ -15,6 +15,7 @@ import { publishDue, todayPost, weeklyDrafts } from "./media";
 import { dailyRadar } from "./radar";
 import { RADAR } from "@/config/radar";
 import { socialFromEnv } from "@/providers/social";
+import { channelOf } from "@/config/social";
 import type { Mailer } from "./mailer";
 import { opsWatch } from "./ops-watch";
 import { sendDueEmails, startDueAiCalls } from "./outreach";
@@ -37,7 +38,18 @@ export type JobDef = { id: string; what: string; schedule: Schedule; /** reaches
 
 export const JOBS: JobDef[] = [
   { id: "outreach.send", what: "Approved emails that are due; AI calls where switched on", schedule: { every: 10 }, outward: true, run: async (db, d) => ({ emails: d.mailer ? await sendDueEmails(db, d.mailer) : "no mailer", calls: d.voice ? await startDueAiCalls(db, d.voice, planEnv()) : "no voice" }) },
-  { id: "media.publish", what: "Approved LinkedIn posts, video scripts and newsletter issues whose time has come (one-tap hand-over or email)", schedule: { every: 10 }, outward: true, run: (db, _d, now) => publishDue(db, socialFromEnv(), now) },
+  {
+    id: "media.publish",
+    what: "Approved social posts (every connected network by API, the rest by hand), video scripts and newsletter issues whose time has come",
+    schedule: { every: 10 },
+    outward: true,
+    run: async (db, d, now) => {
+      const r = await publishDue(db, socialFromEnv(), now);
+      // Javad sees on the phone what went out by itself (Javad 2026-12-01)
+      if (d.adminChat && r.live.length) await d.adminChat.alert(r.live.map((l) => `✅ خودکار منتشر شد: «${l.title}» روی ${l.on.map((t) => channelOf(t)?.labelFa ?? t).join("، ")}`), "/cockpit/media").catch(() => null);
+      return r;
+    },
+  },
   { id: "delivery.watch", what: "Milestones waiting on the customer, project health", schedule: { every: 60 }, run: (db, _d, now) => deliveryWatch(db, now) },
   { id: "ops.watch", what: "Work that stopped moving (process auditor at run time)", schedule: { every: 60 }, run: async (db, _d, now) => { const { items: _items, ...r } = await opsWatch(db, now); return r; } },
   { id: "money", what: "Monthly fees (ending notices), payment reminders, partner framework contracts", schedule: { every: 60 }, run: async (db, _d, now) => ({ ended: await endSubscriptions(db, now), billed: await billSubscriptions(db), dunning: await dunning(db), contracts: await ensurePartnerContracts(db) }) },

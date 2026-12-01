@@ -3,6 +3,7 @@ import { type WriterInput, type WriterOut, writeWeek, writerEnabled } from "@/ag
 import { type Cta, HOOK_CHARS, MEDIA, type MediaChannel, type MediaTheme, mediaFocus, type Slot } from "@/config/media";
 import type { Db, DbOrTx } from "@/db";
 import { agentRuns, checkups, leads, mediaPosts, partners, prospects, radarItems, socialStats, touches } from "@/db/schema";
+import { type ChannelDef, PUBLISH_TRIES, SOCIAL_CHANNELS } from "@/config/social";
 import type { SocialPublisher } from "@/providers/social";
 import { type Actor, actorRef } from "./actor";
 import { runAgent, spentEur } from "./agents";
@@ -12,14 +13,16 @@ import { audit, emit } from "./events";
 import { type HubResearch, loadResearch } from "./hubs";
 import { leadUnsubscribeUrl, queue } from "./notify";
 import { romeDay, romeInstant } from "./orchestrator";
+import { adaptFor, credentialOf, isAuthError, markNeedsReconnect, notePosted } from "./social";
 
 /*
  * Media engine (doc 11; Javad "turn it on" 2026-11-21).
  *   Monday 07:00  media.drafts : the media agent writes the week (LinkedIn posts, a video script, the newsletter issues)
  *   phone / cockpit            : Javad approves or rejects each piece (approve/reject buttons, src/server/phone-asks.ts)
- *   every 10 min  media.publish: due pieces go out. LinkedIn: through SOCIAL_PROVIDER; the free default hands Javad a
- *                                one-tap link with the post written, he presses Post and confirms. Newsletter: by email to
- *                                confirmed subscribers only, each with a one-click unsubscribe.
+ *   every 10 min  media.publish: due pieces go out. Social posts: on every channel of src/config/social.ts by API where
+ *                                the account is connected (Cockpit › Media › Accounts), each in its own version and with a
+ *                                picture; what is not connected goes to the phone by hand (LinkedIn one-tap link). Newsletter:
+ *                                by email to confirmed subscribers only, each with a one-click unsubscribe.
  * Every piece links to the newsletter or the free check-up with ?from=media-<id>, so Cockpit › Media can count what
  * the media brings (goal: 500 subscribers and 5 check-ups a month by May 2027).
  */
@@ -355,8 +358,11 @@ export async function editMedia(db: Db, actor: Actor, id: string, v: { title?: s
 /** Javad confirms he posted a handed-over piece (or skips it). */
 export async function confirmMediaPosted(db: Db, actor: Actor, id: string, posted: boolean, now = new Date()) {
   return db.transaction(async (tx) => {
-    const [p] = await tx.update(mediaPosts).set(posted ? { status: "posted", publishedAt: now } : { status: "skipped" }).where(and(eq(mediaPosts.id, id), eq(mediaPosts.status, "handed"))).returning();
-    if (!p) throw conflict("nothing waiting to be posted");
+    const [was] = await tx.select().from(mediaPosts).where(and(eq(mediaPosts.id, id), eq(mediaPosts.status, "handed"))).for("update");
+    if (!was) throw conflict("nothing waiting to be posted");
+    // the channels Javad posted by hand count as posted (what the API posted already stays as it was)
+    const targets = posted ? Object.fromEntries(Object.entries(was.targets ?? {}).map(([k, v]) => [k, v.state === "handed" ? { state: "posted" as const, at: now.toISOString(), by: "hand" } : v])) : was.targets;
+    const [p] = await tx.update(mediaPosts).set(posted ? { status: "posted", publishedAt: now, targets } : { status: "skipped" }).where(eq(mediaPosts.id, id)).returning();
     if (posted) await emit(tx, actor, "media.published", { type: "media_post", id }, { channel: p.channel, lang: p.lang, theme: p.theme, via: "manual" });
     await audit(tx, actor, posted ? "media.posted" : "media.skipped", { type: "media_post", id }, { status: "handed" }, { status: p.status });
     return p;
@@ -392,10 +398,73 @@ async function sendIssue(tx: DbOrTx, p: Post) {
   return n;
 }
 
+/** A post's picture as a public URL: its own image, else the one we draw (/api/media/<id>/image, a JPEG Instagram accepts). */
+export function imageOf(p: Pick<Post, "id" | "imageUrl">, appUrl = planEnv().appUrl) {
+  if (p.imageUrl) return p.imageUrl.startsWith("https://") || p.imageUrl.startsWith("http://") ? p.imageUrl : `${appUrl}${p.imageUrl.startsWith("/") ? "" : "/"}${p.imageUrl}`;
+  return `${appUrl}/api/media/${p.id}/image`;
+}
+
+type Targets = Post["targets"];
+/** The channels a handed-over post still waits for (posts from before 2026-12-01 carry no channel list: both LinkedIn accounts). */
+export function handedChannels(p: Pick<Post, "targets" | "status" | "channel">): ChannelDef[] {
+  if (p.channel !== "linkedin") return [];
+  const t = p.targets ?? {};
+  if (!Object.keys(t).length) return p.status === "handed" ? SOCIAL_CHANNELS.filter((c) => c.network === "linkedin") : [];
+  return SOCIAL_CHANNELS.filter((c) => t[c.target]?.state === "handed");
+}
+/** The channels a post already went out on by itself, with the link to each. */
+export const postedChannels = (p: Pick<Post, "targets">) => SOCIAL_CHANNELS.filter((c) => p.targets?.[c.target]?.state === "posted").map((c) => ({ ...c, url: p.targets[c.target].url ?? null, by: p.targets[c.target].by ?? null }));
+
+/**
+ * One social post on every channel of src/config/social.ts (Javad 2026-12-01): a connected account gets it by API in its
+ * own version (adaptFor); an account not connected is handed to Javad (LinkedIn) or left out (Facebook, Instagram until
+ * connected). A refused token marks the account for reconnecting and hands that channel over; a passing error is retried
+ * on the next runs (PUBLISH_TRIES) before it is handed over. A channel never gets the same post twice.
+ */
+async function publishSocial(db: Db, publisher: SocialPublisher, p: Post, now: Date) {
+  const targets: Targets = { ...(p.targets ?? {}) };
+  const appUrl = planEnv().appUrl;
+  const link = ctaLink(p, appUrl);
+  const personal = p.bodyPersonal ?? personalFallback(p.body);
+  const image = imageOf(p, appUrl);
+  for (const c of SOCIAL_CHANNELS) {
+    if (c.state !== "ready") continue;
+    const was = targets[c.target];
+    if (was?.state === "posted" || was?.state === "handed") continue;
+    const net = publisher.network(c.network);
+    const cred = net ? await credentialOf(db, c.target, now) : null;
+    if (!net || !cred) {
+      if (c.whenOff === "hand" || was?.state === "retry") targets[c.target] = { state: "handed", ...(was?.error ? { error: was.error } : {}) };
+      continue;
+    }
+    try {
+      const r = await net.publish(c.target, cred, adaptFor(c, { id: p.id, body: p.body, bodyPersonal: personal, link, imageUrl: image }));
+      targets[c.target] = { state: "posted", ref: r.ref, ...(r.url ? { url: r.url } : {}), at: now.toISOString(), by: c.network };
+      await notePosted(db, c.target, now);
+    } catch (err) {
+      const error = (err instanceof Error ? err.message : String(err)).slice(0, 300);
+      if (isAuthError(err)) {
+        await markNeedsReconnect(db, c.target, error, now);
+        targets[c.target] = { state: "handed", error };
+      } else {
+        const tries = (was?.tries ?? 0) + 1;
+        targets[c.target] = { state: tries >= PUBLISH_TRIES ? "handed" : "retry", error, tries };
+      }
+    }
+  }
+  return targets;
+}
+
 /** Every 10 minutes (outward, held by the emergency stop): approved pieces whose time has come go out. */
 export async function publishDue(db: Db, publisher: SocialPublisher, now = new Date()) {
-  const due = await db.select().from(mediaPosts).where(and(eq(mediaPosts.status, "approved"), lte(mediaPosts.scheduledFor, now))).orderBy(asc(mediaPosts.scheduledFor)).limit(10);
-  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, errors: [] as string[] };
+  const stale = new Date(now.getTime() - 20 * 60e3); // a run that died halfway: its post is taken up again
+  const due = await db
+    .select()
+    .from(mediaPosts)
+    .where(and(lte(mediaPosts.scheduledFor, now), or(eq(mediaPosts.status, "approved"), and(eq(mediaPosts.status, "publishing"), lt(mediaPosts.updatedAt, stale)))))
+    .orderBy(asc(mediaPosts.scheduledFor))
+    .limit(10);
+  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, retry: 0, channels: 0, errors: [] as string[], live: [] as { title: string; on: string[] }[] };
   const actor: Actor = { type: "system", id: "media-publish" };
   for (const p of due) {
     try {
@@ -412,24 +481,52 @@ export async function publishDue(db: Db, publisher: SocialPublisher, now = new D
         });
         continue;
       }
-      const r = await publisher.publish({ id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.body, personalText: p.channel === "linkedin" ? (p.bodyPersonal ?? personalFallback(p.body)) : null, link: ctaLink(p) });
+      // claim it, so two runs never post the same piece twice
+      const [mine] = await db.update(mediaPosts).set({ status: "publishing" }).where(and(eq(mediaPosts.id, p.id), eq(mediaPosts.status, p.status))).returning();
+      if (!mine) continue;
+      const hand = { id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.body, personalText: p.channel === "linkedin" ? (p.bodyPersonal ?? personalFallback(p.body)) : null, link: ctaLink(p) };
+      const targets = p.channel === "linkedin" ? await publishSocial(db, publisher, mine, now) : {};
+      const states = Object.values(targets);
+      const retry = states.some((t) => t.state === "retry");
+      const handed = p.channel !== "linkedin" || states.some((t) => t.state === "handed");
+      const shareUrl = handed && (p.channel !== "linkedin" || targets["linkedin-personal"]?.state === "handed") ? ((await publisher.handOver(hand)) as { shareUrl?: string | null }).shareUrl ?? null : null;
+      const firstUrl = states.find((t) => t.state === "posted" && t.url)?.url ?? null;
+      const fresh = Object.entries(targets).filter(([, t]) => t.state === "posted" && t.at === now.toISOString()).map(([k]) => k);
+      out.channels += fresh.length;
+      if (fresh.length) out.live.push({ title: p.title, on: fresh });
       await db.transaction(async (tx) => {
-        if (r.mode === "posted") {
-          await tx.update(mediaPosts).set({ status: "posted", publishedAt: now, publisher: publisher.provider, publishedRef: r.url ?? r.ref }).where(eq(mediaPosts.id, p.id));
-          await emit(tx, actor, "media.published", { type: "media_post", id: p.id }, { channel: p.channel, lang: p.lang, theme: p.theme, via: publisher.provider });
+        if (retry) {
+          await tx.update(mediaPosts).set({ status: "approved", targets }).where(eq(mediaPosts.id, p.id));
+          out.retry++;
+        } else if (!handed) {
+          await tx.update(mediaPosts).set({ status: "posted", targets, publishedAt: now, publisher: publisher.provider, publishedRef: firstUrl }).where(eq(mediaPosts.id, p.id));
+          await emit(tx, actor, "media.published", { type: "media_post", id: p.id }, { channel: p.channel, lang: p.lang, theme: p.theme, via: publisher.provider, on: Object.keys(targets) });
           out.posted++;
         } else {
-          // the phone gets the one-tap post with "posted / skip" buttons (phone-asks kind media)
-          await tx.update(mediaPosts).set({ status: "handed", publisher: publisher.provider, publishedRef: r.shareUrl }).where(eq(mediaPosts.id, p.id));
+          // the phone gets what is left to post by hand with "posted / skip" buttons (phone-asks kind media)
+          await tx.update(mediaPosts).set({ status: "handed", targets, publisher: publisher.provider, publishedRef: shareUrl }).where(eq(mediaPosts.id, p.id));
           out.handed++;
         }
-        await audit(tx, actor, r.mode === "posted" ? "media.posted" : "media.handed", { type: "media_post", id: p.id }, null, { provider: publisher.provider });
+        await audit(tx, actor, retry ? "media.retry" : handed ? "media.handed" : "media.posted", { type: "media_post", id: p.id }, null, { provider: publisher.provider, targets: Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v.state])) });
       });
+      for (const [t, v] of Object.entries(targets)) if (v.error && v.state !== "posted") out.errors.push(`${t}: ${v.error}`.slice(0, 200));
     } catch (err) {
       out.errors.push(err instanceof Error ? err.message.slice(0, 200) : String(err));
     }
   }
   return out;
+}
+
+/** What the post's picture says (/api/media/<id>/image): its problem hook, plain (no emoji or links: the image font has none). */
+export async function postImage(db: DbOrTx, id: string) {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const [p] = await db.select().from(mediaPosts).where(eq(mediaPosts.id, id));
+  if (!p || p.channel !== "linkedin" || !["approved", "publishing", "handed", "posted"].includes(p.status)) return null;
+  const plain = (t: string) => t.replace(/https?:\/\/\S+/g, "").replace(/[^\p{L}\p{N}\p{P}\p{Zs}€$£%+=<>\n]/gu, "").replace(/[ \t]+/g, " ").trim();
+  let hook = plain(hookOf(p.body)) || plain(p.title);
+  if (hook.length > 230) hook = `${hook.slice(0, 229).replace(/\s+\S*$/, "")}…`;
+  const kicker = { news: "Industry news · our take", pain: "A problem we solve", build: "Building in public", solution: "New solution · our take" }[p.theme] ?? "Legend Partner";
+  return { hook, kicker, cta: p.cta === "checkup" ? "Free check-up" : "Weekly brief" };
 }
 
 /** The one-tap link for a handed-over LinkedIn post (public redirect; the text is about to be public anyway). */

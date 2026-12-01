@@ -1517,6 +1517,8 @@ export const mediaPosts = pgTable(
     publishedRef: text("published_ref"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     recipients: integer("recipients").notNull().default(0),
+    // per social channel (src/config/social.ts): posted by API, handed to Javad, or waiting for a retry (Javad 2026-12-01: every network by itself)
+    targets: jsonb("targets").$type<Record<string, { state: "posted" | "handed" | "retry"; ref?: string; url?: string; at?: string; by?: string; error?: string; tries?: number }>>().notNull().default({}),
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     note: text("note"),
@@ -1552,6 +1554,28 @@ export const socialStats = pgTable(
   },
   (t) => [uniqueIndex("social_stats_week_idx").on(t.week, t.account)],
 );
+
+/* ───────────── Social accounts (Javad 2026-12-01: approved posts go out on every network by themselves) ───────────── */
+
+// one row per channel of src/config/social.ts that Javad connected (Cockpit › Media › Accounts); company accounts, no customer data
+export const socialAccounts = pgTable("social_accounts", {
+  // linkedin-personal | linkedin-page | facebook-page | instagram | …
+  target: text("target").primaryKey(),
+  network: text("network").notNull(),
+  // AES-256-GCM, key from BETTER_AUTH_SECRET (src/server/social.ts); never shown, never logged
+  tokenEnc: text("token_enc").notNull(),
+  // urn:li:person:… | urn:li:organization:… | page id | instagram business id
+  subject: text("subject").notNull(),
+  name: text("name").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  connectedBy: text("connected_by"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+  lastPostAt: timestamp("last_post_at", { withTimezone: true }),
+  // set when the network refused the token: Javad must connect again
+  lastError: text("last_error"),
+  lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+});
 
 /* ───────────── Solutions radar (Javad 2026-11-24: daily new products → problem, industries, resell / build / ignore) ───────────── */
 

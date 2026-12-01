@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { AppError } from "@/server/errors";
 import { confirmMediaPosted, decideMedia, editMedia, recordSocialStats } from "@/server/media";
+import { disconnectSocial } from "@/server/social";
 
 // Cockpit actions for the media engine: the same module functions the phone buttons call, audited there.
 async function run(fn: (actor: { type: "user"; id: string }) => Promise<unknown>) {
@@ -41,4 +42,7 @@ export async function recordReach(f: FormData) {
       await recordSocialStats(getDb(), a, { week: str(f, "week"), account, impressions: str(f, k("impressions")) || 0, followers: str(f, k("followers")) || 0, reactions: str(f, k("reactions")) || 0, comments: str(f, k("comments")) || 0, clicks: str(f, k("clicks")) || 0, posts: str(f, k("posts")) || 0 });
     }
   });
+}
+export async function disconnect(f: FormData) {
+  await run((a) => disconnectSocial(getDb(), a, str(f, "target")));
 }

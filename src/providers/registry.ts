@@ -141,11 +141,12 @@ export const KINDS: KindDef[] = [
   {
     kind: "social",
     label: "Social posting",
-    why: "approved LinkedIn posts and video scripts reach the network",
+    why: "approved posts reach every social channel by themselves (src/config/social.ts: LinkedIn profile + page, Facebook, Instagram)",
     env: "SOCIAL_PROVIDER",
     options: [
-      { id: "manual", label: "One-tap hand-over: the phone gets a link that opens LinkedIn with the post written; you press Post", keys: [], state: "ready", fallback: true },
-      { id: "linkedin", label: "LinkedIn API (Share on LinkedIn, personal profile)", keys: ["LINKEDIN_ACCESS_TOKEN", "LINKEDIN_PERSON_URN"], state: "planned", note: "Needs a LinkedIn developer app linked to a company page; the token expires every 60 days." },
+      { id: "api", label: "Posts by itself on every account connected in Cockpit › Media › Accounts; the rest goes to the phone by hand", keys: ["META_APP_ID", "META_APP_SECRET", "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"], state: "ready", note: "Each network works as soon as ITS two keys are set and the account is connected (one sign-in). Free. LinkedIn tokens last 60 days (one-click reconnect, reminded); LinkedIn company page needs LinkedIn's Community Management API (registered companies only)." },
+      { id: "manual", label: "By hand: the phone gets each post with a link that opens the network's composer; you press Post", keys: [], state: "ready", fallback: true },
+      { id: "tiktok", label: "TikTok Content Posting API", keys: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"], state: "planned", note: "Needs a TikTok app audit (unaudited apps post private only) and video, which is off for now." },
       { id: "mock", label: "Mock (tests)", keys: [], state: "ready", fallback: true },
     ],
   },

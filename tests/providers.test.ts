@@ -17,7 +17,7 @@ import { MODULES } from "@/config/modules";
  * stay inside src/providers.
  */
 const VENDOR_PACKAGES = ["@anthropic-ai/sdk", "openai", "stripe", "twilio", "@sendgrid/", "@aws-sdk/", "nodemailer", "@mistralai/", "@google/generative-ai", "@slack/"];
-const VENDOR_HOSTS = ["api.anthropic.com", "api.brevo.com", "api.vapi.ai", "api.telegram.org", "graph.facebook.com", "api.apify.com", "api.apollo.io", "api.openai.com", "api.stripe.com", "api.twilio.com", "api.mistral.ai", "www.producthunt.com", "hnrss.org"];
+const VENDOR_HOSTS = ["api.anthropic.com", "api.brevo.com", "api.vapi.ai", "api.telegram.org", "graph.facebook.com", "api.linkedin.com", "www.linkedin.com/oauth", "open.tiktokapis.com", "api.apify.com", "api.apollo.io", "api.openai.com", "api.stripe.com", "api.twilio.com", "api.mistral.ai", "www.producthunt.com", "hnrss.org"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -176,5 +176,91 @@ describe("Gemini free-tier quota", () => {
     expect(bodies.at(-1)?.tools).toBeUndefined();
     // plain calls try the lite and the 2.5 models once each, then name them all
     await expect(geminiLlm({ GEMINI_API_KEY: "k" }, all429).complete({ maxTokens: 10, messages: [{ role: "user", content: "hi" }] })).rejects.toThrow(/gemini 429 \(gemini-2.5-flash-lite\).*tried gemini-flash-latest: 429.*gemini-flash-lite-latest: 429.*gemini-2.5-flash: 429/);
+  });
+});
+
+describe("social network adapters (Javad 2026-12-01: every network by itself)", () => {
+  type Call = { url: string; init?: RequestInit };
+  const fake = (answers: ((c: Call) => Response | undefined)[]) => {
+    const calls: Call[] = [];
+    const f = async (url: string, init?: RequestInit) => {
+      const c = { url, init };
+      calls.push(c);
+      for (const a of answers) {
+        const r = a(c);
+        if (r) return r;
+      }
+      return new Response("{}", { status: 404 });
+    };
+    return { f, calls };
+  };
+  const json = (o: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(o), { status: 200, headers: { "content-type": "application/json", ...(init.headers ?? {}) }, ...init });
+
+  it("Meta: one sign-in gives the page token for our page and its Instagram account; photo + Instagram posting", async () => {
+    const { metaNetwork } = await import("@/providers/social/meta");
+    const { f, calls } = fake([
+      (c) => (c.url.includes("/oauth/access_token") && c.url.includes("code=") ? json({ access_token: "short" }) : undefined),
+      (c) => (c.url.includes("fb_exchange_token") ? json({ access_token: "long", expires_in: 5e6 }) : undefined),
+      (c) => (c.url.includes("/me/accounts") ? json({ data: [{ id: "999", name: "Other", access_token: "x" }, { id: "61596555015591", name: "Legend Partner", access_token: "page-tok", instagram_business_account: { id: "ig1", username: "legendpartner.eu" } }] }) : undefined),
+      (c) => (c.url.endsWith("/61596555015591/photos") ? json({ id: "ph1", post_id: "61596555015591_77" }) : undefined),
+      (c) => (c.url.endsWith("/ig1/media") ? json({ id: "cont1" }) : undefined),
+      (c) => (c.url.includes("/cont1?") ? json({ status_code: "FINISHED" }) : undefined),
+      (c) => (c.url.endsWith("/ig1/media_publish") ? json({ id: "igpost1" }) : undefined),
+      (c) => (c.url.includes("/igpost1?") ? json({ permalink: "https://www.instagram.com/p/abc/" }) : undefined),
+    ]);
+    const n = metaNetwork({ META_APP_ID: "app", META_APP_SECRET: "sec" }, f)!;
+    expect(n.authUrl("facebook-page", "st", "https://app.test/cb")).toContain("scope=pages_show_list%2Cpages_manage_posts");
+    const got = await n.finish("facebook-page", "code1", "https://app.test/cb");
+    expect(got.map((g) => [g.target, g.subject, g.token, g.expiresAt])).toEqual([["facebook-page", "61596555015591", "page-tok", null], ["instagram", "ig1", "page-tok", null]]);
+    const cred = { token: "page-tok", subject: "61596555015591", name: "LP", expiresAt: null };
+    const r = await n.publish("facebook-page", cred, { id: "p", text: "Hello", link: "https://app.test/x", imageUrl: "https://app.test/img" });
+    expect(r).toEqual({ ref: "61596555015591_77", url: "https://www.facebook.com/61596555015591_77" });
+    const photoBody = new URLSearchParams(String(calls.find((c) => c.url.endsWith("/photos"))!.init!.body));
+    expect(photoBody.get("url")).toBe("https://app.test/img");
+    expect(photoBody.get("caption")).toContain("https://app.test/x");
+    const ig = await n.publish("instagram", { ...cred, subject: "ig1" }, { id: "p", text: "Hi", link: null, imageUrl: "https://app.test/img" });
+    expect(ig).toEqual({ ref: "igpost1", url: "https://www.instagram.com/p/abc/" });
+    await expect(n.publish("instagram", { ...cred, subject: "ig1" }, { id: "p", text: "Hi", link: null, imageUrl: null })).rejects.toThrow(/picture is required/);
+  });
+
+  it("Meta: an expired token is a sign-in error (reconnect), other errors are passing", async () => {
+    const { metaNetwork } = await import("@/providers/social/meta");
+    const { SocialAuthError } = await import("@/providers/social");
+    const expired = metaNetwork({ META_APP_ID: "a", META_APP_SECRET: "b" }, async () => json({ error: { message: "Session has expired", code: 190, type: "OAuthException" } }, { status: 400 }))!;
+    await expect(expired.publish("facebook-page", { token: "t", subject: "1", name: "x", expiresAt: null }, { id: "p", text: "x", link: null, imageUrl: null })).rejects.toBeInstanceOf(SocialAuthError);
+    const down = metaNetwork({ META_APP_ID: "a", META_APP_SECRET: "b" }, async () => json({ error: { message: "Service unavailable", code: 2 } }, { status: 503 }))!;
+    const err = await down.publish("facebook-page", { token: "t", subject: "1", name: "x", expiresAt: null }, { id: "p", text: "x", link: null, imageUrl: null }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(SocialAuthError);
+  });
+
+  it("LinkedIn: sign-in finds the person; a post as the person or the page with a link preview or a picture", async () => {
+    const { linkedinNetwork } = await import("@/providers/social/linkedin");
+    const { f, calls } = fake([
+      (c) => (c.url.endsWith("/oauth/v2/accessToken") ? json({ access_token: "li-tok", expires_in: 5184000 }) : undefined),
+      (c) => (c.url.endsWith("/v2/userinfo") ? json({ sub: "abc", name: "Javad" }) : undefined),
+      (c) => (c.url.endsWith("/v2/ugcPosts") ? new Response("{}", { status: 201, headers: { "x-restli-id": "urn:li:share:1" } }) : undefined),
+      (c) => (c.url.includes("registerUpload") ? json({ value: { asset: "urn:li:digitalmediaAsset:9", uploadMechanism: { "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest": { uploadUrl: "https://upload.test/1" } } } }) : undefined),
+      (c) => (c.url === "https://app.test/img" ? new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/jpeg" } }) : undefined),
+      (c) => (c.url === "https://upload.test/1" ? new Response("", { status: 201 }) : undefined),
+    ]);
+    expect(linkedinNetwork({}, f)).toBeNull();
+    const n = linkedinNetwork({ LINKEDIN_CLIENT_ID: "id", LINKEDIN_CLIENT_SECRET: "sec", LINKEDIN_PAGE_CLIENT_ID: "pid", LINKEDIN_PAGE_CLIENT_SECRET: "psec" }, f)!;
+    expect(n.authUrl("linkedin-personal", "s", "https://app.test/cb")).toContain("client_id=id");
+    expect(n.authUrl("linkedin-page", "s", "https://app.test/cb")).toContain("client_id=pid");
+    expect(n.authUrl("linkedin-page", "s", "https://app.test/cb")).toContain("w_organization_social");
+    const [me] = await n.finish("linkedin-personal", "c", "https://app.test/cb");
+    expect(me).toMatchObject({ subject: "urn:li:person:abc", name: "Javad", token: "li-tok" });
+    expect(me.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 59 * 864e5);
+    const [page] = await n.finish("linkedin-page", "c", "https://app.test/cb");
+    expect(page.subject).toBe("urn:li:organization:147026950");
+    const r = await n.publish("linkedin-personal", me, { id: "p", text: "Text 👉 https://app.test/x", link: "https://app.test/x", imageUrl: null });
+    expect(r).toEqual({ ref: "urn:li:share:1", url: "https://www.linkedin.com/feed/update/urn:li:share:1/" });
+    const body = JSON.parse(String(calls.filter((c) => c.url.endsWith("/ugcPosts"))[0].init!.body));
+    expect(body.author).toBe("urn:li:person:abc");
+    expect(body.specificContent["com.linkedin.ugc.ShareContent"].shareMediaCategory).toBe("ARTICLE");
+    await n.publish("linkedin-page", page, { id: "p", text: "Text", link: null, imageUrl: "https://app.test/img" });
+    const body2 = JSON.parse(String(calls.filter((c) => c.url.endsWith("/ugcPosts"))[1].init!.body));
+    expect(body2.author).toBe("urn:li:organization:147026950");
+    expect(body2.specificContent["com.linkedin.ugc.ShareContent"].media[0].media).toBe("urn:li:digitalmediaAsset:9");
   });
 });
