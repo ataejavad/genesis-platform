@@ -146,6 +146,7 @@ export const MODULES: ModuleDef[] = [
 
   // machine
   { n: 50, name: "Ops watchdog", system: "machine", runs: "hourly", job: "ops.watch", events: ["ops.flagged"], kpi: "stuck", link: "/cockpit" },
+  { n: 93, name: "Backup + restore test (nightly, GitHub Actions)", system: "data", runs: "nightly 01:40 UTC", script: "backup", kpi: "backup", link: "/cockpit/systems" },
   { n: 51, name: "Process auditor", system: "machine", runs: "CI on every push", kpi: "gaps", link: "/cockpit/systems#audit" },
   { n: 66, name: "Orchestrator", system: "machine", runs: "worker / local mode, every minute", kpi: "jobsFailed", link: "/cockpit/agents#jobs" },
   { n: 67, name: "Daily brief", system: "machine", runs: "daily 08:00", job: "daily.report", uses: CHAT, link: "/cockpit" },
