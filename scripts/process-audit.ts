@@ -2,7 +2,7 @@
 // Fails (exit 1) when a handoff goes nowhere or the map points at code that does not exist.
 // Writes docs/process-audit.md: founder's manual steps and every open gap, ranked by impact.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { LOG_ONLY, STEPS, type Step } from "../src/config/process-map";
+import { BUILT_THROUGH, LOG_ONLY, STEPS, type Step } from "../src/config/process-map";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const errors: string[] = [];
@@ -45,6 +45,9 @@ const gaps = STEPS.filter((s) => s.gap).sort((a, b) => rank(a) - rank(b));
 const human = STEPS.filter((s) => s.by === "human");
 const toAgent = human.filter((s) => s.agentBy && s.agentBy !== "keep").sort((a, b) => a.agentBy!.localeCompare(b.agentBy!));
 const overdue = toAgent.filter((s) => s.agentBy! < month);
+const dueNow = toAgent.filter((s) => s.agentBy === month);
+// planned work whose build step is already finished: promised, then forgotten
+const slipped = STEPS.filter((s) => s.by === "planned" && s.step && s.step <= BUILT_THROUGH);
 const deadEnds = eventTypes.filter((t) => (triggers.get(t) ?? []).every((s) => s.by === "planned") && !LOG_ONLY[t]);
 const byFlow = [...new Set(STEPS.map((s) => s.flow))].map((f) => {
   const st = STEPS.filter((s) => s.flow === f);
@@ -72,13 +75,17 @@ const md = [
   "",
   deadEnds.length ? deadEnds.map((t) => `- \`${t}\` → ${(triggers.get(t) ?? []).map((s) => `${s.id} (step ${s.step})`).join(", ")}`).join("\n") : "None.",
   "",
+  `## Slipped: planned for a build step that is finished (built through step ${BUILT_THROUGH})`,
+  "",
+  slipped.length ? slipped.map((s) => `- **${s.id}** (step ${s.step}): ${s.does}${s.gap ? ` · ${s.gap}` : ""}`).join("\n") : "None.",
+  "",
   "## Autonomy roadmap: when each person's step moves to an agent",
   "",
-  `${toAgent.length} of ${human.length} steps have a date, ${human.length - toAgent.length} stay with a person on purpose (money, law, strategy)${overdue.length ? `; **${overdue.length} overdue**` : ""}.`,
+  `${toAgent.length} of ${human.length} steps have a date${dueNow.length ? `, **${dueNow.length} due this month**` : ""}, ${human.length - toAgent.length} stay with a person on purpose (money, law, strategy)${overdue.length ? `; **${overdue.length} overdue**` : ""}.`,
   "",
   "| When | Step | How the agent takes over |",
   "|---|---|---|",
-  ...toAgent.map((s) => `| ${s.agentBy}${s.agentBy! < month ? " ⚠ overdue" : ""} | ${s.id} | ${s.agentHow} |`),
+  ...toAgent.map((s) => `| ${s.agentBy}${s.agentBy! < month ? " ⚠ overdue" : s.agentBy === month ? " ⏳ this month" : ""} | ${s.id} | ${s.agentHow} |`),
   ...human.filter((s) => s.agentBy === "keep").map((s) => `| keep | ${s.id} | ${s.agentHow} |`),
   "",
   "## Steps a person does today (founder load)",
@@ -88,7 +95,7 @@ const md = [
 ].join("\n");
 writeFileSync("docs/process-audit.md", md);
 
-console.log(`process audit: ${STEPS.length} steps, ${human.length} manual (${overdue.length} overdue for an agent), ${gaps.length} gaps, ${deadEnds.length} dead-end events → docs/process-audit.md`);
+console.log(`process audit: ${STEPS.length} steps, ${human.length} manual (${overdue.length} overdue, ${dueNow.length} due this month for an agent), ${slipped.length} slipped, ${gaps.length} gaps, ${deadEnds.length} dead-end events → docs/process-audit.md`);
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):\n- ${errors.join("\n- ")}`);
   process.exit(1);
