@@ -50,7 +50,7 @@ const en = {
     consent: "I agree that {brand} processes my answers to send me this report and contacts me about it and about offers for my trade. I can unsubscribe with one click.", reminders: "Also remind me before my deadlines", unlock: "Show my plan", consentNeeded: "Please tick the consent box.", error: "Something went wrong. Please try again.",
     plan: "Your plan", from: "from €{p}/month", payback: "pays for itself {x}× a year", details: "Details",
     summary: "Your biggest leak is \"{top}\": about {amount} a year. Start there; {solution} pays for itself {x} times a year.",
-    call: "Book a free 20-minute call", called: "Thanks. We will call you within one working day.", link: "Your report link (keep it)", inChat: "Do the check-up here (2 min)", offer: "I can measure this for your firm in 2 minutes, right here in the chat.",
+    call: "Book a free 20-minute call", called: "Thanks. We will call you within one working day.", link: "Your report link (keep it)", inChat: "Do the check-up here (2 min)", pickTime: "Prefer a fixed time? Pick one here", resume: "Your check-up result is still waiting for you.", resumeOpen: "Open my result", offer: "I can measure this for your firm in 2 minutes, right here in the chat.",
   },
   hub: {
     updated: "Updated", sources: "Sources", source: "Source", checked: "Every claim links to its source. Rules and deadlines need an official source or two independent ones.",
@@ -60,13 +60,19 @@ const en = {
     solutions: "Solutions for this trade", checkup: "Book a free check-up", pending: "This hub is being prepared. The checked version is waiting for our editors' approval.",
     hook: { cta: "Get my list", next: "Next", back: "Back", email: "Work email", consent: "I agree to receive emails from {brand} about deadlines and offers for my trade. I can unsubscribe with one click.", reminders: "Also remind me 30 days before each deadline", sent: "Done. Check your inbox to confirm; your list is below.", yours: "Your deadlines", none: "Nothing urgent for your answers right now. We will tell you when that changes.", privacy: "We use your email only for this. No sharing, EU servers.", calc: "Estimate", error: "Something went wrong. Please try again.", consentNeeded: "Please tick the consent box." },
   },
+  book: {
+    title: "Book a call", sub: "{company}: pick a time for a free {n}-minute call. We look at your numbers together and say what to fix first. No sales pitch.",
+    done: "Booked: {when}. You get a confirmation by email; we call you at that time.", already: "Your call is booked: {when}. Need another time? Just reply to our email.",
+    taken: "Someone took that time a moment ago. Please pick another one.", error: "Something went wrong. Please try again.", none: "No free times in the next days. Reply to our email and we find one.",
+    tz: "Times are Italian time (CET).",
+  },
   forPage: {
     kicker: "Prepared for", sub: "We made this page from public sources before writing to you. Every number below is an estimate you can correct in the chat.",
     facts: "What we found", estimate: "Estimated check-up", estimateNote: "Estimated from public data and typical values for your trade; correct it in the chat for your real numbers.",
     persona: "Your company assistant (free)", personaNote: "A first profile of your company. Correct it and it becomes your own assistant: it answers customers and prepares quotes the way you work.",
     pains: "What may cost you time", questions: "Questions worth answering",
     chat: "Talk to it", hello: "Hi, I am the first assistant of {company}. I know what is on this page. Tell me what is wrong or missing, or answer a few questions and I will turn the estimate into your real numbers.",
-    remove: "Do not want this page? Remove it", prepared: "Prepared on {d}",
+    bookCall: "Book a free 20-minute call", remove: "Do not want this page? Remove it", prepared: "Prepared on {d}",
   },
 };
 
@@ -120,7 +126,7 @@ const fa: SiteCopy = {
     consent: "موافقم {brand} پاسخ‌هایم را برای فرستادن این گزارش پردازش کند و درباره آن و پیشنهادهای صنفم با من تماس بگیرد. با یک کلیک لغو می‌کنم.", reminders: "پیش از مهلت‌هایم هم یادآوری کن", unlock: "برنامه من را نشان بده", consentNeeded: "لطفاً تیک رضایت را بزنید.", error: "مشکلی پیش آمد. دوباره امتحان کنید.",
     plan: "برنامه شما", from: "از {p} یورو در ماه", payback: "سالی {x} برابر هزینه‌اش را برمی‌گرداند", details: "جزئیات",
     summary: "بزرگ‌ترین نشتی شما «{top}» است: حدود {amount} در سال. از همین شروع کنید؛ {solution} سالی {x} برابر هزینه‌اش را برمی‌گرداند.",
-    call: "رزرو تماس رایگان ۲۰ دقیقه‌ای", called: "ممنون. تا یک روز کاری تماس می‌گیریم.", link: "لینک گزارش شما (نگهش دارید)", inChat: "چک‌آپ را همین‌جا انجام بده (۲ دقیقه)", offer: "می‌توانم همین‌جا در چت، در ۲ دقیقه این را برای شرکت شما اندازه بگیرم.",
+    call: "رزرو تماس رایگان ۲۰ دقیقه‌ای", called: "ممنون. تا یک روز کاری تماس می‌گیریم.", link: "لینک گزارش شما (نگهش دارید)", inChat: "چک‌آپ را همین‌جا انجام بده (۲ دقیقه)", pickTime: "زمان مشخصی می‌خواهید؟ اینجا انتخاب کنید", resume: "نتیجه چک‌آپ شما هنوز منتظر شماست.", resumeOpen: "باز کردن نتیجه", offer: "می‌توانم همین‌جا در چت، در ۲ دقیقه این را برای شرکت شما اندازه بگیرم.",
   },
   hub: {
     updated: "به‌روزرسانی", sources: "منابع", source: "منبع", checked: "هر ادعا به منبعش لینک دارد. قوانین و مهلت‌ها یک منبع رسمی یا دو منبع مستقل لازم دارند.",
@@ -130,13 +136,19 @@ const fa: SiteCopy = {
     solutions: "راه‌حل‌های این صنف", checkup: "رزرو چک‌آپ رایگان", pending: "این هاب در حال آماده‌سازی است. نسخه بررسی‌شده منتظر تأیید ویراستاران ماست.",
     hook: { cta: "فهرست من را بده", next: "بعدی", back: "قبلی", email: "ایمیل کاری", consent: "موافقم که {brand} درباره مهلت‌ها و پیشنهادهای صنف من ایمیل بفرستد. با یک کلیک لغو می‌کنم.", reminders: "۳۰ روز پیش از هر مهلت هم یادآوری کن", sent: "انجام شد. ایمیلتان را برای تأیید ببینید؛ فهرستتان پایین است.", yours: "مهلت‌های شما", none: "برای پاسخ‌های شما الان مورد فوری نیست. اگر تغییر کرد خبر می‌دهیم.", privacy: "ایمیل شما فقط برای همین استفاده می‌شود. بدون اشتراک‌گذاری، سرور در اتحادیه اروپا.", calc: "برآورد", error: "مشکلی پیش آمد. دوباره امتحان کنید.", consentNeeded: "لطفاً تیک رضایت را بزنید." },
   },
+  book: {
+    title: "رزرو تماس", sub: "{company}: یک زمان برای تماس رایگان {n} دقیقه‌ای انتخاب کنید. عددهایتان را با هم می‌بینیم و می‌گوییم اول چه چیزی را درست کنید. بدون فروش.",
+    done: "رزرو شد: {when}. تأیید را ایمیل می‌کنیم و همان ساعت تماس می‌گیریم.", already: "تماس شما رزرو شده است: {when}. زمان دیگری می‌خواهید؟ ایمیل ما را جواب دهید.",
+    taken: "این زمان همین الان رزرو شد. لطفاً زمان دیگری انتخاب کنید.", error: "مشکلی پیش آمد. دوباره امتحان کنید.", none: "در روزهای آینده زمان خالی نیست. ایمیل ما را جواب دهید تا زمانی پیدا کنیم.",
+    tz: "زمان‌ها به وقت ایتالیا (CET) است.",
+  },
   forPage: {
     kicker: "آماده‌شده برای", sub: "این صفحه را پیش از نوشتن به شما، از منابع عمومی ساختیم. هر عدد اینجا برآورد است و در چت اصلاحش می‌کنید.",
     facts: "آنچه پیدا کردیم", estimate: "چک‌آپ برآوردی", estimateNote: "از داده‌های عمومی و مقدارهای معمول صنف شما برآورد شده؛ در چت عددهای واقعی را بدهید.",
     persona: "دستیار شرکت شما (رایگان)", personaNote: "نخستین پروفایل شرکت شما. اصلاحش کنید تا دستیار خودتان شود: به مشتری جواب می‌دهد و پیش‌فاکتور را به روش شما آماده می‌کند.",
     pains: "چیزهایی که شاید وقتتان را می‌گیرد", questions: "سؤال‌هایی که ارزش جواب دادن دارد",
     chat: "با آن حرف بزنید", hello: "سلام، من نخستین دستیار {company} هستم. آنچه در این صفحه است را می‌دانم. بگویید چه چیزی غلط است یا جا افتاده، یا به چند سؤال جواب دهید تا برآورد به عددهای واقعی شما تبدیل شود.",
-    remove: "این صفحه را نمی‌خواهید؟ حذفش کنید", prepared: "آماده‌شده در {d}",
+    bookCall: "رزرو تماس رایگان ۲۰ دقیقه‌ای", remove: "این صفحه را نمی‌خواهید؟ حذفش کنید", prepared: "آماده‌شده در {d}",
   },
 };
 
@@ -173,7 +185,7 @@ const de: SiteCopy = {
     consent: "Ich willige ein, dass {brand} meine Antworten verarbeitet, mir diesen Bericht sendet und mich dazu und zu Angeboten für meine Branche kontaktiert. Abmeldung mit einem Klick.", reminders: "Auch vor meinen Fristen erinnern", unlock: "Meinen Plan zeigen", consentNeeded: "Bitte die Einwilligung ankreuzen.", error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     plan: "Ihr Plan", from: "ab {p} €/Monat", payback: "amortisiert sich {x}× im Jahr", details: "Details",
     summary: "Ihr größtes Leck ist „{top}“: etwa {amount} pro Jahr. Beginnen Sie dort; {solution} amortisiert sich {x}-mal im Jahr.",
-    call: "Gratis-Termin (20 Minuten) buchen", called: "Danke. Wir rufen innerhalb eines Werktags an.", link: "Ihr Berichtslink (aufbewahren)", inChat: "Check hier machen (2 Min.)", offer: "Ich kann das für Ihren Betrieb in 2 Minuten hier im Chat messen.",
+    call: "Gratis-Termin (20 Minuten) buchen", called: "Danke. Wir rufen innerhalb eines Werktags an.", link: "Ihr Berichtslink (aufbewahren)", inChat: "Check hier machen (2 Min.)", pickTime: "Lieber eine feste Zeit? Hier wählen", resume: "Ihr Check-Ergebnis wartet noch auf Sie.", resumeOpen: "Mein Ergebnis öffnen", offer: "Ich kann das für Ihren Betrieb in 2 Minuten hier im Chat messen.",
   },
   hub: {
     updated: "Aktualisiert", sources: "Quellen", source: "Quelle", checked: "Jede Aussage verlinkt ihre Quelle. Regeln und Fristen brauchen eine amtliche oder zwei unabhängige Quellen.",
@@ -183,13 +195,19 @@ const de: SiteCopy = {
     solutions: "Lösungen für dieses Handwerk", checkup: "Gratis-Check buchen", pending: "Dieser Hub wird vorbereitet. Die geprüfte Fassung wartet auf die Freigabe der Redaktion.",
     hook: { cta: "Meine Liste erhalten", next: "Weiter", back: "Zurück", email: "Geschäftliche E-Mail", consent: "Ich willige ein, E-Mails von {brand} zu Fristen und Angeboten für meine Branche zu erhalten. Abmeldung mit einem Klick.", reminders: "Auch 30 Tage vor jeder Frist erinnern", sent: "Erledigt. Bitte bestätigen Sie per E-Mail; Ihre Liste steht unten.", yours: "Ihre Fristen", none: "Für Ihre Antworten ist gerade nichts dringend. Wir melden uns, wenn sich das ändert.", privacy: "Ihre E-Mail nutzen wir nur dafür. Keine Weitergabe, Server in der EU.", calc: "Berechnen", error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", consentNeeded: "Bitte die Einwilligung ankreuzen." },
   },
+  book: {
+    title: "Termin buchen", sub: "{company}: Wählen Sie eine Zeit für ein kostenloses Gespräch von {n} Minuten. Wir sehen uns Ihre Zahlen gemeinsam an und sagen, was zuerst hilft. Kein Verkaufsgespräch.",
+    done: "Gebucht: {when}. Sie erhalten eine Bestätigung per E-Mail; wir rufen Sie zu dieser Zeit an.", already: "Ihr Termin ist gebucht: {when}. Andere Zeit? Antworten Sie einfach auf unsere E-Mail.",
+    taken: "Diese Zeit wurde gerade vergeben. Bitte wählen Sie eine andere.", error: "Etwas ist schiefgelaufen. Bitte noch einmal.", none: "In den nächsten Tagen ist nichts frei. Antworten Sie auf unsere E-Mail, wir finden einen Termin.",
+    tz: "Zeiten in italienischer Zeit (MEZ).",
+  },
   forPage: {
     kicker: "Vorbereitet für", sub: "Diese Seite haben wir aus öffentlichen Quellen erstellt, bevor wir Ihnen schreiben. Jede Zahl ist eine Schätzung, die Sie im Chat korrigieren.",
     facts: "Was wir gefunden haben", estimate: "Geschätzter Check", estimateNote: "Geschätzt aus öffentlichen Daten und typischen Werten Ihres Handwerks; im Chat werden es Ihre echten Zahlen.",
     persona: "Ihr Firmenassistent (gratis)", personaNote: "Ein erstes Profil Ihres Betriebs. Korrigieren Sie es, und es wird Ihr eigener Assistent: beantwortet Kunden und bereitet Angebote so vor, wie Sie arbeiten.",
     pains: "Was Sie Zeit kosten könnte", questions: "Fragen, die sich lohnen",
     chat: "Mit ihm sprechen", hello: "Hallo, ich bin der erste Assistent von {company}. Ich kenne, was auf dieser Seite steht. Sagen Sie mir, was falsch ist oder fehlt, oder beantworten Sie ein paar Fragen für Ihre echten Zahlen.",
-    remove: "Diese Seite nicht gewünscht? Entfernen", prepared: "Erstellt am {d}",
+    bookCall: "Gratis-Termin (20 Minuten) buchen", remove: "Diese Seite nicht gewünscht? Entfernen", prepared: "Erstellt am {d}",
   },
 };
 
@@ -226,7 +244,7 @@ const it: SiteCopy = {
     consent: "Acconsento che {brand} tratti le mie risposte per inviarmi questo report e mi contatti in merito e per offerte del mio settore. Posso disiscrivermi con un clic.", reminders: "Avvisami anche prima delle mie scadenze", unlock: "Mostra il mio piano", consentNeeded: "Spunta la casella del consenso.", error: "Qualcosa è andato storto. Riprova.",
     plan: "Il tuo piano", from: "da €{p}/mese", payback: "si ripaga {x} volte l'anno", details: "Dettagli",
     summary: "La tua perdita più grande è \"{top}\": circa {amount} l'anno. Parti da lì; {solution} si ripaga {x} volte l'anno.",
-    call: "Prenota una call gratuita di 20 minuti", called: "Grazie. Ti chiamiamo entro un giorno lavorativo.", link: "Il link al tuo report (conservalo)", inChat: "Fai il check-up qui (2 min)", offer: "Posso misurarlo per la tua impresa in 2 minuti, qui nella chat.",
+    call: "Prenota una call gratuita di 20 minuti", called: "Grazie. Ti chiamiamo entro un giorno lavorativo.", link: "Il link al tuo report (conservalo)", inChat: "Fai il check-up qui (2 min)", pickTime: "Preferisci un orario preciso? Sceglilo qui", resume: "Il risultato del tuo check-up ti aspetta ancora.", resumeOpen: "Apri il mio risultato", offer: "Posso misurarlo per la tua impresa in 2 minuti, qui nella chat.",
   },
   hub: {
     updated: "Aggiornato", sources: "Fonti", source: "Fonte", checked: "Ogni affermazione rimanda alla sua fonte. Regole e scadenze richiedono una fonte ufficiale o due indipendenti.",
@@ -236,13 +254,19 @@ const it: SiteCopy = {
     solutions: "Soluzioni per il tuo mestiere", checkup: "Prenota un check-up gratuito", pending: "Questo hub è in preparazione. La versione verificata attende l'approvazione della redazione.",
     hook: { cta: "Ricevi la mia lista", next: "Avanti", back: "Indietro", email: "Email di lavoro", consent: "Acconsento a ricevere email da {brand} su scadenze e offerte per il mio settore. Posso disiscrivermi con un clic.", reminders: "Avvisami anche 30 giorni prima di ogni scadenza", sent: "Fatto. Conferma dalla tua email; la tua lista è qui sotto.", yours: "Le tue scadenze", none: "Per le tue risposte non c'è nulla di urgente ora. Ti avviseremo se cambia.", privacy: "Usiamo la tua email solo per questo. Nessuna cessione, server nell'UE.", calc: "Calcola", error: "Qualcosa è andato storto. Riprova.", consentNeeded: "Spunta la casella del consenso." },
   },
+  book: {
+    title: "Prenota una chiamata", sub: "{company}: scegliete un orario per una chiamata gratuita di {n} minuti. Guardiamo insieme i vostri numeri e vi diciamo cosa sistemare per primo. Nessuna vendita.",
+    done: "Prenotato: {when}. Ricevete una conferma per email; vi chiamiamo a quell'ora.", already: "La vostra chiamata è prenotata: {when}. Serve un altro orario? Rispondete alla nostra email.",
+    taken: "Questo orario è stato appena preso. Sceglietene un altro.", error: "Qualcosa è andato storto. Riprovate.", none: "Nessun orario libero nei prossimi giorni. Rispondete alla nostra email e ne troviamo uno.",
+    tz: "Orari in ora italiana (CET).",
+  },
   forPage: {
     kicker: "Preparato per", sub: "Abbiamo preparato questa pagina da fonti pubbliche prima di scrivervi. Ogni numero è una stima che potete correggere nella chat.",
     facts: "Cosa abbiamo trovato", estimate: "Check-up stimato", estimateNote: "Stimato da dati pubblici e valori tipici del vostro mestiere; nella chat diventa con i vostri numeri reali.",
     persona: "Il vostro assistente aziendale (gratis)", personaNote: "Un primo profilo della vostra impresa. Correggetelo e diventa il vostro assistente: risponde ai clienti e prepara i preventivi come lavorate voi.",
     pains: "Cosa potrebbe farvi perdere tempo", questions: "Domande che vale la pena chiarire",
     chat: "Parlategli", hello: "Ciao, sono il primo assistente di {company}. So cosa c'è in questa pagina. Ditemi cosa è sbagliato o manca, oppure rispondete a qualche domanda e trasformo la stima nei vostri numeri reali.",
-    remove: "Non volete questa pagina? Rimuovetela", prepared: "Preparata il {d}",
+    bookCall: "Prenota una chiamata gratuita di 20 minuti", remove: "Non volete questa pagina? Rimuovetela", prepared: "Preparata il {d}",
   },
 };
 

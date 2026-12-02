@@ -3,6 +3,8 @@ import { AGENTS } from "@/config/agents";
 import type { Db } from "@/db";
 import { approvals, experiments, invoices, leads, orders, prospects, reports, subscriptions, touches } from "@/db/schema";
 import { agentBoard, monthSpend } from "./agents";
+import { upcomingMeetings } from "./booking";
+import { romeDay } from "./orchestrator";
 import { realOrg } from "./demo";
 import { latestHealth } from "./health";
 import { type OpsItem, opsWatch } from "./ops-watch";
@@ -45,6 +47,12 @@ export async function buildBrief(db: Db, now = new Date()): Promise<Brief> {
   const stuckAll = [...ops.items].sort((a: OpsItem, b: OpsItem) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
 
   const decisions: { text: string; link: string }[] = [];
+  // calls people booked for today come first: Javad joins booked meetings only (process map checkup.call)
+  const today = romeDay(now);
+  for (const m of (await upcomingMeetings(db, now)).filter((x) => romeDay(x.startsAt) === today)) {
+    const at = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(m.startsAt);
+    decisions.push({ text: `📅 ${at} call with ${m.company} (${m.minutes} min${m.phone ? `, ${m.phone}` : ""})`, link: `/cockpit/crm/${m.prospectId}` });
+  }
   const pendingApprovals = await count(db.select({ n }).from(approvals).where(eq(approvals.status, "pending")));
   if (pendingApprovals) decisions.push({ text: `${pendingApprovals} draft(s) to approve before they go public`, link: "/cockpit/approvals" });
   // an order waits for Javad's "Send contract" (order.convert, 1-day promise to the buyer); listed from the first minute

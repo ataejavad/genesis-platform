@@ -59,7 +59,7 @@ describe("check-up funnel", () => {
     const full = await unlockCheckup(db, site, id, lead, async () => "Inizia dai preventivi.");
     expect(full.leaks[0]).toMatchObject({ solution: "drawing-quote" });
     expect(full.advice).toBe("Inizia dai preventivi.");
-    expect(await requestCall(db, site, id)).toEqual({ already: false });
+    expect(await requestCall(db, site, id)).toMatchObject({ already: false, bookUrl: expect.stringContaining("/it-it/book/") });
     expect(await db.select().from(leads)).toMatchObject([{ email: "anna@officina.it", industry: "metal", hook: "checkup", tags: ["import"] }]);
     expect((await db.select().from(events)).map((e) => e.type).filter((t) => !t.startsWith("prospect."))).toEqual(["checkup.completed", "lead.captured", "checkup.unlocked", "checkup.call_requested"]);
     expect(await checkupFunnel(db)).toEqual([{ industry: "metal", entrance: "home", completed: 1, unlocked: 1, calls: 1 }]);

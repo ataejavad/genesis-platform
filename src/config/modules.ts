@@ -70,6 +70,7 @@ export const MODULES: ModuleDef[] = [
   { n: 19, name: "Outbox: email + AI calls", system: "acquire", runs: "every 10 min", job: "outreach.send", uses: MAIL, kpi: "touchesSent", link: "/cockpit/outreach" },
   { n: 20, name: "WhatsApp agent", system: "acquire", runs: "WhatsApp provider webhook", agent: "whatsapp-agent", uses: ["whatsapp"], events: ["whatsapp.received"], link: "/cockpit/agents" },
   { n: 21, name: "Speed-to-lead alerts", system: "convert", runs: "on every inbound event", uses: CHAT, events: ["checkup.call_requested", "company_page.viewed", "prospect.stage_changed"], kpi: "inbound", link: "/cockpit/crm" },
+  { n: 91, name: "Booking page (call requests and company pages book a 20-minute call themselves)", system: "convert", runs: "on every call request and page visit", uses: ["email", ...CHAT], events: ["meeting.booked", "company_page.returned"], kpi: "meetings", link: "/cockpit/crm" },
   { n: 22, name: "CRM funnel + channel KPI", system: "convert", runs: "on every CRM view", events: ["prospect.stage_changed"], kpi: "replies", link: "/cockpit/crm" },
   { n: 58, name: "Lead double opt-in → CRM", system: "acquire", runs: "on the confirmation link", events: ["lead.confirmed"], kpi: "confirmRate", link: "/cockpit/leads" },
   { n: 86, name: "Media writer (LinkedIn, video script, newsletter)", system: "acquire", runs: "Monday 07:00", agent: "media-writer", job: "media.drafts", uses: AI, webSearch: true, kpi: "mediaQueue", link: "/cockpit/media" },

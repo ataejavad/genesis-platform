@@ -7,7 +7,7 @@ import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
-  experiments, invoices, orders, inviteTokens, jobs, leads, lessons, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
+  experiments, invoices, orders, inviteTokens, jobs, leads, lessons, meetings, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
 } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
@@ -89,7 +89,8 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   drafts: async ({ db }) => `${await n(db.select({ n: count() }).from(touches).where(eq(touches.status, "draft")))} messages wait for you`,
   blockedTouches: async ({ db }) => `${await n(db.select({ n: count() }).from(touches).where(and(inArray(touches.status, ["draft", "approved"]), isNotNull(touches.blockedReason))))} touches blocked`,
   touchesSent: async ({ db, month }) => `${await n(db.select({ n: count() }).from(touches).where(gte(touches.sentAt, month)))} sent this month`,
-  inbound: async ({ db, now }) => `${await n(db.select({ n: count() }).from(events).where(and(inArray(events.type, ["checkup.call_requested", "company_page.viewed", "whatsapp.received"]), gte(events.createdAt, new Date(now.getTime() - 7 * DAY)))))} inbound in 7 days`,
+  inbound: async ({ db, now }) => `${await n(db.select({ n: count() }).from(events).where(and(inArray(events.type, ["checkup.call_requested", "company_page.viewed", "meeting.booked", "whatsapp.received"]), gte(events.createdAt, new Date(now.getTime() - 7 * DAY)))))} inbound in 7 days`,
+  meetings: async ({ db, month }) => `${await n(db.select({ n: count() }).from(meetings).where(gte(meetings.createdAt, month)))} calls booked this month`,
   replies: async ({ db, month }) => `${await n(db.select({ n: count() }).from(prospects).where(gte(prospects.repliedAt, month)))} replies this month`,
   confirmRate: async ({ db, month }) => {
     const [r] = await db.select({ all: count(), ok: count(leads.confirmedAt) }).from(leads).where(gte(leads.createdAt, month));

@@ -489,6 +489,26 @@ export const companyPages = pgTable(
   (t) => [uniqueIndex("company_pages_prospect_idx").on(t.prospectId)],
 );
 
+// A 20-minute call a company booked on our booking page (process map checkup.call / meeting.booked). Our sales data,
+// like prospects: org_id is set once the company signs. One booking per slot.
+export const meetings = pgTable(
+  "meetings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").references(() => organizations.id),
+    prospectId: uuid("prospect_id").notNull().references(() => prospects.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    minutes: integer("minutes").notNull(),
+    locale: text("locale").notNull(),
+    // where the link came from: "call-request" (check-up), "page" (company page), "email"
+    source: text("source").notNull(),
+    // booked → done | no_show | cancelled
+    status: text("status").notNull().default("booked"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("meetings_slot_idx").on(t.startsAt).where(sql`status = 'booked'`), index("meetings_prospect_idx").on(t.prospectId)],
+);
+
 // Unified inbox: every message a company sends us or we send it outside sequences (WhatsApp first).
 export const inbox = pgTable(
   "inbox",

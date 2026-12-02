@@ -19,6 +19,8 @@ export type EventType =
   | "outreach.approved"
   | "outreach.switch_changed"
   | "company_page.viewed"
+  | "company_page.returned"
+  | "meeting.booked"
   | "whatsapp.received"
   | "customer.created"
   | "subscription.started"
