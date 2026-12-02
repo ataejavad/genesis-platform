@@ -90,6 +90,7 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   blockedTouches: async ({ db }) => `${await n(db.select({ n: count() }).from(touches).where(and(inArray(touches.status, ["draft", "approved"]), isNotNull(touches.blockedReason))))} touches blocked`,
   touchesSent: async ({ db, month }) => `${await n(db.select({ n: count() }).from(touches).where(gte(touches.sentAt, month)))} sent this month`,
   inbound: async ({ db, now }) => `${await n(db.select({ n: count() }).from(events).where(and(inArray(events.type, ["checkup.call_requested", "company_page.viewed", "meeting.booked", "whatsapp.received"]), gte(events.createdAt, new Date(now.getTime() - 7 * DAY)))))} inbound in 7 days`,
+  autoApproved: async ({ db, month }) => `${await n(db.select({ n: count() }).from(touches).where(and(eq(touches.approvedBy, "system:auto-approve"), gte(touches.createdAt, month))))} messages approved by the rule this month`,
   meetings: async ({ db, month }) => `${await n(db.select({ n: count() }).from(meetings).where(gte(meetings.createdAt, month)))} calls booked this month`,
   replies: async ({ db, month }) => `${await n(db.select({ n: count() }).from(prospects).where(gte(prospects.repliedAt, month)))} replies this month`,
   confirmRate: async ({ db, month }) => {

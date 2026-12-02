@@ -453,6 +453,8 @@ export const touches = pgTable(
     body: text("body").notNull(),
     // Persian version for Javad's review; never sent
     bodyFa: text("body_fa"),
+    // the personal line was written by an agent (research), not taken from the template: never auto-approved
+    agentLine: boolean("agent_line").notNull().default(false),
     // draft (waits for approval) → approved → sent | done; skipped, blocked (rule), cancelled (reply or opt-out)
     status: text("status").notNull().default("draft"),
     blockedReason: text("blocked_reason"),

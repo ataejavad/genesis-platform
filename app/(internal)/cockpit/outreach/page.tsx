@@ -2,6 +2,7 @@ import Link from "next/link";
 import { linkedinSearch } from "@/providers/people-search";
 import { getDb } from "@/db";
 import { outreachQueue, priority } from "@/server/crm";
+import { AUTO, approvalTrack } from "@/server/auto-approve";
 import { mailerFromEnv } from "@/server/mailer";
 import { OUTCOMES, allSwitches } from "@/server/outreach";
 import { COUNTRY_RULES, SWITCHES } from "@/server/outreach-rules";
@@ -25,7 +26,7 @@ const LABEL: Record<string, string> = { "email-cold": "Cold email", "voice-ai": 
 export default async function Outreach() {
   const db = getDb();
   const now = new Date();
-  const [q, switches, waiting] = await Promise.all([outreachQueue(db, now), allSwitches(db), researchWaiting(db)]);
+  const [q, switches, waiting, tracks] = await Promise.all([outreachQueue(db, now), allSwitches(db), researchWaiting(db), Promise.all(["warm", "cold", "callback"].map((s) => approvalTrack(db, s)))]);
   const on = (cc: string, ch: string) => switches.some((s) => s.country === cc && s.channel === ch && s.enabled);
   const mailer = mailerFromEnv();
   const voice = voiceFromEnv();
@@ -58,6 +59,10 @@ export default async function Outreach() {
       </div>
 
       <h2>Approve first messages</h2>
+      <p className="small muted">
+        Auto-approval: {tracks.map((t) => <span key={t.sequence} className={`badge ${t.ready ? "ok" : ""}`} style={{ marginRight: 6 }}>{t.sequence} {Math.min(t.streak, AUTO.streak)}/{AUTO.streak}{t.edited ? ` · ${t.edited} edited` : ""}{t.ready ? " · on" : ""}</span>)}
+        After {AUTO.streak} approvals in a row of one kind (at most {Math.round(AUTO.maxEditShare * 100)}% edited), new template-only messages of that kind approve themselves; 1 in {AUTO.sampleEvery} still comes to you, and one rejection starts the count again. Off: job outreach.autoapprove in Systems.
+      </p>
       {q.approvals.length === 0 && <div className="card empty small">Nothing waiting. New companies arrive from Find customers above, the company agent (npm run agents:outbound) or the check-up.</div>}
       {q.approvals.map(({ p, touches }) => {
         const pr = priority(p, now);

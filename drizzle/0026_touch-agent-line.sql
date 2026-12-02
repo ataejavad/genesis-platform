@@ -1,0 +1,1 @@
+ALTER TABLE "touches" ADD COLUMN "agent_line" boolean DEFAULT false NOT NULL;

@@ -66,6 +66,7 @@ export const MODULES: ModuleDef[] = [
   { n: 16, name: "Company research + page + persona", system: "acquire", runs: "per new company", agent: "company-research", events: ["company_page.viewed"], kpi: "pageViews", link: "/cockpit/crm" },
   { n: 85, name: "Research backlog (companies saved without research)", system: "acquire", runs: "daily 09:30 + Cockpit › Outbound", job: "outbound.research", kpi: "pageViews", link: "/cockpit/outreach" },
   { n: 17, name: "Outreach sequences + approval", system: "acquire", runs: "Javad approves the first message", kpi: "drafts", link: "/cockpit/outreach" },
+  { n: 92, name: "Auto-approval of proven message sequences (20 clean approvals in a row; 1 in 10 still to Javad)", system: "acquire", runs: "every 10 min", job: "outreach.autoapprove", events: ["outreach.approved"], kpi: "autoApproved", link: "/cockpit/outreach" },
   { n: 18, name: "Channel switches + legal basis", system: "acquire", runs: "Javad per country", events: ["outreach.switch_changed"], kpi: "blockedTouches", link: "/cockpit/outreach" },
   { n: 19, name: "Outbox: email + AI calls", system: "acquire", runs: "every 10 min", job: "outreach.send", uses: MAIL, kpi: "touchesSent", link: "/cockpit/outreach" },
   { n: 20, name: "WhatsApp agent", system: "acquire", runs: "WhatsApp provider webhook", agent: "whatsapp-agent", uses: ["whatsapp"], events: ["whatsapp.received"], link: "/cockpit/agents" },
