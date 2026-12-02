@@ -8,8 +8,8 @@ export const BRAND = {
   name: "Legend Partner",
   tagline: "Fewer hours lost. More jobs won.",
   positioning: "The first call when your company has a problem.",
-  /** What we are, in one breath (Javad 2026-12-02). Pillars: neutral, accountable for the result, specialist in trade x country x language x law. */
-  pitch: "The first call when your business has a problem: we pick, set up and run the best solution from any provider, for a fixed monthly fee, and we answer for the result. Specialists in each trade and country, in the customer's language and under its rules.",
+  /** What we do, in one breath (2026-12-02). Pillars: neutral, results not software, specialist in trade x country x language x law. Plain description, not a slogan: Javad rejected "first call / accountable for the result" and picks a slogan later. */
+  pitch: "We pick, set up and run the best solution from any provider for a fixed monthly fee, and report the result every month. Specialists in each trade and country, in the customer's language and under its rules.",
   symbol: { name: "The Pact", files: { color: "/brand/symbol.svg", reversed: "/brand/symbol-reversed.svg", appIcon: "/brand/app-icon.svg" } },
   colors: {
     ink: "#111318",
