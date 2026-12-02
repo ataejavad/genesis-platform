@@ -54,7 +54,7 @@ describe("orchestrator schedule (Rome time)", () => {
     const now = new Date("2026-11-01T08:10:00Z"); // Sunday, 09:10 Rome on the 1st
     const ran = await runDue(db, deps, now);
     expect(ran.every((r) => r.ok)).toBe(true);
-    expect(ran.map((r) => r.job)).toEqual(expect.arrayContaining(["outreach.send", "ops.watch", "money", "agents.budget", "daily.report", "results.monthly", "data.retention", "experiments", "lead.reminders"]));
+    expect(ran.map((r) => r.job)).toEqual(expect.arrayContaining(["outreach.send", "ops.watch", "money", "agents.budget", "daily.report", "data.retention", "experiments", "lead.reminders"]));
     expect((await db.select().from(jobRuns)).length).toBe(ran.length);
     expect(await runDue(db, deps, new Date(now.getTime() + 60_000))).toEqual([]);
     expect((await db.select().from(reports)).length).toBe(1);

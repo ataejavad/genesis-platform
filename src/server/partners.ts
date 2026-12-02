@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
 import { account, apiKeys, deliveries, jobOffers, jobs, memberships, milestones, organizations, partnerDocuments, partnerMessages, partners, partnerServices, payouts, supplyGaps, user } from "@/db/schema";
 import type { Actor } from "./actor";
+import { metric } from "./portal-metrics";
 import { isDemo } from "./demo";
 import { createApiKey } from "./api-keys";
 import { AppError, notFound } from "./errors";
@@ -298,7 +299,13 @@ export async function workFor(db: Db, partnerId: string) {
 
 /* ───────────── Delivery and review ───────────── */
 
-export const deliveryInput = z.object({ link: z.string().url().max(500), note: z.string().max(4000).optional(), selfCheck: z.array(z.boolean()).max(15) });
+export const deliveryInput = z.object({
+  link: z.string().url().max(500),
+  note: z.string().max(4000).optional(),
+  selfCheck: z.array(z.boolean()).max(15),
+  // monthly service: what the work achieved, by metric (src/server/portal-metrics.ts); recorded as results on acceptance
+  results: z.record(z.string().max(40), z.number().min(0).max(1e7)).optional(),
+});
 
 export async function deliver(db: Db, actor: Actor, partnerId: string, jobId: string, input: z.input<typeof deliveryInput>) {
   const v = deliveryInput.parse(input);
@@ -310,7 +317,8 @@ export async function deliver(db: Db, actor: Actor, partnerId: string, jobId: st
     if (v.selfCheck.length !== job.checklist.length || (job.role !== "qa" && v.selfCheck.some((x) => !x))) throw new AppError(400, "self_check", "tick every point of the checklist before delivering");
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(deliveries).where(eq(deliveries.jobId, jobId));
     const note = v.note ? maskContacts(v.note).shown : null;
-    const [row] = await tx.insert(deliveries).values({ jobId, partnerId, version: n + 1, link: v.link, note, selfCheck: v.selfCheck }).returning();
+    const results = v.results ? Object.fromEntries(Object.entries(v.results).filter(([k, x]) => metric(k) && x > 0)) : null;
+    const [row] = await tx.insert(deliveries).values({ jobId, partnerId, version: n + 1, link: v.link, note, selfCheck: v.selfCheck, results: results && Object.keys(results).length ? results : null }).returning();
     await tx.update(jobs).set({ status: "delivered" }).where(eq(jobs.id, jobId));
     const p = await getPartner(tx, partnerId);
     await emit(tx, actor, "delivery.submitted", { type: "delivery", id: row.id }, { jobId, title: job.title, partner: p.name, version: row.version });

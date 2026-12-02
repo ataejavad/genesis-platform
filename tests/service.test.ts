@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { events, jobs, lessons, notifications, orders, partners, prospects, serviceCosts, subscriptions, supplyGaps } from "@/db/schema";
+import { events, jobs, lessons, notifications, orders, outcomes, partners, prospects, serviceCosts, subscriptions, supplyGaps } from "@/db/schema";
 import { billSubscriptions } from "@/server/finance";
 import { needsYou } from "@/server/needs-you";
 import { notifyEvent } from "@/server/notify";
@@ -10,7 +10,7 @@ import { addSubscription, createCustomer } from "@/server/portal";
 import { detectIntent, scriptedReply } from "@/server/portal-chat";
 import { createOrder, humanReview, rejectOrder, seedDelivery } from "@/server/projects";
 import { cancelSubscription, endSubscriptions, keepSubscription, lowMargins, margins, monthlyService, recordCost, recordLoss, suppliersBoard, switchSupplier } from "@/server/service";
-import { inviteCandidates } from "@/server/supply";
+import { autoInvite } from "@/server/supply";
 import { signPartner, useTestDb } from "./helpers";
 
 // Gap audit 2026-10-25b: what the monthly fee delivers, what it costs us, why customers leave, who we recruit.
@@ -58,8 +58,12 @@ describe("monthly service", () => {
     // the partner does the check: real cost booked, the customer is told
     await offerJob(db, sys, job.id); // the worker does this on job.opened
     for (const { offer } of await offersFor(db, anna)) await respondOffer(db, sys, anna, offer.id, true);
-    const d = await deliver(db, sys, anna, job.id, { link: "https://example.com/check", selfCheck: job.checklist.map(() => true) });
+    // the check reports last month's numbers (process map outcome.record); unknown metrics are dropped
+    const d = await deliver(db, sys, anna, job.id, { link: "https://example.com/check", selfCheck: job.checklist.map(() => true), results: { calls_answered: 42, hours_saved: 6, bogus: 3 } });
     await humanReview(db, javad, d.id, job.checklist.map((_, idx) => ({ idx, result: "pass" as const })), 5, "ok");
+    const res = await db.select().from(outcomes).where(eq(outcomes.orgId, orgId));
+    expect(res.map((o) => [o.metric, o.value, o.subscriptionId]).sort()).toEqual([["calls_answered", 42, sub.id], ["hours_saved", 6, sub.id]]);
+    expect(res[0].at.toISOString().slice(0, 7)).toBe("2026-10"); // counted in the month it measured
     expect(await db.select().from(serviceCosts).where(and(eq(serviceCosts.subscriptionId, sub.id), eq(serviceCosts.source, "actual")))).toHaveLength(2);
     const [ev] = await db.select().from(events).where(eq(events.type, "service.checked"));
     expect(ev.payload).toMatchObject({ orgId, period: "2026-11", title: "Controllo e messa a punto mensile" });
@@ -88,7 +92,11 @@ describe("monthly service", () => {
     expect(await db.select().from(supplyGaps)).toHaveLength(1); // one gap per skill and language
     expect((await needsYou(db)).find((n) => n.id === "gaps")?.n).toBe(1);
 
-    expect(await inviteCandidates(db, javad, gap.id)).toBe(1);
+    // nobody presses "Invite back": after 48 hours the system invites by itself (process map supply.invite)
+    expect(await autoInvite(db, new Date(gap.createdAt.getTime() + 47 * 36e5))).toEqual({ gaps: 0, invited: 0 });
+    // Luca was turned away when nobody needed his skill (screened 40); with the skill in demand he screens 55 ≥ 50
+    expect(await autoInvite(db, new Date(gap.createdAt.getTime() + 49 * 36e5))).toEqual({ gaps: 1, invited: 1 });
+    expect(await autoInvite(db, new Date(gap.createdAt.getTime() + 60 * 36e5))).toEqual({ gaps: 0, invited: 0 }); // once per gap
     expect((await db.select().from(notifications).where(eq(notifications.template, "recruitInvite")))[0]).toMatchObject({ email: "luca@example.com" });
     // the invited person applies again: back in Javad's queue, then accepted → gap closed
     expect(await applyPartner(db, { kind: "person", name: "Luca Bianchi", email: "luca@example.com", country: "IT", languages: ["it"], skills: ["ai-setup"], consent: true })).toMatchObject({ id: old.id, duplicate: false });

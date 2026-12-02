@@ -821,6 +821,8 @@ export const deliveries = pgTable(
     note: text("note"),
     // the partner's self-check against the checklist: index → done
     selfCheck: jsonb("self_check").$type<boolean[]>().notNull().default([]),
+    // results the partner or delivering agent measured (metric id → value); become outcomes when accepted
+    results: jsonb("results").$type<Record<string, number>>(),
     // submitted, accepted, changes
     status: text("status").notNull().default("submitted"),
     review: text("review"),
@@ -919,6 +921,8 @@ export type MilestoneTemplate = { title: string; titles?: Record<string, string>
 export type MonthlyPlan = {
   tasks: { title: string; brief: string; protocol: string; skills: string[]; payEur: number; day: number; titles?: Record<string, string> }[];
   costs: { label: string; kind: "tool" | "usage" | "other"; eur: number }[];
+  // what the monthly check reports back as results (process map outcome.record): metric id + € per unit (0 = count only)
+  results?: { metric: string; eurEach: number }[];
 };
 
 // The catalogue: a product we sell = protocols + task template + milestones + price. No package, no sale.

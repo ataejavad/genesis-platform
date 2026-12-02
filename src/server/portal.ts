@@ -120,8 +120,13 @@ export const outcomeInput = z.object({
 
 /** Agents and the team record a delivered result (API scope outcomes:write). */
 export async function addOutcome(db: Db, actor: Actor, input: z.infer<typeof outcomeInput>) {
+  return db.transaction((tx) => insertOutcome(tx, actor, input));
+}
+
+/** The same in the caller's transaction (monthly service results on acceptance). */
+export async function insertOutcome(tx: DbOrTx, actor: Actor, input: z.infer<typeof outcomeInput>) {
   const v = outcomeInput.parse(input);
-  return db.transaction(async (tx) => {
+  {
     const [org] = await tx.select({ id: organizations.id }).from(organizations).where(and(eq(organizations.id, v.orgId), eq(organizations.kind, "customer")));
     if (!org) throw notFound("organization");
     if (v.subscriptionId) {
@@ -132,7 +137,7 @@ export async function addOutcome(db: Db, actor: Actor, input: z.infer<typeof out
     await emit(tx, actor, "outcome.recorded", { type: "organization", id: v.orgId }, { metric: v.metric, value: v.value, eur: v.eur });
     await audit(tx, actor, "outcome.recorded", { type: "outcome", id: row.id }, null, v);
     return row;
-  });
+  }
 }
 
 /* ───────────── Goals, services, next step ───────────── */
