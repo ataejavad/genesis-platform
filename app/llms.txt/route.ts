@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { BRAND } from "@/config/brand";
 import { LOCALES } from "@/config/locales";
 import { listPublished } from "@/server/content";
 
@@ -9,9 +10,9 @@ export async function GET() {
   const base = process.env.APP_URL ?? "";
   const pages = await listPublished(getDb());
   const lines = [
-    `# ${process.env.SITE_NAME ?? "Genesis"}`,
+    `# ${process.env.SITE_NAME ?? BRAND.name}`,
     "",
-    `> ${process.env.SITE_DESCRIPTION ?? "Technology adoption partner for companies: we find, integrate and run the right AI and software for each industry."}`,
+    `> ${process.env.SITE_DESCRIPTION ?? BRAND.pitch}`,
     "",
   ];
   for (const locale of Object.keys(LOCALES)) {

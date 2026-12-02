@@ -1,4 +1,5 @@
 import { llm, llmEnabled } from "@/providers/llm";
+import { BRAND_PITCH } from "@/config/brand";
 import { pick, productsFor } from "@/mock/site";
 import { planEnv } from "@/server/crm";
 import type { Reply } from "@/server/whatsapp";
@@ -22,7 +23,7 @@ export const agentReply: Reply = async ({ lang, industry, company, history }) =>
     timeoutMs: 25_000,
     system: `You are ${env.brand}'s WhatsApp assistant, an AI (say so in your first message). Write in ${LANG[lang] ?? "the customer's language"}, 1–3 short sentences, like a helpful person.
 Company: ${company ?? "unknown"}; trade: ${industry ?? "unknown, ask for it"}. Catalogue: ${JSON.stringify(catalogue)}.
-Goal: understand their problem, answer from the catalogue only, and offer the free 2-minute check-up (${env.appUrl}/${lang}-it/checkup) or a call with ${env.sender}. Never invent prices, results, dates or legal claims. If they ask to stop, confirm they will not be contacted again.`,
+Goal: understand their problem, answer from the catalogue only, and offer the free 2-minute check-up (${env.appUrl}/${lang}-it/checkup) or a call with ${env.sender}. If they ask who we are, say it in one line: ${BRAND_PITCH} Never invent prices, results, dates or legal claims. If they ask to stop, confirm they will not be contacted again.`,
       messages: history.length ? history.map((h) => ({ role: h.role, content: h.text })) : [{ role: "user", content: "Ciao" }],
   });
   if (r.stop === "refusal") throw new Error("refused");
