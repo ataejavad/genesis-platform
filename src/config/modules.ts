@@ -66,10 +66,12 @@ export const MODULES: ModuleDef[] = [
   { n: 16, name: "Company research + page + persona", system: "acquire", runs: "per new company", agent: "company-research", events: ["company_page.viewed"], kpi: "pageViews", link: "/cockpit/crm" },
   { n: 85, name: "Research backlog (companies saved without research)", system: "acquire", runs: "daily 09:30 + Cockpit › Outbound", job: "outbound.research", kpi: "pageViews", link: "/cockpit/outreach" },
   { n: 17, name: "Outreach sequences + approval", system: "acquire", runs: "Javad approves the first message", kpi: "drafts", link: "/cockpit/outreach" },
+  { n: 92, name: "Auto-approval of proven message sequences (20 clean approvals in a row; 1 in 10 still to Javad)", system: "acquire", runs: "every 10 min", job: "outreach.autoapprove", events: ["outreach.approved"], kpi: "autoApproved", link: "/cockpit/outreach" },
   { n: 18, name: "Channel switches + legal basis", system: "acquire", runs: "Javad per country", events: ["outreach.switch_changed"], kpi: "blockedTouches", link: "/cockpit/outreach" },
   { n: 19, name: "Outbox: email + AI calls", system: "acquire", runs: "every 10 min", job: "outreach.send", uses: MAIL, kpi: "touchesSent", link: "/cockpit/outreach" },
   { n: 20, name: "WhatsApp agent", system: "acquire", runs: "WhatsApp provider webhook", agent: "whatsapp-agent", uses: ["whatsapp"], events: ["whatsapp.received"], link: "/cockpit/agents" },
   { n: 21, name: "Speed-to-lead alerts", system: "convert", runs: "on every inbound event", uses: CHAT, events: ["checkup.call_requested", "company_page.viewed", "prospect.stage_changed"], kpi: "inbound", link: "/cockpit/crm" },
+  { n: 91, name: "Booking page (call requests and company pages book a 20-minute call themselves)", system: "convert", runs: "on every call request and page visit", uses: ["email", ...CHAT], events: ["meeting.booked", "company_page.returned"], kpi: "meetings", link: "/cockpit/crm" },
   { n: 22, name: "CRM funnel + channel KPI", system: "convert", runs: "on every CRM view", events: ["prospect.stage_changed"], kpi: "replies", link: "/cockpit/crm" },
   { n: 58, name: "Lead double opt-in → CRM", system: "acquire", runs: "on the confirmation link", events: ["lead.confirmed"], kpi: "confirmRate", link: "/cockpit/leads" },
   { n: 86, name: "Media writer (LinkedIn, video script, newsletter)", system: "acquire", runs: "Monday 07:00", agent: "media-writer", job: "media.drafts", uses: AI, webSearch: true, kpi: "mediaQueue", link: "/cockpit/media" },
@@ -90,14 +92,14 @@ export const MODULES: ModuleDef[] = [
   { n: 24, name: "Customer dashboard chat", system: "retain", runs: "every customer message", agent: "portal-advisor", kpi: "portalChats", link: "/cockpit/customers" },
   { n: 25, name: "Results ledger", system: "retain", runs: "agents + Cockpit › Customers", events: ["outcome.recorded"], kpi: "results", link: "/cockpit/customers" },
   { n: 26, name: "Customer approvals", system: "retain", runs: "agents and team ask", events: ["customer_approval.requested", "customer_approval.decided"], kpi: "customerWaiting", link: "/cockpit/customers" },
-  { n: 27, name: "Customer requests", system: "retain", runs: "chat + request cards", events: ["customer_request.created"], kpi: "openRequests", link: "/cockpit/customers" },
+  { n: 27, name: "Customer requests (catalogue matches priced at once; advisor answers what the customer's facts answer)", system: "retain", runs: "chat + request cards", agent: "portal-advisor", events: ["customer_request.created"], kpi: "openRequests", link: "/cockpit/customers" },
   { n: 28, name: "Customer accounts + services", system: "retain", runs: "from signed contracts", events: ["customer.created", "subscription.started"], kpi: "mrr", link: "/cockpit/customers" },
   { n: 75, name: "Complaint path (fix → new partner → founder)", system: "retain", runs: "'not satisfied' in the chat", events: ["complaint.opened", "complaint.escalated", "complaint.resolved"], kpi: "complaints", link: "/cockpit/customers#complaints" },
   { n: 76, name: "Ratings after each hand-over", system: "retain", runs: "customer accepts a milestone", events: ["milestone.rated"], kpi: "ratings", link: "/cockpit/projects" },
   { n: 79, name: "Monthly service (check-ups per subscription)", system: "retain", runs: "day 1 06:00", job: "service.monthly", events: ["service.checked"], kpi: "monthlyService", link: "/cockpit/projects" },
   { n: 81, name: "Notice + loss reasons", system: "retain", runs: "customer cancels in the chat; deal lost; order rejected", events: ["subscription.cancelled", "subscription.kept", "subscription.ended", "loss.recorded"], kpi: "churn", link: "/cockpit/customers#notices" },
   { n: 62, name: "Customer health (weekly)", system: "retain", runs: "Monday 07:00", job: "customer.health", events: ["customer.at_risk"], kpi: "atRisk", link: "/cockpit/customers" },
-  { n: 63, name: "Monthly results email", system: "retain", runs: "day 1 09:00", job: "results.monthly", uses: MAIL, events: ["results.reported"], link: "/cockpit/customers" },
+  { n: 63, name: "Monthly results email", system: "retain", runs: "day 5 09:00 (after the monthly checks report results)", job: "results.monthly", uses: MAIL, events: ["results.reported"], link: "/cockpit/customers" },
   { n: 64, name: "Success story + referral ask", system: "retain", runs: "when a project closes", events: ["project.closed"], kpi: "stories", link: "/cockpit/customers" },
 
   // deliver
@@ -125,7 +127,7 @@ export const MODULES: ModuleDef[] = [
   { n: 33, name: "Levels + payouts", system: "partner", runs: "on acceptance", events: ["payout.paid"], kpi: "payoutsDue", link: "/cockpit/finance" },
   { n: 34, name: "Partner documents + expiry", system: "partner", runs: "partner adds, we check", events: ["partner.document_added"], kpi: "docsPending", link: "/cockpit/partners" },
   { n: 35, name: "Agent-partner API", system: "partner", runs: "agent partners pull work", kpi: "agentPartners", link: "/cockpit/api" },
-  { n: 82, name: "Recruiting for missing skills", system: "partner", runs: "ops-watch finds a job with no partner", events: ["supply.gap", "supply.invited"], kpi: "supplyGaps", link: "/cockpit/partners#gaps" },
+  { n: 82, name: "Recruiting for missing skills (earlier applicants invited after 48 h)", system: "partner", runs: "ops-watch finds a job with no partner; hourly auto-invite", job: "supply.invite", events: ["supply.gap", "supply.invited"], kpi: "supplyGaps", link: "/cockpit/partners#gaps" },
   { n: 36, name: "Partner assistant + Today list", system: "partner", runs: "every partner message", agent: "partner-advisor", link: "/cockpit/agents" },
 
   // money
@@ -144,6 +146,7 @@ export const MODULES: ModuleDef[] = [
 
   // machine
   { n: 50, name: "Ops watchdog", system: "machine", runs: "hourly", job: "ops.watch", events: ["ops.flagged"], kpi: "stuck", link: "/cockpit" },
+  { n: 93, name: "Backup + restore test (nightly, GitHub Actions)", system: "data", runs: "nightly 01:40 UTC", script: "backup", kpi: "backup", link: "/cockpit/systems" },
   { n: 51, name: "Process auditor", system: "machine", runs: "CI on every push", kpi: "gaps", link: "/cockpit/systems#audit" },
   { n: 66, name: "Orchestrator", system: "machine", runs: "worker / local mode, every minute", kpi: "jobsFailed", link: "/cockpit/agents#jobs" },
   { n: 67, name: "Daily brief", system: "machine", runs: "daily 08:00", job: "daily.report", uses: CHAT, link: "/cockpit" },

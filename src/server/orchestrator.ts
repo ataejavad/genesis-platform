@@ -3,6 +3,7 @@ import { researchBacklog } from "./outbound-run";
 import type { Db } from "@/db";
 import { jobRuns } from "@/db/schema";
 import { checkBudgets } from "./agents";
+import { autoApprove } from "./auto-approve";
 import { aiScout } from "./ai-scout";
 import { ensurePartnerContracts } from "./contracts";
 import { planEnv } from "./crm";
@@ -21,6 +22,7 @@ import { sendDueEmails, startDueAiCalls } from "./outreach";
 import { deliveryWatch } from "./projects";
 import { retention } from "./retention";
 import { endSubscriptions, monthlyService } from "./service";
+import { autoInvite } from "./supply";
 import { isStopped, switchesLike } from "./switches";
 import type { AdminChat } from "./admin-chat";
 import type { VoiceCaller } from "./voice";
@@ -37,10 +39,12 @@ export type JobDef = { id: string; what: string; schedule: Schedule; /** reaches
 
 export const JOBS: JobDef[] = [
   { id: "outreach.send", what: "Approved emails that are due; AI calls where switched on", schedule: { every: 10 }, outward: true, run: async (db, d) => ({ emails: d.mailer ? await sendDueEmails(db, d.mailer) : "no mailer", calls: d.voice ? await startDueAiCalls(db, d.voice, planEnv()) : "no voice" }) },
+  { id: "outreach.autoapprove", what: "Template-only first messages of a sequence type Javad approved 20 times in a row (≤5% edited) approve themselves; 1 in 10 still goes to him", schedule: { every: 10 }, run: (db, _d, now) => autoApprove(db, now) },
   { id: "media.publish", what: "Approved LinkedIn posts, video scripts and newsletter issues whose time has come (one-tap hand-over or email)", schedule: { every: 10 }, outward: true, run: (db, _d, now) => publishDue(db, socialFromEnv(), now) },
   { id: "delivery.watch", what: "Milestones waiting on the customer, project health", schedule: { every: 60 }, run: (db, _d, now) => deliveryWatch(db, now) },
   { id: "ops.watch", what: "Work that stopped moving (process auditor at run time)", schedule: { every: 60 }, run: async (db, _d, now) => { const { items: _items, ...r } = await opsWatch(db, now); return r; } },
   { id: "money", what: "Monthly fees (ending notices), payment reminders, partner framework contracts", schedule: { every: 60 }, run: async (db, _d, now) => ({ ended: await endSubscriptions(db, now), billed: await billSubscriptions(db), dunning: await dunning(db), contracts: await ensurePartnerContracts(db) }) },
+  { id: "supply.invite", what: "Skill gaps open 48 h: earlier well-screened applicants with the skill get one invitation to apply again", schedule: { every: 60 }, outward: true, run: (db, _d, now) => autoInvite(db, now) },
   { id: "agents.budget", what: "Pause agents over their monthly budget", schedule: { every: 60 }, run: (db, _d, now) => checkBudgets(db, now) },
   { id: "lead.reminders", what: "Deadline reminders the hub leads asked for (30 days before)", schedule: { daily: "07:00" }, outward: true, run: (db, _d, now) => leadReminders(db, now) },
   // after the free AI quota resets (midnight Pacific = 09:00 Rome): companies saved without research get it
@@ -51,7 +55,8 @@ export const JOBS: JobDef[] = [
   { id: "media.drafts", what: "Media agent writes the week: LinkedIn posts, a video script, the newsletter issues (drafts for Javad)", schedule: { weekly: 1, at: "07:00" }, run: (db, _d, now) => weeklyDrafts(db, now) },
   { id: "media.today", what: "One fresh LinkedIn post for a working day that has none (planned piece missing or rejected); by hand: one post now (draft for Javad)", schedule: { daily: "07:15" }, run: (db, _d, now, manual) => todayPost(db, now, { manual }) },
   { id: "customer.health", what: "Weekly health score per customer; at-risk alert", schedule: { weekly: 1, at: "07:00" }, run: (db, _d, now) => customerHealthWeek(db, now) },
-  { id: "results.monthly", what: "Each customer's results of last month by email", schedule: { monthly: 1, at: "09:00" }, outward: true, run: (db, _d, now) => monthlyResults(db, now) },
+  // day 5: the monthly checks (due day 3) have reported last month's results by then
+  { id: "results.monthly", what: "Each customer's results of last month by email", schedule: { monthly: 5, at: "09:00" }, outward: true, run: (db, _d, now) => monthlyResults(db, now) },
   { id: "service.monthly", what: "Monthly service: each subscription's check-up tasks to partners + its expected running costs", schedule: { monthly: 1, at: "06:00" }, run: (db, _d, now) => monthlyService(db, now) },
   { id: "data.retention", what: "Delete data past its retention period (GDPR)", schedule: { monthly: 1, at: "03:00" }, run: (db, _d, now) => retention(db, now) },
   { id: "ai.scout", what: "AI-capability scout: what new AI can take over or make cheaper (proposals, switched off)", schedule: { monthly: 3, at: "06:00" }, run: (db, _d, now) => aiScout(db, now) },

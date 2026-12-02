@@ -50,10 +50,10 @@ export async function respond(offerId: string, accept: boolean) {
   }
 }
 
-export async function deliverWork(jobId: string, link: string, note: string, checks: boolean[]) {
+export async function deliverWork(jobId: string, link: string, note: string, checks: boolean[], results?: Record<string, number>) {
   const { user, partner, lang } = await requirePartner();
   try {
-    await deliver(getDb(), actorOf(user.id), partner.id, jobId, { link, note: note || undefined, selfCheck: checks });
+    await deliver(getDb(), actorOf(user.id), partner.id, jobId, { link, note: note || undefined, selfCheck: checks, results: results && Object.keys(results).length ? results : undefined });
     refresh();
     return { ok: true, text: partnerCopy(lang).page.work.delivered };
   } catch (err) {

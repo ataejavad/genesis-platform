@@ -1,11 +1,11 @@
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db";
 import { jobs, partners, supplyGaps } from "@/db/schema";
 import type { Actor } from "./actor";
 import { notFound } from "./errors";
 import { audit, emit } from "./events";
 import { queue } from "./notify";
-import { skillLabel } from "./partner-rules";
+import { screen, skillLabel } from "./partner-rules";
 
 /*
  * Supply gaps (gap audit 2026-10-25b): a job nobody can take is not only a red line for Javad. Ops-watch opens a
@@ -52,13 +52,33 @@ export function recruitingPost(skill: string, language: string | null, country: 
   ].join("\n");
 }
 
+/** Hours a gap stays open before earlier applicants are invited by themselves (process map supply.invite). */
+export const AUTO_INVITE_HOURS = 48;
+/**
+ * No rejection reason is recorded, so the profile is screened again as if the gap's skill had been in demand when
+ * they applied: this score or more means they were turned away for lack of work, not for quality.
+ */
+export const AUTO_INVITE_MIN_SCORE = 50;
+
+/** Hourly: gaps open 48 hours invite their earlier, well-screened applicants without Javad's click. */
+export async function autoInvite(db: Db, now = new Date()) {
+  const due = await db
+    .select({ id: supplyGaps.id })
+    .from(supplyGaps)
+    .where(and(eq(supplyGaps.status, "open"), isNull(supplyGaps.invitedAt), lt(supplyGaps.createdAt, new Date(now.getTime() - AUTO_INVITE_HOURS * 36e5))));
+  let invited = 0;
+  for (const g of due) invited += await inviteCandidates(db, { type: "system", id: "auto-invite" }, g.id, now, AUTO_INVITE_MIN_SCORE);
+  return { gaps: due.length, invited };
+}
+
 /** Earlier applicants with the skill get one invitation to apply again (pending ones are simply decided). */
-export async function inviteCandidates(db: Db, actor: Actor, gapId: string, now = new Date()) {
+export async function inviteCandidates(db: Db, actor: Actor, gapId: string, now = new Date(), minScore = 0) {
   return db.transaction(async (tx) => {
     const [g] = await tx.select().from(supplyGaps).where(eq(supplyGaps.id, gapId)).for("update");
     if (!g || g.status !== "open") throw notFound("gap");
     if (g.invitedAt) return 0;
-    const people = g.candidates.length ? await tx.select().from(partners).where(and(inArray(partners.id, g.candidates), eq(partners.status, "rejected"))) : [];
+    const rejected = g.candidates.length ? await tx.select().from(partners).where(and(inArray(partners.id, g.candidates), eq(partners.status, "rejected"))) : [];
+    const people = rejected.filter((p) => !minScore || screen(p, [g.skill]).score >= minScore);
     for (const p of people) await queue(tx, { audience: "partner", email: p.email, locale: p.locale, name: p.name, partnerId: p.id }, "recruitInvite", { skill: skillLabel(g.skill, p.locale), link: `${appUrl()}/${p.locale}/partners` });
     await tx.update(supplyGaps).set({ invitedAt: now }).where(eq(supplyGaps.id, g.id));
     await emit(tx, actor, "supply.invited", { type: "supply_gap", id: g.id }, { skill: g.skill, invited: people.length });

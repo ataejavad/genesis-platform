@@ -453,6 +453,8 @@ export const touches = pgTable(
     body: text("body").notNull(),
     // Persian version for Javad's review; never sent
     bodyFa: text("body_fa"),
+    // the personal line was written by an agent (research), not taken from the template: never auto-approved
+    agentLine: boolean("agent_line").notNull().default(false),
     // draft (waits for approval) → approved → sent | done; skipped, blocked (rule), cancelled (reply or opt-out)
     status: text("status").notNull().default("draft"),
     blockedReason: text("blocked_reason"),
@@ -487,6 +489,26 @@ export const companyPages = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("company_pages_prospect_idx").on(t.prospectId)],
+);
+
+// A 20-minute call a company booked on our booking page (process map checkup.call / meeting.booked). Our sales data,
+// like prospects: org_id is set once the company signs. One booking per slot.
+export const meetings = pgTable(
+  "meetings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").references(() => organizations.id),
+    prospectId: uuid("prospect_id").notNull().references(() => prospects.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    minutes: integer("minutes").notNull(),
+    locale: text("locale").notNull(),
+    // where the link came from: "call-request" (check-up), "page" (company page), "email"
+    source: text("source").notNull(),
+    // booked → done | no_show | cancelled
+    status: text("status").notNull().default("booked"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("meetings_slot_idx").on(t.startsAt).where(sql`status = 'booked'`), index("meetings_prospect_idx").on(t.prospectId)],
 );
 
 // Unified inbox: every message a company sends us or we send it outside sequences (WhatsApp first).
@@ -799,6 +821,8 @@ export const deliveries = pgTable(
     note: text("note"),
     // the partner's self-check against the checklist: index → done
     selfCheck: jsonb("self_check").$type<boolean[]>().notNull().default([]),
+    // results the partner or delivering agent measured (metric id → value); become outcomes when accepted
+    results: jsonb("results").$type<Record<string, number>>(),
     // submitted, accepted, changes
     status: text("status").notNull().default("submitted"),
     review: text("review"),
@@ -897,6 +921,8 @@ export type MilestoneTemplate = { title: string; titles?: Record<string, string>
 export type MonthlyPlan = {
   tasks: { title: string; brief: string; protocol: string; skills: string[]; payEur: number; day: number; titles?: Record<string, string> }[];
   costs: { label: string; kind: "tool" | "usage" | "other"; eur: number }[];
+  // what the monthly check reports back as results (process map outcome.record): metric id + € per unit (0 = count only)
+  results?: { metric: string; eurEach: number }[];
 };
 
 // The catalogue: a product we sell = protocols + task template + milestones + price. No package, no sale.

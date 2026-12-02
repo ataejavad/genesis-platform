@@ -225,6 +225,7 @@ export async function planTouches(tx: DbOrTx, p: ProspectRow, list: ContactRow[]
       blockedReason: why,
       dueAt: new Date(now.getTime() + s.day * 864e5),
       approvedBy: ok ? "system:inbound" : null,
+      agentLine: Boolean(mine?.local),
     });
   }
   if (rows.length) await tx.insert(touches).values(rows);

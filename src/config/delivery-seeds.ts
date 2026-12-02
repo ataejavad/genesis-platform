@@ -86,8 +86,10 @@ export const PACKAGE_SEEDS: PackageSeed[] = [
     ],
     // what the €390 a month buys after go-live; voice minutes are the cost to watch (actual bill replaces the estimate)
     monthly: {
-      tasks: [{ title: "Monthly check and tune-up", titles: { it: "Controllo e messa a punto mensile", de: "Monatliche Prüfung und Feinabstimmung", fa: "بررسی و تنظیم ماهانه" }, brief: "Review last month's calls: unanswered questions, failed transfers, complaints. Fix the answers and transfer rules, and write three lines for the customer's monthly report.", protocol: "PR-08", skills: ["ai-setup"], payEur: 60, day: 3 }],
+      tasks: [{ title: "Monthly check and tune-up", titles: { it: "Controllo e messa a punto mensile", de: "Monatliche Prüfung und Feinabstimmung", fa: "بررسی و تنظیم ماهانه" }, brief: "Review last month's calls: unanswered questions, failed transfers, complaints. Fix the answers and transfer rules, and write three lines for the customer's monthly report. Fill the results fields: calls answered that would have been missed, office hours saved.", protocol: "PR-08", skills: ["ai-setup"], payEur: 60, day: 3 }],
       costs: [{ label: "Voice minutes (estimate)", kind: "usage", eur: 70 }, { label: "Phone number", kind: "tool", eur: 5 }],
+      // counted from the call log in the monthly check; € per call is set once the customer's margin is agreed (0 = count only)
+      results: [{ metric: "calls_answered", eurEach: 0 }, { metric: "hours_saved", eurEach: 0 }],
     },
   },
   {
@@ -96,8 +98,9 @@ export const PACKAGE_SEEDS: PackageSeed[] = [
     milestones: [{ title: "Follow-up running", titles: { it: "Follow-up attivo", de: "Nachfassen läuft", fa: "پیگیری فعال شد" }, sharePct: 100 }],
     tasks: [{ title: "Set up quote reminders", brief: "Send a friendly reminder 3 and 7 days after each quote; stop when the customer answers.", protocol: "PR-07", skills: ["automation", "crm"], payEur: 160, days: 4, milestone: 0 }],
     monthly: {
-      tasks: [{ title: "Monthly follow-up check", titles: { it: "Controllo mensile dei follow-up", de: "Monatliche Prüfung des Nachfassens", fa: "بررسی ماهانه پیگیری‌ها" }, brief: "Check last month's reminders: sent, bounced, answered. Fix bounces and texts that got no answers; write three lines for the customer's monthly report.", protocol: "PR-07", skills: ["automation", "crm"], payEur: 30, day: 3 }],
+      tasks: [{ title: "Monthly follow-up check", titles: { it: "Controllo mensile dei follow-up", de: "Monatliche Prüfung des Nachfassens", fa: "بررسی ماهانه پیگیری‌ها" }, brief: "Check last month's reminders: sent, bounced, answered. Fix bounces and texts that got no answers; write three lines for the customer's monthly report. Fill the results fields: quotes followed up within the hour, jobs the customer confirmed as won.", protocol: "PR-07", skills: ["automation", "crm"], payEur: 30, day: 3 }],
       costs: [{ label: "Automation runs", kind: "tool", eur: 10 }],
+      results: [{ metric: "quotes_sent", eurEach: 0 }, { metric: "jobs_won", eurEach: 0 }],
     },
   },
   {
@@ -106,8 +109,9 @@ export const PACKAGE_SEEDS: PackageSeed[] = [
     milestones: [{ title: "Leads flowing into the CRM", titles: { it: "I contatti arrivano nel CRM", de: "Leads fließen ins CRM", fa: "سرنخ‌ها به CRM می‌رسند" }, sharePct: 100 }],
     tasks: [{ title: "Connect the website form to the CRM", brief: "Website form leads must reach the CRM with source and phone filled, plus an alert to the office.", protocol: "PR-03", skills: ["automation", "crm"], payEur: 200, days: 3, milestone: 0 }],
     monthly: {
-      tasks: [{ title: "Monthly lead flow check", titles: { it: "Controllo mensile del flusso contatti", de: "Monatliche Prüfung des Lead-Flusses", fa: "بررسی ماهانه جریان سرنخ‌ها" }, brief: "Send a test lead, check last month's leads arrived with source and phone, fix what broke; write three lines for the customer's monthly report.", protocol: "PR-03", skills: ["automation", "crm"], payEur: 25, day: 3 }],
+      tasks: [{ title: "Monthly lead flow check", titles: { it: "Controllo mensile del flusso contatti", de: "Monatliche Prüfung des Lead-Flusses", fa: "بررسی ماهانه جریان سرنخ‌ها" }, brief: "Send a test lead, check last month's leads arrived with source and phone, fix what broke; write three lines for the customer's monthly report. Fill the results field: office hours saved (leads no longer typed by hand).", protocol: "PR-03", skills: ["automation", "crm"], payEur: 25, day: 3 }],
       costs: [{ label: "Automation runs", kind: "tool", eur: 5 }],
+      results: [{ metric: "hours_saved", eurEach: 0 }],
     },
   },
 ];

@@ -2,11 +2,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { and, count, eq, gte, isNotNull } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "@/db";
-import { checkups } from "@/db/schema";
+import type { Db, DbOrTx } from "@/db";
+import { checkups, prospects } from "@/db/schema";
 import { LOCALES } from "@/config/locales";
 import { products } from "@/mock/site";
 import type { Actor } from "./actor";
+import { bookingUrl } from "./booking";
 import { AppError, conflict, notFound } from "./errors";
 import { planEnv, prospectFromCheckup } from "./crm";
 import { audit, emit } from "./events";
@@ -237,6 +238,11 @@ export async function unlockCheckup(db: Db, actor: Actor, id: string, raw: Recor
   });
 }
 
+async function bookLink(tx: DbOrTx, leadId: string, locale: string) {
+  const [p] = await tx.select({ id: prospects.id }).from(prospects).where(eq(prospects.key, `lead:${leadId}`));
+  return p ? bookingUrl(locale, p.id, "call-request") : null;
+}
+
 export async function requestCall(db: Db, actor: Actor, id: string, raw: { phone?: unknown } = {}) {
   const phone = z.string().trim().min(6).max(80).optional().parse(raw.phone ?? undefined);
   if (!z.uuid().safeParse(id).success) throw notFound("check-up");
@@ -244,13 +250,14 @@ export async function requestCall(db: Db, actor: Actor, id: string, raw: { phone
     const [row] = await tx.select().from(checkups).where(eq(checkups.id, id)).for("update");
     if (!row) throw notFound("check-up");
     if (!row.unlockedAt || !row.leadId) throw conflict("leave an email first");
-    if (row.callRequestedAt) return { already: true };
+    if (row.callRequestedAt) return { already: true, bookUrl: await bookLink(tx, row.leadId, row.locale) };
     await tx.update(checkups).set({ callRequestedAt: new Date() }).where(eq(checkups.id, id));
     // A call task due now; the worker also pings Javad on Telegram (answer within 5 minutes).
     await prospectFromCheckup(tx, actor, id, planEnv(), true, phone);
     await emit(tx, actor, "checkup.call_requested", { type: "checkup", id }, { industry: row.industry, entrance: row.entrance, leadId: row.leadId, totalEur: row.totalEur });
     await audit(tx, actor, "checkup.call_requested", { type: "checkup", id }, null, { leadId: row.leadId });
-    return { already: false };
+    // the person can pick a time right away in the chat (the same link also goes out by email)
+    return { already: false, bookUrl: await bookLink(tx, row.leadId, row.locale) };
   });
 }
 

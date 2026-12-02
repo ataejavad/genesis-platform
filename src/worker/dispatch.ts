@@ -8,6 +8,7 @@ import { notifyEvent } from "@/server/notify";
 import { offerJob } from "@/server/partners";
 import { afterDelivery } from "@/server/projects";
 import { checkOrderVat } from "@/server/vies";
+import { triageRequest } from "@/server/request-triage";
 import { type AdminChat, sendAlert, sendApprovalRequest } from "@/server/admin-chat";
 
 export const MAX_ATTEMPTS = 10;
@@ -28,9 +29,17 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     await sendApprovalRequest(db, deps.adminChat, { id: event.subjectId!, title: p.title ?? "", summary: p.summary, requestedBy: event.actor });
   }
   // Speed to lead: a person asked for a call or answered us; the target is a reply within 5 minutes.
-  if (deps.adminChat && event.type === "company_page.viewed") {
-    const p = event.payload as { company?: string; industry?: string };
-    await sendAlert(deps.adminChat, [`👀 ${p.company} (${p.industry}) صفحه‌اش را باز کرد`], `/cockpit/crm/${event.subjectId}`);
+  // Page visits (process map page.viewed): the prepared follow-up goes out by itself; Javad hears only about hot ones.
+  if (deps.adminChat && (event.type === "company_page.returned" || (event.type === "company_page.viewed" && event.payload.hot))) {
+    const p = event.payload as { company?: string; industry?: string; views?: number; followUp?: boolean };
+    const head = event.type === "company_page.returned" ? `🔥 ${p.company} (${p.industry}) opened its page ${p.views}×` : `👀 ${p.company} (${p.industry}) opened its page`;
+    await sendAlert(deps.adminChat, [`${head}${p.followUp ? " · follow-up email moved to now" : ""}`], `/cockpit/crm/${event.subjectId}`);
+  }
+  // A booked call: Javad only joins the meetings people booked (process map checkup.call).
+  if (deps.adminChat && event.type === "meeting.booked") {
+    const p = event.payload as { company?: string; industry?: string; startsAt?: string; minutes?: number; source?: string; phone?: string | null };
+    const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(new Date(String(p.startsAt)));
+    await sendAlert(deps.adminChat, [`📅 Call booked: ${p.company} (${p.industry}) · ${when} Rome · ${p.minutes} min${p.phone ? ` · ${p.phone}` : ""} (${p.source})`], "/cockpit/crm");
   }
   if (deps.adminChat && event.type === "whatsapp.received") {
     const p = event.payload as { from?: string; text?: string };
@@ -41,11 +50,18 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const head = event.type === "checkup.call_requested" ? `📞 درخواست تماس (${p.industry}, €${p.totalEur ?? "?"}): تا ۵ دقیقه زنگ بزن` : `💬 ${p.industry}: ${p.to} (${p.why ?? ""})`;
     await sendAlert(deps.adminChat, [head], "/cockpit/outreach");
   }
-  // Customer dashboard: a customer asked for something or answered an approval (target: reply within a working day).
-  if (deps.adminChat && (event.type === "customer_request.created" || event.type === "customer_approval.decided")) {
-    const p = event.payload as { company?: string; kind?: string; text?: string; title?: string; decision?: string; note?: string | null };
-    const line = event.type === "customer_request.created" ? `📨 ${p.company} (${p.kind}): ${String(p.text ?? "").slice(0, 200)}` : `${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`;
-    await sendAlert(deps.adminChat, [line], "/cockpit/customers");
+  // Customer dashboard: a request is priced or answered by the system where it can (process map request.in,
+  // brief.quote); Javad hears only about what needs him (target: reply within a working day).
+  if (event.type === "customer_request.created") {
+    const t = await triageRequest(db, event.subjectId!);
+    if (deps.adminChat && t.outcome === "javad") {
+      const p = event.payload as { company?: string; kind?: string; text?: string };
+      await sendAlert(deps.adminChat, [`📨 ${p.company} (${p.kind}): ${String(p.text ?? "").slice(0, 200)}`, t.why ? `→ ${t.why}` : ""].filter(Boolean), "/cockpit/customers");
+    }
+  }
+  if (deps.adminChat && event.type === "customer_approval.decided") {
+    const p = event.payload as { company?: string; title?: string; decision?: string; note?: string | null };
+    await sendAlert(deps.adminChat, [`${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`], "/cockpit/customers");
   }
   // Partner portal: work to review and messages (review requests and hidden contacts first). New applications come
   // as approve/reject buttons instead (src/server/phone-asks.ts).

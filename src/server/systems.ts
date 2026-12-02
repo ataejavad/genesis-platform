@@ -7,7 +7,7 @@ import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
-  experiments, invoices, orders, inviteTokens, jobs, leads, lessons, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
+  experiments, invoices, orders, inviteTokens, jobRuns, jobs, leads, lessons, meetings, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
 } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
@@ -89,7 +89,13 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   drafts: async ({ db }) => `${await n(db.select({ n: count() }).from(touches).where(eq(touches.status, "draft")))} messages wait for you`,
   blockedTouches: async ({ db }) => `${await n(db.select({ n: count() }).from(touches).where(and(inArray(touches.status, ["draft", "approved"]), isNotNull(touches.blockedReason))))} touches blocked`,
   touchesSent: async ({ db, month }) => `${await n(db.select({ n: count() }).from(touches).where(gte(touches.sentAt, month)))} sent this month`,
-  inbound: async ({ db, now }) => `${await n(db.select({ n: count() }).from(events).where(and(inArray(events.type, ["checkup.call_requested", "company_page.viewed", "whatsapp.received"]), gte(events.createdAt, new Date(now.getTime() - 7 * DAY)))))} inbound in 7 days`,
+  inbound: async ({ db, now }) => `${await n(db.select({ n: count() }).from(events).where(and(inArray(events.type, ["checkup.call_requested", "company_page.viewed", "meeting.booked", "whatsapp.received"]), gte(events.createdAt, new Date(now.getTime() - 7 * DAY)))))} inbound in 7 days`,
+  autoApproved: async ({ db, month }) => `${await n(db.select({ n: count() }).from(touches).where(and(eq(touches.approvedBy, "system:auto-approve"), gte(touches.createdAt, month))))} messages approved by the rule this month`,
+  backup: async ({ db }) => {
+    const [r] = await db.select().from(jobRuns).where(eq(jobRuns.job, "backup.restore_test")).orderBy(desc(jobRuns.startedAt)).limit(1);
+    return r ? `${r.ok ? "✓" : "✗"} last restore test ${r.startedAt.toISOString().slice(0, 10)}` : "not set up yet (repository secrets)";
+  },
+  meetings: async ({ db, month }) => `${await n(db.select({ n: count() }).from(meetings).where(gte(meetings.createdAt, month)))} calls booked this month`,
   replies: async ({ db, month }) => `${await n(db.select({ n: count() }).from(prospects).where(gte(prospects.repliedAt, month)))} replies this month`,
   confirmRate: async ({ db, month }) => {
     const [r] = await db.select({ all: count(), ok: count(leads.confirmedAt) }).from(leads).where(gte(leads.createdAt, month));
@@ -160,6 +166,10 @@ async function lastActivity(db: Db, m: ModuleDef): Promise<Date | null> {
     const [r] = await db.select({ at: contentRevisions.createdAt }).from(contentRevisions).where(sql`${contentRevisions.actor} like 'agent:%'`).orderBy(desc(contentRevisions.createdAt)).limit(1);
     if (r) dates.push(r.at);
   }
+  if (m.script === "backup") {
+    const [r] = await db.select({ at: jobRuns.startedAt }).from(jobRuns).where(eq(jobRuns.job, "backup.restore_test")).orderBy(desc(jobRuns.startedAt)).limit(1);
+    if (r) dates.push(r.at);
+  }
   if (m.script === "outbound") {
     const [r] = await db.select({ at: agentRuns.createdAt }).from(agentRuns).where(eq(agentRuns.action, "prospect.add")).orderBy(desc(agentRuns.createdAt)).limit(1);
     if (r) dates.push(r.at);
@@ -202,7 +212,11 @@ export async function systemsBoard(db: Db, now = new Date(), env = process.env) 
     else if (a?.paused) [status, why] = ["paused", `budget reached, paused to ${a.pausedUntil?.toISOString().slice(0, 10)}`];
     else if (j?.ok === false) [status, why] = ["failing", j.error?.slice(0, 120) ?? "last run failed"];
     else if (a && a.failed30 > 0 && a.failed30 * 2 >= a.runs30) [status, why] = ["failing", `${a.failed30} of ${a.runs30} runs failed`];
-    else if (m.script && m.script !== "market-selection" && m.script !== "hub-builder") [status, why] = ["manual", "started by hand until the server scheduler (step 11)"];
+    else if (m.script === "backup") {
+      const [b] = await db.select({ ok: jobRuns.ok, error: jobRuns.error }).from(jobRuns).where(eq(jobRuns.job, "backup.restore_test")).orderBy(desc(jobRuns.startedAt)).limit(1);
+      if (!b) [status, why] = ["key", "waiting for BACKUP_DATABASE_URL + BACKUP_PASSPHRASE (GitHub repository secrets)"];
+      else if (!b.ok) [status, why] = ["failing", b.error?.slice(0, 120) ?? "last restore test failed"];
+    } else if (m.script && m.script !== "market-selection" && m.script !== "hub-builder") [status, why] = ["manual", "started by hand until the server scheduler (step 11)"];
     const lastAt = [a?.lastRun ?? null, j?.lastAt ?? null, await lastActivity(db, m)].filter((d): d is Date => Boolean(d)).sort((x, y) => y.getTime() - x.getTime())[0] ?? null;
     const kpiText = a ? `${a.kpi.value === null ? "–" : a.def.kpi.unit === "€" ? `€${a.kpi.value}` : `${a.kpi.value}%`} ${a.def.kpi.label}` : m.kpi ? await KPI[m.kpi](ctx).catch((e: Error) => `error: ${e.message.slice(0, 60)}`) : "–";
     rows.push({ ...m, status, why, lastAt, costEur: a ? a.spentEur : null, kpiText, enabled: a ? a.enabled : j ? j.enabled : null, providers: svc.providers });

@@ -3,6 +3,8 @@ import { fmtEur } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { requirePartner } from "@/lib/partner-auth";
 import { workFor } from "@/server/partners";
+import { metricLabel } from "@/server/portal-metrics";
+import { resultFields } from "@/server/service";
 import { DeliverForm } from "@/ui/partner/DeliverForm";
 import { PageHead } from "@/ui/Shell";
 
@@ -11,6 +13,7 @@ export default async function PartnerWork() {
   const t = partnerCopy(lang);
   const p = t.page.work;
   const rows = await workFor(getDb(), partner.id);
+  const fields = await resultFields(getDb(), rows.map((r) => r.job));
   return (
     <main className="stack" style={{ maxWidth: 860 }}>
       <PageHead title={p.title} sub={p.sub} />
@@ -37,7 +40,7 @@ export default async function PartnerWork() {
               {last.review && <div><b>{p.review}:</b> {last.review}</div>}
             </div>
           )}
-          {job.status === "assigned" && <DeliverForm jobId={job.id} checklist={job.checklist} t={t} qa={job.role === "qa"} />}
+          {job.status === "assigned" && <DeliverForm jobId={job.id} checklist={job.checklist} t={t} qa={job.role === "qa"} metrics={(fields.get(job.id) ?? []).map((id) => ({ id, label: metricLabel(id, lang) }))} />}
         </div>
       ))}
     </main>

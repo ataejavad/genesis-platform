@@ -6,6 +6,7 @@ import { MEDIA } from "@/config/media";
 import { RADAR } from "@/config/radar";
 import type { Actor } from "./actor";
 import { emit } from "./events";
+import { backupProblem } from "./backup";
 import { overdueComplaints } from "./complaints";
 import { realJob, realOrder, realOrg, realPartner, realProject } from "./demo";
 import { offerJob } from "./partners";
@@ -131,6 +132,10 @@ export async function opsWatch(db: Db, now = new Date()) {
   // 7. The system itself: events that failed every retry never reached Telegram or n8n.
   const dead = await db.select({ id: events.id, type: events.type, err: events.lastError }).from(events).where(and(isNull(events.dispatchedAt), gte(events.attempts, MAX_ATTEMPTS)));
   for (const e of dead) items.push({ key: `dead:${e.id}`, kind: "system", text: `A system message (${e.type} #${e.id}) failed ${MAX_ATTEMPTS}×: ${String(e.err ?? "").slice(0, 80)}. To do: forward this to Claude to fix`, link: "/cockpit" });
+
+  // 8. Backups: once the nightly backup reports, a failed restore test or a missing night is flagged.
+  const backup = await backupProblem(db, now);
+  if (backup) items.push({ key: `backup:${now.toISOString().slice(0, 10)}`, kind: "backup", text: `${backup}. To do: open the "Backup + restore test" run in GitHub Actions and forward the error to Claude`, link: "/cockpit/systems" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));
