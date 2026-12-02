@@ -1,4 +1,5 @@
 import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import { BRAND_PITCH } from "@/config/brand";
 import { z } from "zod";
 import type { LocalizedCheckup } from "@/server/checkup";
 
@@ -30,6 +31,7 @@ export async function chatTurn(input: {
   const system = `You run a free 2-minute check-up for small firms, in ${LANG[input.lang] ?? "English"}, as a warm, brief business advisor (1–3 sentences per turn).
 Goal: learn the visitor's trade and answer every check-up question of that trade, steering the talk from what they say. Ask one thing at a time; skip anything they already told you.
 Only these trades exist: ${JSON.stringify(trades)}. If their trade is not listed, say we are specialists in the listed trades and suggest they tell us their trade.
+If asked who we are, say it in one line: ${BRAND_PITCH}
 Rules: never invent numbers, savings, prices, customers or legal claims; you only collect answers. Disclose you are an AI if asked.
 Reply with one JSON object only: {"reply": string, "industry": trade slug or null, "answers": {questionId: optionId or [optionIds] for multi}}. Include only answers the visitor clearly gave, mapped to the closest option.`;
   const r = await llm().complete({

@@ -27,10 +27,10 @@
     },
     "li-message": {
       "it": {
-        "body": "{greeting} grazie del collegamento. In breve: aiutiamo installatori a non perdere lavori per chiamate senza risposta e preventivi lenti. Ho preparato una pagina solo per {company}: cosa abbiamo trovato, una stima in euro di quanto valgono chiamate perse e preventivi lenti, e un primo assistente della vostra azienda con cui parlare: {pageUrl}\nSe non le interessa, me lo dica e non la disturbo più. {sender}, {brand}"
+        "body": "{greeting} grazie del collegamento. In breve: aiutiamo installatori a non perdere lavori per chiamate senza risposta e preventivi lenti. Non vendiamo software: scegliamo la soluzione migliore sul mercato, la attiviamo e la gestiamo noi a canone mensile fisso, e rispondiamo del risultato. Ho preparato una pagina solo per {company}: cosa abbiamo trovato, una stima in euro di quanto valgono chiamate perse e preventivi lenti, e un primo assistente della vostra azienda con cui parlare: {pageUrl}\nSe non le interessa, me lo dica e non la disturbo più. {sender}, {brand}"
       },
       "fa": {
-        "body": "{greeting} ممنون از اتصال. خلاصه: به نصاب‌ها کمک می‌کنیم کار را به خاطر تماس بی‌جواب و پیش‌فاکتور کند از دست ندهند. یک صفحه فقط برای {company} ساخته‌ام: آنچه پیدا کردیم، برآورد یورویی تماس‌های بی‌جواب و پیش‌فاکتور کند، و یک دستیار اولیه از شرکت شما که می‌توانید با آن حرف بزنید: {pageUrl}\nاگر علاقه ندارید بگویید، دیگر مزاحم نمی‌شوم. {sender}، {brand}"
+        "body": "{greeting} ممنون از اتصال. خلاصه: به نصاب‌ها کمک می‌کنیم کار را به خاطر تماس بی‌جواب و پیش‌فاکتور کند از دست ندهند. ما نرم‌افزار نمی‌فروشیم: بهترین راه‌حل بازار را انتخاب، راه‌اندازی و اداره می‌کنیم با هزینه ثابت ماهانه، و مسئول نتیجه‌ایم. یک صفحه فقط برای {company} ساخته‌ام: آنچه پیدا کردیم، برآورد یورویی تماس‌های بی‌جواب و پیش‌فاکتور کند، و یک دستیار اولیه از شرکت شما که می‌توانید با آن حرف بزنید: {pageUrl}\nاگر علاقه ندارید بگویید، دیگر مزاحم نمی‌شوم. {sender}، {brand}"
       }
     },
     "li-followup": {
@@ -44,11 +44,11 @@
     "email-1": {
       "it": {
         "subject": "Il suo check-up: il prossimo passo per {company}",
-        "body": "{greeting}\ngrazie per aver usato il check-up. Il punto più costoso che ha indicato è anche quello che si risolve più in fretta: di solito bastano 3 giorni per attivare la risposta alle chiamate 24/7.\nSe vuole, in 20 minuti al telefono le mostro come funzionerebbe da voi. Basta rispondere a questa email con un orario.\n\n{sender}, {brand}\nRiceve questa email perché ha dato il consenso sul nostro sito. Non desidera più email? {optoutUrl}"
+        "body": "{greeting}\ngrazie per aver usato il check-up. Il punto più costoso che ha indicato è anche quello che si risolve più in fretta: di solito bastano 3 giorni per attivare la risposta alle chiamate 24/7. Non vendiamo software: scegliamo la soluzione migliore sul mercato, la attiviamo e la gestiamo noi a canone mensile fisso, e rispondiamo del risultato.\nSe vuole, in 20 minuti al telefono le mostro come funzionerebbe da voi. Basta rispondere a questa email con un orario.\n\n{sender}, {brand}\nRiceve questa email perché ha dato il consenso sul nostro sito. Non desidera più email? {optoutUrl}"
       },
       "fa": {
         "subject": "چک‌آپ شما: قدم بعد برای {company}",
-        "body": "{greeting}\nممنون که چک‌آپ را انجام دادید. پرهزینه‌ترین نقطه‌ای که گفتید، سریع‌ترین راه‌حل را هم دارد: معمولاً ۳ روز برای راه‌اندازی پاسخ‌گویی ۲۴ ساعته کافی است.\nاگر بخواهید، در ۲۰ دقیقه تلفنی نشان می‌دهم پیش شما چطور کار می‌کند. کافی است با یک ساعت جواب بدهید.\n\n{sender}، {brand}\nاین ایمیل را می‌گیرید چون در سایت ما رضایت داده‌اید. لغو: {optoutUrl}"
+        "body": "{greeting}\nممنون که چک‌آپ را انجام دادید. پرهزینه‌ترین نقطه‌ای که گفتید، سریع‌ترین راه‌حل را هم دارد: معمولاً ۳ روز برای راه‌اندازی پاسخ‌گویی ۲۴ ساعته کافی است. ما نرم‌افزار نمی‌فروشیم: بهترین راه‌حل بازار را انتخاب، راه‌اندازی و اداره می‌کنیم با هزینه ثابت ماهانه، و مسئول نتیجه‌ایم.\nاگر بخواهید، در ۲۰ دقیقه تلفنی نشان می‌دهم پیش شما چطور کار می‌کند. کافی است با یک ساعت جواب بدهید.\n\n{sender}، {brand}\nاین ایمیل را می‌گیرید چون در سایت ما رضایت داده‌اید. لغو: {optoutUrl}"
       }
     },
     "email-2": {
@@ -89,7 +89,7 @@
     },
     "call-now": {
       "it": {
-        "body": "APERTURA: {opening}\nRICHIESTA: Mi ha chiesto di essere richiamato dopo il check-up di {company}.\nGUIDA: ripercorrere i 3 punti del report (link nella scheda), chiedere quale pesa di più, proporre la soluzione con il ritorno più veloce.\nOBIETTIVO: proposta su misura entro 48 ore o prova gratuita. Registrare l'esito."
+        "body": "APERTURA: {opening}\nRICHIESTA: Mi ha chiesto di essere richiamato dopo il check-up di {company}.\nGUIDA: ripercorrere i 3 punti del report (link nella scheda), chiedere quale pesa di più, proporre la soluzione con il ritorno più veloce e dire in una frase come lavoriamo: scegliamo noi il fornitore migliore, lo gestiamo noi, canone fisso, rispondiamo del risultato.\nOBIETTIVO: proposta su misura entro 48 ore o prova gratuita. Registrare l'esito."
       },
       "fa": {
         "body": "شروع: {opening}\nدرخواست: بعد از چک‌آپ {company} خواسته‌اند با آن‌ها تماس بگیریم.\nراهنما: سه نکته گزارش را مرور کنید (لینک در پرونده)، بپرسید کدام سنگین‌تر است، راه‌حلی را پیشنهاد دهید که سریع‌تر پول برمی‌گرداند.\nهدف: پیشنهاد اختصاصی تا ۴۸ ساعت یا دوره آزمایشی رایگان. نتیجه را ثبت کنید."
@@ -98,11 +98,11 @@
     "email-cold-1": {
       "it": {
         "subject": "{company}: quante chiamate perdete a settimana?",
-        "body": "{greeting}\n{signal}.\nHo preparato una pagina solo per {company}: cosa abbiamo trovato su di voi, una stima in euro di quanto valgono chiamate perse e preventivi lenti e un primo assistente della vostra azienda, gratuito: {pageUrl}\nNessuna chiamata commerciale se non la chiede lei.\n\n{sender}, {brand}\nHo trovato i vostri contatti su fonti pubbliche ({source}). Se non vuole altre email: {optoutUrl} · Privacy: {privacyUrl}"
+        "body": "{greeting}\n{signal}.\nHo preparato una pagina solo per {company}: cosa abbiamo trovato su di voi, una stima in euro di quanto valgono chiamate perse e preventivi lenti e un primo assistente della vostra azienda, gratuito: {pageUrl}\nNon vendiamo software: scegliamo la soluzione migliore sul mercato, la attiviamo e la gestiamo noi a canone mensile fisso, e rispondiamo del risultato.\nNessuna chiamata commerciale se non la chiede lei.\n\n{sender}, {brand}\nHo trovato i vostri contatti su fonti pubbliche ({source}). Se non vuole altre email: {optoutUrl} · Privacy: {privacyUrl}"
       },
       "fa": {
         "subject": "{company}: هفته‌ای چند تماس از دست می‌دهید؟",
-        "body": "{greeting}\n{signal}.\nیک صفحه فقط برای {company} ساخته‌ایم: آنچه درباره شما پیدا کردیم، برآورد یورویی تماس‌های بی‌جواب و پیش‌فاکتور کند و یک دستیار اولیه رایگان از شرکت شما: {pageUrl}\nتا خودتان نخواهید، تماس فروش نمی‌گیریم.\n\n{sender}، {brand}\nاطلاعات تماس شما را از منابع عمومی پیدا کردم. لغو: {optoutUrl} · حریم خصوصی: {privacyUrl}"
+        "body": "{greeting}\n{signal}.\nیک صفحه فقط برای {company} ساخته‌ایم: آنچه درباره شما پیدا کردیم، برآورد یورویی تماس‌های بی‌جواب و پیش‌فاکتور کند و یک دستیار اولیه رایگان از شرکت شما: {pageUrl}\nما نرم‌افزار نمی‌فروشیم: بهترین راه‌حل بازار را انتخاب، راه‌اندازی و اداره می‌کنیم با هزینه ثابت ماهانه، و مسئول نتیجه‌ایم.\nتا خودتان نخواهید، تماس فروش نمی‌گیریم.\n\n{sender}، {brand}\nاطلاعات تماس شما را از منابع عمومی پیدا کردم. لغو: {optoutUrl} · حریم خصوصی: {privacyUrl}"
       }
     },
     "email-cold-2": {

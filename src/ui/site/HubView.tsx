@@ -47,6 +47,18 @@ export function HubView({ doc, c, locale, brand, country, now = new Date(), prev
         {country}
       </div>
 
+      {/* One concrete problem per hub, then who we are in one line (positioning, Javad 2026-12-02). */}
+      {doc.solutions[0] && (
+        <div className="callout ai row" style={{ margin: "16px 0" }}>
+          <div className="grow">
+            <b>{h.promise.title}: {doc.solutions[0].title}</b>
+            <div className="small">{doc.solutions[0].outcome}</div>
+            <div className="muted small">{h.promise.how}</div>
+          </div>
+          <Link className="btn sm primary" href={checkup}>{h.promise.cta} →</Link>
+        </div>
+      )}
+
       {preview ? null : (
         <HubHook
           hook={doc.hook}
