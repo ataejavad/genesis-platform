@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
@@ -90,7 +90,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   const reachWeek = new Date(Date.parse(`${romeToday}T12:00:00Z`) - (dow - 1 + 7) * 864e5).toISOString().slice(0, 10);
   if (dow !== 1) {
     const [have] = await db.select({ id: socialStats.id }).from(socialStats).where(and(eq(socialStats.week, reachWeek), eq(socialStats.account, "linkedin-page"))).limit(1);
-    if (!have) items.push({ key: `media_reach:${reachWeek}`, kind: "media", text: `LinkedIn numbers for the week of ${reachWeek} are missing (impressions, followers): record them in Cockpit › Media`, link: "/cockpit/media#reach" });
+    // weeks before the first recorded week (before the page existed) are never asked for
+    const [first] = await db.select({ week: socialStats.week }).from(socialStats).where(eq(socialStats.account, "linkedin-page")).orderBy(asc(socialStats.week)).limit(1);
+    if (!have && first && reachWeek >= first.week) items.push({ key: `media_reach:${reachWeek}`, kind: "media", text: `LinkedIn numbers for the week of ${reachWeek} are missing (impressions, followers): record them in Cockpit › Media`, link: "/cockpit/media#reach" });
   }
   for (const h of handed) items.push({ key: `media_handed:${h.id}`, kind: "media", text: `${h.channel === "linkedin" ? "LinkedIn post" : "Video"} "${h.title}" not confirmed as posted for ${MEDIA.handedHours / 24} days: post it or skip it`, link: `/cockpit/media#${h.id}` });
 

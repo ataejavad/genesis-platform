@@ -21,7 +21,9 @@ export default async function Media() {
   const email = providerStatus("email");
   const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / b) * 100))}%`;
   const last = k.reach[0];
-  const reachDue = k.reach.every((r) => r.week !== k.reachWeekDue || !r.page);
+  // weeks before the first recorded week (before the page existed) are not missing
+  const firstWeek = k.reach.at(-1)?.week;
+  const reachDue = Boolean(firstWeek && k.reachWeekDue >= firstWeek) && k.reach.every((r) => r.week !== k.reachWeekDue || !r.page);
   const plus = (n: number | null | undefined) => (n == null ? "" : n >= 0 ? ` (+${n})` : ` (${n})`);
   return (
     <main>
