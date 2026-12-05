@@ -157,6 +157,14 @@ export async function notifyEvent(db: Db, e: Event) {
       for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "cancelConfirm", { product: String(p.product ?? ""), ends: day(new Date(String(p.endsAt)), r.locale), link: `${appUrl()}/portal` }, e.id);
       return;
     }
+    case "persona.renewal_due": {
+      // a contract in the customer's company file reaches its notice date (persona.ts#renewalAlerts)
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const amount = p.amountEur ? ` (${money(Number(p.amountEur), r.locale)})` : "";
+        await queue(db, r, "renewalDue", { title: String(p.title ?? ""), date: day(new Date(String(p.dueAt)), r.locale), amount, link: `${appUrl()}/portal/company` }, e.id);
+      }
+      return;
+    }
     case "job.rework": {
       // the partner who made it fixes it (included in the job): same message as changes asked on a delivery
       const r = await partnerPerson(db, String(p.partnerId));

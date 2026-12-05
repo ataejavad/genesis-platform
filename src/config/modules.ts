@@ -8,12 +8,13 @@
 
 import type { ProviderKind } from "@/providers/registry";
 
-export type SystemId = "acquire" | "convert" | "retain" | "deliver" | "partner" | "money" | "data" | "machine";
+export type SystemId = "acquire" | "convert" | "retain" | "brain" | "deliver" | "partner" | "money" | "data" | "machine";
 
 export const SYSTEMS: { id: SystemId; name: string }[] = [
   { id: "acquire", name: "Find customers" },
   { id: "convert", name: "Win customers" },
   { id: "retain", name: "Keep customers" },
+  { id: "brain", name: "Company brains (persona)" },
   { id: "deliver", name: "Deliver" },
   { id: "partner", name: "Partners" },
   { id: "money", name: "Money & contracts" },
@@ -99,6 +100,12 @@ export const MODULES: ModuleDef[] = [
   { n: 62, name: "Customer health (weekly)", system: "retain", runs: "Monday 07:00", job: "customer.health", events: ["customer.at_risk"], kpi: "atRisk", link: "/cockpit/customers" },
   { n: 63, name: "Monthly results email", system: "retain", runs: "day 1 09:00", job: "results.monthly", uses: MAIL, events: ["results.reported"], link: "/cockpit/customers" },
   { n: 64, name: "Success story + referral ask", system: "retain", runs: "when a project closes", events: ["project.closed"], kpi: "stories", link: "/cockpit/customers" },
+
+  // company brains (persona, doc 00 §10): one company file per customer; every service is a module on it
+  { n: 95, name: "Company file (persona spine: facts, people, versions; seeded from the company page)", system: "brain", runs: "every new customer + every fact added", events: ["persona.created", "persona.updated"], kpi: "personas", link: "/cockpit/personas" },
+  { n: 96, name: "Service modules + gates G1–G3 (open with the first paying customer or by switch)", system: "brain", runs: "Cockpit › Company brains; customers ask on the company file", events: ["persona.module_requested"], kpi: "personaModules", link: "/cockpit/personas" },
+  { n: 97, name: "Contract renewal reminders (30 days before the notice date)", system: "brain", runs: "daily 07:45", job: "persona.renewals", uses: MAIL, events: ["persona.renewal_due"], kpi: "renewals", link: "/cockpit/personas" },
+  { n: 98, name: "Suggested work for the customer's team (a manager decides: AI Act)", system: "brain", runs: "modules and team suggest; customer managers decide", events: ["persona.task_suggested", "persona.task_decided"], kpi: "suggestions", link: "/cockpit/personas" },
 
   // deliver
   { n: 73, name: "Deemed acceptance (reminders day 1/3/6, accepted day 7)", system: "deliver", runs: "hourly with delivery.watch", job: "delivery.watch", events: ["milestone.reminded", "milestone.auto_accepted"], kpi: "autoAccepted", link: "/cockpit/projects" },

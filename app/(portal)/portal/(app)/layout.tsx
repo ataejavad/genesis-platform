@@ -16,6 +16,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const [waiting, requests] = await Promise.all([pendingApprovals(db, org.id), listRequests(db, org.id)]);
   const nav = [
     { href: "/portal", label: t.nav.home, icon: "💬", count: waiting.length },
+    { href: "/portal/company", label: t.nav.company, icon: "🗂️" },
     { href: "/portal/results", label: t.nav.results, icon: "📈" },
     { href: "/portal/services", label: t.nav.services, icon: "✅" },
     { href: "/portal/requests", label: t.nav.requests, icon: "📨", count: requests.filter((r) => r.status !== "done").length },

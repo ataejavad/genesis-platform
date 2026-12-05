@@ -1,4 +1,8 @@
 import { createDb } from "../src/db";
+import { eq } from "drizzle-orm";
+import { organizations } from "../src/db/schema";
+import { ensurePersona } from "../src/server/persona";
+import { seedPersonaZero } from "../src/server/persona-demo";
 import { seedDelivery } from "../src/server/projects";
 import { ensureAdmin, MIN_PASSWORD } from "../src/server/team-login";
 
@@ -23,6 +27,12 @@ if (ADMIN_PASSWORD.trim().length < MIN_PASSWORD) {
         ? `admin password updated from ADMIN_PASSWORD: ${r.email} (all devices signed out)`
         : `admin exists, password unchanged: ${r.email}`,
   );
+}
+// persona #0: our own company's brain (doc 00 §10); the internal org exists once an admin was created
+const [internal] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, "internal"));
+if (internal) {
+  await db.transaction((tx) => ensurePersona(tx, { type: "system", id: "seed" }, internal.id));
+  await seedPersonaZero(db, internal.id);
 }
 // first protocols and catalogue packages (step 7); existing ones are kept
 await seedDelivery(db);

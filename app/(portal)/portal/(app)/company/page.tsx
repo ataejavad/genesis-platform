@@ -1,0 +1,122 @@
+import { personaCopy } from "@/config/persona-copy";
+import { area as areaDef, tr } from "@/config/persona-modules";
+import { fmtEur, NUM_LOCALE } from "@/config/portal-copy";
+import { getDb } from "@/db";
+import { requireCustomer } from "@/lib/portal-auth";
+import { companyFile } from "@/server/persona";
+import { ClaimButton, ModuleAsk, TaskButtons } from "@/ui/portal/CompanyFile";
+import { PageHead } from "@/ui/Shell";
+
+export const dynamic = "force-dynamic";
+
+const BADGE: Record<string, string> = { active: "ok", interested: "warn", open: "ai", waitlist: "gray" };
+
+/*
+ * "Your company file" (doc 00 §10): the persona as the customer sees it. Free, visible from month 1, the place every
+ * service module reads from and writes to. Adding something is a sentence in the conversation (no forms): "Tell us"
+ * opens the home chat with the area named; the team or an agent turns it into facts.
+ */
+export default async function CompanyFilePage() {
+  const { user, org, lang } = await requireCustomer();
+  const c = personaCopy(lang);
+  const f = await companyFile(getDb(), { type: "user", id: user.id }, org.id, lang);
+  const day = (d: Date) => new Intl.DateTimeFormat(NUM_LOCALE[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" }).format(d);
+  const tell = (areaName: string) => `/portal?say=${encodeURIComponent(c.tellPrefill.replace("{area}", areaName))}`;
+  const src = (s: string) => c.sources[s.split(":")[0]] ?? s;
+  const people = new Map(f.people.map((p) => [p.id, p]));
+  return (
+    <main className="stack" style={{ maxWidth: 960 }}>
+      <PageHead title={`🗂️ ${c.title}`} sub={c.sub} />
+
+      <div className="card stack">
+        <div className="row" style={{ gap: 16 }}>
+          <div className="ring" style={{ ["--p" as string]: f.completeness, width: 84, height: 84 }}><div style={{ width: 64, height: 64, fontSize: 18 }} className="num">{f.completeness}%</div></div>
+          <div className="stack" style={{ gap: 4, flex: 1, minWidth: 220 }}>
+            <b>{org.name}</b>
+            {f.summary && <div className="small">{f.summary}</div>}
+            <div className="small muted">{c.complete.replace("{n}", String(f.completeness))} · {c.completeHint}</div>
+            {f.monthlyCosts > 0 && <div className="small">💶 {c.costs.replace("{eur}", fmtEur(f.monthlyCosts, lang))}</div>}
+          </div>
+        </div>
+        {f.persona.stage === "seed" && f.persona.seededFrom === "company_page" && (
+          <div className="callout row small"><span>{c.seedNote}</span><span className="spacer" /><ClaimButton c={c} /></div>
+        )}
+      </div>
+
+      <h2>⏰ {c.renewals}</h2>
+      <div className="card list">
+        {f.renewals.length ? f.renewals.map((r) => (
+          <div className="item small" key={r.id}>
+            <span>📝</span>
+            <span className="grow">{c.renewalLine.replace("{title}", r.title).replace("{date}", day(r.dueAt!))}</span>
+            {r.amountEur ? <span className="num muted">{fmtEur(r.amountEur, lang)}</span> : null}
+          </div>
+        )) : <div className="small muted">{c.renewalsNone}</div>}
+        <div className="small muted" style={{ paddingTop: 6 }}>{c.remindNote}</div>
+      </div>
+
+      {f.tasks.length > 0 && (
+        <>
+          <h2>🗒️ {c.tasks}</h2>
+          <p className="small muted" style={{ marginTop: -6 }}>⚖️ {c.tasksNote}</p>
+          <div className="card list">
+            {f.tasks.map((t) => (
+              <div className="item small" key={t.id}>
+                <span className="grow"><b>{t.title}</b>{t.why ? <span className="muted"> · {t.why}</span> : null}{t.assigneeId && people.get(t.assigneeId) ? <span className="muted"> → {people.get(t.assigneeId)!.name}</span> : null}{t.dueAt ? <span className="muted"> · {day(t.dueAt)}</span> : null}</span>
+                <TaskButtons id={t.id} status={t.status} c={c} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h2>📂 {c.areas}</h2>
+      <div className="grid g2">
+        {f.areas.filter((a) => a.id !== "people").map((a) => (
+          <div className="card stack" key={a.id} style={{ gap: 6 }}>
+            <div className="row"><b>{a.icon} {a.name}</b><span className="spacer" /><a className="btn sm" href={tell(a.name)}>✍️ {c.tell}</a></div>
+            {a.facts.length ? (
+              <div className="list">
+                {a.facts.slice(0, 8).map((x) => (
+                  <div className="item small" key={x.id} title={c.from.replace("{source}", src(x.source))}>
+                    <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}</span>
+                    {x.amountEur ? <span className="num">{fmtEur(x.amountEur, lang)}</span> : null}
+                  </div>
+                ))}
+              </div>
+            ) : <div className="small muted">{a.empty}</div>}
+          </div>
+        ))}
+      </div>
+
+      <h2>👥 {c.people}</h2>
+      <div className="card list">
+        {f.people.length ? f.people.map((p) => (
+          <div className="item small" key={p.id}>
+            <span>{p.kind === "agent" ? "🤖" : "🙂"}</span>
+            <span className="grow"><b>{p.name}</b> · {p.role}{p.managerId && people.get(p.managerId) ? <span className="muted"> → {people.get(p.managerId)!.name}</span> : null}</span>
+            {p.isManager && <span className="badge ok">{c.manager}</span>}
+            {p.kind === "agent" && <span className="badge ai">{c.agent}</span>}
+          </div>
+        )) : <div className="small muted">{areaDef("people") ? tr(areaDef("people")!.empty, lang) : ""}</div>}
+        <div style={{ paddingTop: 6 }}><a className="btn sm" href={tell(c.people)}>✍️ {c.tell}</a></div>
+      </div>
+
+      <h2>🧩 {c.modules}</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>{c.modulesNote}</p>
+      <div className="grid g3">
+        {f.modules.map((m) => (
+          <div className="tile" key={m.id}>
+            <div className="row"><span className="ico">{m.icon}</span><b>{m.name}</b></div>
+            <div className="small">{m.result}</div>
+            <div className="small muted">{c.usesAreas.replace("{areas}", m.reads.map((a) => { const d = areaDef(a); return d ? `${d.icon} ${tr(d.name, lang)}` : a; }).join(", "))}</div>
+            {m.highRisk && <div className="small muted">⚖️ {c.highRisk}</div>}
+            <div className="row small"><span className={`badge ${BADGE[m.state] ?? "gray"}`}>{c.state[m.state]}</span><span className="spacer" />{(m.state === "open" || m.state === "waitlist") && <ModuleAsk id={m.id} c={c} />}</div>
+          </div>
+        ))}
+      </div>
+
+      <p className="small muted">🔒 {c.privacy}</p>
+    </main>
+  );
+}
