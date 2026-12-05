@@ -168,6 +168,10 @@ describe("company persona (company file)", () => {
     const c = await customer();
     expect(detectIntent("Fammi vedere il fascicolo aziendale")).toBe("company");
     expect(detectIntent("پرونده‌ی شرکت من")).toBe("company");
+    expect(detectIntent("مغز شرکت من را نشان بده")).toBe("company");
+    expect(detectIntent("Mostrami il cervello della mia azienda")).toBe("company");
+    expect(detectIntent("Zeig mir mein Firmen-Gehirn")).toBe("company");
+    expect(detectIntent("Open my company brain")).toBe("company");
     const show = await scriptedReply(db, c.org.id, "fa", "پرونده‌ی شرکت من را نشان بده");
     expect(show.cards[0]).toMatchObject({ type: "link", href: "/portal/company" });
     const add = await scriptedReply(db, c.org.id, "it", "Aggiungi al mio fascicolo (Contratti e rinnovi): contratto gas, scade a marzo");

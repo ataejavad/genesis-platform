@@ -10,7 +10,7 @@ import { erasePersonaPeople } from "./persona";
 /*
  * Right to erasure (GDPR art. 17) for a customer, within the one-month deadline (art. 12(3)); process gap "data.delete".
  * Erased: the people's logins and names, conversations, project material (text and files), marketing and sales
- * records under their emails, queued messages, the people and tasks in the company file (persona). Kept: contracts and invoices, which Italian law keeps for 10 years
+ * records under their emails, queued messages, the people and tasks in the company brain (persona). Kept: contracts and invoices, which Italian law keeps for 10 years
  * (art. 2220 c.c.; GDPR art. 17(3)(b)) — the company name stays on them.
  */
 export async function eraseCustomer(db: Db, actor: Actor, orgId: string, requestId?: string) {
@@ -39,7 +39,7 @@ export async function eraseCustomer(db: Db, actor: Actor, orgId: string, request
       await tx.delete(leads).where(inArray(leads.email, emails));
       await tx.delete(notifications).where(and(inArray(notifications.email, emails), eq(notifications.status, "queued")));
     }
-    // the company file keeps business facts (costs, contracts, suppliers); its people and the work about them go
+    // the company brain keeps business facts (costs, contracts, suppliers); its people and the work about them go
     const personaPeople = await erasePersonaPeople(tx, orgId);
     if (requestId) await tx.update(customerRequests).set({ status: "done", reply: "Your personal data was erased. Contracts and invoices are kept as the law requires (10 years)." }).where(eq(customerRequests.id, requestId));
     const facts = { people: ids.length, materials: files.length, personaPeople };

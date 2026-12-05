@@ -75,7 +75,7 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   },
   personas: async ({ db }) => {
     const k = await personaKpi(db);
-    return `${k.personas} company files, ${k.claimed} claimed by the customer, ${k.facts} facts`;
+    return `${k.personas} company brains, ${k.claimed} claimed by the customer, ${k.facts} facts`;
   },
   personaModules: async ({ db }) => {
     const m = await moduleBoard(db);

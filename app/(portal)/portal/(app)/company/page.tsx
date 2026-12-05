@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const BADGE: Record<string, string> = { active: "ok", interested: "warn", open: "ai", waitlist: "gray" };
 
 /*
- * "Your company file" (doc 00 §10): the persona as the customer sees it. Free, visible from month 1, the place every
+ * "Your company brain" (doc 00 §10): the persona as the customer sees it. Free, visible from month 1, the place every
  * service module reads from and writes to. Adding something is a sentence in the conversation (no forms): "Tell us"
  * opens the home chat with the area named; the team or an agent turns it into facts.
  */

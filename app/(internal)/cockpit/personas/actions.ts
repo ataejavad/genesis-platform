@@ -7,7 +7,7 @@ import { personaCopy } from "@/config/persona-copy";
 import { answerRequest, getOrg } from "@/server/portal";
 import { addFact, setModuleMode } from "@/server/persona";
 
-// Cockpit › Company brains: module switches and turning "add to my company file" requests into facts.
+// Cockpit › Company brains: module switches and turning "add to my company brain" requests into facts.
 export async function moduleMode(f: FormData) {
   const user = await requireAdmin();
   const mode = String(f.get("mode") ?? "");

@@ -158,7 +158,7 @@ export async function notifyEvent(db: Db, e: Event) {
       return;
     }
     case "persona.renewal_due": {
-      // a contract in the customer's company file reaches its notice date (persona.ts#renewalAlerts)
+      // a contract in the customer's company brain reaches its notice date (persona.ts#renewalAlerts)
       for (const r of await customerPeople(db, String(p.orgId))) {
         const amount = p.amountEur ? ` (${money(Number(p.amountEur), r.locale)})` : "";
         await queue(db, r, "renewalDue", { title: String(p.title ?? ""), date: day(new Date(String(p.dueAt)), r.locale), amount, link: `${appUrl()}/portal/company` }, e.id);

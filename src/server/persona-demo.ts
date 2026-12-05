@@ -4,9 +4,9 @@ import { memberships, personaFacts } from "@/db/schema";
 import { addFact, addPerson, suggestTask } from "./persona";
 
 /*
- * A filled company file for the demo customer (Rossi Impianti, demo flag set on the org), so the dashboard shows what
+ * A filled company brain for the demo customer (Rossi Impianti, demo flag set on the org), so the dashboard shows what
  * a persona looks like. Runs once: skipped when the file already has facts. Every row belongs to a demo org, so it
- * stays out of alerts, KPIs and gates (demo.ts). seedPersonaZero below fills our own company file (real, not demo).
+ * stays out of alerts, KPIs and gates (demo.ts). seedPersonaZero below fills our own company brain (real, not demo).
  */
 export async function seedDemoPersona(db: Db, orgId: string, now = new Date()) {
   const [{ n }] = await db.select({ n: count() }).from(personaFacts).where(eq(personaFacts.orgId, orgId));
@@ -35,7 +35,7 @@ export async function seedDemoPersona(db: Db, orgId: string, now = new Date()) {
 }
 
 /**
- * Persona #0 = Legend Partner itself (doc 00 §10): the first facts of our own company file, so the brain we sell
+ * Persona #0 = Legend Partner itself (doc 00 §10): the first facts of our own company brain, so the brain we sell
  * runs on us first. Filled once (skipped when it has facts); real data, not demo.
  */
 export async function seedPersonaZero(db: Db, orgId: string) {

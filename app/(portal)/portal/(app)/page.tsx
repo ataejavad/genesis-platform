@@ -11,7 +11,7 @@ import { PortalChat } from "@/ui/portal/PortalChat";
 
 // Home = conversation (Javad 2026-10-25). A one-line results strip and anything waiting sit above it.
 export default async function PortalHome({ searchParams }: { searchParams: Promise<{ say?: string }> }) {
-  // "Tell us" on the company file opens the conversation with the area already named
+  // "Tell us" on the company brain opens the conversation with the area already named
   const say = String((await searchParams).say ?? "").slice(0, 200);
   const { user, org, lang } = await requireCustomer();
   const db = getDb();

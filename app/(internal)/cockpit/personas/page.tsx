@@ -11,7 +11,7 @@ const STATE: Record<string, string> = { open: "ok", waitlist: "warn", hidden: "g
 const KINDS = [...new Set(AREAS.flatMap((a) => a.kinds))];
 
 /*
- * Cockpit › Company brains (doc 00 §10): every company file (persona #0 = us), the service modules that work on them
+ * Cockpit › Company brains (doc 00 §10): every company brain (persona #0 = us), the service modules that work on them
  * with their gate and on/off, and the company gates G1–G3 measured from real data. Demo companies are listed but
  * never counted in gates or KPIs.
  */
@@ -21,7 +21,7 @@ export default async function CompanyBrains() {
   const customers = personas.filter((p) => p.org.kind === "customer");
   return (
     <main className="stack">
-      <PageHead title="🧠 Company brains" sub="One company file (persona) per company; every service is a module that reads and writes it. Front service still open: modules open with their first paying customer, or when you switch them on." />
+      <PageHead title="🧠 Company brains" sub="One company brain (persona) per company; every service is a module that reads and writes it. Front service still open: modules open with their first paying customer, or when you switch them on." />
 
       <div className="grid g3">
         {gates.map((g) => (
@@ -85,7 +85,7 @@ export default async function CompanyBrains() {
         </>
       )}
 
-      <h2>🗂️ Company files ({customers.length} customers + persona #0)</h2>
+      <h2>🗂️ Company brains ({customers.length} customers + persona #0)</h2>
       {stale.length > 0 && <div className="callout small">⏳ {stale.length} suggested task(s) wait more than 7 days for a customer's manager. Mention them in the next monthly call; never assign them yourself.</div>}
       <div className="card table-wrap">
         <table>

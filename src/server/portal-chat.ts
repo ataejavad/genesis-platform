@@ -50,8 +50,8 @@ const RULES: [Intent, RegExp][] = [
   // leaving: the reason is asked on the card (complaints first: "not satisfied" goes to the fix ladder)
   ["cancel", /disdi(re|co|ciamo)|disdett|annullare (l.?)?abbonament|cancel(l?ing)? (my |our |the )?(subscription|service|plan|contract)|(end|stop) (my |our |the )?(subscription|service)|kundig|abo beenden|vertrag beenden|abonnement beenden|لغو (اشتراک|سرویس|قرارداد)|اشتراک.{0,20}لغو|(می.?خواهم|میخوام) لغو/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
-  // the company file (persona): before "materials", which also matches "file"
-  ["company", /fascicol|profilo aziendal|company (file|profile)|our profile|firmenakte|firmenprofil|پرونده|مشخصات شرکت/],
+  // the company brain (persona): before "materials", which also matches "file"
+  ["company", /fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|مغز|پرونده|مشخصات شرکت/],
   ["approvals", /approv|conferm|aspett|in attesa|waiting|pending|sign.?off|freigab|bestatig|wartet|تا\u0654?یید|منتظر/],
   ["materials", /material|document|allegat|allego|file|cosa vi serve|cosa serve|what do you need|send you|unterlagen|dokument|was brauchen sie|مدارک|فایل|سند|چه چیزی لازم|چی لازم/],
   ["goals", /obiettiv|traguard|goal|target|ziel|هدف/],
@@ -140,7 +140,7 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
       return userText.trim().split(/\s+/).length >= 6 ? briefReply(db, lang, userText) : { text: c.newProblem, cards: [] };
     case "company": {
       const pc = personaCopy(lang);
-      // "add to my company file: …" (prefilled from the file page) becomes a request the team turns into facts
+      // "add to my company brain: …" (prefilled from the file page) becomes a request the team turns into facts
       const adding = /aggiung|add to|hinzufug|اضافه/.test(normalize(userText)) && userText.split(":").slice(1).join(":").trim().length > 2;
       if (adding) return { text: pc.chatAdd, cards: [{ type: "confirm", kind: "file", text: userText }] };
       const f = await companyFile(db, { type: "system", id: "portal-chat" }, orgId, lang);

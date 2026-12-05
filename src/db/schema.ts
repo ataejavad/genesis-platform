@@ -1602,7 +1602,7 @@ export const radarItems = pgTable(
 );
 
 /* ───────────── Company persona = the company's brain (doc 00 §10, Javad 2026-12-05) ───────────── */
-// One persona per organization: the living "company file" every service module reads and writes. Persona #0 is our
+// One persona per organization: the living "company brain" every service module reads and writes. Persona #0 is our
 // own company (the internal org). Service-agnostic: a module is a row in src/config/persona-modules.ts, not a table.
 // Private customer data: org_id on every row (RLS with slice D).
 
@@ -1637,7 +1637,7 @@ export const personaFacts = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
     personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
-    // section of the company file (AREAS in src/config/persona-modules.ts): profile, people, money, contracts, suppliers …
+    // section of the company brain (AREAS in src/config/persona-modules.ts): profile, people, money, contracts, suppliers …
     area: text("area").notNull(),
     // kind inside the area: cost, contract, supplier, tool, process, goal, decision, offer, pain, customer_type …
     kind: text("kind").notNull(),
@@ -1718,7 +1718,7 @@ export const personaModules = pgTable(
   {
     orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
     module: text("module").notNull(),
-    // interested (asked from the company file) | active (paid or free and in use) | paused
+    // interested (asked from the company brain) | active (paid or free and in use) | paused
     state: text("state").notNull(),
     requestId: uuid("request_id"),
     subscriptionId: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
