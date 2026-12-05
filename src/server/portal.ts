@@ -25,6 +25,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { onApprovalDecided } from "./projects";
 import { METRICS } from "./portal-metrics";
+import { ensurePersona, personaExport } from "./persona";
 
 /*
  * Customer dashboard (step 5, doc 15 §6و). Every function takes the customer's org id and only ever reads or
@@ -233,7 +234,8 @@ export async function decideCustomerApproval(db: Db, actor: Actor, orgId: string
 
 /* ───────────── Requests ───────────── */
 
-export const REQUEST_KINDS = ["solution", "change", "support", "upgrade", "data_delete"] as const;
+// file = "add this to my company file" (the team or an agent turns it into facts of the persona)
+export const REQUEST_KINDS = ["solution", "change", "support", "upgrade", "data_delete", "file"] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 
 /** Our promise: a new problem gets a price within 24 hours (marketplace lesson 2026-10-25; ops-watch checks it). */
@@ -311,7 +313,8 @@ export async function exportData(db: Db, orgId: string) {
   ]);
   const msgs = threads.length ? await db.select().from(portalMessages).where(inArray(portalMessages.threadId, threads.map((t) => t.id))) : [];
   const checks = await db.select().from(checkups).where(eq(checkups.orgId, orgId));
-  return { exportedAt: new Date().toISOString(), organization: org, members, subscriptions: subs, outcomes: outs, goals: gs, approvals: apps, requests: reqs, conversations: threads.map((t) => ({ ...t, messages: msgs.filter((m) => m.threadId === t.id) })), checkups: checks };
+  const companyFile = await personaExport(db, orgId);
+  return { exportedAt: new Date().toISOString(), organization: org, companyFile, members, subscriptions: subs, outcomes: outs, goals: gs, approvals: apps, requests: reqs, conversations: threads.map((t) => ({ ...t, messages: msgs.filter((m) => m.threadId === t.id) })), checkups: checks };
 }
 
 export async function listMembers(db: Db, orgId: string) {
@@ -355,6 +358,8 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<ty
   } else password = "";
   await tx.insert(memberships).values({ orgId: org.id, userId: u.id, role: "owner" }).onConflictDoNothing();
   await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country });
+  // every customer gets its company file (persona) from day one, seeded from the company page we prepared
+  await ensurePersona(tx, actor, org.id);
   await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v });
   return { org, userId: u.id, password };
 }

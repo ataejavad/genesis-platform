@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { createDb } from "../src/db";
 import { organizations } from "../src/db/schema";
 import { addGoal, addOutcome, addSubscription, askCustomerApproval, createCustomer, setGoalCurrent } from "../src/server/portal";
+import { seedDemoPersona } from "../src/server/persona-demo";
 
 // A fictional demo customer so the dashboard can be tried: customer@local.test / local-demo-password.
 // Runs once (skips when the demo company exists). Results over three months, goals and one approval waiting.
@@ -34,4 +35,7 @@ if (exists) {
   await askCustomerApproval(db, actor, { orgId: org.id, title: "Nuovo messaggio di benvenuto al telefono", detail: "«Buongiorno, Rossi Impianti. Siamo in cantiere: lasci nome e problema, la richiamiamo entro un'ora.»" });
   console.log(`demo customer created: customer@local.test / local-demo-password (${org.id})`);
 }
+// the demo company file (persona): costs, contracts, suppliers, people and one suggested task; filled once
+const [demoOrg] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.name, NAME));
+if (demoOrg) console.log(`demo company file: ${JSON.stringify(await seedDemoPersona(db, demoOrg.id))}`);
 await db.$client.end();

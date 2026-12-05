@@ -176,6 +176,13 @@
       "when": 1795866033494,
       "tag": "0024_linkedin-two-accounts-reach",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796459847353,
+      "tag": "0025_persona",
+      "breakpoints": true
     }
   ]
 }
