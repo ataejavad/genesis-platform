@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
 import { radarKpi } from "./radar";
+import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
 import { realOrder, realOrg, realPartner } from "./demo";
 import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
@@ -72,6 +73,16 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const k = await radarKpi(db);
     return `${k.readMonth} read, ${k.keptMonth} kept this month, ${k.waiting} waiting for you, ${k.candidates} marketplace candidates${k.lastDay ? ` · last run ${k.lastDay}` : ""}`;
   },
+  personas: async ({ db }) => {
+    const k = await personaKpi(db);
+    return `${k.personas} company brains, ${k.claimed} claimed by the customer, ${k.facts} facts`;
+  },
+  personaModules: async ({ db }) => {
+    const m = await moduleBoard(db);
+    return `${m.filter((x) => x.state === "open").length} open, ${m.filter((x) => x.state === "waitlist").length} waiting for a first payer, ${m.reduce((t, x) => t + x.interested, 0)} asked`;
+  },
+  renewals: async ({ db, month }) => `${await n(db.select({ n: count() }).from(events).where(and(eq(events.type, "persona.renewal_due"), gte(events.createdAt, month))))} reminders this month`,
+  suggestions: async ({ db, now }) => `${(await staleSuggestions(db, now)).length} suggestions wait > 7 days for a manager`,
   leadsMonth: async ({ db, month }) => `${await n(db.select({ n: count() }).from(leads).where(gte(leads.createdAt, month)))} leads this month`,
   reminders: async ({ db, month }) => `${await n(db.select({ n: count() }).from(events).where(and(eq(events.type, "lead.reminder_due"), gte(events.createdAt, month))))} reminders this month`,
   hubIssues: async () => "see Markets › Live hubs",

@@ -2,7 +2,7 @@
 // Words describe results, never tools (Javad 2026-10-23).
 
 const en = {
-  nav: { home: "Home", results: "Results", services: "My services", requests: "Requests & help", billing: "Contract & billing", data: "My data", settings: "Settings & team" },
+  nav: { home: "Home", company: "Company brain", results: "Results", services: "My services", requests: "Requests & help", billing: "Contract & billing", data: "My data", settings: "Settings & team" },
   door: "Customer dashboard",
   viewingAs: "You are viewing the dashboard as {company} (admin view).",
   newChat: "New conversation",
@@ -45,7 +45,7 @@ const en = {
     baseline: "Starting point (your check-up): {eur} lost per month", how: "How we count it", trend: "Last 6 months",
     approve: "Approve", change: "Ask for changes", open: "Open", ask: "Send to team", cancel: "Not now", from: "from {eur}/month",
     goal: "{cur} of {target} {unit}", due: "by {d}", status: { open: "Open", in_progress: "In progress", done: "Done" } as Record<string, string>,
-    kinds: { solution: "New problem", change: "Change", support: "Help", upgrade: "Upgrade", data_delete: "Delete data" } as Record<string, string>,
+    kinds: { solution: "New problem", change: "Change", support: "Help", upgrade: "Upgrade", data_delete: "Delete data", file: "Company brain" } as Record<string, string>,
     perMonth: "/ month", seeAll: "See all", tellUs: "I'm interested",
   },
   page: {
@@ -63,7 +63,7 @@ const en = {
 export type PortalCopy = typeof en;
 
 const it: PortalCopy = {
-  nav: { home: "Home", results: "Risultati", services: "I miei servizi", requests: "Richieste e aiuto", billing: "Contratto e fatture", data: "I miei dati", settings: "Impostazioni e team" },
+  nav: { home: "Home", company: "Cervello aziendale", results: "Risultati", services: "I miei servizi", requests: "Richieste e aiuto", billing: "Contratto e fatture", data: "I miei dati", settings: "Impostazioni e team" },
   door: "Area clienti",
   viewingAs: "Stai vedendo l'area clienti come {company} (vista admin).",
   newChat: "Nuova conversazione",
@@ -106,7 +106,7 @@ const it: PortalCopy = {
     baseline: "Punto di partenza (vostro check-up): {eur} persi al mese", how: "Come lo calcoliamo", trend: "Ultimi 6 mesi",
     approve: "Approva", change: "Chiedi modifiche", open: "Apri", ask: "Invia al team", cancel: "Non ora", from: "da {eur}/mese",
     goal: "{cur} su {target} {unit}", due: "entro il {d}", status: { open: "Aperta", in_progress: "In corso", done: "Fatto" },
-    kinds: { solution: "Nuovo problema", change: "Modifica", support: "Aiuto", upgrade: "Upgrade", data_delete: "Cancella dati" },
+    kinds: { solution: "Nuovo problema", change: "Modifica", support: "Aiuto", upgrade: "Upgrade", data_delete: "Cancella dati", file: "Cervello aziendale" },
     perMonth: "/ mese", seeAll: "Vedi tutto", tellUs: "Mi interessa",
   },
   page: {
@@ -122,7 +122,7 @@ const it: PortalCopy = {
 };
 
 const de: PortalCopy = {
-  nav: { home: "Start", results: "Ergebnisse", services: "Meine Leistungen", requests: "Anfragen & Hilfe", billing: "Vertrag & Rechnungen", data: "Meine Daten", settings: "Einstellungen & Team" },
+  nav: { home: "Start", company: "Firmen-Gehirn", results: "Ergebnisse", services: "Meine Leistungen", requests: "Anfragen & Hilfe", billing: "Vertrag & Rechnungen", data: "Meine Daten", settings: "Einstellungen & Team" },
   door: "Kundenbereich",
   viewingAs: "Sie sehen den Kundenbereich als {company} (Admin-Ansicht).",
   newChat: "Neues Gespräch",
@@ -165,7 +165,7 @@ const de: PortalCopy = {
     baseline: "Ausgangspunkt (Ihr Check-up): {eur} Verlust pro Monat", how: "So rechnen wir", trend: "Letzte 6 Monate",
     approve: "Freigeben", change: "Änderung erbitten", open: "Öffnen", ask: "Ans Team senden", cancel: "Jetzt nicht", from: "ab {eur}/Monat",
     goal: "{cur} von {target} {unit}", due: "bis {d}", status: { open: "Offen", in_progress: "In Arbeit", done: "Erledigt" },
-    kinds: { solution: "Neues Problem", change: "Änderung", support: "Hilfe", upgrade: "Upgrade", data_delete: "Daten löschen" },
+    kinds: { solution: "Neues Problem", change: "Änderung", support: "Hilfe", upgrade: "Upgrade", data_delete: "Daten löschen", file: "Firmen-Gehirn" },
     perMonth: "/ Monat", seeAll: "Alle ansehen", tellUs: "Interessiert mich",
   },
   page: {
@@ -181,7 +181,7 @@ const de: PortalCopy = {
 };
 
 const fa: PortalCopy = {
-  nav: { home: "خانه", results: "نتیجه‌ها", services: "خدمات من", requests: "درخواست و پشتیبانی", billing: "قرارداد و فاکتور", data: "داده من", settings: "تنظیمات و تیم" },
+  nav: { home: "خانه", company: "مغز شرکت", results: "نتیجه‌ها", services: "خدمات من", requests: "درخواست و پشتیبانی", billing: "قرارداد و فاکتور", data: "داده من", settings: "تنظیمات و تیم" },
   door: "داشبورد مشتری",
   viewingAs: "داشبورد را به‌جای {company} می‌بینید (نمای مدیر).",
   newChat: "گفتگوی تازه",
@@ -224,7 +224,7 @@ const fa: PortalCopy = {
     baseline: "نقطه‌ی شروع (چک‌آپ شما): {eur} ضرر در ماه", how: "چطور حساب می‌کنیم", trend: "۶ ماه اخیر",
     approve: "تأیید", change: "اصلاح بخواهید", open: "باز کردن", ask: "بفرست برای تیم", cancel: "الان نه", from: "از {eur} در ماه",
     goal: "{cur} از {target} {unit}", due: "تا {d}", status: { open: "باز", in_progress: "در حال انجام", done: "انجام شد" },
-    kinds: { solution: "مشکل تازه", change: "تغییر", support: "پشتیبانی", upgrade: "ارتقا", data_delete: "حذف داده" },
+    kinds: { solution: "مشکل تازه", change: "تغییر", support: "پشتیبانی", upgrade: "ارتقا", data_delete: "حذف داده", file: "مغز شرکت" },
     perMonth: "در ماه", seeAll: "همه", tellUs: "علاقه دارم",
   },
   page: {

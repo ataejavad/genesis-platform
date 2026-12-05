@@ -1624,3 +1624,130 @@ export const radarItems = pgTable(
   },
   (t) => [index("radar_items_status_idx").on(t.status, t.day)],
 );
+
+/* ───────────── Company persona = the company's brain (doc 00 §10, Javad 2026-12-05) ───────────── */
+// One persona per organization: the living "company brain" every service module reads and writes. Persona #0 is our
+// own company (the internal org). Service-agnostic: a module is a row in src/config/persona-modules.ts, not a table.
+// Private customer data: org_id on every row (RLS with slice D).
+
+export const personas = pgTable(
+  "personas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // seed (from public data or the check-up) → claimed (customer saw and confirmed it) → active (a paid module writes to it)
+    stage: text("stage").notNull().default("seed"),
+    // where the first facts came from: company_page | checkup | manual | internal
+    seededFrom: text("seeded_from").notNull().default("manual"),
+    // short description of the company in its own words (per language), editable by the customer
+    summary: jsonb("summary").$type<Record<string, string>>().notNull().default({}),
+    // NACE code and EU size class (micro | small | medium | large), when known
+    nace: text("nace"),
+    sizeClass: text("size_class"),
+    // goes up by one with every fact added or changed: other personas and agents can ask "what changed since v12"
+    version: integer("version").notNull().default(1),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("personas_org_idx").on(t.orgId)],
+);
+
+// One typed fact about the company. Never edited in place: a change adds a new row that supersedes the old one, so
+// the history stays (who said what, when, from which source, under which legal basis).
+export const personaFacts = pgTable(
+  "persona_facts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
+    // section of the company brain (AREAS in src/config/persona-modules.ts): profile, people, money, contracts, suppliers …
+    area: text("area").notNull(),
+    // kind inside the area: cost, contract, supplier, tool, process, goal, decision, offer, pain, customer_type …
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    // structured part (amounts, parties, terms); free shape per kind
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    // € per month (costs) or per year (contracts) when the fact is about money
+    amountEur: integer("amount_eur"),
+    // a date that matters: contract end / notice deadline / renewal; the renewal watcher reads it
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    // customer | checkup | company_page | user:<id> | agent:<id> | module:<id>
+    source: text("source").notNull(),
+    // GDPR basis for holding it: contract | consent | legitimate_interest | public
+    basis: text("basis").notNull().default("contract"),
+    // active | superseded | removed
+    status: text("status").notNull().default("active"),
+    supersedes: uuid("supersedes"),
+    // the renewal alert for dueAt went out (once per fact)
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("persona_facts_org_idx").on(t.orgId, t.area, t.status), index("persona_facts_due_idx").on(t.dueAt)],
+);
+
+// The customer's own people (and agents working for them): who does what, who reports to whom.
+export const personaPeople = pgTable(
+  "persona_people",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role").notNull(),
+    // human | agent
+    kind: text("kind").notNull().default("human"),
+    // linked dashboard login, when the person has one
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    managerId: uuid("manager_id"),
+    // may decide on tasks suggested to their team (EU AI Act: the brain suggests, a person decides)
+    isManager: boolean("is_manager").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("persona_people_org_idx").on(t.orgId)],
+);
+
+// Work inside the customer's company. The brain only SUGGESTS who should do what; a manager accepts, changes or
+// drops it (AI Act Annex III 4(b): task allocation to workers is high-risk, so no automatic assignment or scoring).
+export const personaTasks = pgTable(
+  "persona_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
+    // the service module that suggested it (MODULES in src/config/persona-modules.ts)
+    module: text("module").notNull(),
+    title: text("title").notNull(),
+    why: text("why"),
+    // suggested assignee (null = the manager picks)
+    assigneeId: uuid("assignee_id").references(() => personaPeople.id, { onDelete: "set null" }),
+    // suggested (by the brain) → open (a manager accepted) → done | dropped
+    status: text("status").notNull().default("suggested"),
+    suggestedBy: text("suggested_by").notNull(),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("persona_tasks_org_idx").on(t.orgId, t.status)],
+);
+
+// Which modules a company uses or asked for. Global availability is a switch (persona-module:<id>) in Cockpit › Company brains.
+export const personaModules = pgTable(
+  "persona_modules",
+  {
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    module: text("module").notNull(),
+    // interested (asked from the company brain) | active (paid or free and in use) | paused
+    state: text("state").notNull(),
+    requestId: uuid("request_id"),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
+    since: timestamp("since", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.module] })],
+);

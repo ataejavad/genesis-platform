@@ -11,6 +11,8 @@ import { journeyCopy } from "@/config/journey-copy";
 import { type Brief, draftBrief } from "./brief";
 import { openComplaintFor, type Step } from "./complaints";
 import { NOTICE_DAYS } from "./service";
+import { personaCopy } from "@/config/persona-copy";
+import { companyFile } from "./persona";
 
 const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
@@ -22,7 +24,7 @@ const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-
  * comes from the multilingual word rules below; with a key Claude picks the intent and cards (portal-advisor.ts).
  */
 
-export const INTENTS = ["complaint", "cancel", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
+export const INTENTS = ["complaint", "cancel", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export type Card =
@@ -48,6 +50,8 @@ const RULES: [Intent, RegExp][] = [
   // leaving: the reason is asked on the card (complaints first: "not satisfied" goes to the fix ladder)
   ["cancel", /disdi(re|co|ciamo)|disdett|annullare (l.?)?abbonament|cancel(l?ing)? (my |our |the )?(subscription|service|plan|contract)|(end|stop) (my |our |the )?(subscription|service)|kundig|abo beenden|vertrag beenden|abonnement beenden|لغو (اشتراک|سرویس|قرارداد)|اشتراک.{0,20}لغو|(می.?خواهم|میخوام) لغو/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
+  // the company brain (persona): before "materials", which also matches "file"
+  ["company", /fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|مغز|پرونده|مشخصات شرکت/],
   ["approvals", /approv|conferm|aspett|in attesa|waiting|pending|sign.?off|freigab|bestatig|wartet|تا\u0654?یید|منتظر/],
   ["materials", /material|document|allegat|allego|file|cosa vi serve|cosa serve|what do you need|send you|unterlagen|dokument|was brauchen sie|مدارک|فایل|سند|چه چیزی لازم|چی لازم/],
   ["goals", /obiettiv|traguard|goal|target|ziel|هدف/],
@@ -134,6 +138,14 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
     case "problem":
       // a sentence that already says what is wrong becomes a brief to confirm; "I have a new problem" asks first
       return userText.trim().split(/\s+/).length >= 6 ? briefReply(db, lang, userText) : { text: c.newProblem, cards: [] };
+    case "company": {
+      const pc = personaCopy(lang);
+      // "add to my company brain: …" (prefilled from the file page) becomes a request the team turns into facts
+      const adding = /aggiung|add to|hinzufug|اضافه/.test(normalize(userText)) && userText.split(":").slice(1).join(":").trim().length > 2;
+      if (adding) return { text: pc.chatAdd, cards: [{ type: "confirm", kind: "file", text: userText }] };
+      const f = await companyFile(db, { type: "system", id: "portal-chat" }, orgId, lang);
+      return { text: pc.chatFile.replace("{n}", String(f.completeness)), cards: [{ type: "link", href: "/portal/company", label: pc.title }] };
+    }
     case "support":
       return { text: c.confirmSupport, cards: [{ type: "confirm", kind: "support", text: userText }] };
     case "billing": {

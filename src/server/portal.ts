@@ -25,6 +25,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { onApprovalDecided } from "./projects";
 import { METRICS } from "./portal-metrics";
+import { ensurePersona, personaExport, prospectFor } from "./persona";
 
 /*
  * Customer dashboard (step 5, doc 15 §6و). Every function takes the customer's org id and only ever reads or
@@ -233,7 +234,8 @@ export async function decideCustomerApproval(db: Db, actor: Actor, orgId: string
 
 /* ───────────── Requests ───────────── */
 
-export const REQUEST_KINDS = ["solution", "change", "support", "upgrade", "data_delete"] as const;
+// file = "add this to my company brain" (the team or an agent turns it into facts of the persona)
+export const REQUEST_KINDS = ["solution", "change", "support", "upgrade", "data_delete", "file"] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 
 /** Our promise: a new problem gets a price within 24 hours (marketplace lesson 2026-10-25; ops-watch checks it). */
@@ -311,7 +313,8 @@ export async function exportData(db: Db, orgId: string) {
   ]);
   const msgs = threads.length ? await db.select().from(portalMessages).where(inArray(portalMessages.threadId, threads.map((t) => t.id))) : [];
   const checks = await db.select().from(checkups).where(eq(checkups.orgId, orgId));
-  return { exportedAt: new Date().toISOString(), organization: org, members, subscriptions: subs, outcomes: outs, goals: gs, approvals: apps, requests: reqs, conversations: threads.map((t) => ({ ...t, messages: msgs.filter((m) => m.threadId === t.id) })), checkups: checks };
+  const companyFile = await personaExport(db, orgId);
+  return { exportedAt: new Date().toISOString(), organization: org, companyFile, members, subscriptions: subs, outcomes: outs, goals: gs, approvals: apps, requests: reqs, conversations: threads.map((t) => ({ ...t, messages: msgs.filter((m) => m.threadId === t.id) })), checkups: checks };
 }
 
 export async function listMembers(db: Db, orgId: string) {
@@ -342,10 +345,12 @@ export const customerInput = z.object({
 /** Opens a customer account with its first user; returns a one-time password Javad passes on (invites by email later). */
 export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<typeof customerInput>, password = randomBytes(12).toString("base64url")) {
   const v = customerInput.parse(input);
+  // the brain continues from the prospect's company page: the prospect named, else the CRM company with this email
+  const prospectId = v.prospectId ?? (await prospectFor(tx, v.email));
   const slug = `${v.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}-${randomBytes(3).toString("hex")}`;
   const [org] = await tx
     .insert(organizations)
-    .values({ name: v.name, slug, kind: "customer", country: v.country.toUpperCase(), industry: v.industry, locale: v.locale, baselineEur: v.baselineEur ?? null, prospectId: v.prospectId, demo: isDemo(v.name, v.email) })
+    .values({ name: v.name, slug, kind: "customer", country: v.country.toUpperCase(), industry: v.industry, locale: v.locale, baselineEur: v.baselineEur ?? null, prospectId, demo: isDemo(v.name, v.email) })
     .returning();
   const email = v.email.toLowerCase();
   let [u] = await tx.select().from(user).where(eq(user.email, email));
@@ -355,7 +360,9 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<ty
   } else password = "";
   await tx.insert(memberships).values({ orgId: org.id, userId: u.id, role: "owner" }).onConflictDoNothing();
   await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country });
-  await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v });
+  // every customer gets its company brain (persona) from day one, seeded from the company page we prepared
+  await ensurePersona(tx, actor, org.id);
+  await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v, prospectId });
   return { org, userId: u.id, password };
 }
 

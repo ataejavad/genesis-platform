@@ -14,6 +14,8 @@ import { journeyCopy } from "@/config/journey-copy";
 import { draftBrief } from "@/server/brief";
 import { complain } from "@/server/complaints";
 import { cancelSubscription } from "@/server/service";
+import { askForModule, claimPersona, decideTask, type TaskDecision } from "@/server/persona";
+import { AppError } from "@/server/errors";
 import { type Card, materialFile, materialTurn, replyFor, scriptedReply } from "@/server/portal-chat";
 
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
@@ -142,4 +144,38 @@ export async function setLanguage(lang: string) {
   // the company's language also drives its reports and messages; an admin view only changes the cookie
   if (!viewingAs) await setOrgLocale(getDb(), actorOf(user.id), org.id, lang);
   revalidatePath("/portal", "layout");
+}
+
+/* ───────────── Company brain (persona) ───────────── */
+
+/** "Yes, this is us": the seeded company brain becomes the customer's own. */
+export async function claimFile() {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false };
+  await claimPersona(getDb(), actorOf(user.id), org.id);
+  revalidatePath("/portal/company");
+  return { ok: true };
+}
+
+/** "I'm interested" on a module slot: a request to the team, answered within a working day. */
+export async function askModule(moduleId: string) {
+  const { user, org, lang, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false };
+  await askForModule(getDb(), actorOf(user.id), org.id, user.id, moduleId, lang);
+  revalidatePath("/portal", "layout");
+  return { ok: true };
+}
+
+/** A manager decides on work the brain suggested (EU AI Act: suggestions only; a person decides). */
+export async function decideWork(taskId: string, decision: TaskDecision) {
+  const { user, org } = await requireCustomer();
+  if (!["accept", "drop", "done"].includes(decision)) return { ok: false };
+  try {
+    await decideTask(getDb(), actorOf(user.id), org.id, user.id, taskId, decision);
+  } catch (err) {
+    if (err instanceof AppError) return { ok: false };
+    throw err;
+  }
+  revalidatePath("/portal/company");
+  return { ok: true };
 }

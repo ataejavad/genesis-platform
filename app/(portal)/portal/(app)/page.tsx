@@ -10,7 +10,9 @@ import { ApprovalsCard } from "@/ui/portal/Cards";
 import { PortalChat } from "@/ui/portal/PortalChat";
 
 // Home = conversation (Javad 2026-10-25). A one-line results strip and anything waiting sit above it.
-export default async function PortalHome() {
+export default async function PortalHome({ searchParams }: { searchParams: Promise<{ say?: string }> }) {
+  // "Tell us" on the company brain opens the conversation with the area already named
+  const say = String((await searchParams).say ?? "").slice(0, 200);
   const { user, org, lang } = await requireCustomer();
   const db = getDb();
   const t = portalCopy(lang);
@@ -41,7 +43,7 @@ export default async function PortalHome() {
           <ApprovalsCard data={waiting} t={t} lang={lang} />
         </div>
       )}
-      <PortalChat key={lang} kind="portal" t={t} lang={lang} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} />
+      <PortalChat key={lang} kind="portal" t={t} lang={lang} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} prefill={say} />
     </main>
   );
 }

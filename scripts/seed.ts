@@ -1,4 +1,8 @@
 import { createDb } from "../src/db";
+import { eq } from "drizzle-orm";
+import { organizations } from "../src/db/schema";
+import { ensurePersona, syncPersonaSeeds } from "../src/server/persona";
+import { seedPersonaZero } from "../src/server/persona-demo";
 import { seedDelivery } from "../src/server/projects";
 import { ensureAdmin, MIN_PASSWORD } from "../src/server/team-login";
 
@@ -24,6 +28,15 @@ if (ADMIN_PASSWORD.trim().length < MIN_PASSWORD) {
         : `admin exists, password unchanged: ${r.email}`,
   );
 }
+// persona #0: our own company's brain (doc 00 §10); the internal org exists once an admin was created
+const [internal] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, "internal"));
+if (internal) {
+  await db.transaction((tx) => ensurePersona(tx, { type: "system", id: "seed" }, internal.id));
+  await seedPersonaZero(db, internal.id);
+}
+// every customer's brain continues from its prospect's company page (linked by email where nobody linked it)
+const seeds = await syncPersonaSeeds(db, { type: "system", id: "seed" });
+if (seeds.linked || seeds.facts) console.log(`company brains: ${seeds.linked} customer(s) linked to their prospect, ${seeds.facts} public fact(s) carried over`);
 // first protocols and catalogue packages (step 7); existing ones are kept
 await seedDelivery(db);
 await db.$client.end();

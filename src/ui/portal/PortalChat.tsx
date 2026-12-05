@@ -13,7 +13,7 @@ import { CardView } from "./Cards";
 type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
 type Props =
-  | { kind: "portal"; t: PortalCopy; lang: string; name: string; threads: Thread[] }
+  | { kind: "portal"; t: PortalCopy; lang: string; name: string; threads: Thread[]; prefill?: string }
   | { kind: "partner"; t: PartnerCopy; lang: string; name: string; threads: Thread[] };
 type Thread = { id: string; title: string };
 
@@ -31,7 +31,7 @@ export function PortalChat(props: Props) {
   const [threads, setThreads] = useState(initialThreads);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([hello]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(props.kind === "portal" ? (props.prefill ?? "") : "");
   const [listening, setListening] = useState(false);
   const [pending, start] = useTransition();
   const log = useRef<HTMLDivElement>(null);
