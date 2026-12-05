@@ -2,7 +2,7 @@ import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNull, lte, ne
 import { z } from "zod";
 import { AREAS, type AreaId, areaOfKind, GATES, MODULES_P, moduleOfProduct, moduleSwitch, personaModule, tr } from "@/config/persona-modules";
 import type { Db, DbOrTx } from "@/db";
-import { companyPages, customerRequests, memberships, organizations, personaFacts, personaModules, personaPeople, personas, personaTasks, subscriptions, switches } from "@/db/schema";
+import { companyPages, contacts, customerRequests, memberships, organizations, personaFacts, personaModules, personaPeople, personas, personaTasks, subscriptions, switches, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { actorRef } from "./actor";
 import { realOrg } from "./demo";
@@ -30,28 +30,137 @@ export async function ensurePersona(tx: DbOrTx, actor: Actor, orgId: string): Pr
   if (have) return have;
   const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
   if (!org) throw notFound("organization");
-  const page = org.prospectId ? (await tx.select({ doc: companyPages.doc, locale: companyPages.locale }).from(companyPages).where(eq(companyPages.prospectId, org.prospectId)))[0] : undefined;
-  const seed = page ? personaSeedOf(page.doc) : null;
+  const page = await pageOf(tx, org.prospectId);
   const lang = (page?.locale ?? org.locale ?? "en").slice(0, 2);
+  const summary = page ? summaryOf(page.doc) : "";
   const [p] = await tx
     .insert(personas)
-    .values({ orgId, stage: org.kind === "internal" ? "active" : "seed", seededFrom: org.kind === "internal" ? "internal" : seed ? "company_page" : "manual", summary: seed?.summary ? { [lang]: seed.summary } : {}, demo: org.demo })
+    .values({ orgId, stage: org.kind === "internal" ? "active" : "seed", seededFrom: org.kind === "internal" ? "internal" : page ? "company_page" : "manual", summary: summary ? { [lang]: summary } : {}, demo: org.demo })
     .onConflictDoNothing()
     .returning();
   if (!p) return (await tx.select().from(personas).where(eq(personas.orgId, orgId)))[0];
-  // the starter persona of the company page becomes the first facts of the company brain (source + basis kept)
-  const facts: { kind: string; title: string; detail?: string }[] = seed ? [...seed.offers.map((t) => ({ kind: "offer", title: t })), ...seed.pains.map((x) => ({ kind: "pain", title: x.text, detail: x.why })), ...(seed.customers ? [{ kind: "customer_type", title: seed.customers }] : [])] : [];
-  if (facts.length) await tx.insert(personaFacts).values(facts.map((f) => ({ orgId, personaId: p.id, area: "profile", kind: f.kind, title: f.title.slice(0, 300), detail: f.detail ?? null, source: "company_page", basis: "legitimate_interest", createdBy: actorRef(actor) })));
-  await emit(tx, actor, "persona.created", { type: "persona", id: p.id }, { orgId, seededFrom: p.seededFrom, facts: facts.length });
-  await audit(tx, actor, "persona.created", { type: "persona", id: p.id }, null, { orgId, seededFrom: p.seededFrom, facts: facts.length });
+  // the sales profile + public facts of the company page become the first facts of the company brain (no copy kept twice:
+  // the page stays the prospect's view, the brain continues from it)
+  const facts = page ? await insertSeedFacts(tx, actor, orgId, p.id, page.doc) : 0;
+  await emit(tx, actor, "persona.created", { type: "persona", id: p.id }, { orgId, seededFrom: p.seededFrom, facts });
+  await audit(tx, actor, "persona.created", { type: "persona", id: p.id }, null, { orgId, seededFrom: p.seededFrom, facts });
   return p;
 }
 
-/** The sales profile on a company page (company-page-doc.ts `persona`) is the seed of the persona. */
-function personaSeedOf(doc: Record<string, unknown>) {
-  const s = (doc as { persona?: { summary?: string; offers?: string[]; customers?: string | null; pains?: { text: string; why: string }[] } }).persona;
-  if (!s) return null;
-  return { summary: s.summary ?? "", offers: s.offers ?? [], customers: s.customers ?? null, pains: s.pains ?? [] };
+/* ───────────── Seed: the prospect's company page → the customer's brain ───────────── */
+
+type PageRow = { doc: Record<string, unknown>; locale: string };
+type SeedFact = { kind: string; title: string; detail: string | null; data: Record<string, unknown> };
+
+async function pageOf(tx: DbOrTx, prospectId: string | null): Promise<PageRow | undefined> {
+  if (!prospectId) return undefined;
+  return (await tx.select({ doc: companyPages.doc, locale: companyPages.locale }).from(companyPages).where(eq(companyPages.prospectId, prospectId)).orderBy(desc(companyPages.createdAt)).limit(1))[0];
+}
+
+function summaryOf(doc: Record<string, unknown>) {
+  return ((doc as { persona?: { summary?: string } }).persona?.summary ?? "").slice(0, 600);
+}
+
+/**
+ * Everything a company page (company-page-doc.ts) knows, as brain facts: the sales profile (offers, customer type,
+ * pains) and the public facts with their source link. All of it is public information about the company: basis "public".
+ */
+export function seedFactsOf(doc: Record<string, unknown>): SeedFact[] {
+  const d = doc as { persona?: { offers?: string[]; customers?: string | null; pains?: { text: string; why: string }[] }; facts?: { text: string; source?: { name: string; url: string } }[] };
+  const s = d.persona ?? {};
+  return [
+    ...(s.offers ?? []).map((t) => ({ kind: "offer", title: t, detail: null, data: {} })),
+    ...(s.customers ? [{ kind: "customer_type", title: s.customers, detail: null, data: {} }] : []),
+    ...(s.pains ?? []).map((x) => ({ kind: "pain", title: x.text, detail: x.why || null, data: {} })),
+    ...(d.facts ?? []).map((f) => ({ kind: "fact", title: f.text, detail: null, data: f.source ? { sourceName: f.source.name, sourceUrl: f.source.url } : {} })),
+  ]
+    .filter((f) => f.title?.trim())
+    .map((f) => ({ ...f, title: f.title.trim().slice(0, 300) }));
+}
+
+/** Adds the page's facts the brain does not have yet (same kind + title, in any state, counts as had: a removed fact stays removed). */
+async function insertSeedFacts(tx: DbOrTx, actor: Actor, orgId: string, personaId: string, doc: Record<string, unknown>) {
+  const had = await tx.select({ kind: personaFacts.kind, title: personaFacts.title }).from(personaFacts).where(eq(personaFacts.personaId, personaId));
+  const key = (k: string, t: string) => `${k}\u0000${t.toLowerCase()}`;
+  const seen = new Set(had.map((f) => key(f.kind, f.title)));
+  const fresh = seedFactsOf(doc).filter((f) => {
+    const k = key(f.kind, f.title);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (fresh.length) await tx.insert(personaFacts).values(fresh.map((f) => ({ orgId, personaId, area: "profile", kind: f.kind, title: f.title, detail: f.detail, data: f.data, source: "company_page", basis: "public", createdBy: actorRef(actor) })));
+  return fresh.length;
+}
+
+/**
+ * The prospect behind a new customer: the one named, else the CRM company whose contact has the customer's email
+ * (orders from the CRM, the company page chat and the check-up all carry that email). Not taken when another
+ * customer already continues that prospect.
+ */
+export async function prospectFor(tx: DbOrTx, email: string): Promise<string | undefined> {
+  const rows = await tx
+    .select({ prospectId: contacts.prospectId, page: companyPages.id })
+    .from(contacts)
+    .leftJoin(companyPages, eq(companyPages.prospectId, contacts.prospectId))
+    .where(sql`lower(${contacts.email}) = ${email.toLowerCase()}`)
+    .limit(10);
+  for (const r of [...rows.filter((x) => x.page), ...rows.filter((x) => !x.page)]) {
+    const [taken] = await tx.select({ id: organizations.id }).from(organizations).where(eq(organizations.prospectId, r.prospectId)).limit(1);
+    if (!taken) return r.prospectId;
+  }
+  return undefined;
+}
+
+/**
+ * Brings what the company page knows into an existing brain: for customers linked to their prospect after the brain
+ * was made (or made before the page existed). Idempotent; runs on every deploy (scripts/seed.ts).
+ */
+export async function importCompanyPage(db: Db, actor: Actor, orgId: string) {
+  return db.transaction(async (tx) => {
+    const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
+    if (!org) throw notFound("organization");
+    const page = await pageOf(tx, org.prospectId);
+    if (!page) return 0;
+    const p = await ensurePersona(tx, actor, orgId);
+    const added = await insertSeedFacts(tx, actor, orgId, p.id, page.doc);
+    const summary = summaryOf(page.doc);
+    const noSummary = !Object.keys(p.summary ?? {}).length && summary;
+    if (!added && !noSummary) return 0;
+    const lang = (page.locale ?? org.locale ?? "en").slice(0, 2);
+    await tx.update(personas).set({ ...(noSummary ? { summary: { [lang]: summary } } : {}), ...(p.seededFrom === "manual" ? { seededFrom: "company_page" } : {}) }).where(eq(personas.id, p.id));
+    const version = await bump(tx, p.id);
+    await emit(tx, actor, "persona.updated", { type: "persona", id: p.id }, { orgId, op: "seed_imported", facts: added, version });
+    await audit(tx, actor, "persona.seed_imported", { type: "persona", id: p.id }, null, { prospectId: org.prospectId, facts: added });
+    return added;
+  });
+}
+
+/** Deploy-time pass: links customers to their prospect by email where nobody did, then fills each brain from its page. */
+export async function syncPersonaSeeds(db: Db, actor: Actor) {
+  const orgs = await db.select({ id: organizations.id, prospectId: organizations.prospectId }).from(organizations).where(eq(organizations.kind, "customer"));
+  let linked = 0;
+  let facts = 0;
+  for (const o of orgs) {
+    if (!o.prospectId) {
+      const owners = await db.select({ email: user.email }).from(memberships).innerJoin(user, eq(user.id, memberships.userId)).where(and(eq(memberships.orgId, o.id), eq(memberships.role, "owner")));
+      for (const ow of owners) {
+        const pid = await db.transaction(async (tx) => {
+          const found = await prospectFor(tx, ow.email);
+          if (!found) return undefined;
+          await tx.update(organizations).set({ prospectId: found }).where(and(eq(organizations.id, o.id), isNull(organizations.prospectId)));
+          await audit(tx, actor, "customer.prospect_linked", { type: "organization", id: o.id }, null, { prospectId: found, by: "email" });
+          return found;
+        });
+        if (pid) {
+          linked++;
+          break;
+        }
+      }
+    }
+    facts += await importCompanyPage(db, actor, o.id);
+  }
+  return { linked, facts };
 }
 
 async function bump(tx: DbOrTx, personaId: string) {

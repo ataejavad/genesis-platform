@@ -79,7 +79,7 @@ export default async function CompanyFilePage() {
               <div className="list">
                 {a.facts.slice(0, 8).map((x) => (
                   <div className="item small" key={x.id} title={c.from.replace("{source}", src(x.source))}>
-                    <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}</span>
+                    <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}{typeof x.data?.sourceUrl === "string" ? <> · <a className="muted" href={x.data.sourceUrl} rel="nofollow noopener" target="_blank">{String(x.data.sourceName ?? "")}</a></> : null}</span>
                     {x.amountEur ? <span className="num">{fmtEur(x.amountEur, lang)}</span> : null}
                   </div>
                 ))}

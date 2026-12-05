@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { companyPages, customerRequests, events, notifications, organizations, personaFacts, personas, prospects } from "@/db/schema";
+import { companyPages, contacts, customerRequests, events, notifications, organizations, personaFacts, personas, prospects } from "@/db/schema";
 import { notifyEvent } from "@/server/notify";
 import { addSubscription, createCustomer, exportData } from "@/server/portal";
 import { detectIntent, scriptedReply } from "@/server/portal-chat";
@@ -15,10 +15,12 @@ import {
   ensurePersona,
   gateProgress,
   moduleBoard,
+  removeFact,
   renewalAlerts,
   setModuleMode,
   staleSuggestions,
   suggestTask,
+  syncPersonaSeeds,
 } from "@/server/persona";
 import { useTestDb } from "./helpers";
 
@@ -34,20 +36,52 @@ async function customer(name = "Rossi Impianti", email = "m@rossi.test", prospec
 describe("company persona (company file)", () => {
   it("gives every new customer a persona in the same transaction, seeded from its company page", async () => {
     const [p] = await db.insert(prospects).values({ name: "Bianchi Termo", key: "bianchi", industry: "installers", country: "IT", source: "test" }).returning();
-    await db.insert(companyPages).values({ prospectId: p.id, code: "abc123", locale: "it", doc: { persona: { summary: "Impianti termici a Torino", offers: ["Caldaie", "Pompe di calore"], customers: "Famiglie", pains: [{ text: "Chiamate perse", why: "Squadra in cantiere" }], questions: [] } } });
+    await db.insert(companyPages).values({ prospectId: p.id, code: "abc123", locale: "it", doc: { facts: [{ text: "12 dipendenti", source: { name: "Registro imprese", url: "https://example.test/ri" } }], persona: { summary: "Impianti termici a Torino", offers: ["Caldaie", "Pompe di calore"], customers: "Famiglie", pains: [{ text: "Chiamate perse", why: "Squadra in cantiere" }], questions: [] } } });
     const c = await customer("Bianchi Termo", "b@bianchi.test", p.id);
     const [persona] = await db.select().from(personas).where(eq(personas.orgId, c.org.id));
     expect(persona.seededFrom).toBe("company_page");
     expect(persona.summary.it).toBe("Impianti termici a Torino");
     const facts = await db.select().from(personaFacts).where(eq(personaFacts.orgId, c.org.id));
-    expect(facts.map((f) => f.kind).sort()).toEqual(["customer_type", "offer", "offer", "pain"]);
-    expect(facts.every((f) => f.source === "company_page" && f.basis === "legitimate_interest")).toBe(true);
+    expect(facts.map((f) => f.kind).sort()).toEqual(["customer_type", "fact", "offer", "offer", "pain"]);
+    expect(facts.every((f) => f.source === "company_page" && f.basis === "public")).toBe(true);
+    expect(facts.find((f) => f.kind === "fact")?.data).toEqual({ sourceName: "Registro imprese", sourceUrl: "https://example.test/ri" });
     expect((await db.select().from(events)).map((e) => e.type)).toEqual(expect.arrayContaining(["customer.created", "persona.created"]));
     // calling again does not make a second one
     const again = await db.transaction((tx) => ensurePersona(tx, system, c.org.id));
     expect(again.id).toBe(persona.id);
     const claimed = await claimPersona(db, system, c.org.id);
     expect(claimed.stage).toBe("claimed");
+  });
+
+  it("continues the prospect's brain when the customer comes without a prospect link (matched by email), with no duplicates", async () => {
+    const [p] = await db.insert(prospects).values({ name: "Verdi Clima", key: "verdi", industry: "installers", country: "IT", source: "test" }).returning();
+    await db.insert(contacts).values({ prospectId: p.id, email: "Luca@Verdi.test", source: "lead" });
+    await db.insert(companyPages).values({ prospectId: p.id, code: "verdi1", locale: "it", doc: { facts: [], persona: { summary: "Clima a Milano", offers: ["Condizionatori"], customers: null, pains: [], questions: [] } } });
+    // an order from the CRM or the company page chat carries only the email
+    const c = await customer("Verdi Clima", "luca@verdi.test");
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, c.org.id));
+    expect(org.prospectId).toBe(p.id);
+    expect((await db.select().from(personaFacts).where(eq(personaFacts.orgId, c.org.id))).map((f) => f.title)).toEqual(["Condizionatori"]);
+    // a second account with the same email does not take the same prospect
+    const other = await customer("Verdi Clima 2", "luca@verdi.test");
+    expect((await db.select().from(organizations).where(eq(organizations.id, other.org.id)))[0].prospectId).toBeNull();
+    // the deploy pass is idempotent: nothing is added twice
+    expect(await syncPersonaSeeds(db, system)).toEqual({ linked: 0, facts: 0 });
+  });
+
+  it("fills an older brain from a page found later, once, and keeps a removed fact removed", async () => {
+    const c = await customer("Neri Impianti", "n@neri.test");
+    const [p] = await db.insert(prospects).values({ name: "Neri Impianti", key: "neri", industry: "installers", country: "IT", source: "test" }).returning();
+    await db.insert(contacts).values({ prospectId: p.id, email: "n@neri.test", source: "website" });
+    await db.insert(companyPages).values({ prospectId: p.id, code: "neri1", locale: "it", doc: { facts: [], persona: { summary: "Impianti a Bari", offers: ["Caldaie", "Solare"], customers: null, pains: [], questions: [] } } });
+    expect(await syncPersonaSeeds(db, system)).toEqual({ linked: 1, facts: 2 });
+    const [persona] = await db.select().from(personas).where(eq(personas.orgId, c.org.id));
+    expect(persona.summary.it).toBe("Impianti a Bari");
+    expect(persona.seededFrom).toBe("company_page");
+    const solare = (await db.select().from(personaFacts).where(eq(personaFacts.orgId, c.org.id))).find((f) => f.title === "Solare")!;
+    await removeFact(db, system, c.org.id, solare.id);
+    expect(await syncPersonaSeeds(db, system)).toEqual({ linked: 0, facts: 0 });
+    expect((await db.select().from(events)).map((e) => e.type)).toContain("persona.updated");
   });
 
   it("keeps the history of a fact: a change supersedes, never overwrites, and the version goes up", async () => {
