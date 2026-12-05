@@ -1,4 +1,5 @@
-CREATE TABLE "social_accounts" (
+-- IF NOT EXISTS: the preview build of 2026-12-01 already applied this as 0025 to the shared database
+CREATE TABLE IF NOT EXISTS "social_accounts" (
 	"target" text PRIMARY KEY NOT NULL,
 	"network" text NOT NULL,
 	"token_enc" text NOT NULL,
@@ -13,4 +14,4 @@ CREATE TABLE "social_accounts" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "media_posts" ADD COLUMN "targets" jsonb DEFAULT '{}'::jsonb NOT NULL;
+ALTER TABLE "media_posts" ADD COLUMN IF NOT EXISTS "targets" jsonb DEFAULT '{}'::jsonb NOT NULL;
