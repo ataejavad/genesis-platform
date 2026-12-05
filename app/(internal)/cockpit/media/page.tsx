@@ -2,21 +2,34 @@ import { MEDIA, THEME_LABEL } from "@/config/media";
 import { getDb } from "@/db";
 import { providerStatus } from "@/providers/registry";
 import { agentStatus } from "@/server/agents";
-import { ctaLink, hookIssues, mediaKpi, mediaList, personalFallback } from "@/server/media";
+import { ctaLink, handedChannels, hookIssues, mediaKpi, mediaList, personalFallback, postedChannels } from "@/server/media";
+import { redirectUri, socialBoard } from "@/server/social";
 import { PageHead } from "@/ui/Shell";
 import { AgentControls, RunJob } from "../agents/Forms";
-import { approve, edit, posted, recordReach, reject } from "./actions";
+import { approve, disconnect, edit, posted, recordReach, reject } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const when = (d: Date | null) => (d ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(d) : "–");
-const BADGE: Record<string, string> = { draft: "warn", approved: "ai", handed: "warn", posted: "ok", sent: "ok", rejected: "gray", skipped: "gray", sending: "ai" };
+const BADGE: Record<string, string> = { draft: "warn", approved: "ai", handed: "warn", posted: "ok", sent: "ok", rejected: "gray", skipped: "gray", sending: "ai", publishing: "ai" };
 const ICON: Record<string, string> = { linkedin: "💼", youtube: "🎬", newsletter: "📬" };
 
 // Media engine (doc 11): the week's pieces, what waits for Javad, and what the media brings against the 6-month goal.
-export default async function Media() {
+const ACCOUNT_BADGE: Record<string, [string, string]> = {
+  on: ["ok", "posts by itself"],
+  expiring: ["warn", "reconnect soon"],
+  reconnect: ["bad", "reconnect"],
+  off: ["warn", "not connected"],
+  no_app: ["gray", "app keys missing"],
+  manual: ["gray", "by hand (SOCIAL_PROVIDER=manual)"],
+  planned: ["gray", "planned"],
+};
+const APP_KEYS: Record<string, string> = { linkedin: "LINKEDIN_CLIENT_ID + LINKEDIN_CLIENT_SECRET", meta: "META_APP_ID + META_APP_SECRET", tiktok: "TIKTOK_CLIENT_KEY + TIKTOK_CLIENT_SECRET" };
+
+export default async function Media({ searchParams }: { searchParams: Promise<{ connected?: string; social_error?: string }> }) {
   const db = getDb();
-  const [k, rows, agent] = await Promise.all([mediaKpi(db), mediaList(db), agentStatus(db, "media-writer")]);
+  const sp = await searchParams;
+  const [k, rows, agent, accounts] = await Promise.all([mediaKpi(db), mediaList(db), agentStatus(db, "media-writer"), socialBoard(db)]);
   const social = providerStatus("social");
   const email = providerStatus("email");
   const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / b) * 100))}%`;
@@ -28,7 +41,7 @@ export default async function Media() {
       <PageHead
         title="Media"
         crumbs="Cockpit › Growth"
-        sub={`Newsletter = the list we own; LinkedIn feeds it: every post goes out on the company page AND your profile, opening with a concrete customer problem. Monday 07:00 the media writer drafts the week, and every working day without a post (none planned or you rejected it) gets one fresh post at 07:15; you approve on the phone or here; pieces go out at their slot (Rome time). Goal by ${MEDIA.goals.by}: ${MEDIA.goals.subscribers} subscribers, ${MEDIA.goals.checkupsPerMonth} check-ups a month from media.`}
+        sub={`Newsletter = the list we own; LinkedIn feeds it: every post goes out on the company page AND your profile (and Facebook + Instagram once connected), opening with a concrete customer problem. Monday 07:00 the media writer drafts the week, and every working day without a post (none planned or you rejected it) gets one fresh post at 07:15; you approve on the phone or here; pieces go out at their slot (Rome time). Goal by ${MEDIA.goals.by}: ${MEDIA.goals.subscribers} subscribers, ${MEDIA.goals.checkupsPerMonth} check-ups a month from media.`}
         actions={<div className="row" style={{ gap: 6 }}><RunJob id="media.today" label="✍️ One post now" /><RunJob id="media.drafts" label="Write the week" /></div>}
       />
       <section className="grid g4" style={{ marginBottom: 18 }}>
@@ -36,6 +49,35 @@ export default async function Media() {
         <div className="card stat"><div className="label">Check-ups from media, this month</div><div className="value">{k.checkupsFromMedia} <span className="muted small">/ {k.checkupsGoal}</span></div></div>
         <div className="card stat"><div className="label">Published this month</div><div className="value">{k.publishedMonth}</div><div className="muted small">{k.lastIssue ? `last issue to ${k.lastIssue.recipients} people` : "no issue sent yet"}</div></div>
         <div className="card stat"><div className="label">Waiting for you</div><div className="value">{k.drafts + k.handed}</div><div className="muted small">{k.drafts} to approve · {k.handed} to post · {k.approved} scheduled</div></div>
+      </section>
+      <section id="accounts" className="card" style={{ marginBottom: 18 }}>
+        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <b>Accounts: where approved posts go by themselves</b>
+          <span className="muted small">{accounts.filter((a) => a.state === "on" || a.state === "expiring").length} of {accounts.filter((a) => a.state !== "planned").length} posting by themselves</span>
+        </div>
+        {sp.connected && <p className="small"><span className="badge ok">connected</span> {sp.connected}</p>}
+        {sp.social_error && <p className="small"><span className="badge bad">not connected</span> {sp.social_error}</p>}
+        <p className="muted small" style={{ marginTop: 6 }}>Every approved post goes out on each connected account in its own version (voice, length, link, hashtags) with a picture drawn from its opening lines. LinkedIn accounts not connected come to your phone by hand as before; Facebook and Instagram are left out until connected.</p>
+        <table className="small" style={{ width: "100%", marginTop: 8 }}>
+          <thead><tr><th align="left">Channel</th><th align="left">State</th><th align="left">Account</th><th align="left">What to do</th><th /></tr></thead>
+          <tbody>
+            {accounts.map((a) => {
+              const [tone, label] = ACCOUNT_BADGE[a.state];
+              return (
+                <tr key={a.target}>
+                  <td>{a.label}</td>
+                  <td><span className={`badge ${tone}`}>{label}</span></td>
+                  <td>{a.account ? <>{a.account.name}{a.account.daysLeft !== null && <span className="muted"> · {a.account.daysLeft >= 0 ? `${a.account.daysLeft} days left` : "expired"}</span>}{a.account.lastPostAt && <span className="muted"> · last post {when(a.account.lastPostAt)}</span>}{a.account.lastError && <div className="muted">{a.account.lastError}</div>}</> : "–"}</td>
+                  <td className="muted">{a.state === "no_app" ? <>Set {APP_KEYS[a.network]} in Vercel; redirect URL <code className="ltr">{redirectUri(a.network)}</code></> : a.state === "planned" || a.state === "off" ? a.note : null}</td>
+                  <td align="right">
+                    {["off", "reconnect", "expiring", "on"].includes(a.state) && <a className={`btn sm${a.state === "on" ? "" : " primary"}`} href={`/api/social/${a.network}/connect?target=${a.target}`}>{a.account ? "Reconnect" : "Connect"}</a>}
+                    {a.account && <form action={disconnect} style={{ display: "inline" }}><input type="hidden" name="target" value={a.target} /><button className="btn sm">Disconnect</button></form>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </section>
       <section id="reach" className="card" style={{ marginBottom: 18 }}>
         <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -85,7 +127,7 @@ export default async function Media() {
         <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <div className="small">
             <b>Media writer</b> · {agent.allowed ? <span className="badge ok">on</span> : <span className="badge warn">{agent.stopped ? "emergency stop" : !agent.enabled ? "off" : "over budget"}</span>} · €{agent.spentEur} of €{agent.budgetEur} this month ·
-            {" "}LinkedIn: <b>{social.label}</b> · Newsletter email: <b>{email.connected ? email.label : "no sender (mails wait in Outbox)"}</b>
+            {" "}Social: <b>{social.id === "manual" ? "by hand" : `${accounts.filter((a) => a.state === "on" || a.state === "expiring").length} accounts post by themselves`}</b> · Newsletter email: <b>{email.connected ? email.label : "no sender (mails wait in Outbox)"}</b>
           </div>
           <AgentControls id="media-writer" enabled={agent.enabled} paused={agent.paused} budget={agent.budgetEur} />
         </div>
@@ -98,7 +140,7 @@ export default async function Media() {
               <span>{ICON[p.channel]}</span>
               <b>{p.title}</b>
               <span className="muted small">{p.week} · {p.lang} · {THEME_LABEL[p.theme as keyof typeof THEME_LABEL] ?? p.theme}{p.writer === "rules" ? " · rule-based" : ""}</span>
-              <span className={`badge ${BADGE[p.status] ?? "gray"}`}>{p.status === "handed" ? "post it now" : p.status}</span>
+              <span className={`badge ${BADGE[p.status] ?? "gray"}`}>{p.status === "handed" ? "post the rest by hand" : p.status}</span>
               <span className="muted small">{p.status === "sent" ? `sent ${when(p.publishedAt)} to ${p.recipients}` : `slot ${when(p.scheduledFor)}`}</span>
             </summary>
             <div className="grid g2" style={{ marginTop: 10 }}>
@@ -134,14 +176,23 @@ export default async function Media() {
                     <form action={reject} className="row" style={{ gap: 4 }}><input type="hidden" name="id" value={p.id} /><input name="note" placeholder="Why? (the writer learns)" /><button className="btn sm">❌ Reject</button></form>
                   </div>
                 )}
+                {postedChannels(p).length > 0 && (
+                  <div className="small">Posted: {postedChannels(p).map((c) => (c.url ? <a key={c.target} className="badge ok" href={c.url} target="_blank" rel="noreferrer" style={{ marginRight: 4 }}>{c.label}</a> : <span key={c.target} className="badge ok" style={{ marginRight: 4 }}>{c.label}{c.by === "hand" ? " (by hand)" : ""}</span>))}</div>
+                )}
                 {p.status === "handed" && (
                   <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                    {p.publishedRef?.startsWith("https://") && <a className="btn sm primary" href={`/api/media/${p.id}/share`} target="_blank" rel="noreferrer">📲 Your profile: open LinkedIn with the post</a>}
-                    {p.channel === "linkedin" && <a className="btn sm" href={MEDIA.linkedinPageComposer} target="_blank" rel="noreferrer">🏢 Company page composer (paste the text)</a>}
-                    <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="posted" /><button className="btn sm ok">✅ Posted{p.channel === "linkedin" ? " (both)" : ""}</button></form>
+                    {handedChannels(p).map((c) =>
+                      c.voice === "personal" && p.publishedRef?.startsWith("https://") ? (
+                        <a key={c.target} className="btn sm primary" href={`/api/media/${p.id}/share`} target="_blank" rel="noreferrer">📲 {c.label}: open with the post</a>
+                      ) : (
+                        <a key={c.target} className="btn sm" href={c.composer} target="_blank" rel="noreferrer">{c.label} composer (paste the text)</a>
+                      ),
+                    )}
+                    <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="posted" /><button className="btn sm ok">✅ Posted{handedChannels(p).length > 1 ? " (all)" : ""}</button></form>
                     <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="skip" /><button className="btn sm">⏭ Skip</button></form>
                   </div>
                 )}
+                {Object.entries(p.targets ?? {}).filter(([, v]) => v.error && v.state !== "posted").map(([t, v]) => <div key={t} className="small"><span className="badge warn">{t}</span> {v.error}</div>)}
                 {p.note && <div className="muted small">Note: {p.note}</div>}
               </div>
             </div>

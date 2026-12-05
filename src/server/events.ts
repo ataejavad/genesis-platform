@@ -87,6 +87,8 @@ export type EventType =
   | "media.published"
   | "media.reach_recorded"
   | "radar.shortlisted"
+  | "social.connected"
+  | "social.needs_reconnect"
   | "persona.created"
   | "persona.updated"
   | "persona.task_suggested"
