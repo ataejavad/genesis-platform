@@ -1,9 +1,9 @@
 /*
- * The company persona ("company brain", doc 00 §10, Javad 2026-12-05): one living company file per organization,
+ * The company persona ("company brain", doc 00 §10, Javad 2026-12-05): one living company brain per organization,
  * and every service we sell is a MODULE that reads and writes it. Service-agnostic on purpose: the front service is
  * still open, so nothing here says which module comes first — cost cut is one example module among several.
  *
- *  AREAS   = sections of the free "Your company file" (data, always visible, never priced).
+ *  AREAS   = sections of the free "Your company brain" (data, always visible, never priced).
  *  MODULES = services that work on the file. Each one opens for sale only when it has paying customers
  *            (or Javad opens it in Cockpit › Company brains); until then customers see it as "coming, tell us".
  *  GATES   = company gates G1/G2/G3 (doc 00 §10): when the next layer of the brain is worth building.
@@ -18,7 +18,7 @@ import type { ProviderKind } from "@/providers/registry";
 export type T4 = { en: string; it: string; de: string; fa: string };
 export const tr = (v: T4, lang: string) => (v as Record<string, string>)[lang] ?? v.en;
 
-/* ───────────── Areas of the company file ───────────── */
+/* ───────────── Areas of the company brain ───────────── */
 
 export type AreaId = "profile" | "people" | "processes" | "money" | "contracts" | "suppliers" | "tools" | "goals" | "deals";
 
@@ -62,7 +62,7 @@ export const AREAS: AreaDef[] = [
     empty: { en: "Where you want to be, and what was decided.", it: "Dove volete arrivare e cosa è stato deciso.", de: "Wohin Sie wollen und was entschieden wurde.", fa: "می‌خواهید به کجا برسید و چه تصمیمی گرفته شد." } },
   { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal"], core: false,
     name: { en: "Deals with other companies", it: "Accordi con altre aziende", de: "Geschäfte mit anderen Firmen", fa: "معامله با شرکت‌های دیگر" },
-    empty: { en: "Later: offers your company file receives and makes.", it: "In seguito: offerte ricevute e fatte dal vostro fascicolo.", de: "Später: Angebote, die Ihre Firmenakte erhält und macht.", fa: "بعداً: پیشنهادهایی که پرونده‌ی شرکت شما می‌گیرد و می‌دهد." } },
+    empty: { en: "Later: offers your company brain receives and makes.", it: "In seguito: offerte ricevute e fatte dal cervello della vostra azienda.", de: "Später: Angebote, die Ihr Firmen-Gehirn erhält und macht.", fa: "بعداً: پیشنهادهایی که مغز شرکت شما می‌گیرد و می‌دهد." } },
 ];
 
 export const area = (id: string) => AREAS.find((a) => a.id === id);
@@ -76,7 +76,7 @@ export type Gate = "G1" | "G2" | "G3";
 export const GATES: { id: Gate; label: string; paying: number; secondModulePct?: number; personas?: number; deals?: number; days?: number }[] = [
   { id: "G1", label: "3 paying customers in 90 days", paying: 3, days: 90 },
   { id: "G2", label: "20 paying, 20% use a 2nd module", paying: 20, secondModulePct: 20 },
-  { id: "G3", label: "100 company files + first deal between them", paying: 0, personas: 100, deals: 1 },
+  { id: "G3", label: "100 company brains + first deal between them", paying: 0, personas: 100, deals: 1 },
 ];
 
 export type ModuleId = "cost-cut" | "sales" | "service" | "compliance" | "funding" | "tech-updates" | "team" | "reports" | "deals";
@@ -125,7 +125,7 @@ export const MODULES_P: PersonaModule[] = [
     result: { en: "One page a month: numbers, risks and the decisions waiting for you.", it: "Una pagina al mese: numeri, rischi e le decisioni che vi aspettano.", de: "Eine Seite im Monat: Zahlen, Risiken und Entscheidungen, die auf Sie warten.", fa: "ماهی یک صفحه: عددها، ریسک‌ها و تصمیم‌هایی که منتظر شماست." } },
   { id: "deals", icon: "🤝", gate: "G3", products: ["company-deals"], reads: ["suppliers", "money", "profile"], writes: ["deals"], uses: ["llm"],
     name: { en: "Buy and sell with other companies", it: "Comprare e vendere con altre aziende", de: "Mit anderen Firmen handeln", fa: "خرید و فروش با شرکت‌های دیگر" },
-    result: { en: "Your company file asks for and compares offers from other companies, within limits you set.", it: "Il vostro fascicolo chiede e confronta offerte di altre aziende, nei limiti che fissate.", de: "Ihre Firmenakte holt Angebote anderer Firmen ein und vergleicht sie, in Ihren Grenzen.", fa: "پرونده‌ی شرکت شما در حدی که تعیین می‌کنید از شرکت‌های دیگر پیشنهاد می‌گیرد و مقایسه می‌کند." } },
+    result: { en: "Your company brain asks for and compares offers from other companies, within limits you set.", it: "Il cervello della vostra azienda chiede e confronta offerte di altre aziende, nei limiti che fissate.", de: "Ihr Firmen-Gehirn holt Angebote anderer Firmen ein und vergleicht sie, in Ihren Grenzen.", fa: "مغز شرکت شما در حدی که تعیین می‌کنید از شرکت‌های دیگر پیشنهاد می‌گیرد و مقایسه می‌کند." } },
 ];
 
 export const personaModule = (id: string) => MODULES_P.find((m) => m.id === id);

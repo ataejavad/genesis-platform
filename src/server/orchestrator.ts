@@ -46,7 +46,7 @@ export const JOBS: JobDef[] = [
   { id: "lead.reminders", what: "Deadline reminders the hub leads asked for (30 days before)", schedule: { daily: "07:00" }, outward: true, run: (db, _d, now) => leadReminders(db, now) },
   // after the free AI quota resets (midnight Pacific = 09:00 Rome): companies saved without research get it
   { id: "outbound.research", what: "Research companies saved without it; rewrite their drafts with the personal line", schedule: { daily: "09:30" }, run: (db, d, now) => researchBacklog(db, { type: "system", id: "research-backlog" }, { adminChat: d.adminChat }, now) },
-  { id: "persona.renewals", what: "Company files: contracts whose notice date is within 30 days → one reminder to the customer", schedule: { daily: "07:45" }, outward: true, run: (db, _d, now) => renewalAlerts(db, now) },
+  { id: "persona.renewals", what: "Company brains: contracts whose notice date is within 30 days → one reminder to the customer", schedule: { daily: "07:45" }, outward: true, run: (db, _d, now) => renewalAlerts(db, now) },
   { id: "experiments", what: "Close experiment windows; mark winners ready for Javad", schedule: { daily: "07:30" }, run: (db, _d, now) => checkExperiments(db, now) },
   { id: "radar.daily", what: "Solutions radar: new products + tech news → problem, industries, resell / build / ignore; proposals to Javad's phone", schedule: { daily: RADAR.at }, run: (db, d, now) => dailyRadar(db, now, { adminChat: d.adminChat }) },
   { id: "daily.report", what: "Javad's morning brief (phone chat + Cockpit › Today)", schedule: { daily: "08:00" }, run: async (db, d, now) => { const r = await dailyReport(db, now, d.adminChat); return { verdict: r.verdict, sent: Boolean(r.sentAt) }; } },

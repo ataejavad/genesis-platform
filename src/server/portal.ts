@@ -234,7 +234,7 @@ export async function decideCustomerApproval(db: Db, actor: Actor, orgId: string
 
 /* ───────────── Requests ───────────── */
 
-// file = "add this to my company file" (the team or an agent turns it into facts of the persona)
+// file = "add this to my company brain" (the team or an agent turns it into facts of the persona)
 export const REQUEST_KINDS = ["solution", "change", "support", "upgrade", "data_delete", "file"] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 
@@ -358,7 +358,7 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<ty
   } else password = "";
   await tx.insert(memberships).values({ orgId: org.id, userId: u.id, role: "owner" }).onConflictDoNothing();
   await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country });
-  // every customer gets its company file (persona) from day one, seeded from the company page we prepared
+  // every customer gets its company brain (persona) from day one, seeded from the company page we prepared
   await ensurePersona(tx, actor, org.id);
   await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v });
   return { org, userId: u.id, password };

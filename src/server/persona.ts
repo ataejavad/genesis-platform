@@ -11,9 +11,9 @@ import { audit, emit } from "./events";
 
 /*
  * Company persona = the company's brain (doc 00 §10, Javad 2026-12-05). One persona per organization holds the
- * living company file: typed facts (versioned, never edited in place), the company's people, work the brain suggests
+ * living company brain: typed facts (versioned, never edited in place), the company's people, work the brain suggests
  * (a manager decides: EU AI Act), and which service modules it uses. Every service module reads and writes here;
- * the customer sees it all as the free "Your company file". Persona #0 is our own company (the internal org).
+ * the customer sees it all as the free "Your company brain". Persona #0 is our own company (the internal org).
  */
 
 const DAY = 864e5;
@@ -39,7 +39,7 @@ export async function ensurePersona(tx: DbOrTx, actor: Actor, orgId: string): Pr
     .onConflictDoNothing()
     .returning();
   if (!p) return (await tx.select().from(personas).where(eq(personas.orgId, orgId)))[0];
-  // the starter persona of the company page becomes the first facts of the company file (source + basis kept)
+  // the starter persona of the company page becomes the first facts of the company brain (source + basis kept)
   const facts: { kind: string; title: string; detail?: string }[] = seed ? [...seed.offers.map((t) => ({ kind: "offer", title: t })), ...seed.pains.map((x) => ({ kind: "pain", title: x.text, detail: x.why })), ...(seed.customers ? [{ kind: "customer_type", title: seed.customers }] : [])] : [];
   if (facts.length) await tx.insert(personaFacts).values(facts.map((f) => ({ orgId, personaId: p.id, area: "profile", kind: f.kind, title: f.title.slice(0, 300), detail: f.detail ?? null, source: "company_page", basis: "legitimate_interest", createdBy: actorRef(actor) })));
   await emit(tx, actor, "persona.created", { type: "persona", id: p.id }, { orgId, seededFrom: p.seededFrom, facts: facts.length });
@@ -233,9 +233,9 @@ export async function askForModule(db: Db, actor: Actor, orgId: string, userId: 
   });
 }
 
-/* ───────────── The company file (customer dashboard) ───────────── */
+/* ───────────── The company brain (customer dashboard) ───────────── */
 
-/** Everything the customer sees under "Your company file". Read-only; creates the persona on first view. */
+/** Everything the customer sees under "Your company brain". Read-only; creates the persona on first view. */
 export async function companyFile(db: Db, actor: Actor, orgId: string, lang: string, now = new Date()) {
   const p = await db.transaction((tx) => ensurePersona(tx, actor, orgId));
   const [facts, people, tasks, mine, subs, board] = await Promise.all([
@@ -335,7 +335,7 @@ export async function gateProgress(db: Db, now = new Date()) {
   return [
     { id: g1.id, label: g1.label, value: within90, target: g1.paying, met: within90 >= g1.paying, note: g1Start ? `${daysLeft} of 90 days left since the first paying customer` : "the 90 days start with the first paying customer" },
     { id: g2.id, label: g2.label, value: paid.length, target: g2.paying, met: paid.length >= g2.paying && paid.length > 0 && (second / paid.length) * 100 >= g2.secondModulePct!, note: `${paid.length ? Math.round((second / paid.length) * 100) : 0}% use 2+ services (target ${g2.secondModulePct}%)` },
-    { id: g3.id, label: g3.label, value: Number(personaCount), target: g3.personas!, met: Number(personaCount) >= g3.personas! && Number(deals) >= g3.deals!, note: `${deals} deal(s) between company files` },
+    { id: g3.id, label: g3.label, value: Number(personaCount), target: g3.personas!, met: Number(personaCount) >= g3.personas! && Number(deals) >= g3.deals!, note: `${deals} deal(s) between company brains` },
   ];
 }
 
@@ -384,7 +384,7 @@ export async function setModuleMode(db: Db, actor: Actor, moduleId: string, mode
   });
 }
 
-/** Open "add to my company file" requests: the team turns them into facts (Cockpit › Company brains). */
+/** Open "add to my company brain" requests: the team turns them into facts (Cockpit › Company brains). */
 export async function fileRequests(db: Db) {
   return db
     .select({ id: customerRequests.id, orgId: customerRequests.orgId, text: customerRequests.text, at: customerRequests.createdAt, company: organizations.name })

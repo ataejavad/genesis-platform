@@ -101,9 +101,9 @@ export const MODULES: ModuleDef[] = [
   { n: 63, name: "Monthly results email", system: "retain", runs: "day 1 09:00", job: "results.monthly", uses: MAIL, events: ["results.reported"], link: "/cockpit/customers" },
   { n: 64, name: "Success story + referral ask", system: "retain", runs: "when a project closes", events: ["project.closed"], kpi: "stories", link: "/cockpit/customers" },
 
-  // company brains (persona, doc 00 §10): one company file per customer; every service is a module on it
-  { n: 95, name: "Company file (persona spine: facts, people, versions; seeded from the company page)", system: "brain", runs: "every new customer + every fact added", events: ["persona.created", "persona.updated"], kpi: "personas", link: "/cockpit/personas" },
-  { n: 96, name: "Service modules + gates G1–G3 (open with the first paying customer or by switch)", system: "brain", runs: "Cockpit › Company brains; customers ask on the company file", events: ["persona.module_requested"], kpi: "personaModules", link: "/cockpit/personas" },
+  // company brains (persona, doc 00 §10): one company brain per customer; every service is a module on it
+  { n: 95, name: "Company brain (persona spine: facts, people, versions; seeded from the company page)", system: "brain", runs: "every new customer + every fact added", events: ["persona.created", "persona.updated"], kpi: "personas", link: "/cockpit/personas" },
+  { n: 96, name: "Service modules + gates G1–G3 (open with the first paying customer or by switch)", system: "brain", runs: "Cockpit › Company brains; customers ask on the company brain", events: ["persona.module_requested"], kpi: "personaModules", link: "/cockpit/personas" },
   { n: 97, name: "Contract renewal reminders (30 days before the notice date)", system: "brain", runs: "daily 07:45", job: "persona.renewals", uses: MAIL, events: ["persona.renewal_due"], kpi: "renewals", link: "/cockpit/personas" },
   { n: 98, name: "Suggested work for the customer's team (a manager decides: AI Act)", system: "brain", runs: "modules and team suggest; customer managers decide", events: ["persona.task_suggested", "persona.task_decided"], kpi: "suggestions", link: "/cockpit/personas" },
 

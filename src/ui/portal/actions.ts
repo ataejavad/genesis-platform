@@ -146,9 +146,9 @@ export async function setLanguage(lang: string) {
   revalidatePath("/portal", "layout");
 }
 
-/* ───────────── Company file (persona) ───────────── */
+/* ───────────── Company brain (persona) ───────────── */
 
-/** "Yes, this is us": the seeded company file becomes the customer's own. */
+/** "Yes, this is us": the seeded company brain becomes the customer's own. */
 export async function claimFile() {
   const { user, org, viewingAs } = await requireCustomer();
   if (viewingAs) return { ok: false };
