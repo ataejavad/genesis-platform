@@ -25,7 +25,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { onApprovalDecided } from "./projects";
 import { METRICS } from "./portal-metrics";
-import { ensurePersona, personaExport } from "./persona";
+import { ensurePersona, personaExport, prospectFor } from "./persona";
 
 /*
  * Customer dashboard (step 5, doc 15 §6و). Every function takes the customer's org id and only ever reads or
@@ -345,10 +345,12 @@ export const customerInput = z.object({
 /** Opens a customer account with its first user; returns a one-time password Javad passes on (invites by email later). */
 export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<typeof customerInput>, password = randomBytes(12).toString("base64url")) {
   const v = customerInput.parse(input);
+  // the brain continues from the prospect's company page: the prospect named, else the CRM company with this email
+  const prospectId = v.prospectId ?? (await prospectFor(tx, v.email));
   const slug = `${v.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}-${randomBytes(3).toString("hex")}`;
   const [org] = await tx
     .insert(organizations)
-    .values({ name: v.name, slug, kind: "customer", country: v.country.toUpperCase(), industry: v.industry, locale: v.locale, baselineEur: v.baselineEur ?? null, prospectId: v.prospectId, demo: isDemo(v.name, v.email) })
+    .values({ name: v.name, slug, kind: "customer", country: v.country.toUpperCase(), industry: v.industry, locale: v.locale, baselineEur: v.baselineEur ?? null, prospectId, demo: isDemo(v.name, v.email) })
     .returning();
   const email = v.email.toLowerCase();
   let [u] = await tx.select().from(user).where(eq(user.email, email));
@@ -360,7 +362,7 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<ty
   await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country });
   // every customer gets its company brain (persona) from day one, seeded from the company page we prepared
   await ensurePersona(tx, actor, org.id);
-  await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v });
+  await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v, prospectId });
   return { org, userId: u.id, password };
 }
 
