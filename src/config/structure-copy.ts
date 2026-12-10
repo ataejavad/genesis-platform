@@ -1,9 +1,9 @@
 // Public site text for the mother site + industry × country sites (Javad 2026-12-10, thread "Define one core message and
 // customer journey"). One dictionary per language; the template is the same everywhere, only content changes (doc 00 §9.8).
-// No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, a placeholder until Javad picks.
+// No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, chosen by Javad 2026-12-10 ("Your company, running on its own").
 
 const en = {
-  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "See your Persona, free", menu: "Menu", allSites: "All industry sites", live: "Live", soon: "Coming" },
+  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "See your Persona, free", login: "Log in", menu: "Menu", allSites: "All industry sites", live: "Live", soon: "Coming" },
   home: {
     kicker: "Persona · the digital twin of your company",
     title: ["Your company,", "running on its own."],
@@ -94,7 +94,7 @@ const en = {
 export type StructureCopy = typeof en;
 
 const it: StructureCopy = {
-  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Pacchetti", insights: "Approfondimenti", cta: "Vedi la tua Persona, gratis", menu: "Menu", allSites: "Tutti i siti di settore", live: "Attivo", soon: "In arrivo" },
+  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Pacchetti", insights: "Approfondimenti", cta: "Vedi la tua Persona, gratis", login: "Accedi", menu: "Menu", allSites: "Tutti i siti di settore", live: "Attivo", soon: "In arrivo" },
   home: {
     kicker: "Persona · il gemello digitale della tua azienda",
     title: ["La tua azienda,", "che va avanti da sola."],
@@ -183,7 +183,7 @@ const it: StructureCopy = {
 };
 
 const de: StructureCopy = {
-  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Wissen", cta: "Ihre Persona ansehen, gratis", menu: "Menü", allSites: "Alle Branchen-Seiten", live: "Live", soon: "Bald" },
+  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Wissen", cta: "Ihre Persona ansehen, gratis", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Seiten", live: "Live", soon: "Bald" },
   home: {
     kicker: "Persona · der digitale Zwilling Ihres Unternehmens",
     title: ["Ihr Unternehmen,", "das von selbst läuft."],
@@ -272,7 +272,7 @@ const de: StructureCopy = {
 };
 
 const fa: StructureCopy = {
-  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "دانستنی‌ها", cta: "پرسونای خود را رایگان ببینید", menu: "منو", allSites: "همه‌ی سایت‌های صنعت", live: "فعال", soon: "به‌زودی" },
+  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "دانستنی‌ها", cta: "پرسونای خود را رایگان ببینید", login: "ورود", menu: "منو", allSites: "همه‌ی سایت‌های صنعت", live: "فعال", soon: "به‌زودی" },
   home: {
     kicker: "پرسونا · همزاد دیجیتال شرکت شما",
     title: ["شرکت شما،", "که خودش می‌چرخد."],
