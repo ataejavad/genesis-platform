@@ -1,60 +1,73 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { copyFor } from "@/config/site-copy";
+import { mediaFor } from "@/config/site-media";
+import { structureCopy } from "@/config/structure-copy";
 import { industries, pick, sectors } from "@/mock/site";
+import { MediaFrame } from "@/ui/site/Media";
 import { ActionButton } from "@/ui/site/SiteClient";
 
 export const metadata: Metadata = { title: "Explore industries" };
 
-// Explore (doc 15 §6ه.2): the whole NACE tree for visitors who want to browse. Everyone else lands in their
-// own industry via the chat, a typed answer or a saved choice, so the default site stays specialist.
+// Explore (doc 15 §6ه.2): the whole NACE tree for visitors who want to browse, as cards in the same style as the
+// industry cards of the mother site (Javad 2026-12-10). A live industry opens its site in the visitor's country
+// (/hub/<industry> picks it); a planned one says "Coming"; any other can be requested (we open industries by demand).
 export default async function Explore({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> }) {
   const { locale } = await params;
   const q = ((await searchParams).q ?? "").trim().toLowerCase();
   const c = copyFor(locale);
+  const s = structureCopy(locale);
   const match = (sub: (typeof sectors)[number]["subs"][number], sector: (typeof sectors)[number]) =>
-    !q || [sub.nace, sub.name.en, sub.name.fa, sector.name.en, sector.name.fa].some((s) => s.toLowerCase().includes(q));
-  const shown = sectors.map((s) => ({ ...s, subs: s.subs.filter((sub) => match(sub, s)) })).filter((s) => s.subs.length);
+    !q || [sub.nace, sub.name.en, sub.name.fa, sub.name.it ?? "", sub.name.de ?? "", sector.name.en, sector.name.fa].some((x) => x.toLowerCase().includes(q));
+  const shown = sectors.map((x) => ({ ...x, subs: x.subs.filter((sub) => match(sub, x)) })).filter((x) => x.subs.length);
   return (
-    <main className="wrap-site section">
-      <h1>{c.explore.title}</h1>
-      <p className="sub muted">{c.explore.sub}</p>
-      <form className="row" style={{ margin: "16px 0 24px", maxWidth: 560 }}>
-        <label className="sr-only" htmlFor="explore-q">{c.explore.search}</label>
-        <input id="explore-q" name="q" defaultValue={q} placeholder={c.explore.search} style={{ flex: 1 }} />
-        <button className="btn">🔍</button>
-      </form>
-      {shown.length === 0 && <div className="card empty">{c.explore.none} <Link href={`/${locale}/checkup`}>{c.nav.checkup}</Link></div>}
-      <div className="stack" style={{ gap: 16 }}>
-        {shown.map((s) => (
-          <section key={s.code} className="card">
-            <h3><span className="badge gray ltr">{s.code}</span> {pick(s.name, locale)}</h3>
-            <div className="list">
-              {s.subs.map((sub) => {
-                const ind = industries.find((i) => i.slug === sub.industry);
-                return (
-                  <div key={sub.nace} className="item">
-                    <span className="badge gray ltr">{sub.nace}</span>
-                    <div className="grow"><b>{pick(sub.name, locale)}</b></div>
-                    {ind?.live ? (
-                      <>
-                        {ind.countries.map((f) => (
-                          <Link key={f.country} href={`/${locale}/hub/${ind.slug}/${f.country.toLowerCase()}`} title={f.country} style={{ fontSize: 20, textDecoration: "none" }}>{f.flag}</Link>
-                        ))}
-                        <Link className="btn sm primary" href={`/${locale}/hub/${ind.slug}`}>{c.explore.live}</Link>
-                      </>
-                    ) : ind ? (
-                      <span className="badge warn">{c.explore.soon}</span>
-                    ) : (
-                      <ActionButton className="btn sm" label={c.explore.request} done={c.explore.requested} />
-                    )}
-                  </div>
-                );
-              })}
+    <main>
+      <section className="lp-sec paper tight">
+        <div className="lp-wrap">
+          <span className="lp-eyebrow">{s.nav.industry}</span>
+          <h1 className="lp-page-title">{c.explore.title}</h1>
+          <p className="lede">{c.explore.sub}</p>
+          <form className="lp-search" role="search">
+            <label className="sr-only" htmlFor="explore-q">{c.explore.search}</label>
+            <input id="explore-q" name="q" defaultValue={q} placeholder={c.explore.search} />
+            <button className="lp-btn or" type="submit">{c.explore.search.split(" ")[0]}</button>
+          </form>
+        </div>
+      </section>
+      <section className="lp-sec" style={{ paddingTop: 48 }}>
+        <div className="lp-wrap">
+          {shown.length === 0 && <p className="lede">{c.explore.none} <Link href={`/${locale}/checkup`}>{c.nav.checkup}</Link></p>}
+          {shown.map((sector) => (
+            <div key={sector.code} className="lp-sector">
+              <h2><span className="code">{sector.code}</span>{pick(sector.name, locale)}</h2>
+              <div className="lp-sites">
+                {sector.subs.map((sub) => {
+                  const ind = industries.find((i) => i.slug === sub.industry);
+                  const body = (
+                    <>
+                      <div className="cover"><MediaFrame media={mediaFor("industry.cover", ind?.slug)} locale={locale} /></div>
+                      <div className="body">
+                        <div className="row-top">
+                          <h3>{pick(sub.name, locale)}</h3>
+                          {ind && <span className={`st ${ind.live ? "" : "soon"}`}>{ind.live ? s.nav.live : s.nav.soon}</span>}
+                        </div>
+                        <div className="meta ltr">NACE {sub.nace}</div>
+                        {ind?.live
+                          ? <span className="go">{s.home.industryOpen} →</span>
+                          : ind ? <span className="meta">{c.explore.soon}</span>
+                          : <div style={{ marginTop: "auto" }}><ActionButton className="lp-btn line sm" label={c.explore.request} done={c.explore.requested} /></div>}
+                      </div>
+                    </>
+                  );
+                  return ind?.live
+                    ? <Link key={sub.nace} className="lp-site" href={`/${locale}/hub/${ind.slug}`}>{body}</Link>
+                    : <div key={sub.nace} className={`lp-site ${ind ? "soon" : "open"}`}>{body}</div>;
+                })}
+              </div>
             </div>
-          </section>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
