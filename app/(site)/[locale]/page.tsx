@@ -91,7 +91,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <span className="lp-eyebrow">{s.nav.industry}</span>
           <h2 className="big">{s.home.sitesTitle}</h2>
           <p className="lede">{s.home.sitesSub}</p>
-          <SiteCards s={s} locale={locale} sites={sites} />
+          <SiteCards s={s} locale={locale} sites={sites} countries={await visitorCountries(locale)} />
         </div>
       </section>
 
