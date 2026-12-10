@@ -50,8 +50,8 @@ const RULES: [Intent, RegExp][] = [
   // leaving: the reason is asked on the card (complaints first: "not satisfied" goes to the fix ladder)
   ["cancel", /disdi(re|co|ciamo)|disdett|annullare (l.?)?abbonament|cancel(l?ing)? (my |our |the )?(subscription|service|plan|contract)|(end|stop) (my |our |the )?(subscription|service)|kundig|abo beenden|vertrag beenden|abonnement beenden|لغو (اشتراک|سرویس|قرارداد)|اشتراک.{0,20}لغو|(می.?خواهم|میخوام) لغو/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
-  // the company brain (persona): before "materials", which also matches "file"
-  ["company", /fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|مغز|پرونده|مشخصات شرکت/],
+  // the Persona (customer name since 2026-12-10; old words still match): before "materials", which also matches "file"
+  ["company", /(my|our|company'?s?) persona|persona (of|della|ihres|unseres|meines)|(la (mia|nostra|vostra)|meine|unsere|ihre) persona|gemello digitale|digital(er)? (twin|zwilling)|fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|پرسونا|همزاد|مغز|پرونده|مشخصات شرکت/],
   ["approvals", /approv|conferm|aspett|in attesa|waiting|pending|sign.?off|freigab|bestatig|wartet|تا\u0654?یید|منتظر/],
   ["materials", /material|document|allegat|allego|file|cosa vi serve|cosa serve|what do you need|send you|unterlagen|dokument|was brauchen sie|مدارک|فایل|سند|چه چیزی لازم|چی لازم/],
   ["goals", /obiettiv|traguard|goal|target|ziel|هدف/],

@@ -62,7 +62,7 @@ export const AREAS: AreaDef[] = [
     empty: { en: "Where you want to be, and what was decided.", it: "Dove volete arrivare e cosa è stato deciso.", de: "Wohin Sie wollen und was entschieden wurde.", fa: "می‌خواهید به کجا برسید و چه تصمیمی گرفته شد." } },
   { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal"], core: false,
     name: { en: "Deals with other companies", it: "Accordi con altre aziende", de: "Geschäfte mit anderen Firmen", fa: "معامله با شرکت‌های دیگر" },
-    empty: { en: "Later: offers your company brain receives and makes.", it: "In seguito: offerte ricevute e fatte dal cervello della vostra azienda.", de: "Später: Angebote, die Ihr Firmen-Gehirn erhält und macht.", fa: "بعداً: پیشنهادهایی که مغز شرکت شما می‌گیرد و می‌دهد." } },
+    empty: { en: "Later: offers your Persona receives and makes.", it: "In seguito: offerte ricevute e fatte dalla vostra Persona.", de: "Später: Angebote, die Ihre Persona erhält und macht.", fa: "بعداً: پیشنهادهایی که پرسونای شرکت شما می‌گیرد و می‌دهد." } },
 ];
 
 export const area = (id: string) => AREAS.find((a) => a.id === id);
@@ -125,7 +125,7 @@ export const MODULES_P: PersonaModule[] = [
     result: { en: "One page a month: numbers, risks and the decisions waiting for you.", it: "Una pagina al mese: numeri, rischi e le decisioni che vi aspettano.", de: "Eine Seite im Monat: Zahlen, Risiken und Entscheidungen, die auf Sie warten.", fa: "ماهی یک صفحه: عددها، ریسک‌ها و تصمیم‌هایی که منتظر شماست." } },
   { id: "deals", icon: "🤝", gate: "G3", products: ["company-deals"], reads: ["suppliers", "money", "profile"], writes: ["deals"], uses: ["llm"],
     name: { en: "Buy and sell with other companies", it: "Comprare e vendere con altre aziende", de: "Mit anderen Firmen handeln", fa: "خرید و فروش با شرکت‌های دیگر" },
-    result: { en: "Your company brain asks for and compares offers from other companies, within limits you set.", it: "Il cervello della vostra azienda chiede e confronta offerte di altre aziende, nei limiti che fissate.", de: "Ihr Firmen-Gehirn holt Angebote anderer Firmen ein und vergleicht sie, in Ihren Grenzen.", fa: "مغز شرکت شما در حدی که تعیین می‌کنید از شرکت‌های دیگر پیشنهاد می‌گیرد و مقایسه می‌کند." } },
+    result: { en: "Your Persona asks for and compares offers from other companies, within limits you set.", it: "La vostra Persona chiede e confronta offerte di altre aziende, nei limiti che fissate.", de: "Ihre Persona holt Angebote anderer Firmen ein und vergleicht sie, in Ihren Grenzen.", fa: "پرسونای شرکت شما در حدی که تعیین می‌کنید از شرکت‌های دیگر پیشنهاد می‌گیرد و مقایسه می‌کند." } },
 ];
 
 export const personaModule = (id: string) => MODULES_P.find((m) => m.id === id);

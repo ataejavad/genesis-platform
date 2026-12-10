@@ -206,6 +206,13 @@ describe("company persona (company file)", () => {
     expect(detectIntent("Mostrami il cervello della mia azienda")).toBe("company");
     expect(detectIntent("Zeig mir mein Firmen-Gehirn")).toBe("company");
     expect(detectIntent("Open my company brain")).toBe("company");
+    // outward name since 2026-12-10: Persona, explained as the digital twin of the company
+    expect(detectIntent("Open my Persona")).toBe("company");
+    expect(detectIntent("Mostrami la Persona della mia azienda")).toBe("company");
+    expect(detectIntent("Zeig mir meine Persona")).toBe("company");
+    expect(detectIntent("پرسونای شرکت من را نشان بده")).toBe("company");
+    expect(detectIntent("Il gemello digitale della mia azienda")).toBe("company");
+    expect(detectIntent("Vorrei parlare con una persona")).not.toBe("company");
     const show = await scriptedReply(db, c.org.id, "fa", "پرونده‌ی شرکت من را نشان بده");
     expect(show.cards[0]).toMatchObject({ type: "link", href: "/portal/company" });
     const add = await scriptedReply(db, c.org.id, "it", "Aggiungi al mio fascicolo (Contratti e rinnovi): contratto gas, scade a marzo");
