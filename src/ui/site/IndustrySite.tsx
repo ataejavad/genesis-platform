@@ -6,7 +6,9 @@ import { companies, hubKey, news as sampleNews, pick, posts, productsFor, tender
 import type { HubDoc } from "@/server/hubs";
 import { HubHook } from "./HubHook";
 import { Newsletter } from "./SiteClient";
-import { approvedMedia, mediaFor } from "@/config/site-media";
+import { approvedMedia, mediaFor, siteContact } from "@/config/site-media";
+import { QuickCheck } from "./QuickCheck";
+import { previewTrades } from "@/server/persona-preview";
 import { SolutionIcon } from "./Icon";
 import { MediaFrame } from "./Media";
 import { Groups } from "./Structure";
@@ -36,6 +38,9 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
   const trade = site.label.split(" · ")[0];
   const q = `?industry=${slug}&country=${cc.toLowerCase()}`;
   const checkup = `/${locale}/checkup${q}&from=hub`;
+  const contact = siteContact();
+  // a planned site without research has nothing to show yet: it keeps the plain check-up button
+  const canCheck = previewTrades(locale).some((t) => t.industry === slug && t.country === cc);
   const list = productsFor(slug, cc);
   const pack = list.slice(0, packageSize);
   const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(lang, { month: "short", year: "numeric", timeZone: "UTC" });
@@ -75,10 +80,12 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
             <span className="lp-eyebrow">{site.label}</span>
             <h1>{site.headline}</h1>
             <p className="lead">{doc?.tagline ?? (facts && pick(facts.overview, locale))}</p>
-            <div className="ctas">
-              <Link className="lp-btn or" href={checkup}>{s.site.checkup} →</Link>
-              <Link className="lp-btn ghost" href={`/${locale}#ask`}>{s.site.talk}</Link>
-            </div>
+            {/* The 60-second check for this trade (same block as the mother site; only the trade is fixed). */}
+            {canCheck ? (
+              <QuickCheck locale={locale} q={s.quick} brand={brand} trades={[{ industry: slug, country: cc, label: site.label }]} initial={{ industry: slug, country: cc }} fixed contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} />
+            ) : (
+              <div className="ctas"><Link className="lp-btn or" href={checkup}>{s.site.checkup} →</Link></div>
+            )}
             <div className="lp-proof">{s.home.proof.slice(0, 3).map((p) => <span key={p}>{p}</span>)}</div>
           </div>
           {pack.length > 0 && (

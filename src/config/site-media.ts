@@ -99,4 +99,8 @@ export function mediaFor(slot: MediaSlot, industry?: string, approved?: Partial<
 export const siteContact = () => ({
   name: process.env.SITE_CONTACT_NAME?.trim() || null,
   photo: process.env.SITE_CONTACT_PHOTO?.trim() || null,
+  // "Talk to a person" in the hero: a phone line and/or WhatsApp number (digits, with country code). Empty = the button
+  // opens the corner assistant, which can book a call back.
+  phone: process.env.SITE_CONTACT_PHONE?.trim() || null,
+  whatsapp: process.env.SITE_CONTACT_WHATSAPP?.replace(/\D/g, "") || null,
 });

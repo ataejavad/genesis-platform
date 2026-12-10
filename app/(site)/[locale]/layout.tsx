@@ -14,6 +14,10 @@ import { getDb } from "@/db";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
+import { CornerChat } from "@/ui/site/CornerChat";
+import { Concierge } from "@/ui/site/Concierge";
+import { checkupDefsFor } from "@/ui/site/checkup-defs";
+import { chatEnabled } from "@/agents/checkup-chat";
 import "../../ui.css";
 import "../../site.css";
 
@@ -149,6 +153,9 @@ export default async function SiteLayout({ children, params }: { children: React
             </div>
           </div>
         </footer>
+        <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close}>
+          <Concierge locale={locale} c={c} brand={siteName} checkups={checkupDefsFor(locale)} visitorIndustry={mine?.slug} llm={chatEnabled()} />
+        </CornerChat>
         <CookieBanner c={c} />
       </body>
     </html>
