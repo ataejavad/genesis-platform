@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { mediaFor, siteContact, type Media } from "@/config/site-media";
 import { LEVELS, SOLUTION_GROUPS, siteHref, type SiteRow } from "@/config/site-structure";
 import type { StructureCopy } from "@/config/structure-copy";
 import { industries, pick, products } from "@/mock/site";
+import { SolutionIcon } from "./Icon";
+import { MediaFrame } from "./Media";
 
 // Shared blocks of the public site template (mother site + industry sites): same look everywhere, only content changes.
 
@@ -19,6 +22,58 @@ export function Stairs({ s, locale }: { s: StructureCopy; locale: string }) {
         ))}
       </div>
       <div className="cap"><span>{s.levels.free}</span><span>{LEVELS.at(-1) && pick(LEVELS.at(-1)!.name, locale)} · {s.levels.later}</span></div>
+    </div>
+  );
+}
+
+/**
+ * Hero picture of the mother site (design audit 2026-12-10): what a customer actually gets, the one-page monthly result
+ * report, instead of an abstract diagram. Always labelled as an example; never presented as a real customer.
+ */
+export function ResultReport({ s }: { s: StructureCopy }) {
+  const r = s.home.report;
+  return (
+    <div className="lp-report" role="img" aria-label={`${r.title} (${r.tag}). ${r.kpis.map((k) => `${k.v} ${k.l}`).join(", ")}.`}>
+      <div className="hd"><b>{r.title}</b><span>{r.tag}</span></div>
+      <div className="kp">
+        {r.kpis.map((k, i) => <div key={k.l} className={i === 0 ? "o" : ""}><b className="num">{k.v}</b><span>{k.l}</span></div>)}
+      </div>
+      <ul>{r.rows.map((x) => <li key={x.t}><span>{x.t}</span><em>{x.s}</em></li>)}</ul>
+      <div className="lv">{r.level}{LEVELS.map((l, i) => <i key={l.id} className={i < 2 ? "on" : ""} />)}<span>L2</span></div>
+      <p className="note">{r.note}</p>
+    </div>
+  );
+}
+
+/** Trust under the hero: the fixed contact (photo + name once given, the symbol until then) next to the promises. */
+export function ContactStrip({ s, proof }: { s: StructureCopy; proof: string[] }) {
+  const who = siteContact();
+  return (
+    <div className="lp-contact">
+      <div className="who">
+        {who.photo
+          // eslint-disable-next-line @next/next/no-img-element -- one small portrait
+          ? <img src={who.photo} alt={who.name ?? s.home.contact.title} width={48} height={48} loading="lazy" />
+          : <span className="av" aria-hidden="true" />}
+        <div><b>{who.name ? `${who.name} · ${s.home.contact.title}` : s.home.contact.title}</b><span>{s.home.contact.sub}</span></div>
+      </div>
+      <div className="lp-proof">{proof.map((p) => <span key={p}>{p}</span>)}</div>
+    </div>
+  );
+}
+
+/** "How it works": one picture or short video that explains the message, with the three steps beside it. */
+export function HowItWorks({ s, locale, media }: { s: StructureCopy; locale: string; media?: Media }) {
+  const h = s.home.how;
+  return (
+    <div className="lp-how">
+      <MediaFrame media={media ?? mediaFor("home.how")} locale={locale} />
+      <div>
+        <span className="lp-eyebrow">{h.kicker}</span>
+        <h2 className="big">{h.title}</h2>
+        <p className="lede">{h.sub}</p>
+        <ol className="lp-steps-list">{h.steps.map((x, i) => <li key={x.t}><span className="n">{i + 1}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>)}</ol>
+      </div>
     </div>
   );
 }
@@ -56,12 +111,11 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
             <p className="pr">{pick(g.promise, locale)}</p>
             <ul>
               {list.map((p) => (
-                <li key={p.slug}><Link href={`/${locale}/market/${p.slug}${query}`}><span aria-hidden="true">{p.icon}</span>{pick(p.kind, locale)}</Link></li>
-              ))}
-              {g.coming.map((c) => (
-                <li key={c.en}><span className="soon">{pick(c, locale)}<em className="tag">{s.groups.coming}</em></span></li>
+                <li key={p.slug}><Link href={`/${locale}/market/${p.slug}${query}`}><span className="ic"><SolutionIcon slug={p.slug} /></span>{pick(p.kind, locale)}</Link></li>
               ))}
             </ul>
+            {/* planned results: one quiet line, not a row of "coming" boxes (design audit 2026-12-10) */}
+            {g.coming.length > 0 && <p className="next"><b>{s.groups.next}:</b> {g.coming.map((c) => pick(c, locale)).join(" · ")}</p>}
           </div>
         );
       })}
@@ -78,6 +132,7 @@ export function SiteCards({ s, locale, sites }: { s: StructureCopy; locale: stri
         const f = ind?.countries.find((c) => c.country === x.country);
         const body = (
           <>
+            <div className="cover"><MediaFrame media={mediaFor("industry.cover", x.industry)} locale={locale} /></div>
             <div className="top">
               <span className="logo">L</span>
               <span className="lp-chip">{x.label}</span>

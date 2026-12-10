@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <g fill="none" stroke="#3a3e48" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-20 430H300Q340 430 340 390V200Q340 160 380 160H620"/>
+    <path d="M-20 500H520Q560 500 560 460V330"/>
+  </g>
+  <g fill="none" stroke="#FF5A1F" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M620 160H760Q800 160 800 200V300"/></g>
+  <g fill="#2a2e37"><rect x="322" y="280" width="36" height="20" rx="4"/><rect x="542" y="380" width="36" height="20" rx="4"/><rect x="200" y="418" width="20" height="24" rx="4"/></g>
+  <!-- heat pump -->
+  <g transform="translate(700 300)"><rect width="300" height="220" rx="22" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/>
+    <circle cx="110" cy="110" r="72" fill="none" stroke="#4a4f5a" stroke-width="4"/><circle cx="110" cy="110" r="10" fill="#FF5A1F"/>
+    <g stroke="#a3a8b1" stroke-width="6" stroke-linecap="round"><path d="M110 100V52 M120 114l40 26 M100 114l-40 26"/></g>
+    <g fill="#2a2e37"><rect x="210" y="40" width="60" height="10" rx="5"/><rect x="210" y="62" width="60" height="10" rx="5"/><rect x="210" y="84" width="60" height="10" rx="5"/></g>
+    <circle cx="240" cy="170" r="14" fill="#FF5A1F"/></g>
+  <!-- bolt + flame -->
+  <g transform="translate(980 90)"><circle r="58" cx="58" cy="58" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><path d="M66 22 38 64h20l-6 32 28-44H60z" fill="#FF5A1F"/></g>
+  <g transform="translate(120 120)"><circle r="58" cx="58" cy="58" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><path d="M58 22c8 18 26 26 26 46a26 26 0 0 1-52 0c0-12 8-18 12-26 2 10 6 14 10 14 0-12 0-22 4-34z" fill="none" stroke="#f4f2ee" stroke-width="5" stroke-linejoin="round"/></g>
+  <g transform="translate(460 40)"><circle r="44" cx="44" cy="44" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><path d="M26 44h36 M44 26v36" stroke="#a3a8b1" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="44" r="10" fill="none" stroke="#FF5A1F" stroke-width="5"/></g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <g transform="translate(260 90)" fill="#1b1e25" stroke="#3a3e48" stroke-width="14">
+    <rect width="680" height="420" rx="8"/>
+  </g>
+  <g stroke="#3a3e48" stroke-width="12"><path d="M600 90V510 M260 300H940"/></g>
+  <g stroke="#FF5A1F" stroke-width="10" stroke-linecap="round" opacity=".9"><path d="M310 260 400 150 M340 270 420 170 M650 460 760 330 M690 470 780 360"/></g>
+  <g stroke="#f4f2ee" stroke-width="6" stroke-linecap="round" opacity=".35"><path d="M820 250 900 150 M470 470 560 360"/></g>
+  <g transform="translate(980 380)"><rect width="160" height="120" rx="18" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><rect x="22" y="26" width="90" height="12" rx="6" fill="#f4f2ee"/><rect x="22" y="50" width="60" height="10" rx="5" fill="#4a4f5a"/><rect x="22" y="76" width="116" height="12" rx="6" fill="#FF5A1F"/></g>
+</svg>

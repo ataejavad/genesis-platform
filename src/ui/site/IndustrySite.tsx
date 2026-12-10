@@ -6,6 +6,9 @@ import { companies, hubKey, news as sampleNews, pick, posts, productsFor, tender
 import type { HubDoc } from "@/server/hubs";
 import { HubHook } from "./HubHook";
 import { Newsletter } from "./SiteClient";
+import { approvedMedia, mediaFor } from "@/config/site-media";
+import { SolutionIcon } from "./Icon";
+import { MediaFrame } from "./Media";
 import { Groups } from "./Structure";
 
 type Props = {
@@ -86,7 +89,7 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
               <ul>
                 {pack.map((p) => (
                   <li key={p.slug}>
-                    <span className="ico" aria-hidden="true">{p.icon}</span>
+                    <span className="ico" aria-hidden="true"><SolutionIcon slug={p.slug} /></span>
                     <div><b>{pick(p.kind, locale)}</b><span>{pick(p.outcome, locale)}</span></div>
                   </li>
                 ))}
@@ -101,6 +104,20 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
             {stats.map((x) => <div key={x.l}><b className="num">{x.v}</b><span>{x.l}</span></div>)}
           </div>
           {statSource && <div className="lp-src">{s.site.source}: {statSource}</div>}
+        </div>
+      </section>
+
+      <section className="lp-sec paper" id="how">
+        <div className="lp-wrap lp-how">
+          <MediaFrame media={mediaFor("industry.story", slug, approvedMedia(doc?.media))} locale={locale} />
+          <div>
+            <span className="lp-eyebrow">{s.site.story.kicker}</span>
+            <h2 className="big">{s.site.story.title}</h2>
+            <p className="lede">{s.site.story.sub}</p>
+            <ol className="lp-steps-list">
+              {s.home.how.steps.map((x, i) => <li key={x.t}><span className="n">{i + 1}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>)}
+            </ol>
+          </div>
         </div>
       </section>
 

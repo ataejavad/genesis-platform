@@ -11,7 +11,7 @@ import { factsFor, hubKey, liveIndustries, pick } from "@/mock/site";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { Concierge } from "@/ui/site/Concierge";
 import { IndustryPicker } from "@/ui/site/SiteNav";
-import { Groups, Levels, SiteCards, Stairs } from "@/ui/site/Structure";
+import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } from "@/ui/site/Structure";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -65,14 +65,20 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             </div>
             <IndustryPicker locale={locale} sites={picker} copy={s.home.picker} />
           </div>
-          <Stairs s={s} locale={locale} />
+          <ResultReport s={s} />
         </div>
-        <div className="lp-wrap">
-          <div className="lp-proof" style={{ padding: "40px 0 44px" }}>{s.home.proof.map((p) => <span key={p}>{p}</span>)}</div>
+        <div className="lp-wrap lp-hero-trust">
+          <ContactStrip s={s} proof={s.home.proof.slice(1)} />
         </div>
       </section>
 
-      <section className="lp-sec">
+      <section className="lp-sec" id="how">
+        <div className="lp-wrap">
+          <HowItWorks s={s} locale={locale} />
+        </div>
+      </section>
+
+      <section className="lp-sec paper">
         <div className="lp-wrap">
           <h2 className="big">{s.home.doorsTitle}</h2>
           <div className="lp-doors" style={{ marginTop: 32 }}>
@@ -89,7 +95,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section className="lp-sec paper" id="industries">
+      <section className="lp-sec" id="industries">
         <div className="lp-wrap">
           <span className="lp-eyebrow">{s.nav.industry}</span>
           <h2 className="big">{s.home.sitesTitle}</h2>
@@ -98,7 +104,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section className="lp-sec" id="solutions">
+      <section className="lp-sec paper" id="solutions">
         <div className="lp-wrap">
           <div className="lp-head-row">
             <div>

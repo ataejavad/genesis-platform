@@ -1,0 +1,102 @@
+/*
+ * Image and short-video slots of the public site template (Javad 2026-12-10, design audit thread): every page of the
+ * template has fixed places for a picture or a short video that explains our message, the same on the mother site and on
+ * every industry × country site. Only the file changes.
+ *
+ * Who fills a slot, first match wins:
+ *   1. the approved industry-site page (hub research `media`, Postgres): per industry × country, through the draft → approval flow
+ *   2. this file, per industry (`INDUSTRY_MEDIA`)
+ *   3. this file, the template default (brand-made illustrations in /public/media/site)
+ * A video slot without its own file shows its poster as a still picture. Never stock photos of fake customers or fake numbers.
+ */
+import type { L } from "@/mock/site";
+
+export type MediaKind = "image" | "video";
+/** A picture or short video. `src` is a path under /public or an https URL; a video needs a poster and should have captions. */
+export type Media = {
+  kind: MediaKind;
+  src: string;
+  /** video only: still shown before play, and alone when there is no video file yet */
+  poster?: string;
+  /** video only: WebVTT captions (accessibility; muted autoplay is never used) */
+  captions?: string;
+  width: number;
+  height: number;
+  alt: L;
+  caption?: L;
+};
+
+export type MediaSlot = "home.how" | "persona.how" | "industry.cover" | "industry.story";
+
+const HOW: Media = {
+  kind: "image",
+  src: "/media/site/how-it-works.svg",
+  width: 1600,
+  height: 900,
+  alt: {
+    en: "Your company file, the work your Persona does for you, and the monthly result report",
+    it: "Il fascicolo della tua azienda, il lavoro che la tua Persona fa per te e il report mensile dei risultati",
+    de: "Ihre Firmenakte, die Arbeit, die Ihre Persona für Sie erledigt, und der monatliche Ergebnisbericht",
+    fa: "پرونده‌ی شرکت شما، کارهایی که پرسونا برایتان انجام می‌دهد و گزارش ماهانه‌ی نتیجه",
+  },
+};
+
+const cover = (file: string, alt: L): Media => ({ kind: "image", src: `/media/site/${file}`, width: 1200, height: 600, alt });
+
+/** Template defaults: every page of the template shows these until something more specific exists. */
+export const DEFAULT_MEDIA: Record<MediaSlot, Media> = {
+  "home.how": HOW,
+  "persona.how": HOW,
+  "industry.cover": cover("cover-generic.svg", { en: "Legend Partner symbol", it: "Simbolo Legend Partner", de: "Legend-Partner-Symbol", fa: "نماد لجند پارتنر" }),
+  "industry.story": HOW,
+};
+
+/** Per-industry pictures (same style, one scene per trade); the cover also illustrates the industry site's story. */
+const scene = (m: Media): Partial<Record<MediaSlot, Media>> => ({ "industry.cover": m, "industry.story": m });
+export const INDUSTRY_MEDIA: Record<string, Partial<Record<MediaSlot, Media>>> = {
+  installers: scene(
+    cover("cover-installers.svg", {
+      en: "Pipes, a heat pump and electrical work: the installer's trade",
+      it: "Tubi, una pompa di calore e impianti elettrici: il mestiere dell'installatore",
+      de: "Rohre, eine Wärmepumpe und Elektrik: das Installateurhandwerk",
+      fa: "لوله، پمپ حرارتی و برق: حرفه‌ی تأسیسات",
+    }),
+  ),
+  metal: scene(
+    cover("cover-metal.svg", {
+      en: "A metal sheet with its laser cut path and a gear: metalwork",
+      it: "Una lamiera con il percorso di taglio laser e un ingranaggio: la carpenteria metallica",
+      de: "Ein Blech mit Laserschnittbahn und ein Zahnrad: Metallbau",
+      fa: "ورق فلزی با مسیر برش لیزر و چرخ‌دنده: صنعت فلز",
+    }),
+  ),
+  glass: scene(
+    cover("cover-glass.svg", {
+      en: "A window frame with glass reflections: glass and windows",
+      it: "Un telaio di finestra con riflessi sul vetro: vetro e serramenti",
+      de: "Ein Fensterrahmen mit Glasreflexen: Glas und Fenster",
+      fa: "قاب پنجره با بازتاب شیشه: شیشه و پنجره",
+    }),
+  ),
+};
+
+/** The approved industry-site page's own media (hub research `media`), keyed by slot; its text is already in the page's language. */
+export function approvedMedia(list?: { slot: MediaSlot; kind: MediaKind; src: string; poster?: string; captions?: string; width: number; height: number; alt: string; caption?: string }[]) {
+  const out: Partial<Record<MediaSlot, Media>> = {};
+  for (const m of list ?? []) out[m.slot] = { ...m, alt: { en: m.alt, fa: m.alt }, caption: m.caption ? { en: m.caption, fa: m.caption } : undefined };
+  return out;
+}
+
+/** The media for one slot: the approved page's own file first, then the industry's, then the template default. */
+export function mediaFor(slot: MediaSlot, industry?: string, approved?: Partial<Record<MediaSlot, Media>>): Media {
+  return approved?.[slot] ?? (industry ? INDUSTRY_MEDIA[industry]?.[slot] : undefined) ?? DEFAULT_MEDIA[slot];
+}
+
+/**
+ * The fixed contact shown under the hero (trust). Name and photo stay empty until Javad gives them;
+ * then the card shows the person instead of the symbol. Set SITE_CONTACT_NAME / SITE_CONTACT_PHOTO, no code change.
+ */
+export const siteContact = () => ({
+  name: process.env.SITE_CONTACT_NAME?.trim() || null,
+  photo: process.env.SITE_CONTACT_PHOTO?.trim() || null,
+});
