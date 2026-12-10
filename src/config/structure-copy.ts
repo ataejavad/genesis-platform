@@ -1,6 +1,6 @@
 // Public site text for the mother site + industry × country sites (Javad 2026-12-10, thread "Define one core message and
 // customer journey"). One dictionary per language; the template is the same everywhere, only content changes (doc 00 §9.8).
-// No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, a placeholder until Javad picks.
+// No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, chosen by Javad 2026-12-10 ("Your company, running on its own").
 
 const en = {
   nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "See your Persona, free", menu: "Menu", allSites: "All industry sites", live: "Live", soon: "Coming" },
