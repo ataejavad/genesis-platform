@@ -46,6 +46,8 @@ export const researchSchema = z.object({
   researcher: z.string(),
   name: text,
   tagline: text,
+  // the industry site's label chip ("Impianti" → "Impianti · Italia") and hero line; optional for older research files
+  site: z.object({ label: text, headline: text }).optional(),
   overview: z.object({ text, sources: z.array(sourceSchema) }),
   pains: z.array(z.object({ text, sources: z.array(sourceSchema) })),
   deadlines: z.array(
@@ -77,6 +79,7 @@ export const hubDocSchema = z.object({
   researchedAt: isoDate,
   name: str,
   tagline: str,
+  site: z.object({ label: str, headline: str }).optional(),
   overview: z.object({ text: str, sources: z.array(sourceSchema) }),
   stats: z.array(z.object({ key: z.enum(["firms", "turnover", "employment", "aiUse", "vacancy", "growth"]), value: z.number(), period: z.string(), source: str })),
   pains: z.array(z.object({ text: str, sources: z.array(sourceSchema) })),
@@ -168,6 +171,7 @@ export function buildHubDoc(r: HubResearch, facts: HubFacts | null, locale: Loca
     researchedAt: r.researchedAt,
     name: t(r.name),
     tagline: t(r.tagline),
+    site: r.site && { label: t(r.site.label), headline: t(r.site.headline) },
     overview: { text: t(r.overview.text), sources: r.overview.sources },
     stats,
     pains: r.pains.map((p) => ({ text: t(p.text), sources: p.sources })),

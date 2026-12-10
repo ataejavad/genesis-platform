@@ -9,7 +9,13 @@ import { pick } from "@/mock/site";
 import { visitorIndustry } from "@/ui/site/country";
 import { CookieBanner, Newsletter, RememberFrom } from "@/ui/site/SiteClient";
 import { LanguageSuggest, LanguageSwitcher } from "@/ui/site/Language";
+import { siteHref } from "@/config/site-structure";
+import { getDb } from "@/db";
+import { listIndustrySites } from "@/server/industry-sites";
+import { structureCopy } from "@/config/structure-copy";
+import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import "../../ui.css";
+import "../../site.css";
 
 const siteName = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -27,75 +33,114 @@ export default async function SiteLayout({ children, params }: { children: React
   const c = copyFor(locale);
   const home = `/${locale}`;
   const mine = await visitorIndustry();
+  const s = structureCopy(locale);
+  const sites = (await listIndustrySites(getDb(), locale).catch(() => [])).map((x) => ({ ...x, href: siteHref(locale, x), name: x.label }));
+  const year = new Date().getFullYear();
   return (
     <html lang={lang} dir={dir}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Vazirmatn:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" />
       </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <LanguageSuggest locale={locale} />
-        <header className="site-header">
-          <div className="in">
-            <Link className="brand" href={home} style={{ textDecoration: "none" }}>
+        {/* One header for the mother site and every industry site (doc 00 §9.8): only the chip changes. */}
+        <header className="lp-head">
+          <div className="lp-wrap bar">
+            <Link className="brand" href={home}>
               <span className="logo">L</span>
-              <span>{siteName}</span>
+              <span className="name">{siteName}</span>
             </Link>
-            <nav>
-              <Link href={`${home}/market`}>{c.nav.market}</Link>
-              {mine && <Link href={`${home}/hub/${mine.slug}`} title={c.nav.myIndustry}>{mine.icon} {pick(mine.name, locale)}</Link>}
-              <Link href={`${home}/explore`}>{c.nav.explore}</Link>
-              <Link href={`${home}/tools`}>{c.nav.tools}</Link>
-              <Link href={`${home}/media`}>{c.nav.media}</Link>
-              <Link href={`${home}/partners`}>{c.nav.partners}</Link>
+            <SiteChip sites={sites.map((x) => ({ key: `${x.industry}-${x.country.toLowerCase()}`, label: x.name }))} />
+            <nav className="main" aria-label="main">
+              <Drop className="lp-drop" summary={<>{s.nav.industry} ▾</>}>
+                <div className="panel">
+                  {sites.map((x) => (
+                    <Link key={x.href} href={x.href}>
+                      <span>{x.name}</span>
+                      <span className={`st ${x.live ? "live" : ""}`}>{x.live ? s.nav.live : s.nav.soon}</span>
+                    </Link>
+                  ))}
+                  <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
+                </div>
+              </Drop>
+              <Link href={`${home}/market`}>{s.nav.solutions}</Link>
+              <Link href={`${home}/persona`}>{s.nav.persona}</Link>
+              <Link href={`${home}/packages`}>{s.nav.packages}</Link>
+              <Link href={`${home}/media`}>{s.nav.insights}</Link>
             </nav>
-            <div className="cta">
+            <div className="right">
               <LanguageSwitcher locale={locale} />
-              <Link className="btn sm" href="/portal">{c.nav.login}</Link>
-              <Link className="btn primary sm" href={`${home}/checkup`}>{c.nav.checkup}</Link>
+              <Link className="login" href="/portal">{c.nav.login}</Link>
+              <Link className="lp-btn or sm cta" href={`${home}/checkup`}>{s.nav.cta}</Link>
             </div>
+            <Drop className="lp-mobile" summary={<>☰ {s.nav.menu}</>}>
+              <div className="sheet">
+                <span className="grp">{s.nav.industry}</span>
+                {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
+                <span className="grp">{siteName}</span>
+                <Link href={`${home}/market`}>{s.nav.solutions}</Link>
+                <Link href={`${home}/persona`}>{s.nav.persona}</Link>
+                <Link href={`${home}/packages`}>{s.nav.packages}</Link>
+                <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href="/portal">{c.nav.login}</Link>
+                <LanguageSwitcher locale={locale} />
+                <Link className="lp-btn or" style={{ marginTop: 16 }} href={`${home}/checkup`}>{s.nav.cta}</Link>
+              </div>
+            </Drop>
           </div>
           {mine && (
-            <div className="wrap-site small mine-bar">
+            <div className="lp-wrap small mine-bar" style={{ color: "var(--ink-muted)", paddingBottom: 6 }}>
               ✦ {c.nav.myIndustry}: <b>{mine.icon} {pick(mine.name, locale)}</b> · <Link href={`${home}/explore`}>{c.nav.change}</Link>
             </div>
           )}
         </header>
-        <div id="main">{children}</div>
-        <footer className="site-footer">
-          <div className="wrap-site"><Newsletter c={c} locale={locale} brand={siteName} /><RememberFrom /></div>
-          <div className="wrap-site cols">
-            <div>
-              <div style={{ fontWeight: 800, color: "var(--fg)", marginBottom: 6 }}>{siteName}</div>
-              <p>{c.footer.about}</p>
+        <div id="main" className="lp">{children}</div>
+        <footer className="lp-foot">
+          <div className="lp-wrap">
+            <div className="news"><Newsletter c={c} locale={locale} brand={siteName} /><RememberFrom /></div>
+            <div className="cols">
+              <div className="col">
+                <div className="brand"><span className="logo">L</span>{siteName}</div>
+                <p style={{ maxWidth: 340 }}>{s.persona.title}: {s.persona.sub}</p>
+              </div>
+              <div className="col">
+                <b>{s.nav.industry}</b>
+                {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
+                <Link href={`${home}/explore`}>{c.nav.explore}</Link>
+              </div>
+              <div className="col">
+                <b>{s.nav.solutions}</b>
+                <Link href={`${home}/market`}>{s.nav.solutions}</Link>
+                <Link href={`${home}/persona`}>{s.nav.persona}</Link>
+                <Link href={`${home}/packages`}>{s.nav.packages}</Link>
+                <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>
+                <Link href={`${home}/tools`}>{c.nav.tools}</Link>
+                <Link href={`${home}/services`}>{servicesCopy(locale).nav}</Link>
+              </div>
+              <div className="col">
+                <b>{c.footer.company}</b>
+                <Link href={`${home}/about`}>{c.about.title}</Link>
+                <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href={`${home}/partners`}>{c.nav.partners}</Link>
+                <Link href="/portal">{c.nav.login}</Link>
+                <Link href="/partner">{c.nav.partnerLogin}</Link>
+                <Link href={`${home}/signup`}>{c.nav.signup}</Link>
+              </div>
+              <div className="col">
+                <b>{c.footer.forAgents}</b>
+                <a href="/llms.txt" className="ltr">llms.txt</a>
+                <a href="/api/v1/catalog" className="ltr">/api/v1/catalog</a>
+                <a href="/sitemap.xml" className="ltr">sitemap.xml</a>
+              </div>
             </div>
-            <div className="stack">
-              <b style={{ color: "var(--fg)" }}>{c.nav.market}</b>
-              <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>
-              <Link href={`${home}/services`}>{servicesCopy(locale).nav}</Link>
-              <Link href={`${home}/market`}>{c.nav.market}</Link>
-              <Link href={`${home}/explore`}>{c.nav.explore}</Link>
-              <Link href={`${home}/tools`}>{c.nav.tools}</Link>
-            </div>
-            <div className="stack">
-              <b style={{ color: "var(--fg)" }}>{c.footer.company}</b>
-              <Link href={`${home}/about`}>{c.about.title}</Link>
-              <Link href={`${home}/partners`}>{c.nav.partners}</Link>
-              <Link href="/portal">{c.nav.login}</Link>
-              <Link href="/partner">{c.nav.partnerLogin}</Link>
-              <Link href={`${home}/signup`}>{c.nav.signup}</Link>
+            <div className="legal">
+              <span>© {year} {siteName} · {c.footer.rights}</span>
               <Link href={`${home}/legal`}>{c.footer.legal}</Link>
-              <span className="small">🎁 {c.footer.referral}</span>
-            </div>
-            <div className="stack">
-              <b style={{ color: "var(--fg)" }}>{c.footer.forAgents}</b>
-              <a href="/llms.txt" className="ltr">llms.txt</a>
-              <a href="/api/v1/catalog" className="ltr">/api/v1/catalog</a>
-              <a href="/sitemap.xml" className="ltr">sitemap.xml</a>
+              <span>🎁 {c.footer.referral}</span>
             </div>
           </div>
-          <div className="wrap-site small" style={{ marginTop: 18 }}>© 2026 {siteName} · {c.footer.rights}</div>
         </footer>
         <CookieBanner c={c} />
       </body>
