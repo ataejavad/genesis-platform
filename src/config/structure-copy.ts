@@ -11,6 +11,25 @@ const en = {
     picker: { title: "Open the site for your industry", industry: "Industry", country: "Country", go: "Open" },
     proof: ["A fixed contact in your language", "Data stays in the EU", "Result reported every month", "Any provider, no lock-in"],
     stairs: "How far your company runs on its own",
+    report: {
+      title: "Rossi Impianti · November report",
+      tag: "Example",
+      kpis: [{ v: "37", l: "calls answered for you" }, { v: "12", l: "quotes sent the same day" }, { v: "€4,180", l: "incentives filed" }],
+      rows: [{ t: "Conto Termico file for a heat pump", s: "Submitted" }, { t: "Follow-up on 3 open quotes", s: "2 won" }, { t: "Patente a crediti renewed", s: "Done" }],
+      level: "Level",
+      note: "Illustration of the one-page monthly report. Names and figures are an example.",
+    },
+    how: {
+      kicker: "How it works",
+      title: "From your company file to a result every month",
+      sub: "Your Persona starts as a file of your company. Then it takes over one area at a time, and every month you get one page with what was done.",
+      steps: [
+        { t: "Your company file", d: "Costs, contracts, deadlines and people, in one place. Free." },
+        { t: "The work gets done", d: "Calls answered, quotes followed up, documents filed: by your Persona, checked by us." },
+        { t: "One page every month", d: "What was done and what it brought. You decide what comes next." },
+      ],
+    },
+    contact: { title: "Your fixed contact", sub: "One person for your company. Answers in Italian, English and German.", cta: "Talk to us" },
     doorsTitle: "Where do you want to start?",
     doors: [
       { k: "I know my problem", t: "Pick a solution", d: "Five groups of results, from more quotes won to documents always ready.", cta: "See solutions", href: "solutions" },
@@ -30,7 +49,7 @@ const en = {
     band: { title: "Start with your Persona. It's free.", sub: "Two minutes, no card, no software to install.", cta: "See your Persona, free" },
   },
   levels: { free: "Free", later: "Later", talk: "Talk to us", stair: "Level" },
-  groups: { coming: "Coming", explore: "Explore" },
+  groups: { coming: "Coming", explore: "Explore", next: "Coming next" },
   site: {
     sub: { package: "Package", solutions: "Solutions", deadlines: "Incentives & deadlines", tenders: "Tenders", news: "News", community: "Community" },
     checkup: "Free check-up, 2 minutes",
@@ -68,6 +87,11 @@ const en = {
     ],
     otherSites: "Other industry sites",
     sample: "Preview: sample content, not published",
+    story: {
+      kicker: "How it works for your trade",
+      title: "How your Persona works for your trade",
+      sub: "The same Persona for every firm, set up for your trade. Three steps, and one page of results every month.",
+    },
   },
   persona: {
     title: "Your company's Persona",
@@ -102,6 +126,25 @@ const it: StructureCopy = {
     picker: { title: "Apri il sito del tuo settore", industry: "Settore", country: "Paese", go: "Apri" },
     proof: ["Un referente fisso in italiano", "Dati nell'UE", "Risultato ogni mese", "Qualsiasi fornitore, nessun vincolo"],
     stairs: "Quanto la tua azienda va avanti da sola",
+    report: {
+      title: "Rossi Impianti · report di novembre",
+      tag: "Esempio",
+      kpis: [{ v: "37", l: "chiamate gestite per te" }, { v: "12", l: "preventivi inviati in giornata" }, { v: "€4.180", l: "incentivi presentati" }],
+      rows: [{ t: "Pratica Conto Termico per una pompa di calore", s: "Inviata" }, { t: "Richiamo su 3 preventivi aperti", s: "2 vinti" }, { t: "Patente a crediti rinnovata", s: "Fatto" }],
+      level: "Livello",
+      note: "Esempio del report mensile di una pagina. Nomi e cifre sono un esempio.",
+    },
+    how: {
+      kicker: "Come funziona",
+      title: "Dal fascicolo della tua azienda a un risultato ogni mese",
+      sub: "La tua Persona nasce come fascicolo della tua azienda. Poi prende in carico un'area alla volta e ogni mese ricevi una pagina con quello che è stato fatto.",
+      steps: [
+        { t: "Il fascicolo della tua azienda", d: "Costi, contratti, scadenze e persone, in un unico posto. Gratis." },
+        { t: "Il lavoro viene fatto", d: "Chiamate gestite, preventivi seguiti, pratiche inviate: dalla tua Persona, controllate da noi." },
+        { t: "Una pagina ogni mese", d: "Cosa è stato fatto e cosa ha portato. Decidi tu il passo successivo." },
+      ],
+    },
+    contact: { title: "Il tuo referente fisso", sub: "Una persona per la tua azienda. Risponde in italiano, inglese e tedesco.", cta: "Parla con noi" },
     doorsTitle: "Da dove vuoi partire?",
     doors: [
       { k: "Conosco il mio problema", t: "Scegli una soluzione", d: "Cinque gruppi di risultati, da più preventivi vinti a documenti sempre pronti.", cta: "Vedi le soluzioni", href: "solutions" },
@@ -121,7 +164,7 @@ const it: StructureCopy = {
     band: { title: "Parti dalla tua Persona. È gratis.", sub: "Due minuti, nessuna carta, nessun software da installare.", cta: "Vedi la tua Persona, gratis" },
   },
   levels: { free: "Gratis", later: "In seguito", talk: "Parla con noi", stair: "Livello" },
-  groups: { coming: "In arrivo", explore: "Scopri" },
+  groups: { coming: "In arrivo", explore: "Scopri", next: "In arrivo" },
   site: {
     sub: { package: "Pacchetto", solutions: "Soluzioni", deadlines: "Incentivi e scadenze", tenders: "Gare", news: "Notizie", community: "Community" },
     checkup: "Check-up gratuito, 2 minuti",
@@ -159,6 +202,11 @@ const it: StructureCopy = {
     ],
     otherSites: "Altri siti di settore",
     sample: "Anteprima: contenuti di esempio, non pubblicata",
+    story: {
+      kicker: "Come funziona per il tuo mestiere",
+      title: "Come lavora la tua Persona per il tuo mestiere",
+      sub: "La stessa Persona per ogni impresa, impostata per il tuo mestiere. Tre passi e una pagina di risultati ogni mese.",
+    },
   },
   persona: {
     title: "La Persona della tua azienda",
@@ -191,6 +239,25 @@ const de: StructureCopy = {
     picker: { title: "Seite Ihrer Branche öffnen", industry: "Branche", country: "Land", go: "Öffnen" },
     proof: ["Ein fester Ansprechpartner auf Deutsch", "Daten bleiben in der EU", "Ergebnis jeden Monat", "Jeder Anbieter, keine Bindung"],
     stairs: "Wie weit Ihr Unternehmen von selbst läuft",
+    report: {
+      title: "Rossi Impianti · Bericht November",
+      tag: "Beispiel",
+      kpis: [{ v: "37", l: "Anrufe für Sie angenommen" }, { v: "12", l: "Angebote am selben Tag" }, { v: "4.180 €", l: "Förderung beantragt" }],
+      rows: [{ t: "Förderantrag für eine Wärmepumpe", s: "Eingereicht" }, { t: "Nachfassen bei 3 offenen Angeboten", s: "2 gewonnen" }, { t: "Zulassung erneuert", s: "Erledigt" }],
+      level: "Stufe",
+      note: "Beispiel des einseitigen Monatsberichts. Namen und Zahlen sind ein Beispiel.",
+    },
+    how: {
+      kicker: "So funktioniert es",
+      title: "Von Ihrer Firmenakte zu einem Ergebnis jeden Monat",
+      sub: "Ihre Persona beginnt als Akte Ihres Unternehmens. Dann übernimmt sie einen Bereich nach dem anderen, und jeden Monat bekommen Sie eine Seite mit dem, was erledigt wurde.",
+      steps: [
+        { t: "Ihre Firmenakte", d: "Kosten, Verträge, Fristen und Personen an einem Ort. Kostenlos." },
+        { t: "Die Arbeit wird erledigt", d: "Anrufe angenommen, Angebote nachgefasst, Unterlagen eingereicht: von Ihrer Persona, von uns geprüft." },
+        { t: "Eine Seite pro Monat", d: "Was erledigt wurde und was es gebracht hat. Sie entscheiden, was als Nächstes kommt." },
+      ],
+    },
+    contact: { title: "Ihr fester Ansprechpartner", sub: "Eine Person für Ihr Unternehmen. Antwortet auf Deutsch, Englisch und Italienisch.", cta: "Sprechen Sie mit uns" },
     doorsTitle: "Wo möchten Sie anfangen?",
     doors: [
       { k: "Ich kenne mein Problem", t: "Eine Lösung wählen", d: "Fünf Gruppen von Ergebnissen, von mehr gewonnenen Angeboten bis zu Unterlagen, die immer bereit sind.", cta: "Lösungen ansehen", href: "solutions" },
@@ -210,7 +277,7 @@ const de: StructureCopy = {
     band: { title: "Starten Sie mit Ihrer Persona. Gratis.", sub: "Zwei Minuten, keine Karte, keine Software zu installieren.", cta: "Ihre Persona ansehen, gratis" },
   },
   levels: { free: "Gratis", later: "Später", talk: "Mit uns sprechen", stair: "Stufe" },
-  groups: { coming: "Bald", explore: "Ansehen" },
+  groups: { coming: "Bald", explore: "Ansehen", next: "Als Nächstes" },
   site: {
     sub: { package: "Paket", solutions: "Lösungen", deadlines: "Förderungen & Fristen", tenders: "Ausschreibungen", news: "News", community: "Community" },
     checkup: "Gratis-Check, 2 Minuten",
@@ -248,6 +315,11 @@ const de: StructureCopy = {
     ],
     otherSites: "Weitere Branchen-Seiten",
     sample: "Vorschau: Beispielinhalte, nicht veröffentlicht",
+    story: {
+      kicker: "So funktioniert es in Ihrem Handwerk",
+      title: "So arbeitet Ihre Persona für Ihr Handwerk",
+      sub: "Dieselbe Persona für jeden Betrieb, eingerichtet für Ihr Handwerk. Drei Schritte und jeden Monat eine Seite mit Ergebnissen.",
+    },
   },
   persona: {
     title: "Die Persona Ihres Unternehmens",
@@ -280,6 +352,25 @@ const fa: StructureCopy = {
     picker: { title: "سایت صنعت خود را باز کنید", industry: "صنعت", country: "کشور", go: "باز کن" },
     proof: ["یک مسئول ثابت به زبان شما", "داده در اتحادیه اروپا می‌ماند", "نتیجه هر ماه گزارش می‌شود", "هر تأمین‌کننده، بدون وابستگی"],
     stairs: "شرکت شما تا کجا خودش می‌چرخد",
+    report: {
+      title: "Rossi Impianti · گزارش نوامبر",
+      tag: "نمونه",
+      kpis: [{ v: "۳۷", l: "تماس که برایتان جواب داده شد" }, { v: "۱۲", l: "پیش‌فاکتور در همان روز" }, { v: "۴٬۱۸۰ €", l: "مشوق ثبت‌شده" }],
+      rows: [{ t: "پرونده‌ی مشوق برای یک پمپ حرارتی", s: "ارسال شد" }, { t: "پیگیری ۳ پیش‌فاکتور باز", s: "۲ برنده" }, { t: "تمدید مجوز کارگاه", s: "انجام شد" }],
+      level: "سطح",
+      note: "نمونه‌ی گزارش یک‌صفحه‌ای ماهانه. نام‌ها و عددها نمونه‌اند.",
+    },
+    how: {
+      kicker: "چطور کار می‌کند",
+      title: "از پرونده‌ی شرکت شما تا یک نتیجه در هر ماه",
+      sub: "پرسونای شما با پرونده‌ی شرکت‌تان شروع می‌شود. بعد هر بار یک بخش از کار را به دست می‌گیرد و هر ماه یک صفحه می‌گیرید که چه کاری انجام شد.",
+      steps: [
+        { t: "پرونده‌ی شرکت شما", d: "هزینه‌ها، قراردادها، مهلت‌ها و آدم‌ها، در یک جا. رایگان." },
+        { t: "کار انجام می‌شود", d: "تماس‌ها جواب داده می‌شوند، پیش‌فاکتورها پیگیری و مدارک ارسال می‌شوند: با پرسونا، با بررسی ما." },
+        { t: "یک صفحه در هر ماه", d: "چه کاری انجام شد و چه نتیجه‌ای داشت. قدم بعد را شما تعیین می‌کنید." },
+      ],
+    },
+    contact: { title: "مسئول ثابت شما", sub: "یک نفر برای شرکت شما. به ایتالیایی، انگلیسی و آلمانی جواب می‌دهد.", cta: "با ما حرف بزنید" },
     doorsTitle: "از کجا می‌خواهید شروع کنید؟",
     doors: [
       { k: "مشکلم را می‌دانم", t: "یک راه‌حل انتخاب کنید", d: "پنج گروه نتیجه، از سفارش بیشتر تا مدارک همیشه آماده.", cta: "دیدن راه‌حل‌ها", href: "solutions" },
@@ -299,7 +390,7 @@ const fa: StructureCopy = {
     band: { title: "با پرسونای خود شروع کنید. رایگان است.", sub: "دو دقیقه، بدون کارت، بدون نصب نرم‌افزار.", cta: "پرسونای خود را رایگان ببینید" },
   },
   levels: { free: "رایگان", later: "بعداً", talk: "با ما صحبت کنید", stair: "سطح" },
-  groups: { coming: "به‌زودی", explore: "دیدن" },
+  groups: { coming: "به‌زودی", explore: "دیدن", next: "به‌زودی" },
   site: {
     sub: { package: "بسته", solutions: "راه‌حل‌ها", deadlines: "مشوق‌ها و مهلت‌ها", tenders: "مناقصه‌ها", news: "خبر", community: "جامعه" },
     checkup: "چک‌آپ رایگان، ۲ دقیقه",
@@ -337,6 +428,11 @@ const fa: StructureCopy = {
     ],
     otherSites: "سایت‌های صنعت دیگر",
     sample: "پیش‌نمایش: محتوای نمونه، منتشر نشده",
+    story: {
+      kicker: "برای حرفه‌ی شما چطور کار می‌کند",
+      title: "پرسونا برای حرفه‌ی شما چطور کار می‌کند",
+      sub: "همان پرسونا برای هر شرکت، تنظیم‌شده برای حرفه‌ی شما. سه قدم، و هر ماه یک صفحه نتیجه.",
+    },
   },
   persona: {
     title: "پرسونای شرکت شما",

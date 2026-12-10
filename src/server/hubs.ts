@@ -25,6 +25,20 @@ export const sourceSchema = z.object({
 });
 export type Source = z.infer<typeof sourceSchema>;
 
+// A picture or short video for one slot of the industry site (src/config/site-media.ts); a path under /public or an https URL.
+const mediaSrc = z.string().regex(/^(\/[\w./-]+|https:\/\/\S+)$/);
+const mediaEntry = <T extends z.ZodType>(t: T) =>
+  z.object({
+    slot: z.enum(["industry.cover", "industry.story"]),
+    kind: z.enum(["image", "video"]),
+    src: mediaSrc,
+    poster: mediaSrc.optional(),
+    captions: mediaSrc.optional(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    alt: t,
+    caption: t.optional(),
+  });
 const option = <T extends z.ZodType>(t: T) => z.object({ tag: z.string(), label: t });
 const question = <T extends z.ZodType>(t: T) => z.object({ id: z.string(), multi: z.boolean(), label: t, options: z.array(option(t)).min(1) });
 const calc = <T extends z.ZodType>(t: T) =>
@@ -57,6 +71,8 @@ export const researchSchema = z.object({
   solutions: z.array(z.object({ title: text, outcome: text })),
   hook: z.object({ id: z.string(), title: text, promise: text, questions: z.array(question(text)).min(1), calc: calc(text).optional() }),
   kpi: z.object({ name: z.string(), target: z.number().int().positive(), northStar: z.string() }),
+  // optional pictures / short videos for this industry site; the template default is shown otherwise
+  media: z.array(mediaEntry(text)).optional(),
 });
 export type HubResearch = z.infer<typeof researchSchema>;
 
@@ -88,6 +104,7 @@ export const hubDocSchema = z.object({
   solutions: z.array(z.object({ title: str, outcome: str })),
   hook: z.object({ id: str, title: str, promise: str, questions: z.array(question(str)), calc: calc(str).optional() }),
   kpi: z.object({ name: str, target: z.number(), northStar: str }),
+  media: z.array(mediaEntry(str)).optional(),
 });
 export type HubDoc = z.infer<typeof hubDocSchema>;
 
@@ -188,6 +205,7 @@ export function buildHubDoc(r: HubResearch, facts: HubFacts | null, locale: Loca
       calc: hook.calc && { ...hook.calc, label: t(hook.calc.label), result: t(hook.calc.result) },
     },
     kpi: r.kpi,
+    media: r.media?.map((m) => ({ ...m, alt: t(m.alt), caption: m.caption && t(m.caption) })),
   });
 }
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- sheet with cut path -->
+  <g transform="translate(140 150) skewX(-12)"><rect width="560" height="340" rx="10" fill="#1b1e25" stroke="#3a3e48" stroke-width="4"/>
+    <path d="M80 80H300V150H400V260H80Z" fill="none" stroke="#FF5A1F" stroke-width="5" stroke-dasharray="14 10"/>
+    <circle cx="470" cy="90" r="34" fill="none" stroke="#FF5A1F" stroke-width="5" stroke-dasharray="10 8"/>
+    <circle cx="140" cy="140" r="12" fill="#2a2e37"/><circle cx="140" cy="210" r="12" fill="#2a2e37"/></g>
+  <!-- laser head -->
+  <g transform="translate(560 40)"><rect width="70" height="110" rx="10" fill="#2a2e37"/><path d="M14 110h42l-21 40z" fill="#4a4f5a"/><path d="M35 150v70" stroke="#FF5A1F" stroke-width="5"/><circle cx="35" cy="222" r="9" fill="#FF5A1F"/></g>
+  <!-- gear -->
+  <g transform="translate(940 330)" fill="none" stroke="#a3a8b1" stroke-width="6">
+    <path d="M0-110 18-108 24-80 44-72 68-90 82-78 66-54 74-34 102-28 104-10 104 10 102 28 74 34 66 54 82 78 68 90 44 72 24 80 18 108 0 110-18 108-24 80-44 72-68 90-82 78-66 54-74 34-102 28-104 10-104-10-102-28-74-34-66-54-82-78-68-90-44-72-24-80-18-108Z" stroke-linejoin="round"/>
+    <circle r="40" stroke="#FF5A1F"/></g>
+  <g transform="translate(860 80)"><rect width="200" height="120" rx="18" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><rect x="24" y="28" width="110" height="14" rx="7" fill="#f4f2ee"/><rect x="24" y="56" width="70" height="10" rx="5" fill="#4a4f5a"/><rect x="24" y="80" width="152" height="12" rx="6" fill="#FF5A1F"/></g>
+</svg>

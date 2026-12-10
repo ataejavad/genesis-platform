@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { structureCopy } from "@/config/structure-copy";
-import { Levels, Stairs } from "@/ui/site/Structure";
+import { mediaFor } from "@/config/site-media";
+import { HowItWorks, Levels, Stairs } from "@/ui/site/Structure";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -36,6 +37,11 @@ export default async function PersonaPage({ params }: Props) {
               <div key={b.t} className="lp-card"><span className="n">0{i + 1}</span><h3>{b.t}</h3><p className="muted" style={{ margin: 0 }}>{b.d}</p></div>
             ))}
           </div>
+        </div>
+      </section>
+      <section className="lp-sec paper">
+        <div className="lp-wrap">
+          <HowItWorks s={s} locale={locale} media={mediaFor("persona.how")} />
         </div>
       </section>
       <section className="lp-sec dark">
