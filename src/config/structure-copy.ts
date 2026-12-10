@@ -11,6 +11,7 @@ const en = {
     picker: { title: "Open the site for your industry", industry: "Industry", country: "Country", go: "Open" },
     proof: ["A fixed contact in your language", "Data stays in the EU", "Result reported every month", "Any provider, no lock-in"],
     stairs: "How far your company runs on its own",
+    industryOpen: "Open the site", allIndustries: "All industries and countries", notListed: "Your industry is not here? Browse every industry",
     report: {
       title: "Rossi Impianti · November report",
       tag: "Example",
@@ -161,6 +162,7 @@ const it: StructureCopy = {
     picker: { title: "Apri il sito del tuo settore", industry: "Settore", country: "Paese", go: "Apri" },
     proof: ["Un referente fisso in italiano", "Dati nell'UE", "Risultato ogni mese", "Qualsiasi fornitore, nessun vincolo"],
     stairs: "Quanto la tua azienda va avanti da sola",
+    industryOpen: "Apri il sito", allIndustries: "Tutti i settori e i paesi", notListed: "Il tuo settore non c'è? Sfoglia tutti i settori",
     report: {
       title: "Rossi Impianti · report di novembre",
       tag: "Esempio",
@@ -309,6 +311,7 @@ const de: StructureCopy = {
     picker: { title: "Seite Ihrer Branche öffnen", industry: "Branche", country: "Land", go: "Öffnen" },
     proof: ["Ein fester Ansprechpartner auf Deutsch", "Daten bleiben in der EU", "Ergebnis jeden Monat", "Jeder Anbieter, keine Bindung"],
     stairs: "Wie weit Ihr Unternehmen von selbst läuft",
+    industryOpen: "Seite öffnen", allIndustries: "Alle Branchen und Länder", notListed: "Ihre Branche fehlt? Alle Branchen ansehen",
     report: {
       title: "Rossi Impianti · Bericht November",
       tag: "Beispiel",
@@ -457,6 +460,7 @@ const fa: StructureCopy = {
     picker: { title: "سایت صنعت خود را باز کنید", industry: "صنعت", country: "کشور", go: "باز کن" },
     proof: ["یک مسئول ثابت به زبان شما", "داده در اتحادیه اروپا می‌ماند", "نتیجه هر ماه گزارش می‌شود", "هر تأمین‌کننده، بدون وابستگی"],
     stairs: "شرکت شما تا کجا خودش می‌چرخد",
+    industryOpen: "باز کردن سایت", allIndustries: "همه‌ی صنایع و کشورها", notListed: "صنعت شما اینجا نیست؟ همه‌ی صنایع را ببینید",
     report: {
       title: "Rossi Impianti · گزارش نوامبر",
       tag: "نمونه",

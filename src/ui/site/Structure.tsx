@@ -123,32 +123,62 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
   );
 }
 
-/** One card per industry × country site; each card shows the same brand bar with only the label chip changing. */
-export function SiteCards({ s, locale, sites }: { s: StructureCopy; locale: string; sites: SiteRow[] }) {
+/** Trade name of a site row ("Impianti · Italia" → "Impianti"). */
+const tradeOf = (x: SiteRow) => x.label.split(" · ")[0];
+
+/**
+ * Industry cards (Javad 2026-12-10): one card per industry, named by the industry only. The country is not on the card:
+ * it comes from the visitor (saved choice → site language → IP), and the card opens that industry's site in it, or in the
+ * first country where the industry is live. "All industries" lists every industry with its countries to pick another one.
+ */
+export function SiteCards({ s, locale, sites, countries = [], limit = 6 }: { s: StructureCopy; locale: string; sites: SiteRow[]; countries?: string[]; limit?: number }) {
+  const region = new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" });
+  const rank = (cc: string) => { const i = countries.indexOf(cc); return i < 0 ? 99 : i; };
+  const byIndustry = [...new Set(sites.map((x) => x.industry))].map((industry) => {
+    const rows = sites.filter((x) => x.industry === industry).sort((a, b) => Number(b.live) - Number(a.live) || rank(a.country) - rank(b.country));
+    // the visitor's country if the industry is live there, otherwise its first live country, otherwise the planned one
+    const pick = rows.find((x) => x.live && rank(x.country) < 99) ?? rows[0];
+    return { industry, pick, rows, live: rows.some((x) => x.live) };
+  }).sort((a, b) => Number(b.live) - Number(a.live));
+
+  const card = ({ industry, pick: x, live }: (typeof byIndustry)[number]) => {
+    const ind = industries.find((i) => i.slug === industry);
+    const f = ind?.countries.find((c) => c.country === x.country);
+    const body = (
+      <>
+        <div className="cover"><MediaFrame media={mediaFor("industry.cover", industry)} locale={locale} /></div>
+        <div className="body">
+          <div className="row-top"><h3>{tradeOf(x)}</h3><span className={`st ${live ? "" : "soon"}`}>{live ? s.nav.live : s.nav.soon}</span></div>
+          <p className="hl">{x.headline}</p>
+          {f && <div className="meta">{f.pains.map((p) => pick(p, locale)).join(" · ")}</div>}
+          {live && <span className="go">{s.home.industryOpen} →</span>}
+        </div>
+      </>
+    );
+    return live
+      ? <Link key={industry} className="lp-site" href={siteHref(locale, x)}>{body}</Link>
+      : <div key={industry} className="lp-site soon">{body}</div>;
+  };
+
   return (
-    <div className="lp-sites">
-      {sites.map((x) => {
-        const ind = industries.find((i) => i.slug === x.industry);
-        const f = ind?.countries.find((c) => c.country === x.country);
-        const body = (
-          <>
-            <div className="cover"><MediaFrame media={mediaFor("industry.cover", x.industry)} locale={locale} /></div>
-            <div className="top">
-              <span className="logo">L</span>
-              <span className="lp-chip">{x.label}</span>
-              <span className={`st ${x.live ? "" : "soon"}`}>{x.live ? s.nav.live : s.nav.soon}</span>
-            </div>
-            <div className="body">
-              <h3>{x.headline}</h3>
-              {f && <div className="meta">{f.pains.map((p) => pick(p, locale)).join(" · ")}</div>}
-              {x.live && <span className="go">{x.label} →</span>}
-            </div>
-          </>
-        );
-        return x.live
-          ? <Link key={x.industry + x.country} className="lp-site" href={siteHref(locale, x)}>{body}</Link>
-          : <div key={x.industry + x.country} className="lp-site soon">{body}</div>;
-      })}
-    </div>
+    <>
+      <div className="lp-sites">{byIndustry.slice(0, limit).map(card)}</div>
+      <details className="lp-all">
+        <summary>{s.home.allIndustries} ({byIndustry.length})</summary>
+        <ul>
+          {byIndustry.map(({ industry, rows }) => (
+            <li key={industry}>
+              <b>{tradeOf(rows[0])}</b>
+              <span className="cc">
+                {rows.map((x) => x.live
+                  ? <Link key={x.country} className="lp-cc" href={siteHref(locale, x)}>{region.of(x.country) ?? x.country}</Link>
+                  : <span key={x.country} className="lp-cc soon">{region.of(x.country) ?? x.country} · {s.nav.soon}</span>)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Link className="more" href={`/${locale}/explore`}>{s.home.notListed} →</Link>
+      </details>
+    </>
   );
 }

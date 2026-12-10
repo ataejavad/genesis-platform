@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { visitorCountries } from "@/ui/site/country";
 import { getDb } from "@/db";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
@@ -33,7 +34,7 @@ export default async function PackagesPage({ params }: Props) {
           <span className="lp-eyebrow">{s.nav.industry}</span>
           <h2 className="big">{s.packages.industry}</h2>
           <p className="lede">{s.packages.industrySub}</p>
-          <SiteCards s={s} locale={locale} sites={sites} />
+          <SiteCards s={s} locale={locale} sites={sites} countries={await visitorCountries(locale)} />
           <div style={{ marginTop: 32 }}><Link className="lp-btn or" href={`/${locale}/checkup`}>{s.nav.cta} →</Link></div>
         </div>
       </section>
