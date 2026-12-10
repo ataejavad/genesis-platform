@@ -450,3 +450,16 @@
 a.lp-cc:hover { border-color: var(--fg); }
 .lp-cc.soon { color: var(--muted); border-style: dashed; background: transparent; }
 .lp-all .more { display: inline-block; padding: 14px 18px 16px; font-weight: 600; font-size: 15px; color: var(--or-deep); }
+
+/* Explore: every industry as a card (Javad 2026-12-10) */
+.lp-page-title { font-size: 40px; line-height: 1.1; margin: 0 0 14px; }
+.lp-search { display: flex; gap: 10px; max-width: 620px; }
+.lp-search input { flex: 1; font: inherit; font-size: 16px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); min-width: 0; }
+.lp-sector + .lp-sector { margin-top: 56px; }
+.lp-sector h2 { display: flex; align-items: center; gap: 12px; font-size: 26px; margin: 0 0 20px; }
+.lp-sector h2 .code { font: 800 14px "Archivo", sans-serif; color: var(--or-deep); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.lp-site.open:hover { transform: none; border-color: var(--line); }
+.lp-sector .lp-sites { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.lp-sector .lp-site h3 { font-size: 18px; }
+@media (max-width: 1080px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 720px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: 1fr; } .lp-page-title { font-size: 30px; } }
