@@ -5,19 +5,18 @@ import { siteHref } from "@/config/site-structure";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { listPublished } from "@/server/content";
-import { checkupDefsFor } from "@/ui/site/checkup-defs";
-import { chatEnabled } from "@/agents/checkup-chat";
 import { factsFor, hubKey, liveIndustries, pick } from "@/mock/site";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
-import { Concierge } from "@/ui/site/Concierge";
-import { IndustryPicker } from "@/ui/site/SiteNav";
+import { QuickCheck } from "@/ui/site/QuickCheck";
+import { previewTrades } from "@/server/persona-preview";
+import { siteContact } from "@/config/site-media";
 import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } from "@/ui/site/Structure";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ as?: string }> };
 
-// Mother site (Javad 2026-12-10): one promise (Persona), three doors, the industry × country sites, five solution groups,
+// Mother site (Javad 2026-12-10): one promise (Persona), the 60-second check in the hero (chat in the corner), three doors, the industry × country sites, five solution groups,
 // packages by Persona level (no prices), insights. Same template as every industry site; only content changes.
 export default async function LocaleHome({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -25,9 +24,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const { as } = await searchParams;
   const c = copyFor(locale);
   const s = structureCopy(locale);
-  const lang = locale.slice(0, 2);
   const checkup = `/${locale}/checkup`;
-  const region = new Intl.DisplayNames([lang], { type: "region" });
 
   // A known industry (saved choice, or the demo customer ?as=glas-becker) opens with a shortcut to its site.
   const mine = as === "glas-becker" ? liveIndustries[0] : await visitorIndustry();
@@ -36,11 +33,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
 
   const sites = await listIndustrySites(getDb(), locale).catch(() => []);
   const live = sites.filter((x) => x.live);
-  const picker = [...new Set(live.map((x) => x.industry))].map((slug) => ({
-    industry: slug,
-    name: live.find((x) => x.industry === slug)!.label.split(" · ")[0],
-    countries: live.filter((x) => x.industry === slug).map((x) => ({ code: x.country, name: region.of(x.country) ?? x.country })),
-  }));
+  // The 60-second check answers every trade with research; the live industry sites come first.
+  const trades = previewTrades(locale).sort((a, b) => Number(live.some((x) => x.industry === b.industry && x.country === b.country)) - Number(live.some((x) => x.industry === a.industry && x.country === a.country)));
+  const contact = siteContact();
 
   // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
   const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
@@ -59,11 +54,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             <span className="lp-eyebrow">{s.home.kicker}</span>
             <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
             <p className="lead">{s.home.lead}</p>
-            <div className="ctas">
-              <Link className="lp-btn or" href={checkup}>{s.nav.cta} →</Link>
-              <a className="lp-btn ghost" href="#ask">{s.site.talk}</a>
-            </div>
-            <IndustryPicker locale={locale} sites={picker} copy={s.home.picker} />
+            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} />
           </div>
           <ResultReport s={s} />
         </div>
@@ -157,14 +148,6 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section className="lp-sec paper" id="ask">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{s.site.talk}</span>
-          <h2 className="big">{s.home.chatTitle}</h2>
-          <p className="lede">{s.home.chatSub}</p>
-          <Concierge locale={locale} c={c} brand={brand} checkups={checkupDefsFor(locale)} visitorIndustry={mine?.slug} llm={chatEnabled()} />
-        </div>
-      </section>
 
       <section className="lp-wrap" style={{ paddingTop: 88 }}>
         <div className="lp-band">
