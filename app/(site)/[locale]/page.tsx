@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { getDb } from "@/db";
 import { copyFor } from "@/config/site-copy";
-import { INDUSTRY_SITES } from "@/config/site-structure";
+import { INDUSTRY_SITES, siteHref } from "@/config/site-structure";
 import { structureCopy } from "@/config/structure-copy";
 import { listPublished } from "@/server/content";
-import { getHubDoc } from "@/server/hubs";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
-import { factsFor, hubKey, industries, liveIndustries, news, pick, tenders } from "@/mock/site";
+import { factsFor, hubKey, industries, liveIndustries, pick } from "@/mock/site";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { Concierge } from "@/ui/site/Concierge";
 import { IndustryPicker } from "@/ui/site/SiteNav";
@@ -26,7 +25,6 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const c = copyFor(locale);
   const s = structureCopy(locale);
   const lang = locale.slice(0, 2);
-  const db = getDb();
   const checkup = `/${locale}/checkup`;
   const region = new Intl.DisplayNames([lang], { type: "region" });
 
@@ -42,19 +40,14 @@ export default async function LocaleHome({ params, searchParams }: Props) {
     countries: live.filter((x) => x.industry === slug).map((x) => ({ code: x.country, name: region.of(x.country) ?? x.country })),
   }));
 
-  // Insights: approved industry-site news first (source + our take), then published articles, then sample news.
-  const hubNews = (await Promise.all(live.map((x) => getHubDoc(db, locale, x.industry, x.country).catch(() => null))))
-    .flatMap((h, i) => (h ? h.doc.news.slice(0, 2).map((n) => ({ ...n, site: pick(live[i].label, locale) })) : []))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const pages = (await listPublished(db, locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
+  // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
+  const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
 
   return (
     <main>
       {myHub && (
         <div className="lp-sample" style={{ background: "var(--brand-soft)" }}>
           ✦ {as === "glas-becker" && <>{c.personal.welcome}, Thomas · </>}{c.personal.yourHub}: <b>{myHub.icon} {pick(myHub.name, locale)} {myHub.flag}</b> · <Link href={myHub.href}>{c.hubs.open} →</Link>
-          {tenders.filter((t) => t.hub === myHub.key).slice(0, 1).map((t) => <span key={t.title.en}> · 📣 {pick(t.title, locale)}</span>)}
-          {news.filter((n) => n.hub === myHub.key).slice(0, 1).map((n) => <span key={n.t.en}> · 📰 {pick(n.t, locale)}</span>)}
         </div>
       )}
 
@@ -138,25 +131,19 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/media`}>{s.groups.explore} →</Link>
           </div>
           <div className="lp-news">
-            {hubNews.slice(0, 3).map((n) => (
-              <article key={n.url} className="lp-card">
-                <div className="src"><b>{n.site}</b><span>{n.publisher} · {n.date}</span></div>
-                <h3><a href={n.url} target="_blank" rel="noopener nofollow">{n.title}</a></h3>
-                <div className="take"><b>{s.site.take}</b>{n.takeaway}</div>
-              </article>
-            ))}
-            {pages.slice(0, Math.max(0, 3 - hubNews.length)).map((p) => (
+            {pages.slice(0, 3).map((p) => (
               <article key={p.slug} className="lp-card">
                 <h3><Link href={`/${locale}/${p.slug}`}>{p.title}</Link></h3>
                 {p.summary && <p className="muted small">{p.summary}</p>}
               </article>
             ))}
-            {news.slice(0, Math.max(0, 3 - hubNews.length - pages.length)).map((n) => (
-              <article key={n.t.en} className="lp-card">
-                <div className="src"><span>{n.src} · {n.date}</span></div>
-                <h3>{pick(n.t, locale)}</h3>
-                <div className="take"><b>{s.site.take}</b>{pick(n.ai, locale)}</div>
-              </article>
+            {live.slice(0, Math.max(0, 3 - pages.length)).map((x) => (
+              <Link key={x.industry + x.country} className="lp-card" style={{ color: "var(--fg)", textDecoration: "none" }} href={`${siteHref(locale, x)}#news`}>
+                <div className="src"><b>{pick(x.label, locale)}</b></div>
+                <h3>{s.site.newsTitle}</h3>
+                <p className="muted small" style={{ margin: 0 }}>{s.site.newsSub}</p>
+                <span className="take"><b>{pick(x.label, locale)}</b>{s.groups.explore} →</span>
+              </Link>
             ))}
           </div>
         </div>

@@ -6,7 +6,7 @@ import { companies, hubKey, news as sampleNews, pick, posts, productsFor, tender
 import type { HubDoc } from "@/server/hubs";
 import { HubHook } from "./HubHook";
 import { Newsletter } from "./SiteClient";
-import { Groups, SiteCards } from "./Structure";
+import { Groups } from "./Structure";
 
 type Props = {
   locale: string;
@@ -209,13 +209,6 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
       <section className="lp-sec tight">
         <div className="lp-wrap lp-trust">
           {s.site.trust.map((t) => <div key={t.t}><b>{t.t}</b><span>{t.d}</span></div>)}
-        </div>
-      </section>
-
-      <section className="lp-sec tight" style={{ paddingTop: 0 }}>
-        <div className="lp-wrap">
-          <h2 style={{ fontSize: 22, marginBottom: 18 }}>{s.site.otherSites}</h2>
-          <SiteCards s={s} locale={locale} sites={INDUSTRY_SITES.filter((x) => !(x.industry === industry.slug && x.country === cc))} />
         </div>
       </section>
 
