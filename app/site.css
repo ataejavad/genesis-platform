@@ -286,6 +286,17 @@
 .lp-head nav.main > a, .lp-head nav.main summary, .lp-head .right > a { white-space: nowrap; }
 .lp-head nav.main > a, .lp-head nav.main summary { padding: 8px 10px; }
 .lp-head .lang-switch select { max-width: 120px; }
-@media (max-width: 1520px) { .lp-head .right .login { display: none; } }
+
 @media (max-width: 1240px) { .lp-head .lp-chip { display: none; } }
 .lp-stats span, .lp-pack li span { display: block; line-height: 1.45; }
+/* Log in stays visible at every width (Javad 2026-12-10): customer + partner in one small menu */
+.lp-login > summary { list-style: none; cursor: pointer; white-space: nowrap; padding: 7px 12px; border: 1px solid #3a3e48; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.lp-login > summary::-webkit-details-marker { display: none; }
+.lp-login > summary:hover, .lp-login[open] > summary { border-color: var(--ink-fg); }
+.lp-login .panel { inset-inline-start: auto; inset-inline-end: 0; min-width: 200px; }
+@media (max-width: 1080px) { .lp-head .right { margin-inline-start: auto; } .lp-mobile { margin-inline-start: 0; } }
+@media (max-width: 720px) { .lp-login > summary { padding: 6px 10px; } }
+.lp-head .lang-switch > span[aria-hidden] { display: none; }
+.lp-head .lang-switch select { max-width: 132px; }
+@media (max-width: 1480px) { .lp-head .lp-chip { display: none; } }
+@media (max-width: 1240px) { .lp-head nav.main > a, .lp-head nav.main summary { padding: 8px 7px; } }

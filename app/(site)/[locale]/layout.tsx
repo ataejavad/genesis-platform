@@ -72,7 +72,12 @@ export default async function SiteLayout({ children, params }: { children: React
             </nav>
             <div className="right">
               <LanguageSwitcher locale={locale} />
-              <Link className="login" href="/portal">{c.nav.login}</Link>
+              <Drop className="lp-drop lp-login" summary={<>{s.nav.login} ▾</>}>
+                <div className="panel">
+                  <Link href="/portal">{c.nav.login}</Link>
+                  <Link href="/partner">{c.nav.partnerLogin}</Link>
+                </div>
+              </Drop>
               <Link className="lp-btn or sm cta" href={`${home}/checkup`}>{s.nav.cta}</Link>
             </div>
             <Drop className="lp-mobile" summary={<>☰ {s.nav.menu}</>}>
@@ -84,7 +89,9 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <span className="grp">{s.nav.login}</span>
                 <Link href="/portal">{c.nav.login}</Link>
+                <Link href="/partner">{c.nav.partnerLogin}</Link>
                 <LanguageSwitcher locale={locale} />
                 <Link className="lp-btn or" style={{ marginTop: 16 }} href={`${home}/checkup`}>{s.nav.cta}</Link>
               </div>
