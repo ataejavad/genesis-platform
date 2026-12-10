@@ -9,7 +9,9 @@ import { pick } from "@/mock/site";
 import { visitorIndustry } from "@/ui/site/country";
 import { CookieBanner, Newsletter, RememberFrom } from "@/ui/site/SiteClient";
 import { LanguageSuggest, LanguageSwitcher } from "@/ui/site/Language";
-import { INDUSTRY_SITES, siteHref } from "@/config/site-structure";
+import { siteHref } from "@/config/site-structure";
+import { getDb } from "@/db";
+import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import "../../ui.css";
@@ -32,7 +34,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const home = `/${locale}`;
   const mine = await visitorIndustry();
   const s = structureCopy(locale);
-  const sites = INDUSTRY_SITES.map((x) => ({ ...x, href: siteHref(locale, x), name: pick(x.label, locale) }));
+  const sites = (await listIndustrySites(getDb(), locale).catch(() => [])).map((x) => ({ ...x, href: siteHref(locale, x), name: x.label }));
   const year = new Date().getFullYear();
   return (
     <html lang={lang} dir={dir}>

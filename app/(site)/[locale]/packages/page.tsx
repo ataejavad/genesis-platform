@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { INDUSTRY_SITES } from "@/config/site-structure";
+import { getDb } from "@/db";
+import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { Levels, SiteCards } from "@/ui/site/Structure";
 
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PackagesPage({ params }: Props) {
   const { locale } = await params;
   const s = structureCopy(locale);
+  const sites = await listIndustrySites(getDb(), locale).catch(() => []);
   return (
     <main>
       <section className="lp-sec dark">
@@ -31,7 +33,7 @@ export default async function PackagesPage({ params }: Props) {
           <span className="lp-eyebrow">{s.nav.industry}</span>
           <h2 className="big">{s.packages.industry}</h2>
           <p className="lede">{s.packages.industrySub}</p>
-          <SiteCards s={s} locale={locale} sites={INDUSTRY_SITES} />
+          <SiteCards s={s} locale={locale} sites={sites} />
           <div style={{ marginTop: 32 }}><Link className="lp-btn or" href={`/${locale}/checkup`}>{s.nav.cta} →</Link></div>
         </div>
       </section>

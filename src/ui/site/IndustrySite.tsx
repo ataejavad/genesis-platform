@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { SiteCopy } from "@/config/site-copy";
-import { INDUSTRY_SITES, packageSize, type IndustrySite as Site } from "@/config/site-structure";
+import { packageSize, type SiteRow } from "@/config/site-structure";
 import type { StructureCopy } from "@/config/structure-copy";
-import { companies, hubKey, news as sampleNews, pick, posts, productsFor, tenders, type CountryFacts, type Industry } from "@/mock/site";
+import { companies, hubKey, news as sampleNews, pick, posts, productsFor, tenders, type CountryFacts } from "@/mock/site";
 import type { HubDoc } from "@/server/hubs";
 import { HubHook } from "./HubHook";
 import { Newsletter } from "./SiteClient";
@@ -10,8 +10,9 @@ import { Groups } from "./Structure";
 
 type Props = {
   locale: string;
-  industry: Industry;
-  facts: CountryFacts;
+  site: SiteRow;
+  /** sample facts from the prototype catalogue; a site built only from research has none */
+  facts?: CountryFacts;
   /** the approved hub-builder page (real research with sources); null until the first approval */
   doc: HubDoc | null;
   s: StructureCopy;
@@ -24,20 +25,15 @@ type Props = {
  * One industry × country site (Javad 2026-12-10). Same template for every trade and country: the package first, then the
  * five solution groups, incentives & deadlines, tenders, news with our take, community. Only content changes (doc 00 §9.8).
  */
-export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = new Date() }: Props) {
+export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new Date() }: Props) {
   const lang = locale.slice(0, 2);
-  const cc = facts.country;
-  const key = hubKey(industry.slug, cc);
-  const region = new Intl.DisplayNames([lang], { type: "region" }).of(cc) ?? cc;
-  const site: Site = INDUSTRY_SITES.find((x) => x.industry === industry.slug && x.country === cc) ?? {
-    industry: industry.slug, country: cc, live: industry.live,
-    label: { en: `${pick(industry.name, "en")} · ${region}`, fa: `${pick(industry.name, "fa")} · ${region}`, it: `${pick(industry.name, "it")} · ${region}`, de: `${pick(industry.name, "de")} · ${region}` },
-    headline: { en: pick(facts.overview, "en"), fa: pick(facts.overview, "fa"), it: pick(facts.overview, "it"), de: pick(facts.overview, "de") },
-  };
-  const trade = pick(site.label, locale).split(" · ")[0];
-  const q = `?industry=${industry.slug}&country=${cc.toLowerCase()}`;
+  const cc = site.country;
+  const slug = site.industry;
+  const key = hubKey(slug, cc);
+  const trade = site.label.split(" · ")[0];
+  const q = `?industry=${slug}&country=${cc.toLowerCase()}`;
   const checkup = `/${locale}/checkup${q}&from=hub`;
-  const list = productsFor(industry.slug, cc);
+  const list = productsFor(slug, cc);
   const pack = list.slice(0, packageSize);
   const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(lang, { month: "short", year: "numeric", timeZone: "UTC" });
   const daysTo = (d: string) => Math.ceil((new Date(`${d}T00:00:00Z`).getTime() - now.getTime()) / 86_400_000);
@@ -47,12 +43,22 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
   const openTenders = tenders.filter((t) => t.hub === key);
   const dir = companies.filter((co) => co.hub === key);
   const memberPosts = posts.filter((p) => p.hub === key && p.status === "published");
-  const st = facts.stats;
+  // numbers: the approved page's official statistics first, the prototype facts otherwise
+  const n = (x: number, d = 0) => x.toLocaleString(lang, { maximumFractionDigits: d });
+  const docStat = (k: HubDoc["stats"][number]["key"]) => doc?.stats.find((x) => x.key === k);
+  const firms = docStat("firms"), turnover = docStat("turnover"), employment = docStat("employment"), aiUse = docStat("aiUse");
+  const stats = [
+    { v: firms ? n(firms.value) : facts && n(facts.stats.companies), l: s.site.stats.firms },
+    { v: turnover ? `€${n(turnover.value / 1000, 1)}bn` : facts?.stats.marketSize, l: s.site.stats.turnover },
+    { v: employment ? n(employment.value) : facts?.stats.employees, l: s.site.stats.employment },
+    { v: aiUse ? `${n(aiUse.value, 1)}%` : facts?.stats.aiAdoption, l: s.site.stats.aiUse },
+  ].filter((x) => x.v);
+  const statSource = firms ? `${firms.source} · ${firms.period}` : facts && `${facts.sources.stats} · ${facts.sources.updated}`;
 
   return (
     <main>
-      {!industry.live && <div className="lp-sample">{s.site.sample}</div>}
-      <nav className="lp-sub" aria-label={pick(site.label, locale)}>
+      {!site.live && <div className="lp-sample">{s.site.sample}</div>}
+      <nav className="lp-sub" aria-label={site.label}>
         <div className="lp-wrap in">
           {(["package", "solutions", "deadlines", "tenders", "news", "community"] as const).map((id) => (
             <a key={id} href={`#${id}`}>{s.site.sub[id]}</a>
@@ -63,9 +69,9 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
       <section className="lp-hero" id="package">
         <div className="lp-wrap grid">
           <div>
-            <span className="lp-eyebrow">{pick(site.label, locale)}</span>
-            <h1>{pick(site.headline, locale)}</h1>
-            <p className="lead">{doc?.tagline ?? pick(facts.overview, locale)}</p>
+            <span className="lp-eyebrow">{site.label}</span>
+            <h1>{site.headline}</h1>
+            <p className="lead">{doc?.tagline ?? (facts && pick(facts.overview, locale))}</p>
             <div className="ctas">
               <Link className="lp-btn or" href={checkup}>{s.site.checkup} →</Link>
               <Link className="lp-btn ghost" href={`/${locale}#ask`}>{s.site.talk}</Link>
@@ -92,12 +98,9 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
         </div>
         <div className="lp-wrap lp-hero-foot">
           <div className="lp-stats">
-            <div><b className="num">{st.companies.toLocaleString(lang)}</b><span>{s.site.stats.firms}</span></div>
-            <div><b className="num">{st.marketSize}</b><span>{s.site.stats.turnover}</span></div>
-            <div><b className="num">{st.employees}</b><span>{s.site.stats.employment}</span></div>
-            <div><b className="num">{st.aiAdoption}</b><span>{s.site.stats.aiUse}</span></div>
+            {stats.map((x) => <div key={x.l}><b className="num">{x.v}</b><span>{x.l}</span></div>)}
           </div>
-          <div className="lp-src">{s.site.source}: {facts.sources.stats} · {facts.sources.updated}</div>
+          {statSource && <div className="lp-src">{s.site.source}: {statSource}</div>}
         </div>
       </section>
 
@@ -128,7 +131,7 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
                   </div>
                 </li>
               ))}
-              {!deadlines.length && (
+              {!deadlines.length && facts && (
                 <li><div className="dt">{facts.sources.lawUpdated.slice(0, 4)}</div><div><b>{pick(facts.law, locale)}</b><div className="s">{s.site.source}: {facts.sources.law}</div></div></li>
               )}
             </ul>
@@ -200,7 +203,7 @@ export function IndustrySite({ locale, industry, facts, doc, s, c, brand, now = 
               {memberPosts.length ? memberPosts.map((p) => <div key={p.t.en}><b className="small">{pick(p.t, locale)}</b><div className="muted small">{p.by} · {p.date}</div></div>) : <p className="muted small" style={{ margin: 0 }}>{s.site.communityEmpty}</p>}
             </div>
             <div>
-              <Newsletter c={c} hub={trade} locale={locale} industry={industry.slug} country={cc} brand={brand} />
+              <Newsletter c={c} hub={trade} locale={locale} industry={slug} country={cc} brand={brand} />
             </div>
           </div>
         </div>

@@ -78,29 +78,24 @@ export const packageSize = 4;
 
 /* ───────────── Industry × country sites (same template; only content changes) ───────────── */
 
-export type IndustrySite = { industry: string; country: string; label: T; headline: T; live: boolean };
+/**
+ * A site goes live when its hub page is approved (data/hubs/research/<date>/<industry>-<cc>.json → drafts on every deploy →
+ * Javad approves). Planned sites are shown as "Coming" until then and are what the research step fills next.
+ * `label` is the trade name in the chip ("Impianti" → "Impianti · Italia"), never a sub-brand (doc 00 §9.8).
+ */
+export type PlannedSite = { industry: string; country: string; nace: string[]; label: T; headline: T };
 
-/** One row = one industry site. `label` is the chip next to the logo ("Impianti · Italia"), never a sub-brand. */
-export const INDUSTRY_SITES: IndustrySite[] = [
+export const PLANNED_SITES: PlannedSite[] = [
   {
-    industry: "installers", country: "IT", live: true,
-    label: { en: "Installers · Italy", it: "Impianti · Italia", de: "Installateure · Italien", fa: "تأسیسات · ایتالیا" },
-    headline: { en: "Less paperwork, more jobs on site.", it: "Meno pratiche, più cantieri.", de: "Weniger Papierkram, mehr Baustellen.", fa: "کاغذبازی کمتر، کار بیشتر سر پروژه." },
-  },
-  {
-    industry: "metal", country: "IT", live: true,
-    label: { en: "Metalwork · Italy", it: "Metalmeccanica · Italia", de: "Metallbau · Italien", fa: "فلزکاری · ایتالیا" },
-    headline: { en: "Quotes in hours, documents always ready.", it: "Preventivi in ore, documenti sempre pronti.", de: "Angebote in Stunden, Unterlagen immer bereit.", fa: "پیش‌فاکتور در چند ساعت، مدارک همیشه آماده." },
-  },
-  {
-    industry: "glass", country: "DE", live: false,
-    label: { en: "Glass & windows · Germany", it: "Vetro e serramenti · Germania", de: "Glas & Fenster · Deutschland", fa: "شیشه و پنجره · آلمان" },
+    industry: "glass", country: "DE", nace: ["C23.12", "F43.34"],
+    label: { en: "Glass & windows", it: "Vetro e serramenti", de: "Glas & Fenster", fa: "شیشه و پنجره" },
     headline: { en: "Every quote out the same day.", it: "Ogni preventivo inviato in giornata.", de: "Jedes Angebot am selben Tag raus.", fa: "هر پیش‌فاکتور همان روز ارسال می‌شود." },
   },
 ];
 
-export const siteHref = (locale: string, s: Pick<IndustrySite, "industry" | "country">) => `/${locale}/hub/${s.industry}/${s.country.toLowerCase()}`;
-export const findSite = (industry: string, country: string) => INDUSTRY_SITES.find((s) => s.industry === industry && s.country === country.toUpperCase());
+/** One industry site as the visitor sees it, already in their language. */
+export type SiteRow = { industry: string; country: string; label: string; headline: string; live: boolean };
 
-/** Which of the five groups a product belongs to (null = not shown in the groups). */
-export const groupOf = (slug: string) => SOLUTION_GROUPS.find((g) => g.products.includes(slug))?.id ?? null;
+export const siteHref = (locale: string, s: Pick<SiteRow, "industry" | "country">) => `/${locale}/hub/${s.industry}/${s.country.toLowerCase()}`;
+export const siteLabel = (trade: string, country: string, locale: string) =>
+  `${trade} · ${new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(country.toUpperCase()) ?? country}`;

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { LEVELS, SOLUTION_GROUPS, siteHref, type IndustrySite } from "@/config/site-structure";
+import { LEVELS, SOLUTION_GROUPS, siteHref, type SiteRow } from "@/config/site-structure";
 import type { StructureCopy } from "@/config/structure-copy";
-import { industries, pick, products, factsFor } from "@/mock/site";
+import { industries, pick, products } from "@/mock/site";
 
 // Shared blocks of the public site template (mother site + industry sites): same look everywhere, only content changes.
 
@@ -70,23 +70,23 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
 }
 
 /** One card per industry × country site; each card shows the same brand bar with only the label chip changing. */
-export function SiteCards({ s, locale, sites }: { s: StructureCopy; locale: string; sites: IndustrySite[] }) {
+export function SiteCards({ s, locale, sites }: { s: StructureCopy; locale: string; sites: SiteRow[] }) {
   return (
     <div className="lp-sites">
       {sites.map((x) => {
         const ind = industries.find((i) => i.slug === x.industry);
-        const f = ind && factsFor(ind, x.country);
+        const f = ind?.countries.find((c) => c.country === x.country);
         const body = (
           <>
             <div className="top">
               <span className="logo">L</span>
-              <span className="lp-chip">{pick(x.label, locale)}</span>
+              <span className="lp-chip">{x.label}</span>
               <span className={`st ${x.live ? "" : "soon"}`}>{x.live ? s.nav.live : s.nav.soon}</span>
             </div>
             <div className="body">
-              <h3>{pick(x.headline, locale)}</h3>
+              <h3>{x.headline}</h3>
               {f && <div className="meta">{f.pains.map((p) => pick(p, locale)).join(" · ")}</div>}
-              {x.live && <span className="go">{pick(x.label, locale)} →</span>}
+              {x.live && <span className="go">{x.label} →</span>}
             </div>
           </>
         );

@@ -14,6 +14,10 @@
     "en": "Deadlines, incentives and tools for installers in Italy. Updated weekly, with sources.",
     "fa": "مهلت‌ها، مشوق‌ها و ابزارها برای نصاب‌های تأسیسات در ایتالیا. هر هفته به‌روز، با منبع."
   },
+  "site": {
+    "label": {"en": "Installers", "it": "Impianti", "de": "Installateure", "fa": "تأسیسات"},
+    "headline": {"en": "Less paperwork, more jobs on site.", "it": "Meno pratiche, più cantieri.", "de": "Weniger Papierkram, mehr Baustellen.", "fa": "کاغذبازی کمتر، کار بیشتر سر پروژه."}
+  },
   "overview": {
     "text": {
       "it": "Elettricisti, idraulici, termotecnici e frigoristi sono il cuore dei lavori specializzati: in Italia il settore conta oltre un milione di occupati. Il lavoro c'è (pompe di calore, fotovoltaico, ristrutturazioni), ma le imprese sono schiacciate tra pratiche per gli incentivi, nuove regole sui gas refrigeranti e mancanza di personale.",

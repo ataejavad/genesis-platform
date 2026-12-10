@@ -14,6 +14,10 @@
     "en": "Costs, obligations and incentives for metalworking firms in Italy. Updated weekly, with sources.",
     "fa": "هزینه‌ها، الزام‌ها و مشوق‌ها برای شرکت‌های فلزکاری در ایتالیا. هر هفته به‌روز، با منبع."
   },
+  "site": {
+    "label": {"en": "Metalwork", "it": "Metalmeccanica", "de": "Metallbau", "fa": "فلزکاری"},
+    "headline": {"en": "Quotes in hours, documents always ready.", "it": "Preventivi in ore, documenti sempre pronti.", "de": "Angebote in Stunden, Unterlagen immer bereit.", "fa": "پیش‌فاکتور در چند ساعت، مدارک همیشه آماده."}
+  },
   "overview": {
     "text": {
       "it": "L'Italia è specializzata nei prodotti in metallo più della media europea: quasi 6.000 imprese con 20–249 addetti e oltre 600.000 occupati. Molte sono officine conto terzi, dove i preventivi da disegno si fanno ancora a mano mentre acciaio ed energia cambiano prezzo ogni mese.",

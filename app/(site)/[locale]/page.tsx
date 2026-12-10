@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { getDb } from "@/db";
 import { copyFor } from "@/config/site-copy";
-import { INDUSTRY_SITES, siteHref } from "@/config/site-structure";
+import { siteHref } from "@/config/site-structure";
+import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { listPublished } from "@/server/content";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
-import { factsFor, hubKey, industries, liveIndustries, pick } from "@/mock/site";
+import { factsFor, hubKey, liveIndustries, pick } from "@/mock/site";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { Concierge } from "@/ui/site/Concierge";
 import { IndustryPicker } from "@/ui/site/SiteNav";
@@ -33,10 +34,11 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const facts = mine && factsFor(mine, as === "glas-becker" ? "DE" : (await visitorCountries(locale)).find((cc) => mine.countries.some((f) => f.country === cc)));
   const myHub = mine && facts ? { ...mine, flag: facts.flag, key: hubKey(mine.slug, facts.country), href: `/${locale}/hub/${mine.slug}/${facts.country.toLowerCase()}` } : undefined;
 
-  const live = INDUSTRY_SITES.filter((x) => x.live);
+  const sites = await listIndustrySites(getDb(), locale).catch(() => []);
+  const live = sites.filter((x) => x.live);
   const picker = [...new Set(live.map((x) => x.industry))].map((slug) => ({
     industry: slug,
-    name: pick(industries.find((i) => i.slug === slug)!.name, locale),
+    name: live.find((x) => x.industry === slug)!.label.split(" · ")[0],
     countries: live.filter((x) => x.industry === slug).map((x) => ({ code: x.country, name: region.of(x.country) ?? x.country })),
   }));
 
@@ -92,7 +94,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <span className="lp-eyebrow">{s.nav.industry}</span>
           <h2 className="big">{s.home.sitesTitle}</h2>
           <p className="lede">{s.home.sitesSub}</p>
-          <SiteCards s={s} locale={locale} sites={INDUSTRY_SITES} />
+          <SiteCards s={s} locale={locale} sites={sites} />
         </div>
       </section>
 
@@ -139,10 +141,10 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             ))}
             {live.slice(0, Math.max(0, 3 - pages.length)).map((x) => (
               <Link key={x.industry + x.country} className="lp-card" style={{ color: "var(--fg)", textDecoration: "none" }} href={`${siteHref(locale, x)}#news`}>
-                <div className="src"><b>{pick(x.label, locale)}</b></div>
+                <div className="src"><b>{x.label}</b></div>
                 <h3>{s.site.newsTitle}</h3>
                 <p className="muted small" style={{ margin: 0 }}>{s.site.newsSub}</p>
-                <span className="take"><b>{pick(x.label, locale)}</b>{s.groups.explore} →</span>
+                <span className="take"><b>{x.label}</b>{s.groups.explore} →</span>
               </Link>
             ))}
           </div>

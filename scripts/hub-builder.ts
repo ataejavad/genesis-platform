@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { researchEnabled, researchHub } from "../src/agents/hub-research";
+import { PLANNED_SITES } from "../src/config/site-structure";
 import { type HubIssue, hubDrafts, loadFacts, loadResearch } from "../src/server/hubs";
+import { starterResearch } from "../src/server/industry-sites";
 
 /*
  * Hub-builder agent (doc 15 §6ه.2). npm run agents:hubs [-- --research] [-- --dry]
@@ -24,7 +26,9 @@ if (values.research) {
   } else {
     // budget and switch live in the cockpit (agent registry); the run stops when the agent may not spend more
     const gate = (init?: RequestInit) => fetch(`${appUrl}/api/v1/agents/runs${init ? "" : "?agent=hub-research"}`, { ...init, headers: { authorization: `Bearer ${key}`, "content-type": "application/json" } }).then((r) => r.json() as Promise<{ allowed?: boolean; lessons?: string[] }>).catch(() => ({ allowed: true }) as { allowed?: boolean; lessons?: string[] });
-    for (const prev of hubs) {
+    // planned industry sites without research yet start from an empty file (names + NACE) and get researched too
+    const planned = PLANNED_SITES.filter((p) => !hubs.some((h) => h.industry === p.industry && h.country === p.country)).map((p) => starterResearch(p, now));
+    for (const prev of [...hubs, ...planned]) {
       const g = values.dry ? { allowed: true } : await gate();
       if (g.allowed === false) {
         console.log("research paused: hub-research is switched off or over its monthly budget");
