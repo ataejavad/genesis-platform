@@ -55,6 +55,9 @@ describe("site chat turn", () => {
     expect(r.by).toBe("rules");
     expect(r.reply.length).toBeGreaterThan(10);
     expect(r.needs).toContain("calls");
+    const need = await siteChatTurn(db, ask("Perdiamo chiamate"), ctx);
+    expect(need.solution).toBe("phone-agent");
+    expect(need.reply).not.toMatch(/\d+\s?%/);
     const [e] = await db.select().from(events).where(eq(events.type, "site_chat.need"));
     expect(e.subjectId).toBe(ctx.visitor);
     expect(JSON.stringify(e.payload)).not.toContain("chiamate"); // no chat text in the event log

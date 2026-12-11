@@ -5,9 +5,9 @@ import type { Db } from "@/db";
 import { agentRuns } from "@/db/schema";
 import { allowedEur, siteChatEnabled, siteTurn } from "@/agents/site-chat";
 import { LOCALES, isLocale } from "@/config/locales";
-import { liveIndustries } from "@/mock/site";
+import { liveIndustries, products } from "@/mock/site";
 import { detectIndustry } from "@/lib/industry-words";
-import { detectNeeds, faqReply, langOf, safeReply, wantsHuman, type Next } from "@/lib/site-chat-rules";
+import { detectNeeds, faqReply, langOf, needReply, safeReply, solutionsFor, wantsHuman, type Next } from "@/lib/site-chat-rules";
 import type { Actor } from "./actor";
 import { agentStatus, runAgent } from "./agents";
 import { AppError } from "./errors";
@@ -73,7 +73,10 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   const by: TurnResult["by"] = turn ? "ai" : "rules";
   if (!turn) {
     const f = faqReply(last, lang);
-    turn = { reply: f.reply, next: f.next, solution: null, industry: null, needs: [] };
+    const need = detectNeeds(last)[0];
+    // a problem we sell a solution for: point to it, without numbers we cannot source
+    const sol = need && f.intent === "other" ? solutionsFor[need].find((s) => products.some((p) => p.slug === s && (!industry0 || p.industries.includes(industry0)))) : undefined;
+    turn = sol ? { reply: needReply(lang), next: "solution", solution: sol, industry: null, needs: [] } : { reply: f.reply, next: f.next, solution: null, industry: null, needs: [] };
   }
   if (wantsHuman(last)) turn.next = "human";
   const needs = [...new Set([...detectNeeds(last), ...turn.needs])];

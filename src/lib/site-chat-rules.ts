@@ -117,5 +117,20 @@ export function faqReply(text: string, lang: Lang): { reply: string; next: Next;
   return { reply: FAQ[lang][intent], next: NEXT[intent], intent };
 }
 
+const NEED_REPLY: Record<Lang, string> = {
+  en: "We have a ready solution for this; you can see it below. The free 60-second check shows what this problem costs your business today.",
+  it: "Per questo abbiamo una soluzione già pronta, che trovi qui sotto. Il check gratuito di 60 secondi ti mostra quanto ti costa oggi questo problema.",
+  de: "Dafür haben wir eine fertige Lösung, die Sie unten sehen. Der kostenlose 60-Sekunden-Check zeigt, was Sie dieses Problem heute kostet.",
+  fa: "برای این مشکل راه‌حل آماده‌ای داریم که در پایین می‌بینید. چک رایگان ۶۰ ثانیه‌ای نشان می‌دهد این مشکل امروز چقدر برای کسب‌وکار شما هزینه دارد.",
+};
+/** Solutions that answer each need, best first (the catalogue decides which are sold to the visitor's trade). */
+export const solutionsFor: Record<Need, string[]> = {
+  calls: ["phone-agent"],
+  quotes: ["quote-agent", "drawing-quote", "followup-agent"],
+  paperwork: ["incentive-docs", "compliance-pack", "field-reports"],
+  followup: ["followup-agent"],
+};
+export const needReply = (lang: Lang) => NEED_REPLY[lang];
+
 /** The visitor asks for a person: the chat offers the email hand-over instead of guessing. */
 export const wantsHuman = (text: string) => INTENTS[0][1].test(text);

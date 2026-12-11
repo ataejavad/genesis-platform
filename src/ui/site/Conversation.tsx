@@ -288,7 +288,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
         {stage === "busy" && <div className="msg them fade-in muted">…</div>}
       </div>
       <div className="row chips" style={{ margin: "10px 0" }}>
-        {stage === "greet" && <>{c.chat.examples.map((e) => chip(e, e, () => void handle(e)))}{!industry && tradeChips()}{industry && chip("start", `🩺 ${k.inChat}`, () => startTrade(industry, {}))}</>}
+        {stage === "greet" && <>{msgs.length <= 1 && c.chat.examples.map((e) => chip(e, e, () => void handle(e)))}{!industry && tradeChips()}{industry && chip("start", `🩺 ${k.inChat}`, () => startTrade(industry, {}))}</>}
         {stage === "trade" && tradeChips()}
         {q && !q.multi && q.options.map((o) => chip(o.id, o.label, () => answer(q, o.id, o.label)))}
         {q?.multi && (
