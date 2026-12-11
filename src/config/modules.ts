@@ -52,8 +52,11 @@ const CHAT: ProviderKind[] = ["admin_chat"];
 export const MODULES: ModuleDef[] = [
   // acquire
   { n: 1, name: "Market-selection agents", system: "acquire", runs: "GitHub Actions, monthly", script: "market-selection", kpi: "filters", link: "/cockpit/markets" },
-  { n: 2, name: "Hub builder", system: "acquire", runs: "every local start; weekly on the server", script: "hub-builder", events: ["content.published"], kpi: "hubPages", link: "/cockpit/markets" },
-  { n: 3, name: "Hub research (AI + web)", system: "acquire", runs: "hub builder --research", agent: "hub-research", uses: AI, webSearch: true, link: "/cockpit/agents" },
+  { n: 2, name: "Industry catalogue (NACE 2.1 + APQC; industry × country = one row)", system: "acquire", runs: "Cockpit › Markets & hubs; taxonomy imported on every deploy", events: ["industry.saved", "industry_site.saved"], kpi: "hubPages", link: "/cockpit/markets" },
+  { n: 3, name: "Hub factory (rows → research → translation → pages)", system: "acquire", runs: "orchestrator hubs.factory (daily 10:00) + Run now", job: "hubs.factory", agent: "hub-research", uses: AI, webSearch: true, link: "/cockpit/markets" },
+  { n: 102, name: "Translator (hub languages)", system: "acquire", runs: "inside the hub factory", agent: "translator", uses: AI, link: "/cockpit/markets" },
+  { n: 101, name: "Site analytics (PostHog EU, only after Accept all)", system: "acquire", runs: "in the visitor's browser after consent", uses: ["analytics"], link: "/cockpit/systems" },
+  { n: 100, name: "Approval by risk (news + translations publish; facts to Javad)", system: "acquire", runs: "on every draft", events: ["content.auto_published", "content.reverted"], link: "/cockpit/approvals" },
   { n: 4, name: "Hub KPI: leads per hub", system: "acquire", runs: "on every view", kpi: "leadsMonth", link: "/cockpit/markets" },
   { n: 5, name: "Leads + consent", system: "acquire", runs: "hub hooks", events: ["lead.captured"], kpi: "leadsMonth", link: "/cockpit/leads" },
   { n: 6, name: "Deadline reminders", system: "acquire", runs: "daily 07:00", job: "lead.reminders", uses: MAIL, events: ["lead.reminder_due"], kpi: "reminders", link: "/cockpit/leads" },

@@ -7,14 +7,14 @@ import { isEmail } from "@/lib/chat-match";
 type Msg = { role: "user" | "assistant"; text: string };
 type Step = "kind" | "name" | "email" | "country" | "langs" | "skills" | "links" | "pitch" | "consent" | "busy" | "done";
 
-const COUNTRIES = ["IT", "DE", "AT", "CH", "ES", "FR", "PT", "PL", "RO", "GB"];
 const LANGS = ["it", "de", "en", "fr", "es", "fa"];
 
 /**
  * "Work with us" as a short conversation (Javad 2026-10-23: no forms). Chips for choices, typed answers for
  * the rest; the finished application goes to /api/v1/partners/apply and is screened at once.
  */
-export function Apply({ t, skills, locale, brand }: { t: PartnerCopy["apply"]; skills: { id: string; label: string }[]; locale: string; brand: string }) {
+/** `countries` = where we have industry sites (catalogue); any other country can be typed. */
+export function Apply({ t, skills, locale, brand, countries }: { t: PartnerCopy["apply"]; skills: { id: string; label: string }[]; locale: string; brand: string; countries: string[] }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ role: "assistant", text: t.hello }]);
   const [step, setStep] = useState<Step>("kind");
   const [a, setA] = useState<{ kind?: string; name?: string; email?: string; country?: string; languages: string[]; skills: string[]; links: string[]; pitch?: string }>({ languages: [], skills: [], links: [] });
@@ -64,7 +64,7 @@ export function Apply({ t, skills, locale, brand }: { t: PartnerCopy["apply"]; s
       </div>
       <div className="row chips" style={{ margin: "10px 0", flexWrap: "wrap", gap: 6 }}>
         {step === "kind" && Object.entries(t.kind).map(([k, v]) => chip(k, v, () => { setA((x) => ({ ...x, kind: k })); say(v, t.askName); setStep("name"); }))}
-        {step === "country" && COUNTRIES.map((c) => chip(c, c, () => typed(c)))}
+        {step === "country" && countries.map((c) => chip(c, c, () => typed(c)))}
         {step === "langs" && <>{LANGS.map((l) => chip(l, l.toUpperCase(), () => toggle("languages", l, 8), a.languages.includes(l)))}<button type="button" className="btn sm primary" disabled={!a.languages.length} onClick={() => { say(a.languages.map((l) => l.toUpperCase()).join(", "), t.askSkills); setStep("skills"); }}>{t.next}</button></>}
         {step === "skills" && <>{skills.map((s) => chip(s.id, s.label, () => toggle("skills", s.id, 6), a.skills.includes(s.id)))}<button type="button" className="btn sm primary" disabled={!a.skills.length} onClick={() => { say(a.skills.map(label).join(", "), t.askLinks); setStep("links"); }}>{t.next}</button></>}
         {step === "links" && chip("skip", t.skip, () => { say(t.skip, t.askPitch); setStep("pitch"); })}

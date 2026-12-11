@@ -19,7 +19,7 @@ export default async function CheckupPage({ params, searchParams }: Props) {
   const { industry, from } = await searchParams;
   const site = copyFor(locale);
   const c = site.checkup;
-  const defs = checkupDefsFor(locale);
+  const defs = await checkupDefsFor(locale);
   const known = industry ?? (await visitorIndustry())?.slug;
   const minutes = Math.max(...Object.values(defs).map((d) => d.minutes), 2);
   return (

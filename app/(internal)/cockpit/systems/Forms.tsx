@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { SCOPE_LIST } from "./scopes";
-import { emergency, filter, jobSwitch, newKey, type Result, revokeKey, seen } from "./actions";
+import { autoPublish, emergency, filter, jobSwitch, newKey, type Result, revokeKey, seen } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -59,4 +59,9 @@ export function Seen({ id }: { id: string }) {
   const [state, action, pending] = useActionState<Result, FormData>(seen, null);
   if (state?.ok) return <Status state={state} />;
   return <form action={action}><input type="hidden" name="id" value={id} /><button className="btn sm ok" disabled={pending}>Seen</button><Status state={state} /></form>;
+}
+
+export function AutoPublishSwitch({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState<Result, FormData>(autoPublish, null);
+  return <form action={action} className="row" style={{ gap: 6, display: "inline-flex" }}><input type="hidden" name="op" value={on ? "off" : "on"} /><button className={`btn sm ${on ? "" : "ok"}`} disabled={pending}>{on ? "Send every page to me" : "Turn approval by risk on"}</button><Status state={state} /></form>;
 }

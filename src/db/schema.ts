@@ -198,6 +198,12 @@ export const approvals = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     note: text("note"),
     telegramMessageId: text("telegram_message_id"),
+    // risk tier (Javad 2026-12-11): low = published by itself (news refresh, translation of an approved page), high = a person decides
+    risk: text("risk"),
+    riskReason: text("risk_reason"),
+    // auto-published items picked for Javad's spot check; checkedAt when he looked
+    spotCheck: boolean("spot_check").notNull().default(false),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("approvals_status_idx").on(t.status)],
@@ -1764,3 +1770,95 @@ export const visitors = pgTable(
   },
   (t) => [index("visitors_last_seen_idx").on(t.lastSeenAt), index("visitors_prospect_idx").on(t.prospectId), index("visitors_industry_idx").on(t.industry, t.country)],
 );
+
+/* ───────────── Industry catalogue (Javad 2026-12-11): taxonomy and industry × country sites are data, not code ───────────── */
+
+// Standard classifications we tag everything with (doc 13): NACE Rev. 2.1 (sections → divisions → groups → classes) and
+// APQC PCF categories. Imported on deploy from data/taxonomy/*.json; names per language (English always present).
+export const taxonomyNodes = pgTable(
+  "taxonomy_nodes",
+  {
+    scheme: text("scheme").notNull(),
+    code: text("code").notNull(),
+    parent: text("parent"),
+    level: integer("level").notNull(),
+    name: jsonb("name").$type<Record<string, string>>().notNull(),
+    version: text("version").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.scheme, t.code] }), index("taxonomy_parent_idx").on(t.scheme, t.parent)],
+);
+
+// One row per industry we know (a group of NACE classes with one name). status: idea (only in Explore, demand is
+// logged) | planned (sites being prepared) | live (shown in menus) | paused. A new industry = one row from the cockpit.
+export const industryRegistry = pgTable("industries", {
+  slug: text("slug").primaryKey(),
+  icon: text("icon").notNull().default("🏭"),
+  // NACE codes with their section letter, e.g. "F43.21" (same form as research files and the radar)
+  nace: text("nace").array().notNull(),
+  // APQC process categories the industry's first offers work on, e.g. "3.0"
+  apqc: text("apqc").array().notNull().default(sql`'{}'::text[]`),
+  name: jsonb("name").$type<Record<string, string>>().notNull(),
+  // words that tell the chat a visitor is in this trade, per language ("vetr|serrament")
+  keywords: jsonb("keywords").$type<Record<string, string>>().notNull().default({}),
+  status: text("status").notNull().default("idea"),
+  sort: integer("sort").notNull().default(100),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// One row per industry × country site (all on the one brand template). status: planned → researching → review → live,
+// or paused. `facts` is the short preview shown before the first research page is approved; the hub factory keeps the
+// research fresh every `researchEveryDays` and writes the next version to site_research.
+export const industrySites = pgTable(
+  "industry_sites",
+  {
+    industry: text("industry").notNull().references(() => industryRegistry.slug, { onUpdate: "cascade" }),
+    country: text("country").notNull(),
+    status: text("status").notNull().default("planned"),
+    label: jsonb("label").$type<Record<string, string>>().notNull(),
+    headline: jsonb("headline").$type<Record<string, string>>().notNull(),
+    facts: jsonb("facts").$type<Record<string, unknown> | null>(),
+    // languages the site is published in (hub locales); translations are filled by the hub factory
+    locales: text("locales").array().notNull().default(sql`'{en-gb,de-de,it-it,fa-ir}'::text[]`),
+    researchEveryDays: integer("research_every_days").notNull().default(30),
+    nextResearchAt: timestamp("next_research_at", { withTimezone: true }),
+    lastResearchAt: timestamp("last_research_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.industry, t.country] })],
+);
+
+// Every research version of a site (hand-written file, research agent, translation step). The newest one is what the
+// hub factory turns into pages; older versions stay for history and undo.
+export const siteResearch = pgTable(
+  "site_research",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    industry: text("industry").notNull(),
+    country: text("country").notNull(),
+    version: integer("version").notNull(),
+    researchedAt: text("researched_at").notNull(),
+    // file | agent | translate | cockpit
+    source: text("source").notNull(),
+    body: jsonb("body").$type<Record<string, unknown>>().notNull(),
+    by: text("by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("site_research_version_idx").on(t.industry, t.country, t.version)],
+);
+
+// Answers the AI gave for the same question (translations, classifications), so a repeat costs no quota.
+export const llmCache = pgTable("llm_cache", {
+  key: text("key").primaryKey(),
+  agent: text("agent").notNull(),
+  model: text("model").notNull(),
+  text: text("text").notNull(),
+  hits: integer("hits").notNull().default(0),
+  createdAt: createdAt(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});

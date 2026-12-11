@@ -1,15 +1,20 @@
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeEach } from "vitest";
+import { afterAll, afterEach, beforeEach } from "vitest";
 import { createDb, type Db } from "@/db";
 import { contracts, invoices, orders, partners } from "@/db/schema";
 import type { Actor } from "@/server/actor";
 import { confirmSignCode, requestSignCode, sendContract } from "@/server/contracts";
 import { markInvoicePaid } from "@/server/finance";
+import { invalidateCatalog } from "@/server/catalog";
+import { setResearchSnapshot } from "@/server/hubs";
 
 export function useTestDb() {
   const db = createDb(process.env.TEST_DATABASE_URL!, 5);
   beforeEach(async () => {
-    await db.execute(sql`truncate content_items, approvals, events, audit_log, agent_runs, api_keys, markets, leads, checkups, prospects, contacts, touches, company_pages, inbox, channel_switches, organizations, "user", partners, jobs, protocols, service_packages, orders, projects, company_profile, contracts, invoices, notifications, invite_tokens, job_runs, agent_settings, reports, experiments, lessons, switches, supply_gaps, file_blobs, leases, phone_asks, media_posts, radar_items, visitors cascade`);
+    await db.execute(sql`truncate content_items, approvals, events, audit_log, agent_runs, api_keys, markets, leads, checkups, prospects, contacts, touches, company_pages, inbox, channel_switches, organizations, "user", partners, jobs, protocols, service_packages, orders, projects, company_profile, contracts, invoices, notifications, invite_tokens, job_runs, agent_settings, reports, experiments, lessons, switches, supply_gaps, file_blobs, leases, phone_asks, media_posts, radar_items, visitors, site_research, llm_cache cascade`);
+    // the catalogue and research snapshots are per process: start every test from the database
+    invalidateCatalog();
+    setResearchSnapshot(null);
   });
   afterAll(() => db.$client.end());
   return db;
@@ -58,4 +63,23 @@ export async function startOrder(db: Db, actor: Actor, orderId: string) {
   if (dep) await markInvoicePaid(db, actor, dep.id);
   const [after] = await db.select().from(orders).where(eq(orders.id, orderId));
   return { projectId: after.projectId!, password: sent.password, contractId: sent.contract.id, depositId: dep?.id ?? null };
+}
+
+/**
+ * Tests that add industries or let the hub factory change site status restore the catalogue rows afterwards
+ * (the seeded rows come from migration 0027 and are shared by every test file).
+ */
+export function keepCatalog(db: Db) {
+  let saved = { ind: "[]", sites: "[]" };
+  beforeEach(async () => {
+    const [r] = await db.execute<{ ind: string; sites: string }>(sql`select (select coalesce(json_agg(i), '[]') from industries i)::text as ind, (select coalesce(json_agg(s), '[]') from industry_sites s)::text as sites`);
+    saved = r;
+  });
+  afterEach(async () => {
+    await db.execute(sql`delete from industry_sites`);
+    await db.execute(sql`delete from industries`);
+    await db.execute(sql`insert into industries select * from json_populate_recordset(null::industries, ${saved.ind}::json)`);
+    await db.execute(sql`insert into industry_sites select * from json_populate_recordset(null::industry_sites, ${saved.sites}::json)`);
+    invalidateCatalog();
+  });
 }

@@ -3,47 +3,83 @@ import { getDb } from "@/db";
 import { demandWithoutHub, marketFilters } from "@/server/market-filters";
 import { FilterDecision } from "../systems/Forms";
 import { hubStatus } from "@/server/hubs";
+import { getCatalog, listIndustriesRaw, listSites } from "@/server/catalog";
+import { latestResearch } from "@/server/industry-sites";
+import { jobBoard } from "@/server/orchestrator";
+import { taxonomyNodes } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { IndustryEditor, RunFactory, SiteEditor, SiteOps } from "./Forms";
 import { checkupFunnel } from "@/server/checkup";
 import { PageHead } from "@/ui/Shell";
 
 const steps = [
-  ["🎯", "Pick", "Market-selection agent scores sub-industry × country"],
-  ["🌱", "Seed", "Agents fill the hub: market facts, news, directory, solutions"],
-  ["✅", "Approve", "You approve the seeded hub (hard gate)"],
-  ["🟢", "Live", "Hub appears in Explore; visitors of that industry get it site-wide"],
-  ["📈", "Expand or pause", "Value KPI decides: more countries, keep, or switch off"],
+  ["🎯", "Pick", "Market selection scores sub-industry × country"],
+  ["➕", "Add a row", "Industry (NACE 2.1) and country site below: no code"],
+  ["🏭", "Factory fills it", "Research on the web, translations, one page per language"],
+  ["✅", "Approve once", "You approve the first page; news and translations then publish by themselves"],
+  ["📈", "Expand or pause", "Value KPI decides: more countries, keep, or pause the row"],
 ];
 
-// Only sub-industries we actively work on go live. Adding one is data (a markets row + seed content), not code.
+// One template, copied per industry × country by data alone (Javad 2026-12-11): a new industry or country is a row here.
 export const dynamic = "force-dynamic";
 
 export default async function Markets() {
   const db = getDb();
-  const [hubs, funnel, filters] = await Promise.all([hubStatus(db).catch(() => []), checkupFunnel(db).catch(() => []), marketFilters(db)]);
-  const demand = await demandWithoutHub(db, hubs.map((h) => h.industry));
+  await getCatalog(db); // warms the research snapshot hubStatus reads
+  const [hubs, funnel, filters, inds, sites, research, apqc, jobs] = await Promise.all([
+    hubStatus(db).catch(() => []), checkupFunnel(db).catch(() => []), marketFilters(db), listIndustriesRaw(db), listSites(db), latestResearch(db),
+    db.select({ code: taxonomyNodes.code, name: taxonomyNodes.name }).from(taxonomyNodes).where(eq(taxonomyNodes.scheme, "apqc")), jobBoard(db),
+  ]);
+  const demand = await demandWithoutHub(db, inds.map((h) => h.slug));
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+  const factory = jobs.find((j) => j.id === "hubs.factory");
+  const apqcList = apqc.sort((a, b) => parseFloat(a.code) - parseFloat(b.code)).map((a) => ({ code: a.code, name: a.name.en }));
+  const name = (slug: string) => inds.find((i) => i.slug === slug)?.name.en ?? slug;
   return (
     <main>
-      <PageHead title="Markets & hubs" crumbs="Cockpit › Growth" sub="Genesis stage 0: the market-selection agent scores sub-industry × country filters. Only the ones we work on go live." actions={<a className="btn" href="https://github.com/ataejavad/genesis-platform/actions/workflows/market-selection.yml" target="_blank" rel="noreferrer">Run selection (GitHub) ↗</a>} />
+      <PageHead title="Markets & hubs" crumbs="Cockpit › Growth" sub="One template, copied per industry × country. Add an industry or a country as a row; the hub factory researches, translates and drafts the pages." actions={<a className="btn" href="https://github.com/ataejavad/genesis-platform/actions/workflows/market-selection.yml" target="_blank" rel="noreferrer">Run selection (GitHub) ↗</a>} />
       <div className="flow card" style={{ marginBottom: 16, gridTemplateColumns: "repeat(5, minmax(150px, 1fr))" }}>
-        {steps.map(([icon, name, what]) => (
-          <div key={name} className="stage"><div className="node"><b>{icon} {name}</b><div className="muted small">{what}</div></div></div>
+        {steps.map(([icon, title, what]) => (
+          <div key={title} className="stage"><div className="node"><b>{icon} {title}</b><div className="muted small">{what}</div></div></div>
         ))}
       </div>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-head"><h3>Live hubs</h3><span className="badge ok">live database</span><span className="more muted small">Built by the hub-builder agent (npm run agents:hubs). KPI = opted-in leads this month from the hub&apos;s hook.</span></div>
-        <table className="table"><thead><tr><th>Hub</th><th>Research</th><th>Pages live</th><th>Waiting for approval</th><th>KPI this month</th><th>Checks</th><th /></tr></thead>
-          <tbody>{hubs.map((h) => (
-            <tr key={h.industry + h.country}>
-              <td><b>{h.name}</b> · {h.country}</td>
-              <td className="num">{h.researchedAt}</td>
-              <td className="small">{h.live.join(", ") || "—"}</td>
-              <td className="small">{h.waiting.length ? <Link href="/cockpit/approvals">{h.waiting.join(", ")}</Link> : "—"}</td>
-              <td className="small"><b>{h.leads}</b> / {h.kpi.target} <span className={`badge ${h.leads >= h.kpi.target ? "ok" : "warn"}`}>{Math.round((h.leads / h.kpi.target) * 100)}%</span><div className="muted">{h.kpi.name}</div></td>
-              <td className="small">{h.issues.length ? h.issues.map((i) => <div key={i.where}>{i.level}: {i.where}, {i.why}</div>) : <span className="badge ok">all sourced</span>}</td>
-              <td><Link className="btn sm" href={`/it-it/hub/${h.industry}/${h.country.toLowerCase()}`}>Open</Link></td>
+      <div className="card table-wrap" style={{ marginBottom: 16 }}>
+        <div className="card-head"><h3>Industry × country sites</h3><span className="badge ok">rows</span><span className="more muted small">Hub factory: daily 10:00 · last run {factory?.lastAt ? new Date(factory.lastAt).toISOString().slice(0, 16).replace("T", " ") : "never"} {factory?.ok === false && <span className="badge warn">failed: {factory.error}</span>}</span><RunFactory /></div>
+        <table className="table"><thead><tr><th>Site</th><th>Status</th><th>Research</th><th>Languages</th><th>Pages live</th><th>Waiting for you</th><th>KPI this month</th><th>Checks</th><th /></tr></thead>
+          <tbody>{sites.map((st) => {
+            const h = hubs.find((x) => x.industry === st.industry && x.country === st.country);
+            const r = research.find((x) => x.research.industry === st.industry && x.research.country === st.country);
+            return (
+              <tr key={st.industry + st.country}>
+                <td><b>{name(st.industry)}</b> · {st.country}<div className="muted small">{st.label.en}</div></td>
+                <td><span className={`badge ${st.status === "live" ? "ok" : st.status === "paused" ? "gray" : ""}`}>{st.status}</span>{st.lastError && <div className="small" style={{ color: "var(--bad, #b42318)" }}>{st.lastError.slice(0, 120)}</div>}</td>
+                <td className="small">{r ? <>{r.research.researchedAt} · v{r.version} <span className="muted">({r.source})</span></> : "—"}<div className="muted">every {st.researchEveryDays} d{st.nextResearchAt ? ` · due ${st.nextResearchAt.toISOString().slice(0, 10)}` : ""}</div></td>
+                <td className="small">{st.locales.join(", ")}</td>
+                <td className="small">{h?.live.join(", ") || "—"}</td>
+                <td className="small">{h?.waiting.length ? <Link href="/cockpit/approvals">{h.waiting.join(", ")}</Link> : "—"}</td>
+                <td className="small">{h ? <><b>{h.leads}</b> / {h.kpi.target} <span className={`badge ${h.leads >= h.kpi.target ? "ok" : "warn"}`}>{Math.round((h.leads / h.kpi.target) * 100)}%</span></> : "—"}</td>
+                <td className="small">{h?.issues.length ? h.issues.map((i) => <div key={i.where}>{i.level}: {i.where}, {i.why}</div>) : h ? <span className="badge ok">all sourced</span> : "—"}</td>
+                <td><div className="row" style={{ gap: 6 }}><Link className="btn sm" href={`/en-gb/hub/${st.industry}/${st.country.toLowerCase()}`}>Open</Link><SiteOps industry={st.industry} country={st.country} status={st.status} /></div></td>
+              </tr>
+            );
+          })}
+          {!sites.length && <tr><td colSpan={9} className="muted">No sites yet: add one below.</td></tr>}</tbody></table>
+        <details style={{ marginTop: 12 }}><summary className="btn sm">+ Add a country site</summary><div style={{ marginTop: 12 }}><SiteEditor industries={inds.map((i) => ({ slug: i.slug, name: `${i.icon} ${i.name.en}` }))} /></div></details>
+      </div>
+      <div className="card table-wrap" style={{ marginBottom: 16 }}>
+        <div className="card-head"><h3>Industries</h3><span className="badge ok">rows</span><span className="more muted small">NACE Rev. 2.1 (full tree in the database) × APQC processes. idea = only in Explore · planned = coming · live = in menus.</span></div>
+        <table className="table"><thead><tr><th>Industry</th><th>NACE</th><th>APQC</th><th>Status</th><th>Chat words</th><th /></tr></thead>
+          <tbody>{inds.map((i) => (
+            <tr key={i.slug}>
+              <td><b>{i.icon} {i.name.en}</b><div className="muted small">{[i.name.it, i.name.de, i.name.fa].filter(Boolean).join(" · ")}</div></td>
+              <td className="small ltr">{i.nace.join(", ")}</td>
+              <td className="small">{i.apqc.join(", ") || "—"}</td>
+              <td><span className={`badge ${i.status === "live" ? "ok" : i.status === "paused" ? "gray" : ""}`}>{i.status}</span></td>
+              <td className="small ltr" style={{ maxWidth: 260, wordBreak: "break-word" }}>{(i.keywords.all ?? "").slice(0, 120)}</td>
+              <td><details><summary className="btn sm">Edit</summary><div style={{ marginTop: 10, minWidth: 640 }}><IndustryEditor apqc={apqcList} value={{ slug: i.slug, icon: i.icon, nace: i.nace, apqc: i.apqc, name: i.name, keywords: i.keywords.all ?? "", status: i.status, sort: i.sort }} /></div></details></td>
             </tr>
           ))}</tbody></table>
+        <details style={{ marginTop: 12 }}><summary className="btn sm">+ Add an industry</summary><div style={{ marginTop: 12 }}><IndustryEditor apqc={apqcList} /></div></details>
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-head"><h3>Free check-up · funnel this month</h3><span className="badge ok">live database</span><span className="more muted small">One engine, two entrances: the form page and the home chat. Completed → plan unlocked with email (lead) → call requested.</span></div>

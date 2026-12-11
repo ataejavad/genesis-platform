@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { tx } from "@/config/tx";
-import { companies, industryOfKey, pick } from "@/mock/site";
+import { companies, pick } from "@/mock/site";
+import { industryOfKey } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { ActionButton } from "@/ui/site/SiteClient";
 
 // Public company page (directory, persona tier 0): public facts only until the company claims it (doc 15 §6ح).
@@ -10,7 +12,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ locale
   const co = companies.find((x) => x.slug === slug);
   if (!co) notFound();
   const t = (fa: string, en: string) => tx(locale, fa, en);
-  const { industry: hub, facts } = industryOfKey(co.hub);
+  const found = industryOfKey(await getCatalog(), co.hub);
+  if (!found) notFound();
+  const { industry: hub, facts } = found;
   const hubHref = `/${locale}/hub/${hub.slug}/${facts.country.toLowerCase()}`;
   return (
     <main className="wrap-site section" style={{ maxWidth: 900 }}>

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { copyFor } from "@/config/site-copy";
 import { tx } from "@/config/tx";
 import { LOCALES, isLocale } from "@/config/locales";
-import { factsFor, liveIndustries, pick, productsFor } from "@/mock/site";
+import { pick, productsFor } from "@/mock/site";
+import { factsFor, liveOf } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { CountrySwitch } from "@/ui/site/CountrySwitch";
 
@@ -12,6 +14,7 @@ export default async function Market({ params, searchParams }: { params: Promise
   const { industry, country } = await searchParams;
   const c = copyFor(locale);
   // Defaults: the visitor's saved industry, or the only live one.
+  const liveIndustries = liveOf(await getCatalog());
   const current = liveIndustries.find((i) => i.slug === industry) ?? (await visitorIndustry()) ?? (liveIndustries.length === 1 ? liveIndustries[0] : undefined);
   const wanted = country ? [country.toUpperCase()] : await visitorCountries(locale);
   const facts = current && factsFor(current, wanted.find((cc) => current.countries.some((f) => f.country === cc)));

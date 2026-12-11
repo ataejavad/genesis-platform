@@ -4,7 +4,8 @@ import { organizations } from "../src/db/schema";
 import { ensurePersona, syncPersonaSeeds } from "../src/server/persona";
 import { seedPersonaZero } from "../src/server/persona-demo";
 import { seedDelivery } from "../src/server/projects";
-import { syncIndustrySites } from "../src/server/industry-sites";
+import { importTaxonomy } from "../src/server/catalog";
+import { importResearchFiles, syncIndustrySites } from "../src/server/industry-sites";
 import { ensureAdmin, MIN_PASSWORD } from "../src/server/team-login";
 
 // Creates the internal organisation and the admin login. Safe to run again: runs on every deploy.
@@ -40,7 +41,12 @@ const seeds = await syncPersonaSeeds(db, { type: "system", id: "seed" });
 if (seeds.linked || seeds.facts) console.log(`company brains: ${seeds.linked} customer(s) linked to their prospect, ${seeds.facts} public fact(s) carried over`);
 // first protocols and catalogue packages (step 7); existing ones are kept
 await seedDelivery(db);
-// industry × country sites: every research file becomes a draft per language; only changed pages wait for approval
+// taxonomy (NACE Rev. 2.1, APQC) and hand-written research files into the database; then every industry × country
+// site row → one draft per language; only changed pages wait for approval (risk tiers)
+const tax = await importTaxonomy(db);
+for (const t of tax.filter((x) => x.imported)) console.log(`taxonomy: ${t.scheme} ${t.version}, ${t.nodes} codes imported`);
+const files = await importResearchFiles(db, { type: "system", id: "seed" });
+if (files) console.log(`industry sites: ${files} research file(s) imported`);
 const sites = await syncIndustrySites(db, { type: "system", id: "seed" });
 console.log(`industry sites: ${sites.sites} researched, ${sites.drafts} page(s) sent for approval, ${sites.unchanged} unchanged`);
 for (const b of sites.blocked) console.warn(`⚠ industry site not built: ${b}`);

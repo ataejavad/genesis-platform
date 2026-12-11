@@ -1,0 +1,125 @@
+import { and, eq } from "drizzle-orm";
+import type { Db } from "@/db";
+import { industrySites } from "@/db/schema";
+import { researchEnabled, researchHub } from "@/agents/hub-research";
+import { missingLangs, modelTranslator, translateEnabled, translateResearch, type Translator } from "@/agents/translate";
+import { LOCALES, type Locale } from "@/config/locales";
+import type { Actor } from "./actor";
+import { agentStatus, runAgent } from "./agents";
+import { getCatalog, invalidateCatalog, listIndustriesRaw, setSiteStatus } from "./catalog";
+import type { HubResearch } from "./hubs";
+import { lessonsFor } from "./improve";
+import { latestResearch, saveResearch, starterResearch, syncIndustrySites, warmResearch } from "./industry-sites";
+import { cacheGet, cacheKey, cachePut } from "./llm-cache";
+
+/*
+ * Hub factory (Javad 2026-12-11): the one template is copied per industry × country by data alone.
+ *   row in industry_sites (cockpit) → 1 starter research → 2 research agent (web) → 3 translator → 4 drafts per
+ *   language → risk tiers: a new page or changed facts go to Javad, a news refresh or a translation of an approved
+ *   page publishes by itself (content-risk.ts).
+ * Runs daily after the free AI quota resets, and by hand from Cockpit › Markets & hubs. Free quota is small, so each run
+ * researches at most FACTORY.researchPerRun sites and translates at most FACTORY.translatePerRun; the rest wait.
+ */
+
+export const FACTORY = { researchPerRun: 1, translatePerRun: 2, retryHours: 24 };
+
+const DAY = 864e5;
+const actor: Actor = { type: "system", id: "hub-factory" };
+
+export type FactoryDeps = {
+  research?: (prev: HubResearch, now: Date, lessons: string[]) => Promise<{ research: HubResearch }>;
+  translate?: Translator;
+  /** tests: run even without a connected model */
+  force?: boolean;
+};
+
+export type FactoryRun = { started: string[]; researched: string[]; translated: string[]; failed: string[]; waiting: string[]; drafts: number; unchanged: number; blocked: string[] };
+
+const langOf = (l: string) => LOCALES[l as Locale]?.lang ?? l.slice(0, 2);
+
+/** A site is due when it has never been researched, its rhythm passed, or someone asked for it (nextResearchAt). */
+export function researchDue(site: { status: string; researchEveryDays: number; nextResearchAt: Date | null; lastResearchAt: Date | null }, researchedAt: string | null, now: Date) {
+  if (site.status === "paused") return false;
+  if (site.nextResearchAt) return site.nextResearchAt <= now;
+  if (!researchedAt) return true;
+  return now.getTime() - new Date(`${researchedAt}T00:00:00Z`).getTime() >= site.researchEveryDays * DAY;
+}
+
+export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {}): Promise<FactoryRun> {
+  const run: FactoryRun = { started: [], researched: [], translated: [], failed: [], waiting: [], drafts: 0, unchanged: 0, blocked: [] };
+  const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
+  const naceOf = new Map((await listIndustriesRaw(db)).map((i) => [i.slug, i.nace]));
+  let latest = await latestResearch(db);
+  const find = (s: { industry: string; country: string }) => latest.find((x) => x.research.industry === s.industry && x.research.country === s.country);
+
+  // 1. a new row gets its empty starter research (names + NACE), so the rest of the line has something to work on
+  for (const s of sites.filter((x) => !find(x))) {
+    await db.transaction((tx) => saveResearch(tx, actor, starterResearch(s, naceOf.get(s.industry) ?? [], now), "cockpit"));
+    if (s.status === "planned") await setSiteStatus(db, actor, s.industry, s.country, "researching");
+    run.started.push(`${s.industry}-${s.country}`);
+  }
+  if (run.started.length) latest = await latestResearch(db);
+
+  // 2. research on the web (switch + budget in the agent registry; free quota → one site per run)
+  const canResearch = deps.force || deps.research || researchEnabled();
+  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site"));
+  for (const s of due) {
+    const key = `${s.industry}-${s.country}`;
+    if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
+      run.waiting.push(key);
+      continue;
+    }
+    const prev = find(s)!.research;
+    try {
+      const lessons = (await lessonsFor(db, "content").catch(() => [])).map((l) => l.text);
+      const doResearch = deps.research ?? ((p: HubResearch, n: Date, l: string[]) => researchHub(p, n, l));
+      // the site row is the master for NACE codes: the research copies them
+      const { research } = await runAgent(db, "hub-research", "research", () => doResearch({ ...prev, nace: naceOf.get(s.industry) ?? prev.nace }, now, lessons), { hub: key });
+      await db.transaction((tx) => saveResearch(tx, actor, research, "agent"));
+      await setSiteStatus(db, actor, s.industry, s.country, s.status === "live" ? "live" : "review", { lastResearchAt: now, nextResearchAt: null, lastError: null });
+      run.researched.push(key);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.slice(0, 300) : "research failed";
+      // a failed run keeps the last research (never blanks a site) and tries again tomorrow
+      await db.update(industrySites).set({ lastError: msg, nextResearchAt: new Date(now.getTime() + FACTORY.retryHours * 3600_000) }).where(and(eq(industrySites.industry, s.industry), eq(industrySites.country, s.country)));
+      run.failed.push(`${key}: ${msg}`);
+    }
+  }
+  if (run.researched.length) latest = await latestResearch(db);
+
+  // 3. translations for the languages each site is published in (light model, cached per sentence)
+  const canTranslate = deps.force || deps.translate || translateEnabled();
+  for (const s of sites) {
+    const cur = find(s);
+    if (!cur) continue;
+    const langs = missingLangs(cur.research, [...new Set(s.locales.map(langOf))]);
+    if (!langs.length) continue;
+    const key = `${s.industry}-${s.country}`;
+    if (!canTranslate || run.translated.length >= FACTORY.translatePerRun || !(await agentStatus(db, "translator")).allowed) {
+      run.waiting.push(`${key} (${langs.join(", ")})`);
+      continue;
+    }
+    try {
+      const cache = {
+        get: (lang: string, en: string) => cacheGet(db, cacheKey("translator", lang, en), now),
+        put: (lang: string, en: string, text: string, model: string) => cachePut(db, cacheKey("translator", lang, en), "translator", model, text, 180, now),
+      };
+      const out = await runAgent(db, "translator", "translate", () => translateResearch(cur.research, langs, deps.translate ?? modelTranslator, cache), { hub: key, langs });
+      if (await db.transaction((tx) => saveResearch(tx, actor, out.research, "translate"))) run.translated.push(`${key} (${langs.join(", ")}: ${out.stats.filled} new, ${out.stats.cached} cached, ${out.stats.dropped} dropped)`);
+    } catch (err) {
+      run.failed.push(`${key} translation: ${err instanceof Error ? err.message.slice(0, 200) : "failed"}`);
+    }
+  }
+
+  // 4. pages: one draft per language; the risk tiers decide who approves
+  await warmResearch(db);
+  const sync = await syncIndustrySites(db, actor, now);
+  Object.assign(run, { drafts: sync.drafts, unchanged: sync.unchanged, blocked: sync.blocked });
+  invalidateCatalog();
+  return run;
+}
+
+/** Cockpit "Research now": the site is due on the next factory run (or now, when started by hand right after). */
+export async function requestResearch(db: Db, by: Actor, industry: string, country: string, now = new Date()) {
+  await setSiteStatus(db, by, industry, country, (await getCatalog(db)).sites.find((s) => s.industry === industry && s.country === country)?.status === "live" ? "live" : "researching", { nextResearchAt: now });
+}

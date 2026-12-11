@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { extractJson, llm, llmEnabled } from "@/providers/llm";
-import { freeTools, liveIndustries, pick, products } from "@/mock/site";
+import { freeTools, pick, products } from "@/mock/site";
 import { NEEDS, type Next } from "@/lib/site-chat-rules";
 
 /*
@@ -23,9 +23,12 @@ export const siteTurnSchema = z.object({
 export type SiteTurn = { reply: string; needs: string[]; industry: string | null; next: Next; solution: string | null };
 
 /** What the chat may talk about: our catalogue, free tools and live trades, in the page language. */
-export function catalogue(locale: string) {
+export type Trade = { slug: string; name: Parameters<typeof pick>[0] };
+
+/** What the chat may talk about: our catalogue, free tools and live trades (catalogue rows), in the page language. */
+export function catalogue(locale: string, trades: Trade[]) {
   return {
-    trades: liveIndustries.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
+    trades: trades.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
     solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, outcome: pick(p.outcome, locale), fromEurPerMonth: p.plans[0]?.price })),
     freeTools: freeTools.map((t) => pick(t.name, locale)),
   };
@@ -34,8 +37,8 @@ export function catalogue(locale: string) {
 /** Prices the chat may name: the catalogue's "from €" per month, nothing else. */
 export const allowedEur = () => [...new Set(products.flatMap((p) => p.plans.map((x) => x.price)))];
 
-export async function siteTurn(input: { brand: string; lang: string; locale: string; page?: string; industry: string | null; question?: string; transcript: { role: "user" | "assistant"; text: string }[] }): Promise<SiteTurn> {
-  const cat = catalogue(input.locale);
+export async function siteTurn(input: { brand: string; lang: string; locale: string; page?: string; industry: string | null; question?: string; transcript: { role: "user" | "assistant"; text: string }[]; trades: Trade[] }): Promise<SiteTurn> {
+  const cat = catalogue(input.locale, input.trades);
   const system = `You are the website assistant of ${input.brand}, an AI (say so if asked). We find, set up and run whatever best solves one concrete problem of a small firm (calls, quotes, paperwork, deadlines, tenders) for a fixed monthly fee; we sell results, never "AI tools" or tokens.
 Visitors may ask anything. Answer in the language of the visitor's LAST message (page language: ${LANG[input.lang] ?? "English"}).
 Write like a senior, courteous consultant: polished, native-level wording with correct grammar and punctuation, no slang, no exclamation marks, no emojis. Italian: "tu" form; German: "Sie" form; Persian: formal written Persian.

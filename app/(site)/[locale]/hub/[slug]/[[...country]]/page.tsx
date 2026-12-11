@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getDb } from "@/db";
 import { copyFor } from "@/config/site-copy";
-import { PLANNED_SITES, siteLabel, type SiteRow } from "@/config/site-structure";
+import { siteLabel, type SiteRow } from "@/config/site-structure";
 import { structureCopy } from "@/config/structure-copy";
-import { factsFor, industries } from "@/mock/site";
+import { factsFor } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { BRAND } from "@/mock/data";
 import { getHubDoc } from "@/server/hubs";
 import { listIndustrySites } from "@/server/industry-sites";
@@ -21,24 +22,21 @@ type Props = { params: Promise<{ locale: string; slug: string; country?: string[
 async function resolve(locale: string, slug: string, country?: string[]) {
   if (country && country.length > 1) return null;
   const sites = (await listIndustrySites(getDb(), locale).catch(() => [] as SiteRow[])).filter((x) => x.industry === slug);
-  const mock = industries.find((i) => i.slug === slug);
+  const mock = (await getCatalog()).industries.find((i) => i.slug === slug);
   let cc = country?.[0]?.toUpperCase();
   if (!cc) {
     const wanted = await visitorCountries(locale);
-    cc = wanted.find((w) => sites.some((x) => x.country === w)) ?? sites[0]?.country ?? (mock && factsFor(mock, wanted.find((w) => mock.countries.some((f) => f.country === w))).country);
+    cc = wanted.find((w) => sites.some((x) => x.country === w)) ?? sites[0]?.country ?? (mock?.countries.length ? factsFor(mock, wanted.find((w) => mock.countries.some((f) => f.country === w))).country : undefined);
   }
   if (!cc) return null;
   const doc = (await getHubDoc(getDb(), locale, slug, cc).catch(() => null))?.doc ?? null;
   const facts = mock?.countries.find((f) => f.country === cc);
   let site = sites.find((x) => x.country === cc);
   if (!site) {
-    // a planned site or a prototype industry: shown as a preview, never as a live site
-    const plan = PLANNED_SITES.find((p) => p.industry === slug && p.country === cc);
+    // a country of the industry without a site row: shown as a preview from its facts, never as a live site
     const lang = locale.slice(0, 2) as "en";
-    if (!plan && !facts) return null;
-    site = plan
-      ? { industry: slug, country: cc, label: siteLabel(plan.label[lang] ?? plan.label.en, cc, locale), headline: plan.headline[lang] ?? plan.headline.en, live: false }
-      : { industry: slug, country: cc, label: siteLabel(mock!.name[lang] ?? mock!.name.en, cc, locale), headline: facts!.overview[lang] ?? facts!.overview.en, live: false };
+    if (!facts || !mock) return null;
+    site = { industry: slug, country: cc, label: siteLabel(mock.name[lang] ?? mock.name.en, cc, locale), headline: facts.overview[lang] ?? facts.overview.en, live: false };
   }
   return { site, doc, facts, mock };
 }
@@ -61,7 +59,7 @@ export default async function Hub({ params, searchParams }: Props) {
   if (!r) {
     // Old industry × country links (glass-de) keep working.
     const [old, cc] = slug.split("-");
-    if (cc && industries.some((i) => i.slug === old)) permanentRedirect(`/${locale}/hub/${old}/${cc}`);
+    if (cc && (await getCatalog()).industries.some((i) => i.slug === old)) permanentRedirect(`/${locale}/hub/${old}/${cc}`);
     notFound();
   }
   let doc = r.doc;

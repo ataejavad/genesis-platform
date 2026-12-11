@@ -81,3 +81,12 @@ export async function seen(_: Result, f: FormData): Promise<Result> {
     return { ok: true, message: "Done" };
   });
 }
+
+/** Approval by risk on/off (switch policy:auto-publish): off = every page waits for Javad again. */
+export async function autoPublish(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => {
+    const on = str(f, "op") === "on";
+    await setSwitch(getDb(), a, "policy:auto-publish", on);
+    return { ok: true, message: on ? "News and translations publish by themselves again" : "Every page waits for you" };
+  });
+}

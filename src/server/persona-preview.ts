@@ -3,7 +3,7 @@ import type { Db } from "@/db";
 import { LOCALES, type Locale } from "@/config/locales";
 import { siteLabel } from "@/config/site-structure";
 import { AppError } from "./errors";
-import { buildHubDoc, getHubDoc, loadResearch, type HubDoc } from "./hubs";
+import { buildHubDoc, getHubDoc, allResearch, type HubDoc } from "./hubs";
 import { checkVat, splitVat } from "./vies";
 
 /*
@@ -67,14 +67,14 @@ export function findingsFrom(doc: HubDoc, focus: Focus, now = new Date()): Findi
 export function previewTrades(locale: string) {
   const lang = locale.slice(0, 2);
   const t = (l: { en: string } & Record<string, string>) => l[lang] || l.en;
-  return loadResearch().map((r) => ({ industry: r.industry, country: r.country, label: siteLabel(t(r.site?.label ?? r.name), r.country, locale) }));
+  return allResearch().map((r) => ({ industry: r.industry, country: r.country, label: siteLabel(t(r.site?.label ?? r.name), r.country, locale) }));
 }
 
 export async function previewPersona(db: Db, raw: unknown, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<PersonaPreview> {
   const parsed = previewInput.safeParse(raw);
   if (!parsed.success) throw new AppError(400, "invalid", parsed.error.issues[0]?.message ?? "invalid input");
   const { query, industry, country, locale, focus } = parsed.data;
-  const research = loadResearch().find((r) => r.industry === industry && r.country === country);
+  const research = allResearch().find((r) => r.industry === industry && r.country === country);
   if (!research) throw new AppError(404, "not_found", "no research for this industry and country");
   const approved = await getHubDoc(db, locale, industry, country).catch(() => null);
   const doc = approved?.doc ?? buildHubDoc(research, null, locale);

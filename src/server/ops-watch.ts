@@ -11,6 +11,7 @@ import { realJob, realOrder, realOrg, realPartner, realProject } from "./demo";
 import { offerJob } from "./partners";
 import { lowMargins, notices } from "./service";
 import { recruitFor } from "./supply";
+import { usageWatch } from "./usage-watch";
 
 /*
  * Ops watchdog (process auditor at run time). Every hour it looks for work that stopped moving: jobs nobody
@@ -135,6 +136,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   // 7. The system itself: events that failed every retry never reached Telegram or n8n.
   const dead = await db.select({ id: events.id, type: events.type, err: events.lastError }).from(events).where(and(isNull(events.dispatchedAt), gte(events.attempts, MAX_ATTEMPTS)));
   for (const e of dead) items.push({ key: `dead:${e.id}`, kind: "system", text: `A system message (${e.type} #${e.id}) failed ${MAX_ATTEMPTS}×: ${String(e.err ?? "").slice(0, 80)}. To do: forward this to Claude to fix`, link: "/cockpit" });
+
+  // 8. Free limits: database size, AI quota failures, sites waiting for research (usage-watch.ts).
+  items.push(...(await usageWatch(db, now)));
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));

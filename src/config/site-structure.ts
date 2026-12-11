@@ -78,23 +78,14 @@ export const packageSize = 4;
 
 /* ───────────── Industry × country sites (same template; only content changes) ───────────── */
 
-/**
- * A site goes live when its hub page is approved (data/hubs/research/<date>/<industry>-<cc>.json → drafts on every deploy →
- * Javad approves). Planned sites are shown as "Coming" until then and are what the research step fills next.
+/*
+ * Industry × country sites are rows (tables industries + industry_sites, Cockpit › Markets & hubs; Javad 2026-12-11),
+ * never a list in code. A row goes live when its first research page is approved; the hub factory fills the rest.
  * `label` is the trade name in the chip ("Impianti" → "Impianti · Italia"), never a sub-brand (doc 00 §9.8).
  */
-export type PlannedSite = { industry: string; country: string; nace: string[]; label: T; headline: T };
-
-export const PLANNED_SITES: PlannedSite[] = [
-  {
-    industry: "glass", country: "DE", nace: ["C23.12", "F43.34"],
-    label: { en: "Glass & windows", it: "Vetro e serramenti", de: "Glas & Fenster", fa: "شیشه و پنجره" },
-    headline: { en: "Every quote out the same day.", it: "Ogni preventivo inviato in giornata.", de: "Jedes Angebot am selben Tag raus.", fa: "هر پیش‌فاکتور همان روز ارسال می‌شود." },
-  },
-];
 
 /** One industry site as the visitor sees it, already in their language. */
-export type SiteRow = { industry: string; country: string; label: string; headline: string; live: boolean };
+export type SiteRow = { industry: string; country: string; label: string; headline: string; live: boolean; /** short pains from the preview facts, in the visitor's language */ pains?: string[] };
 
 export const siteHref = (locale: string, s: Pick<SiteRow, "industry" | "country">) => `/${locale}/hub/${s.industry}/${s.country.toLowerCase()}`;
 export const siteLabel = (trade: string, country: string, locale: string) =>

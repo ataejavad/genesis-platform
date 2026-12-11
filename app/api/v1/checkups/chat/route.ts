@@ -20,7 +20,8 @@ export async function POST(req: Request) {
     if (!chatEnabled()) throw new AppError(404, "not_found", "AI conversation is off");
     const body = input.parse(await req.json());
     const locale = isLocale(body.locale) ? body.locale : "en-gb";
-    return Response.json(await runAgent(getDb(), "checkup-chat", "turn", () => chatTurn({ ...body, lang: LOCALES[locale].lang, defs: checkupDefsFor(locale) })));
+    const defs = await checkupDefsFor(locale);
+    return Response.json(await runAgent(getDb(), "checkup-chat", "turn", () => chatTurn({ ...body, lang: LOCALES[locale].lang, defs })));
   } catch (err) {
     return errorResponse(err);
   }

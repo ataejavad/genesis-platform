@@ -13,6 +13,13 @@ export type LlmRequest = {
   /** server-side web search with at most this many searches (only providers with webSearch) */
   webSearch?: { maxUses: number };
   timeoutMs?: number;
+  /**
+   * Model router (2026-12-11): light = short, simple jobs (translation, classification, short chat answers) on the
+   * cheapest/fastest model with the most free quota; standard = default; deep = long research and writing.
+   */
+  tier?: "light" | "standard" | "deep";
+  /** the prompt carries personal data: never sent to the fallback provider unless LLM_FALLBACK_PERSONAL_DATA=1 */
+  personalData?: boolean;
 };
 
 export type LlmResult = { text: string; stop: "end" | "refusal" | "max_tokens"; usage: Usage; model: string };

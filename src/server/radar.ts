@@ -10,7 +10,7 @@ import { runAgent } from "./agents";
 import { planEnv } from "./crm";
 import { conflict, notFound } from "./errors";
 import { audit, emit } from "./events";
-import { loadResearch } from "./hubs";
+import { allResearch } from "./hubs";
 import { isoWeek, nextFree, personalFallback } from "./media";
 import { romeDay } from "./orchestrator";
 import { listPackages } from "./projects";
@@ -56,7 +56,7 @@ export function spread(items: FeedItem[], max = RADAR.maxItems, perSource = RADA
 }
 
 async function industriesWeServe(db: Db) {
-  const hubs = loadResearch().map((r) => ({ name: `${r.name.en} (${r.country})`, nace: r.nace }));
+  const hubs = allResearch().map((r) => ({ name: `${r.name.en} (${r.country})`, nace: r.nace }));
   const customers = await db.selectDistinct({ industry: organizations.industry }).from(organizations).where(and(eq(organizations.kind, "customer"), isNotNull(organizations.industry)));
   return [...hubs, ...customers.map((c) => ({ name: String(c.industry), nace: [] as string[] }))];
 }

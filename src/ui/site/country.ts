@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { LOCALES, isLocale } from "@/config/locales";
-import { liveIndustries } from "@/mock/site";
+import { liveOf } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 
 export const COUNTRY_COOKIE = "country";
 export const INDUSTRY_COOKIE = "industry";
@@ -18,5 +19,5 @@ export async function visitorCountries(locale: string): Promise<string[]> {
 // Logged-in customers will read it from their organisation profile instead (organizations.market_id).
 export async function visitorIndustry() {
   const slug = (await cookies()).get(INDUSTRY_COOKIE)?.value;
-  return liveIndustries.find((i) => i.slug === slug);
+  return slug ? liveOf(await getCatalog()).find((i) => i.slug === slug) : undefined;
 }

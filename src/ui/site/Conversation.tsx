@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { SiteCopy } from "@/config/site-copy";
 import { isEmail, matchAnswer, prefill, type ChatQuestion } from "@/lib/chat-match";
-import { detectIndustry } from "@/lib/industry-words";
+import { detectIndustry } from "@/lib/catalog";
 import { wantsHuman, type Next } from "@/lib/site-chat-rules";
 import { chatCopy } from "@/config/chat-copy";
 import type { Answers, LockedReport, LocalizedCheckup, Report } from "@/server/checkup";
 import { CheckupReport } from "./CheckupReport";
 
-export type CheckupDefs = Record<string, LocalizedCheckup & { name: string; icon: string; country: string }>;
+export type CheckupDefs = Record<string, LocalizedCheckup & { name: string; icon: string; country: string; /** the industry row's chat words */ keywords: string }>;
 
 type Props = {
   defs: CheckupDefs;
@@ -221,7 +221,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
 
     // Scripted conversation: understand the trade first, then each open question.
     if (!industry || stage === "greet" || stage === "trade") {
-      const slug = detectIndustry(text, trades) ?? industry;
+      const slug = detectIndustry(text, trades.map((s) => ({ slug: s, keywords: defs[s].keywords }))) ?? industry;
       if (slug) {
         if (reply) say(bot(reply));
         return startTrade(slug, prefill(questions(slug), text, {}), [user]);

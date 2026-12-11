@@ -65,7 +65,7 @@ export default async function CompanyPage({ params }: Props) {
       <h2>{t.chat}</h2>
       <div className="card chatbox" style={{ padding: 22 }}>
         <div className="row" style={{ marginBottom: 8 }}><span className="badge ai">✦ AI</span><span className="muted small">{site.chat.disclosure}</span></div>
-        <Conversation defs={checkupDefsFor(locale)} industry={report.industry} locale={locale} entrance="page" source={`for-${code}`} c={site} brand={BRAND} llm={chatEnabled()} greeting={t.hello.replace("{company}", doc.company)} />
+        <Conversation defs={await checkupDefsFor(locale)} industry={report.industry} locale={locale} entrance="page" source={`for-${code}`} c={site} brand={BRAND} llm={chatEnabled()} greeting={t.hello.replace("{company}", doc.company)} />
       </div>
       <p className="muted small" style={{ marginTop: 24 }}><a href={`/api/v1/outreach/optout?t=${code}`}>{t.remove}</a></p>
     </main>

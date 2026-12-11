@@ -5,8 +5,9 @@ import type { Db } from "@/db";
 import { agentRuns, visitors } from "@/db/schema";
 import { allowedEur, siteChatEnabled, siteTurn } from "@/agents/site-chat";
 import { LOCALES, isLocale } from "@/config/locales";
-import { liveIndustries, products } from "@/mock/site";
-import { detectIndustry } from "@/lib/industry-words";
+import { products } from "@/mock/site";
+import { detectIndustry, liveOf } from "@/lib/catalog";
+import { getCatalog } from "./catalog";
 import { detectNeeds, faqReply, langOf, needReply, safeReply, solutionsFor, wantsHuman, type Next } from "@/lib/site-chat-rules";
 import type { Actor } from "./actor";
 import { agentStatus, runAgent } from "./agents";
@@ -60,13 +61,14 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   const lang = langOf(last, pageLang);
   const who = whoHash(ctx.ip, ctx.visitor);
   const now = ctx.now ?? new Date();
+  const liveIndustries = liveOf(await getCatalog(db));
   const industry0 = body.industry && liveIndustries.some((i) => i.slug === body.industry) ? body.industry : null;
 
   let turn: Omit<TurnResult, "by"> | null = null;
   if (siteChatEnabled() && (await agentStatus(db, "site-chat")).allowed && (await underCaps(db, who, now))) {
     // only the last turns, without emails, phones, tax ids, links or addresses
     const transcript = body.transcript.slice(-12).map((m) => ({ role: m.role, text: clean(m.text).slice(0, 600) }));
-    const t = await runAgent(db, "site-chat", "turn", () => siteTurn({ brand: ctx.brand, lang, locale, page: body.page, industry: industry0, question: body.question, transcript }), { who }).catch(() => null);
+    const t = await runAgent(db, "site-chat", "turn", () => siteTurn({ brand: ctx.brand, lang, locale, page: body.page, industry: industry0, question: body.question, transcript, trades: liveIndustries }), { who }).catch(() => null);
     const reply = t ? safeReply(t.reply, allowedEur()) : null;
     if (t && reply) turn = { ...t, reply };
   }
@@ -80,7 +82,7 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   }
   if (wantsHuman(last)) turn.next = "human";
   const needs = [...new Set([...detectNeeds(last), ...turn.needs])];
-  const industry = detectIndustry(last, liveIndustries.map((i) => i.slug)) ?? turn.industry ?? industry0;
+  const industry = detectIndustry(last, liveIndustries) ?? turn.industry ?? industry0;
   const result = { ...turn, needs, industry, by };
 
   // What the chat learned goes to the visitor record (no chat text, no personal data).
@@ -118,7 +120,7 @@ export async function requestHuman(db: Db, actor: Actor, raw: unknown, visitor: 
   if (!p.success) throw new AppError(400, "invalid", p.error.issues[0]?.message ?? "invalid input");
   const b = p.data;
   const locale = isLocale(b.locale) ? b.locale : "en-gb";
-  const industry = b.industry && liveIndustries.some((i) => i.slug === b.industry) ? b.industry : "general";
+  const industry = b.industry && liveOf(await getCatalog(db)).some((i) => i.slug === b.industry) ? b.industry : "general";
   const needs = b.needs.filter((n) => /^[a-z]+$/.test(n));
   return db.transaction(async (tx) => {
     const lead = await insertLead(tx, actor, { email: b.email, industry, country: LOCALES[locale].country, locale, hook: "chat-human", tags: needs, consent: true, consentText: b.consentText, website: b.website });

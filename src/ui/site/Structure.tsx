@@ -2,7 +2,7 @@ import Link from "next/link";
 import { mediaFor, siteContact, type Media } from "@/config/site-media";
 import { LEVELS, SOLUTION_GROUPS, siteHref, type SiteRow } from "@/config/site-structure";
 import type { StructureCopy } from "@/config/structure-copy";
-import { industries, pick, products } from "@/mock/site";
+import { pick, products } from "@/mock/site";
 import { SolutionIcon } from "./Icon";
 import { MediaFrame } from "./Media";
 
@@ -142,15 +142,13 @@ export function SiteCards({ s, locale, sites, countries = [], limit = 6, list = 
   }).sort((a, b) => Number(b.live) - Number(a.live));
 
   const card = ({ industry, pick: x, live }: (typeof byIndustry)[number]) => {
-    const ind = industries.find((i) => i.slug === industry);
-    const f = ind?.countries.find((c) => c.country === x.country);
     const body = (
       <>
         <div className="cover"><MediaFrame media={mediaFor("industry.cover", industry)} locale={locale} /></div>
         <div className="body">
           <div className="row-top"><h3>{tradeOf(x)}</h3><span className={`st ${live ? "" : "soon"}`}>{live ? s.nav.live : s.nav.soon}</span></div>
           <p className="hl">{x.headline}</p>
-          {f && <div className="meta">{f.pains.map((p) => pick(p, locale)).join(" · ")}</div>}
+          {x.pains && x.pains.length > 0 && <div className="meta">{x.pains.join(" · ")}</div>}
           {live && <span className="go">{s.home.industryOpen} →</span>}
         </div>
       </>

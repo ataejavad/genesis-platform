@@ -7,7 +7,11 @@ import { copyFor } from "@/config/site-copy";
 import { servicesCopy } from "@/config/services-copy";
 import { pick } from "@/mock/site";
 import { visitorIndustry } from "@/ui/site/country";
+import { liveOf } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { CookieBanner, Newsletter, RememberFrom } from "@/ui/site/SiteClient";
+import { Analytics } from "@/ui/site/Analytics";
+import { analyticsFromEnv } from "@/providers/analytics";
 import { LanguageSuggest, LanguageSwitcher } from "@/ui/site/Language";
 import { siteHref } from "@/config/site-structure";
 import { getDb } from "@/db";
@@ -164,9 +168,10 @@ export default async function SiteLayout({ children, params }: { children: React
           </div>
         </footer>
         <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close} nudge={v.fy && v.who ? <ChatNudge text={fillIn(fc.nudge, { who: v.who, n: Math.min(v.fy.cards.length, 3) }, locale)} /> : undefined}>
-          <Concierge locale={locale} c={c} brand={siteName} checkups={checkupDefsFor(locale)} visitorIndustry={v.profile.industry ?? mine?.slug} llm={chatEnabled()} />
+          <Concierge locale={locale} c={c} brand={siteName} checkups={await checkupDefsFor(locale)} visitorIndustry={v.profile.industry ?? mine?.slug} llm={chatEnabled()} industries={liveOf(await getCatalog()).map((i) => ({ slug: i.slug, icon: i.icon, name: i.name, keywords: i.keywords }))} />
         </CornerChat>
         <CookieBanner c={c} />
+        <Analytics cfg={analyticsFromEnv()} />
         <VisitorCapture locale={locale} />
       </body>
     </html>

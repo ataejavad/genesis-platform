@@ -19,7 +19,7 @@ export function openAiCompatibleLlm(env: Env = process.env, fetchImpl: typeof fe
         method: "POST",
         headers: { authorization: `Bearer ${env.LLM_API_KEY}`, "content-type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: req.tier === "light" && env.LLM_MODEL_LIGHT ? env.LLM_MODEL_LIGHT : model,
           max_tokens: req.maxTokens,
           messages: [...(req.system ? [{ role: "system", content: req.system }] : []), ...req.messages],
         }),

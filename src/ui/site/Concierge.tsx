@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SiteCopy } from "@/config/site-copy";
-import { pick, products, freeTools, liveIndustries } from "@/mock/site";
+import { pick, products, freeTools } from "@/mock/site";
+import { detectIndustry, type Industry } from "@/lib/catalog";
 import { rememberIndustry } from "@/ui/site/Remember";
 import { sendSignals } from "@/ui/site/Visitor";
 import { Conversation, type CheckupDefs } from "@/ui/site/Conversation";
-import { industryWords } from "@/lib/industry-words";
 import { chatCopy } from "@/config/chat-copy";
 import { needWords as detect, solutionsFor as productFor, type Need } from "@/lib/site-chat-rules";
 
@@ -16,7 +16,11 @@ import { needWords as detect, solutionsFor as productFor, type Need } from "@/li
 // the page shows content matched to the need it detects. Needs detected by keywords; answers come from the free chat (site-chat).
 // Needs and their candidate solutions live in one place (src/lib/site-chat-rules.ts); the panel keeps only those
 // sold to the visitor's industry (glass quotes ≠ metal quotes).
-export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm }: { locale: string; c: SiteCopy; brand: string; checkups: CheckupDefs; visitorIndustry?: string; llm?: boolean }) {
+
+/** The live industries the chat can recognise (rows in the catalogue), as the layout passes them. */
+export type ChatIndustry = Pick<Industry, "slug" | "icon" | "name" | "keywords">;
+
+export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm, industries: liveIndustries }: { locale: string; c: SiteCopy; brand: string; checkups: CheckupDefs; visitorIndustry?: string; llm?: boolean; industries: ChatIndustry[] }) {
   const [needs, setNeeds] = useState<Need[]>([]);
   const [industry, setIndustry] = useState<string | null>(null);
   const router = useRouter();
@@ -24,7 +28,8 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm }: 
   const heard = (text: string) => {
     const found = detect.find(([, re]) => re.test(text))?.[0];
     if (found) setNeeds((n) => (n.includes(found) ? n : [found, ...n]));
-    const ind = liveIndustries.find((i) => industryWords[i.slug]?.test(text));
+    const slug = detectIndustry(text, liveIndustries);
+    const ind = liveIndustries.find((i) => i.slug === slug);
     if (ind) {
       // Detected industry becomes the visitor's industry site-wide (header, home, solutions).
       setIndustry(ind.slug);
@@ -52,7 +57,8 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm }: 
       <div className="live">
         <div className="muted small" style={{ fontWeight: 700 }}>✦ {c.chat.live}</div>
         {industry && (() => {
-          const i = liveIndustries.find((x) => x.slug === industry)!;
+          const i = liveIndustries.find((x) => x.slug === industry);
+          if (!i) return null;
           return <Link href={`/${locale}/hub/${i.slug}`} className="tile fade-in"><div className="row"><span className="ico">{i.icon}</span><b>{pick(i.name, locale)}</b><span className="spacer" />→</div></Link>;
         })()}
         {matched.length === 0 && !industry && <div className="card empty small">{c.chat.liveEmpty}</div>}

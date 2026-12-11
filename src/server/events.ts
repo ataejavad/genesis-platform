@@ -95,7 +95,13 @@ export type EventType =
   | "persona.task_decided"
   | "persona.module_requested"
   | "persona.renewal_due"
-  | "visitor.recognized";
+  | "visitor.recognized"
+  | "industry.saved"
+  | "industry_site.saved"
+  | "site.researched"
+  | "content.auto_published"
+  | "content.reverted"
+  | "approval.spot_checked";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

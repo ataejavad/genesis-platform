@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
 import { type WriterInput, type WriterOut, writeWeek, writerEnabled } from "@/agents/media-writer";
+import { liveOf } from "@/lib/catalog";
+import { getCatalog } from "./catalog";
 import { type Cta, HOOK_CHARS, MEDIA, type MediaChannel, type MediaTheme, mediaFocus, type Slot } from "@/config/media";
 import type { Db, DbOrTx } from "@/db";
 import { agentRuns, checkups, leads, mediaPosts, partners, prospects, radarItems, socialStats, touches } from "@/db/schema";
@@ -9,7 +11,7 @@ import { runAgent, spentEur } from "./agents";
 import { planEnv } from "./crm";
 import { AppError, conflict, notFound } from "./errors";
 import { audit, emit } from "./events";
-import { type HubResearch, loadResearch } from "./hubs";
+import { type HubResearch, allResearch } from "./hubs";
 import { leadUnsubscribeUrl, queue } from "./notify";
 import { romeDay, romeInstant } from "./orchestrator";
 
@@ -147,10 +149,18 @@ async function keptSolutions(db: Db, now: Date) {
   return rows.map((x) => ({ date: (x.publishedAt ?? x.createdAt).toISOString().slice(0, 10), publisher: x.maker ?? x.source, url: x.url, title: `New solution: ${x.title} (${x.problem ?? ""})`, takeaway: x.takeaway.en ?? "" }));
 }
 
+/** MEDIA_FOCUS, else the first live industry × country in the catalogue (no industry is named in code). */
+async function focusOf(db: Db) {
+  const env = mediaFocus();
+  if (env) return env;
+  const first = liveOf(await getCatalog(db))[0];
+  return { industry: first?.slug ?? "", country: first?.countries[0]?.country ?? "" };
+}
+
 /** What the media writer gets: the plan, the sector research, fresh news and kept solutions, what was used or rejected. */
 async function writerInput(db: Db, now: Date, plan: WriterInput["plan"], newsletterLangs: string[], extraNews: WriterInput["news"] = []) {
-  const focus = mediaFocus();
-  const research = loadResearch();
+  const focus = await focusOf(db);
+  const research = allResearch();
   const r = research.find((x) => x.industry === focus.industry && x.country === focus.country) ?? research[0];
   const past = await db.select({ title: mediaPosts.title, status: mediaPosts.status, note: mediaPosts.note }).from(mediaPosts).where(gte(mediaPosts.createdAt, new Date(now.getTime() - 84 * DAY)));
   const input: WriterInput = {
@@ -176,7 +186,7 @@ export async function weeklyDrafts(db: Db, now = new Date(), opts: { force?: boo
   const have = await db.select({ id: mediaPosts.id }).from(mediaPosts).where(eq(mediaPosts.week, week)).limit(1);
   if (have.length && !opts.force) return { skipped: `week ${week} already written` };
   const { input, r } = await writerInput(db, now, [...MEDIA.linkedin.map((p, index) => ({ channel: "linkedin" as const, index, ...p })), ...MEDIA.youtube.map((p, index) => ({ channel: "youtube" as const, index, ...p }))].map(({ slot: _s, ...p }) => p), MEDIA.newsletter.langs);
-  const focus = mediaFocus();
+  const focus = await focusOf(db);
   const facts = input.week;
 
   let out: WriterOut;

@@ -3,6 +3,7 @@ import { partnerCopy } from "@/config/partner-copy";
 import { BRAND } from "@/mock/data";
 import { SKILLS, skillLabel } from "@/server/partner-rules";
 import { Apply } from "./apply";
+import { getCatalog } from "@/server/catalog";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -35,7 +36,7 @@ export default async function PartnersPage({ params }: Props) {
         </div>
       </section>
       <section className="wrap-site section" style={{ maxWidth: 820, paddingTop: 0 }}>
-        <Apply t={t} skills={SKILLS.map((s) => ({ id: s.id, label: skillLabel(s.id, lang) }))} locale={locale} brand={BRAND} />
+        <Apply t={t} skills={SKILLS.map((s) => ({ id: s.id, label: skillLabel(s.id, lang) }))} locale={locale} brand={BRAND} countries={[...new Set((await getCatalog()).industries.flatMap((i) => i.countries.map((c) => c.country)))].sort()} />
       </section>
     </main>
   );
