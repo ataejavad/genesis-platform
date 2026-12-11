@@ -7,12 +7,14 @@ import { networkCopy } from "@/config/network-copy";
 import { BRAND } from "@/mock/data";
 import { AppError } from "./errors";
 import { publicHub, publicIndustries, publicOfferings } from "./public-catalog";
+import { getListing, listListings, sendRequest } from "./marketplace";
 import { search } from "./search";
 
 /*
  * MCP server for outside AI assistants and buyer agents (2026-12-11, AI-modernity gap "no MCP server"): POST /api/mcp,
- * Streamable HTTP transport, stateless, JSON responses, no login. READ-ONLY: it can search and read our public catalogue
- * (offerings, industries, industry × country hubs) and the Persona Marketplace status, nothing else. No personal data, no
+ * Streamable HTTP transport, stateless, JSON responses, no login. It reads our public catalogue (offerings, industries,
+ * industry × country hubs) and the Persona Marketplace listings; its only write is request_offer (a request to a listed
+ * company, passed on by people, never a deal). No personal data, no
  * writes; ordering stays on POST /api/v1/orders with its own checks. Each call is logged in agent_runs (agent
  * "mcp-server", hashed caller) for the cockpit KPI and a per-caller hourly cap.
  * Later (Persona Marketplace): company Personas that opted in become readable here, then offers between Personas with the
@@ -24,7 +26,7 @@ export const MCP_PER_HOUR = Number(process.env.MCP_PER_HOUR ?? 120);
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
-type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; run: (db: Db, args: Record<string, unknown>) => Promise<unknown> };
+type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; writes?: boolean; run: (db: Db, args: Record<string, unknown>, ctx: { ip: string | null }) => Promise<unknown> };
 
 const str = (d: string, extra: Record<string, unknown> = {}) => ({ type: "string", description: d, ...extra });
 
@@ -58,6 +60,35 @@ const TOOLS: Tool[] = [
     run: (db, a) => publicHub(db, String(a.industry ?? ""), String(a.country ?? ""), a.locale as string | undefined),
   },
   {
+    name: "list_personas",
+    title: "List company Personas",
+    description: "Companies listed in the Persona Marketplace: what each offers and what it looks for. Every listing is a real company that listed itself (opt-in).",
+    inputSchema: { type: "object", properties: { query: str("Words to match in offers or needs"), industry: str("Industry id from list_industries"), country: str("Two-letter country code"), locale: str("Language", { enum: ["en-gb", "it-it", "de-de", "fa-ir"] }) } },
+    run: async (db, a) => ({ personas: (await listListings(db, { q: a.query as string | undefined, industry: a.industry as string | undefined, country: a.country as string | undefined, locale: a.locale as string | undefined })).map(({ url, ...p }) => ({ ...p, page: url })) }),
+  },
+  {
+    name: "get_persona",
+    title: "Read a company Persona",
+    description: "One company's Persona card in the Persona Marketplace.",
+    inputSchema: { type: "object", properties: { id: str("Persona id from list_personas"), locale: str("Language", { enum: ["en-gb", "it-it", "de-de", "fa-ir"] }) }, required: ["id"] },
+    run: (db, a) => getListing(db, String(a.id ?? ""), a.locale as string | undefined),
+  },
+  {
+    name: "request_offer",
+    title: "Send a request to a company",
+    description: "Ask a listed company for an offer or information on behalf of your user. The request is passed on to people at that company within one working day; nothing is agreed or priced here. Needs your user's email and their consent to pass the request on.",
+    inputSchema: {
+      type: "object",
+      properties: { persona: str("Persona id from list_personas"), need: str("What your user needs, 10-1000 characters"), company: str("Your user's company (optional)"), email: str("Your user's work email for the answer"), country: str("Two-letter country code (optional)"), consent: { type: "boolean", description: "true only if your user agreed that the request and email are passed on to this company" } },
+      required: ["persona", "need", "email", "consent"],
+    },
+    writes: true,
+    run: async (db, a, ctx) => {
+      const r = await sendRequest(db, { persona: a.persona, need: a.need, company: a.company, email: a.email, country: a.country, consent: a.consent === true ? true : a.consent, consentText: "Consent given by the user to their AI assistant (MCP request_offer): pass this request and email on to the listed company." }, { via: "mcp", ip: ctx.ip });
+      return { status: "received", requestId: r.id, to: r.to, next: "People at the company answer by email, usually within one working day. Nothing was agreed or priced." };
+    },
+  },
+  {
     name: "persona_marketplace_status",
     title: "Persona Marketplace status",
     description: "Status of the Persona Marketplace, where companies' digital twins meet, present their services and products and close deals (with each other and with AI assistants), and how a company joins.",
@@ -82,7 +113,7 @@ async function underCap(db: Db, who: string, now: Date) {
   return r.n < MCP_PER_HOUR;
 }
 
-async function handleOne(db: Db, msg: Rpc, ctx: { who: string; now: Date; client?: string }) {
+async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null; now: Date; client?: string }) {
   switch (msg.method) {
     case "initialize": {
       const asked = typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "";
@@ -90,13 +121,13 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; now: Date; client
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "legend-partner-catalogue", title: `${BRAND} catalogue`, version: "1.0.0" },
-        instructions: `Read-only access to ${BRAND}'s public catalogue: industries, industry × country hubs, offerings with EUR prices, and the Persona Marketplace status. Start with search or list_industries. To buy, follow the order instructions in list_offerings; a person at ${BRAND} confirms every order.`,
+        instructions: `Access to ${BRAND}'s public catalogue (industries, industry × country hubs, offerings with EUR prices) and the Persona Marketplace, where companies list what they offer and look for. Start with search, list_industries or list_personas. request_offer passes your user's request on to a listed company (with their consent); nothing is agreed or priced there. To buy from ${BRAND}, follow the order instructions in list_offerings; a person confirms every order.`,
       });
     }
     case "ping":
       return ok(msg.id, {});
     case "tools/list":
-      return ok(msg.id, { tools: TOOLS.map(({ run: _run, ...t }) => ({ ...t, annotations: { readOnlyHint: true, openWorldHint: false } })) });
+      return ok(msg.id, { tools: TOOLS.map(({ run: _run, writes, ...t }) => ({ ...t, annotations: { readOnlyHint: !writes, destructiveHint: false, openWorldHint: false } })) });
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       const tool = TOOLS.find((t) => t.name === name);
@@ -106,7 +137,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; now: Date; client
       let okRun = true;
       let result: unknown;
       try {
-        const data = await tool.run(db, args);
+        const data = await tool.run(db, args, { ip: ctx.ip });
         result = { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data as Record<string, unknown>, isError: false };
       } catch (err) {
         okRun = false;
@@ -141,7 +172,7 @@ export async function handleMcp(db: Db, body: unknown, ctx: { ip: string | null;
       continue;
     }
     if (p.data.id === undefined) continue; // notification (e.g. notifications/initialized)
-    out.push(await handleOne(db, p.data as Rpc, { who, now, client: ctx.client }));
+    out.push(await handleOne(db, p.data as Rpc, { who, ip: ctx.ip, now, client: ctx.client }));
   }
   if (!out.length) return null;
   return Array.isArray(body) ? out : out[0];
