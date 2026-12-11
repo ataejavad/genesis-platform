@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { marketplaceCopy } from "@/config/marketplace-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NetworkJoin } from "./NetworkJoin";
 
@@ -13,6 +15,7 @@ export function PersonaNetwork({ locale, country, industry, brand }: { locale: s
         <span className="lp-eyebrow">{c.eyebrow}</span>
         <h2 className="big" id="net-title">{c.title}</h2>
         <p className="lede">{c.sub}</p>
+        <Link className="lp-btn ghost" style={{ marginTop: 18 }} href={`/${locale}/persona/marketplace`}>{marketplaceCopy(locale).see} →</Link>
         <div className="lp-net-grid">
           <ol className="lp-net-steps">
             {c.steps.map((s, i) => (

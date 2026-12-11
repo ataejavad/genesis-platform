@@ -4,6 +4,7 @@ import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
 import { mcpUsage } from "./mcp";
 import { networkBoard } from "./persona-network";
+import { marketplaceBoard } from "./marketplace";
 import { searchStats } from "./search";
 import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
 import { realOrder, realOrg, realPartner } from "./demo";
@@ -45,6 +46,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   networkWaitlist: async ({ db }) => {
     const b = await networkBoard(db);
     return `${b.waitlist} on the waiting list (${b.by.offer} offer · ${b.by.find} find · ${b.by.both} both) · gate ${b.paying}/${b.gate.paying} paying + ${b.waitlist}/${b.gate.waitlist} list${b.gate.reached ? " · REACHED" : ""}`;
+  },
+  marketplace: async ({ db }) => {
+    const b = await marketplaceBoard(db);
+    return `${b.live} live listings · ${b.pending} waiting for you · ${b.open} open requests`;
   },
   searchDocs: async ({ db }) => {
     const s = await searchStats(db);

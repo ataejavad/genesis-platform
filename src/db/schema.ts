@@ -1890,3 +1890,67 @@ export const searchDocs = pgTable(
   },
   (t) => [uniqueIndex("search_docs_ref_idx").on(t.kind, t.ref, t.locale)],
 );
+
+/* ───────────── Persona Marketplace directory (Javad 2026-12-11) ───────────── */
+
+// A company's Persona listed in the Persona Marketplace: what it offers and what it looks for. Opt-in only: a company lists
+// itself (status pending → Javad approves → live) or it is our own company (source internal). No invented companies:
+// example cards on the page come from copy and are labelled "Example". Texts per language: { en: "…", it: "…" }.
+export const marketplaceListings = pgTable(
+  "marketplace_listings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    country: text("country").notNull(),
+    // catalogue industry slug, when it is one of ours
+    industry: text("industry"),
+    region: text("region"),
+    offers: jsonb("offers").$type<Record<string, string>[]>().notNull().default([]),
+    needs: jsonb("needs").$type<Record<string, string>[]>().notNull().default([]),
+    // the language the company wrote in
+    locale: text("locale").notNull(),
+    website: text("website"),
+    // private: where requests are passed on; never shown or given to agents
+    contactEmail: text("contact_email"),
+    // pending (waits for Javad) | live | hidden
+    status: text("status").notNull().default("pending"),
+    // self (the company listed itself) | internal (our own company, persona #0)
+    source: text("source").notNull().default("self"),
+    consentText: text("consent_text"),
+    consentAt: timestamp("consent_at", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("marketplace_listings_status_idx").on(t.status, t.country)],
+);
+
+// A request to a listed company, from a visitor, a buyer's AI assistant (MCP) or the API. Nothing is agreed here: we pass
+// it on to the listed company, which answers and approves any price or commitment itself.
+export const marketplaceRequests = pgTable(
+  "marketplace_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listingId: uuid("listing_id").notNull().references(() => marketplaceListings.id, { onDelete: "cascade" }),
+    // the listed company's organisation, when it has one (customer data rule)
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    need: text("need").notNull(),
+    fromCompany: text("from_company"),
+    fromEmail: text("from_email").notNull(),
+    country: text("country"),
+    locale: text("locale").notNull(),
+    // site | mcp | api
+    via: text("via").notNull(),
+    // hashed caller, for the hourly cap
+    who: text("who").notNull(),
+    consentText: text("consent_text").notNull(),
+    // new | forwarded | closed
+    status: text("status").notNull().default("new"),
+    forwardedAt: timestamp("forwarded_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("marketplace_requests_status_idx").on(t.status, t.createdAt), index("marketplace_requests_who_idx").on(t.who, t.createdAt)],
+);

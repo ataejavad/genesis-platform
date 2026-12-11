@@ -51,6 +51,15 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { industry?: string; country?: string; needs?: string[] };
     await sendAlert(deps.adminChat, [`🙋 بازدیدکنندهٔ چت سایت می‌خواهد با یک نفر صحبت کند (${p.industry}, ${p.country}${p.needs?.length ? `, ${p.needs.join("/")}` : ""}): تا ۱ روز کاری ایمیل بزن`], "/cockpit/leads");
   }
+  // Persona Marketplace: a company wants to be listed (your OK before it is public) or someone sent a request to a listing.
+  if (deps.adminChat && event.type === "marketplace.listing_submitted") {
+    const p = event.payload as { company?: string; country?: string; industry?: string | null };
+    await sendAlert(deps.adminChat, [`⇄ ${p.company} (${p.industry ?? "?"}, ${p.country}) wants to be listed in the Persona Marketplace: publish or hide`], "/cockpit/marketplace");
+  }
+  if (deps.adminChat && event.type === "marketplace.request_created") {
+    const p = event.payload as { to?: string; via?: string; from?: string | null; own?: boolean };
+    await sendAlert(deps.adminChat, [`⇄ New request to ${p.to}${p.from ? ` from ${p.from}` : ""} (${p.via === "mcp" ? "AI assistant" : p.via}): ${p.own ? "answer it" : "pass it on"} within 1 working day`], "/cockpit/marketplace");
+  }
   // Customer dashboard: a customer asked for something or answered an approval (target: reply within a working day).
   if (deps.adminChat && (event.type === "customer_request.created" || event.type === "customer_approval.decided")) {
     const p = event.payload as { company?: string; kind?: string; text?: string; title?: string; decision?: string; note?: string | null };
