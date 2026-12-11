@@ -131,6 +131,7 @@ async function measure(db: Db, a: AgentDef, w: Window): Promise<Measure> {
     costPerAdoption: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(lessons).where(and(eq(lessons.area, "ai-scout"), eq(lessons.active, true), inWin(lessons.createdAt))))[0].n),
     costPerSubscriber: async () => per(await newSubscribers(db, w.from, w.to)),
     costPerKeptSolution: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(radarItems).where(and(eq(radarItems.status, "shortlisted"), inWin(radarItems.decidedAt))))[0].n),
+    costPerChatLead: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(leads).where(and(eq(leads.hook, "chat-human"), inWin(leads.createdAt))))[0].n),
     costPerConversation: async () => per((await db.select({ n: countDistinct(inbox.party) }).from(inbox).where(and(eq(inbox.channel, "whatsapp"), inWin(inbox.createdAt))))[0].n),
   };
   return kpi[a.kpi.id]();
