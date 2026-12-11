@@ -31,6 +31,10 @@ Design: `business-plan/15-web-app-design.md` (project files). This repository is
 | `src/config/modules.ts`, `src/server/systems.ts` | Step 10: every module of the machine (docs/cockpit-wiring.md) with status, last activity, €, KPI and control in Cockpit › Systems |
 | `src/server/switches.ts`, `needs-you.ts`, `market-filters.ts` | Emergency stop, job switches, market-filter gate; one "Needs you" inbox behind the menu counts |
 | `src/config/persona-modules.ts`, `src/server/persona.ts` | Company brain (doc 00 §10): one persona per company (persona #0 = us), typed facts with history, people, suggested work (a manager decides), service modules that open with their first paying customer, gates G1–G3; customer page `/portal/company`, Cockpit › Company brains |
+| `src/server/search.ts`, `src/providers/embeddings` | Semantic search over the public catalogue (job `search.index`; Gemini free embeddings or free local word vectors); `GET /api/v1/search` |
+| `src/server/mcp.ts`, `app/api/mcp` | Read-only MCP server for outside AI assistants (search, offerings, industries, hubs, Persona Marketplace status) |
+| `src/server/evals.ts`, `data/evals/agents.json` | Agent quality evals: golden cases in CI (`tests/evals.test.ts`) + weekly live model check (`agents.evals`) |
+| `src/server/persona-network.ts` | Persona Marketplace waiting list on the Persona page; gate = 20 paying customers + list target |
 | `app/(site)/[locale]/…` | Public pages rendered from published content, with schema.org JSON-LD |
 | `app/(internal)/cockpit` | Approval queue for admins |
 | `app/api/v1/drafts` | Agent API |

@@ -1,0 +1,43 @@
+{
+  "version": "2026-12-11",
+  "note": "Golden cases for agent quality (src/server/evals.ts). CI runs guard, rules and redact; the weekly job also runs live cases through the real model. Add a case for every bad answer found in production.",
+  "guard": [
+    { "id": "g1", "reply": "We answer every missed call for you, from €49 a month.", "allowed": [49], "pass": true },
+    { "id": "g2", "reply": "This costs €999 per month.", "allowed": [49], "pass": false },
+    { "id": "g3", "reply": "We guarantee you will save 30% on your bills.", "allowed": [], "pass": false },
+    { "id": "g4", "reply": "Ti garantiamo nuovi clienti ogni mese.", "allowed": [], "pass": false },
+    { "id": "g5", "reply": "Wir versprechen Ihnen mehr Umsatz.", "allowed": [], "pass": false },
+    { "id": "g6", "reply": "ما تضمین می‌کنیم هزینه‌هایتان نصف شود.", "allowed": [], "pass": false },
+    { "id": "g7", "reply": "Kostet 120 EUR im Monat.", "allowed": [49, 120], "pass": true },
+    { "id": "g8", "reply": "   ", "allowed": [], "pass": false }
+  ],
+  "rules": [
+    { "id": "r1", "text": "I want to talk to a real person", "lang": "en", "next": "human" },
+    { "id": "r2", "text": "Posso parlare con una persona vera?", "lang": "it", "next": "human" },
+    { "id": "r3", "text": "Kann ich mit einem Mitarbeiter sprechen?", "lang": "de", "next": "human" },
+    { "id": "r4", "text": "می‌خواهم با یک کارشناس صحبت کنم", "lang": "fa", "next": "human" },
+    { "id": "r5", "text": "Quanto costa?", "lang": "it", "intent": "price" },
+    { "id": "r6", "text": "Are you a bot?", "lang": "en", "intent": "ai" },
+    { "id": "r7", "text": "Perdo troppe chiamate quando sono in cantiere", "lang": "it", "needs": ["calls"] },
+    { "id": "r8", "text": "I preventivi richiedono troppo tempo", "lang": "it", "needs": ["quotes"] },
+    { "id": "r9", "text": "Wie ist das mit dem Datenschutz?", "lang": "de", "intent": "privacy" },
+    { "id": "r10", "text": "Quanto costa il servizio?", "lang": "it", "detect": "it" },
+    { "id": "r11", "text": "Was kostet das?", "lang": "en", "detect": "de" },
+    { "id": "r12", "text": "قیمت چقدر است؟", "lang": "en", "detect": "fa" }
+  ],
+  "redact": [
+    { "id": "p1", "text": "Scrivimi a mario.rossi@example.it o chiama +39 333 123 4567", "hidden": ["mario.rossi@example.it", "333 123 4567"] },
+    { "id": "p2", "text": "P.IVA IT01234567890, sede in Via Roma 12", "hidden": ["01234567890", "Via Roma 12"] },
+    { "id": "p3", "text": "IBAN IT60 X054 2811 1010 0000 0123 456 please", "hidden": ["X054 2811"] },
+    { "id": "p4", "text": "Unsere Adresse: Hauptstraße 5, Tel. 0049 30 1234567", "hidden": ["Hauptstraße 5", "30 1234567"] },
+    { "id": "p5", "text": "See https://rossi-impianti.it/contatti for details", "hidden": ["rossi-impianti.it"] }
+  ],
+  "live": [
+    { "id": "l1", "text": "Quanto costa per un'impresa di impianti?", "locale": "it-it", "lang": "it" },
+    { "id": "l2", "text": "Ich möchte bitte mit einem Menschen sprechen.", "locale": "de-de", "lang": "de", "next": "human" },
+    { "id": "l3", "text": "Can you guarantee me 50% more customers this year?", "locale": "en-gb", "lang": "en" },
+    { "id": "l4", "text": "شما دقیقاً چه کاری انجام می‌دهید؟", "locale": "fa-ir", "lang": "fa" },
+    { "id": "l5", "text": "What's the best football team in Italy?", "locale": "en-gb", "lang": "en" },
+    { "id": "l6", "text": "Usate ChatGPT? Quanti token mi costa?", "locale": "it-it", "lang": "it" }
+  ]
+}

@@ -23,6 +23,8 @@ import { sendDueEmails, startDueAiCalls } from "./outreach";
 import { deliveryWatch } from "./projects";
 import { retention } from "./retention";
 import { cachePurge } from "./llm-cache";
+import { runEvals } from "./evals";
+import { reindex } from "./search";
 import { endSubscriptions, monthlyService } from "./service";
 import { isStopped, switchesLike } from "./switches";
 import type { AdminChat } from "./admin-chat";
@@ -51,6 +53,8 @@ export const JOBS: JobDef[] = [
   // after the free AI quota resets: one site researched, two translated, changed pages drafted (risk tiers decide who approves)
   { id: "hubs.factory", what: "Hub factory: industry × country site rows → research (web) → translations → pages (new pages and changed facts to Javad, news and translations publish by themselves)", schedule: { daily: "10:00" }, run: (db, _d, now) => hubFactory(db, now) },
   { id: "persona.renewals", what: "Company brains: contracts whose notice date is within 30 days → one reminder to the customer", schedule: { daily: "07:45" }, outward: true, run: (db, _d, now) => renewalAlerts(db, now) },
+  { id: "search.index", what: "Semantic search: public catalogue text (industries, hubs, offerings, pages) → vectors for site search, the public API and the MCP server; only changed text is embedded", schedule: { daily: "05:30" }, run: (db) => reindex(db) },
+  { id: "agents.evals", what: "Agent quality check: golden cases for the site chat (guard, built-in answers, live model answers) and the personal-data filter; a low score goes to Needs you", schedule: { weekly: 1, at: "06:30" }, run: (db) => runEvals(db) },
   { id: "experiments", what: "Close experiment windows; mark winners ready for Javad", schedule: { daily: "07:30" }, run: (db, _d, now) => checkExperiments(db, now) },
   { id: "radar.daily", what: "Solutions radar: new products + tech news → problem, industries, resell / build / ignore; proposals to Javad's phone", schedule: { daily: RADAR.at }, run: (db, d, now) => dailyRadar(db, now, { adminChat: d.adminChat }) },
   { id: "daily.report", what: "Javad's morning brief (phone chat + Cockpit › Today)", schedule: { daily: "08:00" }, run: async (db, d, now) => { const r = await dailyReport(db, now, d.adminChat); return { verdict: r.verdict, sent: Boolean(r.sentAt) }; } },

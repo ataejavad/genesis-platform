@@ -11,7 +11,7 @@ import { setResearchSnapshot } from "@/server/hubs";
 export function useTestDb() {
   const db = createDb(process.env.TEST_DATABASE_URL!, 5);
   beforeEach(async () => {
-    await db.execute(sql`truncate content_items, approvals, events, audit_log, agent_runs, api_keys, markets, leads, checkups, prospects, contacts, touches, company_pages, inbox, channel_switches, organizations, "user", partners, jobs, protocols, service_packages, orders, projects, company_profile, contracts, invoices, notifications, invite_tokens, job_runs, agent_settings, reports, experiments, lessons, switches, supply_gaps, file_blobs, leases, phone_asks, media_posts, radar_items, visitors, site_research, llm_cache cascade`);
+    await db.execute(sql`truncate content_items, approvals, events, audit_log, agent_runs, api_keys, markets, leads, checkups, prospects, contacts, touches, company_pages, inbox, channel_switches, organizations, "user", partners, jobs, protocols, service_packages, orders, projects, company_profile, contracts, invoices, notifications, invite_tokens, job_runs, agent_settings, reports, experiments, lessons, switches, supply_gaps, file_blobs, leases, phone_asks, media_posts, radar_items, visitors, site_research, llm_cache, search_docs cascade`);
     // the catalogue and research snapshots are per process: start every test from the database
     invalidateCatalog();
     setResearchSnapshot(null);

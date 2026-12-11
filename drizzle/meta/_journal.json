@@ -197,6 +197,13 @@
       "when": 1797013333831,
       "tag": "0027_industry-catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797029190216,
+      "tag": "0028_search-docs",
+      "breakpoints": true
     }
   ]
 }

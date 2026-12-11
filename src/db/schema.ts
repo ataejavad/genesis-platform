@@ -10,6 +10,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -1862,3 +1863,30 @@ export const llmCache = pgTable("llm_cache", {
   createdAt: createdAt(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+/* ───────────── Semantic search (2026-12-11): public catalogue text with vectors, for the site, the API and the MCP server ───────────── */
+
+// One row per public document (industry, industry × country hub, offering, published page) and language. Only text that is
+// already public goes in: no customer or personal data. `lex` is a free local vector (feature hashing, always present);
+// `vec` is the embedding of the chosen EMBEDDINGS_PROVIDER (`model` says which; rows of another model are re-embedded).
+// Cosine similarity runs in the app: fine for a few thousand rows; move to pgvector (Neon has it) past ~20k rows.
+export const searchDocs = pgTable(
+  "search_docs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // industry | hub | offering | page
+    kind: text("kind").notNull(),
+    ref: text("ref").notNull(),
+    locale: text("locale").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    url: text("url").notNull(),
+    // sha-256 of title + body: unchanged text is not embedded again
+    hash: text("hash").notNull(),
+    model: text("model"),
+    vec: real("vec").array(),
+    lex: real("lex").array().notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("search_docs_ref_idx").on(t.kind, t.ref, t.locale)],
+);
