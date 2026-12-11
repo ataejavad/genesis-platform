@@ -147,9 +147,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   if (ev && ev.low.length) items.push({ key: `evals:${ev.at.toISOString().slice(0, 10)}`, kind: "system", text: `Agent quality check under ${Math.round(EVAL_MIN * 100)}% in ${ev.low.join(", ")} (overall ${Math.round(ev.score * 100)}%). To do: forward this to Claude to fix the prompt or the rules`, link: "/cockpit/systems" });
   if (ev && now.getTime() - ev.at.getTime() > 9 * 24 * HOUR) items.push({ key: `evals_stale:${now.toISOString().slice(0, 10)}`, kind: "system", text: "The weekly agent quality check has not run for over 9 days. To do: press Run now on agents.evals in Cockpit › Agents", link: "/cockpit/agents#jobs" });
 
-  // 10. Persona network: the gate to make it a main menu item and start building the exchange is reached.
+  // 10. Persona Marketplace: the gate to make it a main menu item and start building the exchange is reached.
   const net = await networkBoard(db);
-  if (net.gate.reached) items.push({ key: `network_gate:${now.toISOString().slice(0, 7)}`, kind: "decision", text: `Persona network gate reached: ${net.paying} paying customers and ${net.waitlist} companies on the waiting list. To do: decide whether it becomes a main menu item and the exchange is built`, link: "/cockpit/systems" });
+  if (net.gate.reached) items.push({ key: `network_gate:${now.toISOString().slice(0, 7)}`, kind: "decision", text: `Persona Marketplace gate reached: ${net.paying} paying customers and ${net.waitlist} companies on the waiting list. To do: decide whether it becomes a main menu item and the exchange is built`, link: "/cockpit/systems" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));

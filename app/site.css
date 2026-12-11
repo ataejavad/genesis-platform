@@ -490,7 +490,7 @@ a.lp-cc:hover { border-color: var(--fg); }
 .lp-fy .lp-card > p.muted { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
 .lp-fy .lp-card .take { margin-top: auto; }
 
-/* Persona network, coming soon (Persona page) */
+/* Persona Marketplace, coming soon (Persona page) */
 .lp-net .lede { max-width: 760px; }
 .lp-net-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; margin-top: 36px; align-items: start; }
 .lp-net-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }

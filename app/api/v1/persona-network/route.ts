@@ -4,7 +4,7 @@ import { errorResponse } from "@/server/http";
 import { joinNetwork } from "@/server/persona-network";
 import { VID_COOKIE } from "@/server/visitor";
 
-// Public: Persona network waiting list (Persona page). Consent is required; spam is held back by a honeypot.
+// Public: Persona Marketplace waiting list (Persona page). Consent is required; spam is held back by a honeypot.
 export async function POST(req: Request) {
   try {
     const res = await joinNetwork(getDb(), await req.json(), { vid: (await cookies()).get(VID_COOKIE)?.value });

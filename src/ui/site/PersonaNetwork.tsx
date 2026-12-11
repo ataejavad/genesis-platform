@@ -2,7 +2,7 @@ import { networkCopy } from "@/config/network-copy";
 import { NetworkJoin } from "./NetworkJoin";
 
 /**
- * "Coming soon: Persona network" on the Persona page (Javad 2026-12-11; not a main menu item until 20 paying customers
+ * "Coming soon: Persona Marketplace" on the Persona page (Javad 2026-12-11; not a main menu item until 20 paying customers
  * and the waiting-list target, see src/server/persona-network.ts). Result first, the marketplace as the explanation.
  */
 export function PersonaNetwork({ locale, country, industry, brand }: { locale: string; country: string; industry: string | null; brand: string }) {

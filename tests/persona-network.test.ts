@@ -8,7 +8,7 @@ import { useTestDb } from "./helpers";
 const db = useTestDb();
 const base = { email: "Owner@Rossi-Impianti.it", side: "offer", country: "it", locale: "it-it", consent: true, consentText: "Accetto che Legend Partner mi scriva via email sulla rete Persona." };
 
-describe("Persona network waiting list", () => {
+describe("Persona Marketplace waiting list", () => {
   it("stores a lead with consent, the side, an event, and folds into the visitor record", async () => {
     const [v] = await db.insert(visitors).values({ basis: "all" }).returning();
     const r = await joinNetwork(db, { ...base, industry: "installers" }, { vid: v.id });

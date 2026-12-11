@@ -6,7 +6,7 @@ import type { NetworkCopy } from "@/config/network-copy";
 const SIDES = ["offer", "find", "both"] as const;
 
 /**
- * Persona network waiting list (Javad 2026-12-11): which side the company wants, a work email and explicit consent
+ * Persona Marketplace waiting list (Javad 2026-12-11): which side the company wants, a work email and explicit consent
  * (unticked by default; the exact sentence is stored). Double opt-in email follows, then CRM (src/server/persona-network.ts).
  */
 export function NetworkJoin({ c, brand, locale, country, industry }: { c: NetworkCopy; brand: string; locale: string; country: string; industry: string | null }) {

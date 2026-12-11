@@ -12,10 +12,10 @@ import { search } from "./search";
 /*
  * MCP server for outside AI assistants and buyer agents (2026-12-11, AI-modernity gap "no MCP server"): POST /api/mcp,
  * Streamable HTTP transport, stateless, JSON responses, no login. READ-ONLY: it can search and read our public catalogue
- * (offerings, industries, industry × country hubs) and the Persona network status, nothing else. No personal data, no
+ * (offerings, industries, industry × country hubs) and the Persona Marketplace status, nothing else. No personal data, no
  * writes; ordering stays on POST /api/v1/orders with its own checks. Each call is logged in agent_runs (agent
  * "mcp-server", hashed caller) for the cockpit KPI and a per-caller hourly cap.
- * Later (Persona network): company Personas that opted in become readable here, then offers between Personas with the
+ * Later (Persona Marketplace): company Personas that opted in become readable here, then offers between Personas with the
  * company's approval (doc 00 §10, gate G3).
  */
 
@@ -58,9 +58,9 @@ const TOOLS: Tool[] = [
     run: (db, a) => publicHub(db, String(a.industry ?? ""), String(a.country ?? ""), a.locale as string | undefined),
   },
   {
-    name: "persona_network_status",
-    title: "Persona network status",
-    description: "Status of the Persona network, where company Personas offer and find services with each other and with AI assistants, and how a company joins.",
+    name: "persona_marketplace_status",
+    title: "Persona Marketplace status",
+    description: "Status of the Persona Marketplace, where companies' digital twins meet, present their services and products and close deals (with each other and with AI assistants), and how a company joins.",
     inputSchema: { type: "object", properties: { locale: str("Language", { enum: ["en-gb", "it-it", "de-de", "fa-ir"] }) } },
     run: async (_db, a) => {
       const locale = typeof a.locale === "string" && /^(en-gb|it-it|de-de|fa-ir)$/.test(a.locale) ? a.locale : "en-gb";
@@ -90,7 +90,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; now: Date; client
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "legend-partner-catalogue", title: `${BRAND} catalogue`, version: "1.0.0" },
-        instructions: `Read-only access to ${BRAND}'s public catalogue: industries, industry × country hubs, offerings with EUR prices, and the Persona network status. Start with search or list_industries. To buy, follow the order instructions in list_offerings; a person at ${BRAND} confirms every order.`,
+        instructions: `Read-only access to ${BRAND}'s public catalogue: industries, industry × country hubs, offerings with EUR prices, and the Persona Marketplace status. Start with search or list_industries. To buy, follow the order instructions in list_offerings; a person at ${BRAND} confirms every order.`,
       });
     }
     case "ping":

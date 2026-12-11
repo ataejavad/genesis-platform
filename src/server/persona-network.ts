@@ -10,7 +10,7 @@ import { audit, emit } from "./events";
 import { insertLead } from "./leads";
 
 /*
- * Persona network, "coming soon" (Javad 2026-12-11): company Personas that talk to each other and to outside AI assistants
+ * Persona Marketplace, "coming soon" (Javad 2026-12-11): company Personas that talk to each other and to outside AI assistants
  * to offer and find services. Today it is a waiting list on the Persona page (not a main menu item) that measures demand.
  * Gate to make it a main menu item and start building the exchange: 20 paying customers (company gate G2) AND
  * NETWORK_WAITLIST_TARGET companies on the list. The waiting list is a lead (hook persona-network, double opt-in email,

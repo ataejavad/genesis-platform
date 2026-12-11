@@ -15,7 +15,7 @@ export async function GET() {
     "",
     "## For AI assistants and agents",
     "",
-    `- [MCP server](${base}/api/mcp): read-only tools search, list_offerings, list_industries, get_industry_hub, persona_network_status (Streamable HTTP, POST JSON-RPC)`,
+    `- [MCP server](${base}/api/mcp): read-only tools search, list_offerings, list_industries, get_industry_hub, persona_marketplace_status (Streamable HTTP, POST JSON-RPC)`,
     `- [Catalogue (JSON)](${base}/api/v1/catalog): offerings, EUR prices, milestones, guaranteed acceptance criteria, how to order`,
     `- [Search (JSON)](${base}/api/v1/search?q=missed%20calls): search by meaning across industries, hubs, offerings and pages`,
     "",

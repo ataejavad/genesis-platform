@@ -75,7 +75,7 @@ describe("MCP server", () => {
     expect(init.result.capabilities).toMatchObject({ tools: {} });
     expect(await call({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
     const list = (await call({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["search", "list_offerings", "list_industries", "get_industry_hub", "persona_network_status"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual(["search", "list_offerings", "list_industries", "get_industry_hub", "persona_marketplace_status"]);
     expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
     const unknown = (await call({ jsonrpc: "2.0", id: 3, method: "resources/write" })) as { error: { code: number } };
     expect(unknown.error.code).toBe(-32601);
@@ -94,7 +94,7 @@ describe("MCP server", () => {
     }
     const bad = (await call({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "get_industry_hub", arguments: { industry: "nope", country: "ZZ" } } })) as { result: { isError: boolean } };
     expect(bad.result.isError).toBe(true);
-    const net = (await call({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "persona_network_status", arguments: { locale: "de-de" } } })) as { result: { structuredContent: { status: string; join: string } } };
+    const net = (await call({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "persona_marketplace_status", arguments: { locale: "de-de" } } })) as { result: { structuredContent: { status: string; join: string } } };
     expect(net.result.structuredContent).toMatchObject({ status: "waiting_list" });
     expect(net.result.structuredContent.join).toContain("/de-de/persona#network");
     // batches answer in one array
@@ -103,7 +103,7 @@ describe("MCP server", () => {
   });
 
   it("caps calls per caller per hour", async () => {
-    const msg = { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "persona_network_status", arguments: {} } };
+    const msg = { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "persona_marketplace_status", arguments: {} } };
     for (let i = 0; i < MCP_PER_HOUR; i++) await call(msg, "9.9.9.9");
     const over = (await call(msg, "9.9.9.9")) as { error?: { code: number } };
     expect(over.error?.code).toBe(-32000);
