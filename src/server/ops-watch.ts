@@ -14,6 +14,7 @@ import { recruitFor } from "./supply";
 import { usageWatch } from "./usage-watch";
 import { EVAL_MIN, lastEvals } from "./evals";
 import { networkBoard } from "./persona-network";
+import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
 
 /*
  * Ops watchdog (process auditor at run time). Every hour it looks for work that stopped moving: jobs nobody
@@ -150,6 +151,11 @@ export async function opsWatch(db: Db, now = new Date()) {
   // 10. Persona Marketplace: the gate to make it a main menu item and start building the exchange is reached.
   const net = await networkBoard(db);
   if (net.gate.reached) items.push({ key: `network_gate:${now.toISOString().slice(0, 7)}`, kind: "decision", text: `Persona Marketplace gate reached: ${net.paying} paying customers and ${net.waitlist} companies on the waiting list. To do: decide whether it becomes a main menu item and the exchange is built`, link: "/cockpit/systems" });
+
+  // 11. Persona Marketplace: listings waiting for your OK, requests nobody passed on.
+  const mk = await marketplaceStuck(db, now);
+  for (const l of mk.listings) items.push({ key: `mk_listing:${l.id}`, kind: "approval", text: `${l.name} waits over ${MARKETPLACE_WATCH.listingHours}h to be listed in the Persona Marketplace. To do: publish or hide it`, link: "/cockpit/marketplace" });
+  for (const r of mk.requests) items.push({ key: `mk_request:${r.id}`, kind: "request", text: `A Persona Marketplace request is ${age(now, r.at)}h old and not passed on (promise: 1 working day). To do: email it to the company`, link: "/cockpit/marketplace" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));
