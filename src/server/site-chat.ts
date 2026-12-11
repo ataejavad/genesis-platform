@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { agentRuns } from "@/db/schema";
+import { agentRuns, visitors } from "@/db/schema";
 import { allowedEur, siteChatEnabled, siteTurn } from "@/agents/site-chat";
 import { LOCALES, isLocale } from "@/config/locales";
 import { liveIndustries, products } from "@/mock/site";
@@ -91,6 +91,12 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
     await db.transaction(async (tx) => {
       await emit(tx, actor, "site_chat.need", subject, facts);
       await audit(tx, actor, "site_chat.need", subject, null, facts);
+      // Fold into the visitor record, only when one exists (consent is decided in src/server/visitor.ts; never create one here).
+      if (ctx.visitor && /^[0-9a-f-]{36}$/i.test(ctx.visitor))
+        await tx
+          .update(visitors)
+          .set({ needs: sql`(select coalesce(array_agg(distinct n), '{}') from unnest(${visitors.needs} || ${sql.param(needs)}::text[]) n)`, industry: sql`coalesce(${visitors.industry}, ${industry})` })
+          .where(eq(visitors.id, ctx.visitor));
     });
   }
   return result;

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
-import { agentRuns, events, leads } from "@/db/schema";
+import { agentRuns, events, leads, visitors } from "@/db/schema";
 import { setLlmForTests, type Llm } from "@/providers/llm";
 import { allowedEur } from "@/agents/site-chat";
 import { detectNeeds, faqReply, langOf, safeReply, wantsHuman } from "@/lib/site-chat-rules";
@@ -61,6 +61,14 @@ describe("site chat turn", () => {
     const [e] = await db.select().from(events).where(eq(events.type, "site_chat.need"));
     expect(e.subjectId).toBe(ctx.visitor);
     expect(JSON.stringify(e.payload)).not.toContain("chiamate"); // no chat text in the event log
+    // a visitor with consent (row exists) gets the needs and trade on their record; without a row nothing is created
+    await db.insert(visitors).values({ id: ctx.visitor, basis: "all", needs: ["quotes"] });
+    await siteChatTurn(db, ask("siamo idraulici e perdiamo chiamate"), ctx);
+    const [v] = await db.select().from(visitors).where(eq(visitors.id, ctx.visitor));
+    expect(v.needs.sort()).toEqual(["calls", "quotes"]);
+    expect(v.industry).toBe("installers");
+    await siteChatTurn(db, ask("perdiamo chiamate"), { ...ctx, visitor: "22222222-2222-4222-8222-222222222222" });
+    expect(await db.select().from(visitors)).toHaveLength(1);
   });
 
   it("uses the AI within caps, never sends personal details, and drops invented trades and prices", async () => {

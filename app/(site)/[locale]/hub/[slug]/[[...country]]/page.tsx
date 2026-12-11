@@ -12,8 +12,9 @@ import { radarForHub } from "@/server/radar";
 import { visitorCountries } from "@/ui/site/country";
 import { IndustrySite } from "@/ui/site/IndustrySite";
 import { RememberIndustry } from "@/ui/site/Remember";
+import { currentVisitor } from "@/ui/site/visitor";
 
-type Props = { params: Promise<{ locale: string; slug: string; country?: string[] }> };
+type Props = { params: Promise<{ locale: string; slug: string; country?: string[] }>; searchParams?: Promise<{ k?: string; q?: string; utm_term?: string; all?: string; as?: string }> };
 
 // One site per industry × country (Javad 2026-12-10), all on one brand template. A site exists once its research page is
 // approved (src/server/industry-sites.ts); /hub/<industry> picks the visitor's country among that industry's sites.
@@ -54,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Hub({ params }: Props) {
+export default async function Hub({ params, searchParams }: Props) {
   const { locale, slug, country } = await params;
   const r = await resolve(locale, slug, country);
   if (!r) {
@@ -69,10 +70,20 @@ export default async function Hub({ params }: Props) {
     const kept = await radarForHub(getDb(), doc.nace, locale.slice(0, 2)).catch(() => []);
     if (kept.length) doc = { ...doc, news: [...kept, ...doc.news.filter((n) => !kept.some((k) => k.url === n.url))] };
   }
+  // a known visitor of this trade and country: their findings and a "picked for you" row (Javad 2026-12-11)
+  const v = await currentVisitor(locale, (await searchParams) ?? {});
+  const mine = v.fy && v.who && v.profile.industry === slug && (v.fy.doc?.country ?? r.site.country) === r.site.country;
+  const personal = mine
+    ? {
+        who: v.who!,
+        cards: v.fy!.top,
+        known: v.profile.company && v.fy!.findings.length ? { company: { name: v.profile.company.name, vat: v.profile.company.vat ?? ("none" as const) }, trade: r.site.label, country: r.site.country, focus: v.profile.focus ?? ("deadlines" as const), findings: v.fy!.findings } : null,
+      }
+    : null;
   return (
     <>
       {r.site.live && <RememberIndustry slug={slug} />}
-      <IndustrySite locale={locale} site={r.site} facts={r.facts} doc={doc} s={structureCopy(locale)} c={copyFor(locale)} brand={BRAND} />
+      <IndustrySite locale={locale} site={r.site} facts={r.facts} doc={doc} s={structureCopy(locale)} c={copyFor(locale)} brand={BRAND} personal={personal} />
     </>
   );
 }
