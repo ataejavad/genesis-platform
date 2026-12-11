@@ -461,6 +461,15 @@ a.lp-cc:hover { border-color: var(--fg); }
 .lp-site.open:hover { transform: none; border-color: var(--line); }
 .lp-sector .lp-sites { grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .lp-sector .lp-site h3 { font-size: 18px; }
+/* Explore: NACE classes we do not serve yet, as a compact list under each section (full NACE Rev. 2.1 tree from the database) */
+.lp-classes { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.lp-classes summary { cursor: pointer; padding: 12px 16px; font-weight: 700; font-size: 14px; color: var(--muted); }
+.lp-classes ul { list-style: none; margin: 0; padding: 0 8px 8px; columns: 2; column-gap: 16px; }
+.lp-classes li { break-inside: avoid; display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+.lp-classes li .code { font: 700 12px "Archivo", sans-serif; color: var(--or-deep); min-width: 56px; }
+.lp-classes li .nm { flex: 1; line-height: 1.3; }
+.lp-classes li .lp-btn { flex: none; }
+@media (max-width: 760px) { .lp-classes ul { columns: 1; } }
 @media (max-width: 1080px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: 1fr; } .lp-page-title { font-size: 30px; } }
 

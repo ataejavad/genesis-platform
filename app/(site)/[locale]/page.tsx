@@ -5,7 +5,9 @@ import { siteHref } from "@/config/site-structure";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { listPublished } from "@/server/content";
-import { factsFor, hubKey, liveIndustries, pick } from "@/mock/site";
+import { pick } from "@/mock/site";
+import { factsFor, hubKey, liveOf } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { QuickCheck } from "@/ui/site/QuickCheck";
 import { previewTrades } from "@/server/persona-preview";
@@ -31,8 +33,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const checkup = `/${locale}/checkup`;
 
   // A known industry (saved choice, or the demo customer ?as=glas-becker) opens with a shortcut to its site.
+  const liveIndustries = liveOf(await getCatalog());
   const mine = as === "glas-becker" ? liveIndustries[0] : await visitorIndustry();
-  const facts = mine && factsFor(mine, as === "glas-becker" ? "DE" : (await visitorCountries(locale)).find((cc) => mine.countries.some((f) => f.country === cc)));
+  const facts = mine?.countries.length ? factsFor(mine, (await visitorCountries(locale)).find((cc) => mine.countries.some((f) => f.country === cc))) : undefined;
   const myHub = mine && facts ? { ...mine, flag: facts.flag, key: hubKey(mine.slug, facts.country), href: `/${locale}/hub/${mine.slug}/${facts.country.toLowerCase()}` } : undefined;
 
   const sites = await listIndustrySites(getDb(), locale).catch(() => []);

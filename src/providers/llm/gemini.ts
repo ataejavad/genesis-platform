@@ -15,6 +15,7 @@ const THINKING: Record<string, number> = { low: 0, medium: 2048, high: 8192 };
 const SEARCH_FALLBACK = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"];
 // plain calls: the free default model answers 503 "high demand" at busy hours; the lite model usually still answers
 // (2026-11-24: both answered 503 for an hour; the 2.5 models have their own capacity)
+const LIGHT_MODEL = "gemini-flash-lite-latest";
 const PLAIN_FALLBACK = ["gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
 type GeminiError = { message?: string; details?: { "@type"?: string; violations?: { quotaMetric?: string; quotaId?: string; quotaValue?: string }[] }[] };
@@ -70,9 +71,11 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
         }
         return r;
       };
-      const models = [model, ...(req.webSearch ? (env.GEMINI_SEARCH_MODELS?.split(",").map((x) => x.trim()).filter(Boolean) ?? SEARCH_FALLBACK) : PLAIN_FALLBACK)].filter((m, i, a) => a.indexOf(m) === i);
-      let used = model;
-      let res = await attempt(model);
+      // model router: light jobs start on the lite model (most free quota), deep ones on GEMINI_DEEP_MODEL when set
+      const first = req.tier === "light" ? (env.GEMINI_LIGHT_MODEL ?? LIGHT_MODEL) : req.tier === "deep" ? (env.GEMINI_DEEP_MODEL ?? model) : model;
+      const models = [first, model, ...(req.webSearch ? (env.GEMINI_SEARCH_MODELS?.split(",").map((x) => x.trim()).filter(Boolean) ?? SEARCH_FALLBACK) : PLAIN_FALLBACK)].filter((m, i, a) => a.indexOf(m) === i);
+      let used = first;
+      let res = await attempt(first);
       const tried: string[] = [];
       for (const next of models.slice(1)) {
         if (![429, 404, 503, 504].includes(res.status)) break;

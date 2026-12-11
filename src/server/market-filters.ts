@@ -38,7 +38,13 @@ export function runCountries(day = lastMarketRun(ROOT)) {
 }
 
 /** Ranking per country with Javad's decision on each filter. */
-export async function marketFilters(db: Db, countries = ["IT", "DE"], top = 12) {
+/** Countries the last run ranked industries for (its industry-<CC>.json files); no country list in code. */
+export function rankedCountries(day = lastMarketRun(ROOT)) {
+  if (!day) return [];
+  return readdirSync(path.join(ROOT, day)).map((f) => f.match(/^industry-([A-Z]{2})\.json$/)?.[1]).filter((c): c is string => Boolean(c)).sort();
+}
+
+export async function marketFilters(db: Db, countries = rankedCountries(), top = 12) {
   const decided = await switchesLike(db, "filter:");
   return countries.flatMap((cc) => {
     const run = loadRun(cc);

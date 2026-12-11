@@ -1,0 +1,150 @@
+{
+ "scheme": "apqc",
+ "version": "APQC PCF cross-industry 7.x, level 1",
+ "source": "APQC Process Classification Framework (category names only)",
+ "nodes": [
+  {
+   "code": "1.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Develop Vision and Strategy",
+    "it": "Sviluppare visione e strategia",
+    "de": "Vision und Strategie entwickeln",
+    "fa": "تدوین چشم‌انداز و راهبرد"
+   }
+  },
+  {
+   "code": "2.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Develop and Manage Products and Services",
+    "it": "Sviluppare e gestire prodotti e servizi",
+    "de": "Produkte und Dienstleistungen entwickeln und managen",
+    "fa": "توسعه و مدیریت محصولات و خدمات"
+   }
+  },
+  {
+   "code": "3.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Market and Sell Products and Services",
+    "it": "Promuovere e vendere prodotti e servizi",
+    "de": "Produkte und Dienstleistungen vermarkten und verkaufen",
+    "fa": "بازاریابی و فروش"
+   }
+  },
+  {
+   "code": "4.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage Supply Chain for Physical Products",
+    "it": "Gestire la catena di fornitura",
+    "de": "Lieferkette für physische Produkte managen",
+    "fa": "مدیریت زنجیره‌ی تأمین"
+   }
+  },
+  {
+   "code": "5.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Deliver Services",
+    "it": "Erogare i servizi",
+    "de": "Dienstleistungen erbringen",
+    "fa": "ارائه‌ی خدمات"
+   }
+  },
+  {
+   "code": "6.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage Customer Service",
+    "it": "Gestire il servizio clienti",
+    "de": "Kundenservice managen",
+    "fa": "مدیریت خدمات مشتری"
+   }
+  },
+  {
+   "code": "7.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Develop and Manage Human Capital",
+    "it": "Sviluppare e gestire le persone",
+    "de": "Personal entwickeln und managen",
+    "fa": "توسعه و مدیریت نیروی انسانی"
+   }
+  },
+  {
+   "code": "8.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage Information Technology (IT)",
+    "it": "Gestire l'informatica (IT)",
+    "de": "Informationstechnologie (IT) managen",
+    "fa": "مدیریت فناوری اطلاعات"
+   }
+  },
+  {
+   "code": "9.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage Financial Resources",
+    "it": "Gestire le risorse finanziarie",
+    "de": "Finanzen managen",
+    "fa": "مدیریت منابع مالی"
+   }
+  },
+  {
+   "code": "10.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Acquire, Construct, and Manage Assets",
+    "it": "Acquisire, costruire e gestire i beni",
+    "de": "Anlagen beschaffen, errichten und managen",
+    "fa": "تهیه، ساخت و مدیریت دارایی‌ها"
+   }
+  },
+  {
+   "code": "11.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage Enterprise Risk, Compliance, Remediation, and Resiliency",
+    "it": "Gestire rischi, conformità e continuità",
+    "de": "Risiken, Compliance und Resilienz managen",
+    "fa": "مدیریت ریسک، انطباق و تاب‌آوری"
+   }
+  },
+  {
+   "code": "12.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Manage External Relationships",
+    "it": "Gestire le relazioni esterne",
+    "de": "Externe Beziehungen managen",
+    "fa": "مدیریت روابط بیرونی"
+   }
+  },
+  {
+   "code": "13.0",
+   "parent": null,
+   "level": 1,
+   "name": {
+    "en": "Develop and Manage Business Capabilities",
+    "it": "Sviluppare e gestire le capacità aziendali",
+    "de": "Geschäftsfähigkeiten entwickeln und managen",
+    "fa": "توسعه و مدیریت توانمندی‌های کسب‌وکار"
+   }
+  }
+ ]
+}

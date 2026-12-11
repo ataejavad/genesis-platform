@@ -18,7 +18,8 @@ export type AgentDef = {
 };
 
 export const AGENTS: AgentDef[] = [
-  { id: "hub-research", name: "Hub research", job: "Keeps industry × country hubs current (news + impact)", runs: "script", kpi: { id: "costPerLead", label: "€ per hub lead", target: 5, better: "lower", unit: "€" }, budgetEur: 30 },
+  { id: "hub-research", name: "Hub research", job: "Hub factory step 2: researches each industry × country site on the web (rules, deadlines, news + impact), one site per day on the free quota", runs: "app", kpi: { id: "costPerLead", label: "€ per hub lead", target: 5, better: "lower", unit: "€" }, budgetEur: 30 },
+  { id: "translator", name: "Translator", job: "Hub factory step 3: fills the languages each industry site is published in (light model, cached per sentence, figures checked)", runs: "app", kpi: { id: "costPerLead", label: "€ per hub lead", target: 1, better: "lower", unit: "€" }, budgetEur: 3 },
   { id: "company-research", name: "Company research", job: "Researches prospects, writes persona and first line", runs: "script", kpi: { id: "costPerReply", label: "€ per prospect reply", target: 25, better: "lower", unit: "€" }, budgetEur: 60 },
   { id: "checkup-chat", name: "Check-up chat", job: "Runs the free check-up conversation", runs: "app", kpi: { id: "unlockRate", label: "check-ups unlocked", target: 30, better: "higher", unit: "%" }, budgetEur: 20 },
   { id: "checkup-advisor", name: "Check-up advisor", job: "Writes the three-sentence advice in the report", runs: "app", kpi: { id: "unlockRate", label: "check-ups unlocked", target: 30, better: "higher", unit: "%" }, budgetEur: 10 },

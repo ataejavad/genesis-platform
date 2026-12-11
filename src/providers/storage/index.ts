@@ -3,10 +3,11 @@ import { randomUUID } from "node:crypto";
 import { chosen } from "../registry";
 import { databaseStore } from "./database";
 import { localDisk } from "./local";
+import { s3Store } from "./s3";
 
 /*
- * File storage, provider-agnostic. STORAGE_PROVIDER = local today (FILES_DIR, default .data/files, outside Git);
- * EU object storage (S3-compatible) becomes one more adapter with the real server. Files are only served
+ * File storage, provider-agnostic. STORAGE_PROVIDER = local (FILES_DIR), database (Vercel, small files) or s3
+ * (Cloudflare R2 / Hetzner object storage, keeps files out of the free database). Files are only served
  * through /api/files/[id], which checks who may see them.
  */
 export type FileStore = {
@@ -20,6 +21,8 @@ export function storageFromEnv(env: Env = process.env): FileStore {
   switch (chosen("storage", env)) {
     case "database":
       return databaseStore();
+    case "s3":
+      return s3Store(env);
     default:
       return localDisk(env);
   }
@@ -35,7 +38,14 @@ export async function putFile(bytes: Uint8Array) {
 
 export async function getFile(key: string) {
   if (!KEY.test(key)) throw new Error("bad file key");
-  return storageFromEnv().get(key);
+  const store = storageFromEnv();
+  try {
+    return await store.get(key);
+  } catch (err) {
+    // files saved before the move to object storage stay readable from the database
+    if (store.provider === "s3" && /\b404\b/.test(String(err))) return databaseStore().get(key);
+    throw err;
+  }
 }
 
 export async function removeFile(key: string) {

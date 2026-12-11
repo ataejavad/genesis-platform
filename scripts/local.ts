@@ -48,10 +48,6 @@ const run = (cmd: string) =>
 await run("npm run db:migrate");
 const db = createDb(env.DATABASE_URL, 1);
 const [{ n }] = await db.select({ n: count() }).from(contentItems);
-// The hub-builder agent writes through the API like in production, with a fresh key for this run.
-const agentName = "hub-builder (local)";
-await db.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.name, agentName), isNull(apiKeys.revokedAt)));
-const { key: hubKey } = await createApiKey(db, { name: agentName, scopes: ["content:draft"] });
 // Outbound: the company agent adds companies (crm:write); due emails and AI calls go out from the orchestrator (outreach.send).
 const fresh = async (name: string, scopes: Parameters<typeof createApiKey>[1]["scopes"]) => {
   await db.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.name, name), isNull(apiKeys.revokedAt)));
@@ -78,12 +74,12 @@ console.log(`
 
 const app = spawn("npm", ["run", "dev"], { stdio: "inherit", env, shell: true });
 
-// Once the site answers, send the newest hub research as drafts (unchanged pages are skipped).
+// Once the site answers, run the hub factory once (industry sites from their rows; unchanged pages are skipped).
 void (async () => {
   for (let i = 0; i < 90; i++) {
     const up = await fetch("http://localhost:3000/api/health").then((r) => r.ok, () => false);
     if (up) {
-      const agent = spawn("npm", ["run", "agents:hubs"], { stdio: "inherit", env: { ...env, APP_URL: "http://localhost:3000", HUB_AGENT_KEY: hubKey }, shell: true });
+      const agent = spawn("npm", ["run", "agents:hubs"], { stdio: "inherit", env, shell: true });
       agent.on("exit", (code) => code && console.log("hub-builder finished with warnings; see above"));
       // The worker's job in local mode: events → partner offers, QA routing, messages, billing; watchdogs hourly.
       void localWorker();

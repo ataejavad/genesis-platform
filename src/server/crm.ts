@@ -10,7 +10,7 @@ import { AppError, notFound } from "./errors";
 import { researchedPage } from "./company-page-doc";
 import { createPage, pageUrl } from "./company-pages";
 import { audit, emit } from "./events";
-import { loadResearch } from "./hubs";
+import { allResearch } from "./hubs";
 import { recordOutcome } from "./improve";
 import { cancelOpen, getSwitches, planTouches, planWarmCall, reachOf } from "./outreach";
 import { LEGAL_BASES, LINKEDIN_DAILY, channelCheck } from "./outreach-rules";
@@ -91,7 +91,7 @@ export const planEnv = (env = process.env): PlanEnv => ({
 
 /** The next deadline from the hub research, as one sentence for follow-ups. */
 export function nextDeadline(industry: string, country: string, lang: string, now = new Date()) {
-  const r = loadResearch().find((x) => x.industry === industry && x.country === country);
+  const r = allResearch().find((x) => x.industry === industry && x.country === country);
   const today = now.toISOString().slice(0, 10);
   const d = r?.deadlines.filter((x) => x.date && x.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
   if (!d) return "";

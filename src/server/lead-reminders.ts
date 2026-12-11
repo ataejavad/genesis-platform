@@ -3,7 +3,7 @@ import type { Db } from "@/db";
 import { leads } from "@/db/schema";
 import type { Actor } from "./actor";
 import { emit } from "./events";
-import { type HubResearch, loadResearch } from "./hubs";
+import { type HubResearch, allResearch } from "./hubs";
 
 /*
  * Deadline reminders (hub hook promise "remind me 30 days before each deadline"). Daily: every confirmed lead who
@@ -14,7 +14,7 @@ import { type HubResearch, loadResearch } from "./hubs";
 export const REMIND_DAYS = 30;
 const DAY = 864e5;
 
-export async function leadReminders(db: Db, now = new Date(), research: HubResearch[] = loadResearch()) {
+export async function leadReminders(db: Db, now = new Date(), research: HubResearch[] = allResearch()) {
   const actor: Actor = { type: "system", id: "deadline-reminders" };
   const today = now.toISOString().slice(0, 10);
   const horizon = new Date(now.getTime() + REMIND_DAYS * DAY).toISOString().slice(0, 10);

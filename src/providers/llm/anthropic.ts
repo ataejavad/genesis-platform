@@ -20,7 +20,7 @@ export function anthropicLlm(env: Env = process.env): Llm {
       const long = req.maxTokens > 8000 || Boolean(req.webSearch);
       for (let turn = 0; turn < 6; turn++) {
         const params = {
-          model,
+          model: req.tier === "light" ? (env.LLM_MODEL_LIGHT ?? "claude-haiku-5-5") : model,
           max_tokens: req.maxTokens,
           ...(req.system ? { system: req.system } : {}),
           ...(req.thinking ? { thinking: { type: "adaptive" as const } } : {}),
@@ -39,7 +39,7 @@ export function anthropicLlm(env: Env = process.env): Llm {
         }
         const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
         const stop = message.stop_reason === "refusal" ? "refusal" : message.stop_reason === "max_tokens" ? "max_tokens" : "end";
-        return { text, stop, usage, model };
+        return { text, stop, usage, model: params.model };
       }
       throw new Error("model did not finish after 6 turns");
     },

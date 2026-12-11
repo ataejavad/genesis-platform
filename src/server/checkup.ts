@@ -10,7 +10,7 @@ import type { Actor } from "./actor";
 import { AppError, conflict, notFound } from "./errors";
 import { planEnv, prospectFromCheckup } from "./crm";
 import { audit, emit } from "./events";
-import { hubSlug, loadFacts, loadResearch } from "./hubs";
+import { hubSlug, loadFacts, allResearch } from "./hubs";
 import { insertLead, monthStart } from "./leads";
 
 /*
@@ -108,7 +108,7 @@ export function validateAnswers(def: CheckupDef, answers: Answers) {
 
 export function computeReport(def: CheckupDef, answers: Answers, ctx: { country: string; lang: string; locale: string; now?: Date }): Report {
   validateAnswers(def, answers);
-  const research = loadResearch().find((r) => r.industry === def.industry && r.country === ctx.country);
+  const research = allResearch().find((r) => r.industry === def.industry && r.country === ctx.country);
   const facts = research ? loadFacts(research) : null;
   const leaks = def.leaks
     .map((leak) => {

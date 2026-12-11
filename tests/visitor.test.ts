@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { getCatalog } from "@/server/catalog";
 import { describe, expect, it } from "vitest";
 import { events, prospects, visitors } from "@/db/schema";
 import { retention } from "@/server/retention";
@@ -36,10 +37,11 @@ describe("personalised site: signals", () => {
     expect(readVisitorToken(`l.${id}.${t.split(".")[2]}`)).toBeNull();
   });
 
-  it("reads trade and needs from searches in every site language", () => {
-    expect(readSignals("bonus caldaia scadenza 2026")).toMatchObject({ industry: "installers", needs: ["deadlines"] });
-    expect(readSignals("Ausschreibung Stahlbau")).toMatchObject({ industry: "metal", needs: ["tenders"] });
-    expect(readSignals("hello")).toEqual({ industry: null, needs: [] });
+  it("reads trade and needs from searches in every site language (trade words are catalogue rows)", async () => {
+    const trades = (await getCatalog(db)).industries;
+    expect(readSignals("bonus caldaia scadenza 2026", trades)).toMatchObject({ industry: "installers", needs: ["deadlines"] });
+    expect(readSignals("Ausschreibung Stahlbau", trades)).toMatchObject({ industry: "metal", needs: ["tenders"] });
+    expect(readSignals("hello", trades)).toEqual({ industry: null, needs: [] });
   });
 
   it("climbs the ladder: IP country → picked trade → check → email link → login", async () => {

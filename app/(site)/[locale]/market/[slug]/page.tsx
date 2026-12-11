@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { copyFor } from "@/config/site-copy";
 import { tx } from "@/config/tx";
-import { factsFor, industries, pick, products } from "@/mock/site";
+import { pick, products } from "@/mock/site";
+import { factsFor } from "@/lib/catalog";
+import { getCatalog } from "@/server/catalog";
 import { getDb } from "@/db";
 import { listPackages } from "@/server/projects";
 import { visitorCountries } from "@/ui/site/country";
@@ -22,7 +24,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   if (!p) notFound();
   const c = copyFor(locale);
   const t = (fa: string, en: string) => tx(locale, fa, en);
-  const ind = industries.find((x) => x.slug === industry && p.industries.includes(x.slug)) ?? industries.find((x) => x.slug === p.industries[0])!;
+  const { industries } = await getCatalog();
+  const ind = industries.find((x) => x.slug === industry && p.industries.includes(x.slug)) ?? industries.find((x) => p.industries.includes(x.slug));
+  if (!ind || !ind.countries.length) notFound();
   // the buyer's country decides VAT on the order: link → saved choice / site language / IP → the product's first country
   const mine = (await visitorCountries(locale)).find((c) => ind.countries.some((x) => x.country === c));
   const cc = factsFor(ind, country ?? mine ?? p.countries?.[0]).country.toLowerCase();

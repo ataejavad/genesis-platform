@@ -2,28 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { companies, industries, industryOfKey, pick, sectors, type L } from "@/mock/site";
+import { companies, pick, type L } from "@/mock/site";
+import { type Industry, industryOfKey } from "@/lib/catalog";
 import { rememberIndustry } from "@/ui/site/Remember";
 
 // Sign-up without an industry picker (doc 15 §6ه.2): the onboarding agent looks the company up in public
 // registers and its website, proposes the NACE code, and the customer only confirms. Prototype: mock lookup.
 type Found = { nace: string; name: L; industry?: string; city?: string; country: string };
 
-// Free-text description → NACE. The real agent uses an LLM over the full NACE tree; this mock uses keywords.
-const words: [string, RegExp][] = [
-  ["F43.34", /glas|window|fenster|vetr|finestr|شیشه|پنجره/i],
-  ["Q86.23", /dent|zahn|دندان/i],
-  ["F43.91", /roof|dach|tett|بام|سقف/i],
-  ["F43.22", /plumb|heiz|sanit|idraul|لوله|گرمایش/i],
-  ["F43.21", /electr|elektr|برق/i],
-  ["I56.10", /restaur|pizz|café|رستوران/i],
-  ["M69.20", /account|steuer|commercial|حسابدار|مالیات/i],
-  ["C10.71", /bak|bäck|panific|نان|شیرینی/i],
-  ["G45.20", /car |auto|kfz|officina|خودرو|تعمیرگاه/i],
-];
-const subByNace = (nace: string) => sectors.flatMap((s) => s.subs).find((x) => x.nace === nace)!;
+// Free-text description → NACE: the server matches it against the full NACE Rev. 2.1 tree and our industries (rows in
+// the database, src/server/catalog.ts#classifyText); no list of trades lives in this file.
+type Lookup = { industries: Industry[]; sectors: { subs: { nace: string; name: L; industry?: string }[] }[] };
 
-export function Signup({ locale, country }: { locale: string; country: string }) {
+export function Signup({ locale, country, catalog }: { locale: string; country: string; catalog: Lookup }) {
+  const { industries } = catalog;
   const t = (fa: string, en: string) => (locale.startsWith("fa") ? fa : en);
   const [step, setStep] = useState<"name" | "looking" | "confirm" | "describe" | "done">("name");
   const [name, setName] = useState("");
@@ -37,10 +29,10 @@ export function Signup({ locale, country }: { locale: string; country: string })
     setStep("looking");
     setTimeout(() => {
       const co = companies.find((c) => c.name.toLowerCase().includes(name.trim().toLowerCase()));
-      if (co) {
-        const { industry, facts } = industryOfKey(co.hub);
-        const sub = subByNace(industry.nace.split(" / ").at(-1)!);
-        setFound({ nace: sub.nace, name: sub.name, industry: industry.slug, city: co.city, country: facts.country });
+      const hit = co && industryOfKey({ industries, sectors: [] }, co.hub);
+      if (co && hit) {
+        const { industry, facts } = hit;
+        setFound({ nace: industry.naceCodes[0], name: industry.name, industry: industry.slug, city: co.city, country: facts.country });
         setStep("confirm");
       } else {
         setNotFound(true);
@@ -48,9 +40,11 @@ export function Signup({ locale, country }: { locale: string; country: string })
       }
     }, 1200);
   };
-  const classify = () => {
-    const nace = words.find(([, re]) => re.test(text))?.[0];
-    const sub = nace ? subByNace(nace) : undefined;
+  const classify = async () => {
+    const r = await fetch("/api/v1/catalog/classify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: locale.slice(0, 2) }) })
+      .then((x) => (x.ok ? (x.json() as Promise<{ found: { nace: string; name: L; industry?: string } | null }>) : { found: null }))
+      .catch(() => ({ found: null }));
+    const sub = r.found;
     setFound(sub ? { nace: sub.nace, name: sub.name, industry: sub.industry, country } : { nace: "?", name: { fa: "در حال بررسی توسط تیم ما", en: "Being classified by our team" }, country });
     setStep("confirm");
   };
@@ -59,7 +53,7 @@ export function Signup({ locale, country }: { locale: string; country: string })
     if (ind?.live) rememberIndustry(ind.slug);
     setStep("done");
   };
-  const hub = industries.find((i) => i.slug === found?.industry && i.live && i.countries.some((f) => f.country === found.country));
+  const hub = found && industries.find((i) => i.slug === found.industry && i.live && i.countries.some((f) => f.country === found.country));
 
   return (
     <div className="card stack" style={{ gap: 14, maxWidth: 640 }}>
@@ -78,7 +72,7 @@ export function Signup({ locale, country }: { locale: string; country: string })
         </div>
       )}
       {step === "describe" && (
-        <form className="stack" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); classify(); }}>
+        <form className="stack" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); void classify(); }}>
           {notFound && <div className="callout small">{t("این شرکت را در منابع عمومی پیدا نکردیم.", "We could not find this company in public sources.")}</div>}
           <label htmlFor="su-text"><b>{t("با زبان خودتان بگویید شرکتتان چه کار می‌کند", "Describe in your own words what your company does")}</b></label>
           <textarea id="su-text" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("مثلاً: پنجره دوجداره می‌سازیم و نصب می‌کنیم", "e.g. we make and fit double-glazed windows")} />

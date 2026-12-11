@@ -3,12 +3,14 @@ import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { events, leads, prospects, visitors } from "@/db/schema";
-import { INDUSTRY_WORDS, NEED_WORDS, NEEDS, type Need } from "@/config/visitor-signals";
+import { NEED_WORDS, NEEDS, type Need } from "@/config/visitor-signals";
+import type { Industry } from "@/lib/catalog";
+import { getCatalog } from "./catalog";
 import { SOLUTION_GROUPS } from "@/config/site-structure";
 import { hubKey, pick, productsFor, tenders as sampleTenders } from "@/mock/site";
 import type { Actor } from "./actor";
 import { audit, emit } from "./events";
-import { buildHubDoc, getHubDoc, loadResearch, type HubDoc } from "./hubs";
+import { buildHubDoc, getHubDoc, allResearch, type HubDoc } from "./hubs";
 import { findingsFrom, FOCUS, type Finding, type Focus } from "./persona-preview";
 import { radarForHub } from "./radar";
 
@@ -66,13 +68,26 @@ export function readVisitorToken(token: string | null | undefined): { kind: "pro
 
 /* ───────────── what a visitor told us (L1, L2) ───────────── */
 
-const knownIndustries = () => new Set([...loadResearch().map((r) => r.industry), ...Object.keys(INDUSTRY_WORDS)]);
+type Trades = Pick<Industry, "slug" | "keywords">[];
+// trades we know = industry rows in the catalogue (src/server/catalog.ts) plus sites with research
+const knownIndustries = (trades: Trades) => new Set([...allResearch().map((r) => r.industry), ...trades.map((i) => i.slug)]);
+const tradesOf = async (db: Db): Promise<Trades> => (await getCatalog(db)).industries;
 
-/** Trade and needs from free text (site search, ad keyword, campaign name). Word lists, no AI call. */
-export function readSignals(text: string): { industry: string | null; needs: Need[] } {
+/**
+ * Trade and needs from free text (site search, ad keyword, campaign name). The trade words are each industry row's chat
+ * words (one pattern per industry, edited in the cockpit); the need words are the same for every trade. No AI call.
+ */
+export function readSignals(text: string, trades: Trades): { industry: string | null; needs: Need[] } {
   const t = ` ${text.toLowerCase()} `;
   const hit = (words: string[]) => words.filter((w) => t.includes(w)).length;
-  const ind = Object.entries(INDUSTRY_WORDS).map(([k, w]) => [k, hit(w)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0];
+  const count = (pattern: string) => {
+    try {
+      return (t.match(new RegExp(pattern, "gi")) ?? []).length;
+    } catch {
+      return 0;
+    }
+  };
+  const ind = trades.filter((i) => i.keywords).map((i) => [i.slug, count(i.keywords)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0];
   return { industry: ind?.[0] ?? null, needs: NEEDS.filter((n) => hit(NEED_WORDS[n]) > 0) };
 }
 
@@ -112,7 +127,8 @@ export type VisitorInput = {
 
 export async function resolveVisitor(db: Db, input: VisitorInput): Promise<VisitorProfile> {
   const me = readMe(input.cookie(ME_COOKIE));
-  const fromQuery = input.q ? readSignals(input.q) : { industry: null, needs: [] as Need[] };
+  const trades = await tradesOf(db);
+  const fromQuery = input.q ? readSignals(input.q, trades) : { industry: null, needs: [] as Need[] };
   const savedIndustry = input.cookie("industry") ?? null;
   const savedCountry = input.cookie("country")?.toUpperCase() ?? null;
 
@@ -147,7 +163,7 @@ export async function resolveVisitor(db: Db, input: VisitorInput): Promise<Visit
     via = "check";
   }
   industry ??= me.ind ?? savedIndustry ?? fromQuery.industry;
-  if (!knownIndustries().has(industry ?? "")) industry = null;
+  if (!knownIndustries(trades).has(industry ?? "")) industry = null;
   if (level === 0 && (industry || me.needs?.length || fromQuery.needs.length)) {
     level = 1;
     via = "behavior";
@@ -206,7 +222,7 @@ type Deps = { hubDoc?: (industry: string, country: string) => Promise<HubDoc | n
 export async function forYou(db: Db, p: VisitorProfile, locale: string, now = new Date(), deps: Deps = {}): Promise<ForYou> {
   const empty: ForYou = { doc: null, cards: [], top: [], findings: [], services: [] };
   if (!p.industry) return empty;
-  const research = loadResearch().filter((r) => r.industry === p.industry);
+  const research = allResearch().filter((r) => r.industry === p.industry);
   const cc = research.find((r) => r.country === p.country)?.country ?? research[0]?.country ?? p.country;
   if (!cc) return empty;
   const r = research.find((x) => x.country === cc);
@@ -308,9 +324,10 @@ export async function captureVisitor(db: Db, raw: unknown, ctx: CaptureCtx, now 
     me[k] = val;
     changed = true;
   };
-  const sig = v.search ? readSignals(v.search) : null;
+  const trades = await tradesOf(db);
+  const sig = v.search ? readSignals(v.search, trades) : null;
 
-  if (v.industry && knownIndustries().has(v.industry)) {
+  if (v.industry && knownIndustries(trades).has(v.industry)) {
     set("ind", v.industry);
     if (v.industry !== ctx.me.ind) out.push({ name: "industry", value: v.industry, maxAge: YEAR });
   }

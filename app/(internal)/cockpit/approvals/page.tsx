@@ -2,7 +2,8 @@ import { count, eq, isNull, and, gte } from "drizzle-orm";
 import ReactMarkdown from "react-markdown";
 import { getDb } from "@/db";
 import { contentItems, events } from "@/db/schema";
-import { listPendingApprovals } from "@/server/content";
+import { listAutoPublished, listPendingApprovals } from "@/server/content";
+import { AutoRow } from "./AutoRow";
 import { parseHubDoc } from "@/server/hubs";
 import { copyFor } from "@/config/site-copy";
 import { BRAND } from "@/mock/data";
@@ -17,11 +18,12 @@ export const dynamic = "force-dynamic";
 
 export default async function Approvals() {
   const db = getDb();
-  const [needs, pending, [published], [stuck]] = await Promise.all([
+  const [needs, pending, [published], [stuck], auto] = await Promise.all([
     needsYou(db),
     listPendingApprovals(db),
     db.select({ n: count() }).from(contentItems).where(eq(contentItems.status, "published")),
     db.select({ n: count() }).from(events).where(and(isNull(events.dispatchedAt), gte(events.attempts, MAX_ATTEMPTS))),
+    listAutoPublished(db),
   ]);
 
   return (
@@ -44,6 +46,7 @@ export default async function Approvals() {
           <div className="card-head">
             <h3>{a.title}</h3>
             <span className="badge">{a.liveStatus === "published" ? "Edit of live page" : "New page"}</span>
+            {a.riskReason && <span className="badge warn" title="why this needs you (approval by risk)">{a.riskReason}</span>}
           </div>
           <p className="muted small ltr" style={{ textAlign: "left" }}>
             /{a.locale}/{a.slug} · v{a.subjectVersion} · {a.requestedBy} · {a.createdAt.toISOString().slice(0, 16).replace("T", " ")}
@@ -57,6 +60,13 @@ export default async function Approvals() {
           </form>
         </article>
       ))}
+      <h2 id="auto" style={{ marginTop: 28 }}>Published by itself (last 14 days)</h2>
+      <p className="muted small">Approval by risk: news refreshes and translations of a page you approved go live on their own. Every 5th one is a spot check. Undo puts the previous version back.</p>
+      {auto.length === 0 && <div className="card empty">Nothing published by itself yet.</div>}
+      {auto.length > 0 && (
+        <div className="card table-wrap"><table className="table"><thead><tr><th>Page</th><th>Why it needed nobody</th><th>When</th><th /></tr></thead>
+          <tbody>{auto.map((x) => <AutoRow key={x.id} id={x.id} title={x.title} href={`/${x.locale}/${x.slug}`} reason={x.reason ?? ""} at={x.decidedAt?.toISOString().slice(0, 16).replace("T", " ") ?? ""} spot={x.spotCheck && !x.checkedAt} checked={Boolean(x.checkedAt)} />)}</tbody></table></div>
+      )}
     </main>
   );
 }

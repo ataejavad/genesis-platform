@@ -7,7 +7,7 @@ import type { Actor } from "./actor";
 import { type Answers, type Report, computeReport, loadCheckupDef } from "./checkup";
 import { audit, emit } from "./events";
 import { type PageDoc, pageDocSchema, type researchedPage } from "./company-page-doc";
-import { loadResearch } from "./hubs";
+import { allResearch } from "./hubs";
 import { planWarmCall } from "./outreach";
 
 /*
@@ -33,14 +33,14 @@ export function estimateAnswers(p: Pick<ProspectRow, "industry" | "staff" | "sig
   for (const q of def.questions) {
     const ids = q.options.map((o) => o.id);
     if (q.id === "team") a.team = teamOf(p.staff);
-    else if (q.multi) a[q.id] = Array.isArray(p.signals.affectedByObligation) && ids.includes("import") && p.industry === "metal" ? ["import"] : [ids[0]];
+    else if (q.multi) a[q.id] = Array.isArray(p.signals.affectedByObligation) && ids.includes("import") ? ["import"] : [ids[0]];
     else a[q.id] = ids.find((id) => id === "mid") ?? MIDDLE[ids[0]] ?? ids[Math.floor(ids.length / 2)];
   }
   return a;
 }
 
 export function templatePersona(p: ProspectRow, lang: string): PageDoc["persona"] {
-  const r = loadResearch().find((x) => x.industry === p.industry && x.country === p.country);
+  const r = allResearch().find((x) => x.industry === p.industry && x.country === p.country);
   const t = (v: unknown) => ((v as Record<string, string>)[lang] ?? (v as Record<string, string>).en ?? "") as string;
   const name = r ? t(r.name) : p.industry;
   const S: Record<string, { summary: string; questions: string[] }> = {

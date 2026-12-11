@@ -1,12 +1,13 @@
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "@/db";
+import type { Db, Tx } from "@/db";
 import { approvals, contentItems, contentRevisions } from "@/db/schema";
 import { LOCALES } from "@/config/locales";
 import { type Actor, actorRef } from "./actor";
 import { conflict, forbidden, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { addLesson } from "./improve";
+import { classifyDraft, pickSpotCheck, twinsOf } from "./content-risk";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
@@ -89,6 +90,9 @@ export async function createDraft(db: Db, actor: Actor, raw: unknown, opts: { al
       .set({ status: "rejected", decidedBy: "system:supersede", decidedAt: new Date(), note: `superseded by v${version}` })
       .where(and(eq(approvals.subjectId, item.id), eq(approvals.status, "pending")));
 
+    // risk tier (content-risk.ts): low = publishes now (sample comes back as a spot check), high = Javad decides
+    const risk = await classifyDraft(tx, input);
+    const spot = risk.risk === "low" && (await pickSpotCheck(tx));
     const [approval] = await tx
       .insert(approvals)
       .values({
@@ -98,8 +102,18 @@ export async function createDraft(db: Db, actor: Actor, raw: unknown, opts: { al
         title: `${input.locale}/${input.slug}: ${input.title}`,
         summary: input.summary ?? input.body.slice(0, 280),
         requestedBy: by,
+        risk: risk.risk,
+        riskReason: risk.reason,
+        spotCheck: spot,
       })
       .returning();
+    await audit(tx, actor, "content.draft", { type: "content", id: item.id }, null, { version, title: input.title, risk: risk.risk, why: risk.reason });
+
+    if (risk.risk === "low") {
+      await decideInTx(tx, AUTO_ACTOR, approval.id, "approved", risk.reason);
+      await emit(tx, AUTO_ACTOR, "content.auto_published", { type: "content", id: item.id }, { locale: input.locale, slug: input.slug, version, reason: risk.reason, spotCheck: spot });
+      return { contentId: item.id, version, approvalId: approval.id as string | null, unchanged: false, autoPublished: true };
+    }
 
     await emit(tx, actor, "approval.requested", { type: "approval", id: approval.id }, {
       contentId: item.id,
@@ -108,12 +122,15 @@ export async function createDraft(db: Db, actor: Actor, raw: unknown, opts: { al
       slug: input.slug,
       title: approval.title,
       summary: approval.summary,
+      risk: risk.reason,
     });
-    await audit(tx, actor, "content.draft", { type: "content", id: item.id }, null, { version, title: input.title });
 
-    return { contentId: item.id, version, approvalId: approval.id as string | null, unchanged: false };
+    return { contentId: item.id, version, approvalId: approval.id as string | null, unchanged: false, autoPublished: false };
   });
 }
+
+/** The actor of everything the risk tiers publish by themselves. */
+export const AUTO_ACTOR: Actor = { type: "system", id: "auto-low-risk" };
 
 export async function decideApproval(
   db: Db,
@@ -123,6 +140,21 @@ export async function decideApproval(
   note?: string,
 ) {
   return db.transaction(async (tx) => {
+    const res = await decideInTx(tx, actor, approvalId, decision, note);
+    // Javad approved one language of an industry page: the other languages with the same facts follow (risk tier low)
+    if (decision === "approved" && res.content.type === "industry-hub") {
+      for (const twin of await twinsOf(tx, res.content.body, res.content.slug, res.content.id)) {
+        await tx.update(approvals).set({ risk: "low", riskReason: `same facts as the ${res.content.locale} page Javad approved` }).where(eq(approvals.id, twin.id));
+        await decideInTx(tx, AUTO_ACTOR, twin.id, "approved", `same facts as the ${res.content.locale} page Javad approved`);
+        await emit(tx, AUTO_ACTOR, "content.auto_published", { type: "approval", id: twin.id }, { locale: twin.locale, slug: res.content.slug, reason: "translation of an approved page" });
+      }
+    }
+    return res;
+  });
+}
+
+async function decideInTx(tx: Tx, actor: Actor, approvalId: string, decision: "approved" | "rejected", note?: string) {
+  {
     const [approval] = await tx.select().from(approvals).where(eq(approvals.id, approvalId)).for("update");
     if (!approval) throw notFound("approval");
     if (approval.status !== "pending") throw conflict(`approval is already ${approval.status}`);
@@ -178,7 +210,7 @@ export async function decideApproval(
     );
 
     return { approval: decided, content: updated };
-  });
+  }
 }
 
 export async function getPublished(db: Db, locale: string, slug: string) {
@@ -218,6 +250,7 @@ export async function listPendingApprovals(db: Db) {
       liveStatus: contentItems.status,
       locale: contentItems.locale,
       slug: contentItems.slug,
+      riskReason: approvals.riskReason,
     })
     .from(approvals)
     .innerJoin(contentItems, eq(contentItems.id, approvals.subjectId))
@@ -235,4 +268,57 @@ export async function getApprovalStatus(db: Db, approvalId: string) {
     .from(approvals)
     .where(eq(approvals.id, approvalId));
   return row ?? null;
+}
+
+/* ───────────── Auto-published pages: spot check and undo (risk tiers, 2026-12-11) ───────────── */
+
+/** Pages the risk tiers published by themselves (newest first), spot checks first. */
+export async function listAutoPublished(db: Db, days = 14, now = new Date()) {
+  const rows = await db
+    .select({ id: approvals.id, title: approvals.title, reason: approvals.riskReason, spotCheck: approvals.spotCheck, checkedAt: approvals.checkedAt, decidedAt: approvals.decidedAt, locale: contentItems.locale, slug: contentItems.slug })
+    .from(approvals)
+    .innerJoin(contentItems, eq(contentItems.id, approvals.subjectId))
+    .where(and(eq(approvals.decidedBy, actorRef(AUTO_ACTOR)), eq(approvals.status, "approved")))
+    .orderBy(desc(approvals.decidedAt))
+    .limit(200);
+  const from = now.getTime() - days * 864e5;
+  return rows.filter((r) => (r.decidedAt?.getTime() ?? 0) >= from).sort((a, b) => Number(b.spotCheck && !b.checkedAt) - Number(a.spotCheck && !a.checkedAt));
+}
+
+/** Javad looked at an auto-published page and it is fine. */
+export async function markChecked(db: Db, actor: Actor, approvalId: string) {
+  await db.transaction(async (tx) => {
+    const [a] = await tx.update(approvals).set({ checkedAt: new Date() }).where(and(eq(approvals.id, approvalId), eq(approvals.decidedBy, actorRef(AUTO_ACTOR)))).returning();
+    if (!a) throw notFound("auto-published approval");
+    await emit(tx, actor, "approval.spot_checked", { type: "approval", id: approvalId }, { ok: true });
+    await audit(tx, actor, "approval.spot_checked", { type: "approval", id: approvalId }, null, { ok: true });
+  });
+}
+
+/**
+ * Undo an auto-published page: the previous approved version goes live again (or the page goes offline when it had
+ * none). Javad's note becomes a lesson for the writing agents, like a rejection.
+ */
+export async function revertAutoPublished(db: Db, actor: Actor, approvalId: string, note?: string) {
+  return db.transaction(async (tx) => {
+    const [a] = await tx.select().from(approvals).where(and(eq(approvals.id, approvalId), eq(approvals.decidedBy, actorRef(AUTO_ACTOR)))).for("update");
+    if (!a) throw notFound("auto-published approval");
+    const [item] = await tx.select().from(contentItems).where(eq(contentItems.id, a.subjectId)).for("update");
+    if (!item) throw notFound("content");
+    const [prev] = await tx
+      .select({ version: approvals.subjectVersion })
+      .from(approvals)
+      .where(and(eq(approvals.subjectId, item.id), eq(approvals.status, "approved"), sql`${approvals.subjectVersion} < ${a.subjectVersion}`))
+      .orderBy(desc(approvals.subjectVersion))
+      .limit(1);
+    const rev = prev && (await tx.select().from(contentRevisions).where(and(eq(contentRevisions.contentId, item.id), eq(contentRevisions.version, prev.version))))[0];
+    const [updated] = rev
+      ? await tx.update(contentItems).set({ title: rev.title, summary: rev.summary, body: rev.body, version: rev.version, status: "published", publishedAt: new Date() }).where(eq(contentItems.id, item.id)).returning()
+      : await tx.update(contentItems).set({ status: "archived" }).where(eq(contentItems.id, item.id)).returning();
+    await tx.update(approvals).set({ status: "rejected", note: note ?? "undone by Javad", checkedAt: new Date() }).where(eq(approvals.id, approvalId));
+    await emit(tx, actor, "content.reverted", { type: "content", id: item.id }, { locale: item.locale, slug: item.slug, from: a.subjectVersion, to: rev?.version ?? null });
+    await audit(tx, actor, "content.reverted", { type: "content", id: item.id }, { version: item.version, status: item.status }, { version: updated.version, status: updated.status });
+    if (note?.trim()) await addLesson(tx, { area: "content", text: `Undone auto-published ${item.slug} (${item.locale}): ${note.trim()}`, source: `revert:${approvalId}` });
+    return updated;
+  });
 }

@@ -225,7 +225,22 @@ export function hubDrafts(r: HubResearch, facts: HubFacts | null, now: Date): { 
 
 const latestDir = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) : undefined);
 
-// Newest research file for every industry × country.
+/*
+ * Research lives in Postgres (site_research, one version per change; src/server/industry-sites.ts). The hand-written
+ * files under data/hubs/research are only an input: they are imported on deploy. Sync callers read the snapshot the
+ * catalogue loader keeps warm (once a minute per process); before the first load they read the files.
+ */
+const snap = globalThis as unknown as { hubResearch?: { at: number; list: HubResearch[] } };
+export function setResearchSnapshot(list: HubResearch[] | null) {
+  snap.hubResearch = list ? { at: Date.now(), list } : undefined;
+}
+export const researchSnapshotAge = () => (snap.hubResearch ? Date.now() - snap.hubResearch.at : Infinity);
+/** Newest research for every industry × country site (database snapshot, files before the first load). */
+export function allResearch(): HubResearch[] {
+  return snap.hubResearch?.list ?? loadResearch();
+}
+
+// Newest research file for every industry × country (input for the import on deploy, and for tests).
 export function loadResearch(root = "data/hubs/research"): HubResearch[] {
   if (!existsSync(root)) return [];
   const latest = new Map<string, HubResearch>();
@@ -286,7 +301,7 @@ export async function getHubDoc(db: Db, locale: string, industry: string, countr
 export async function hubStatus(db: Db, now = new Date()) {
   const leads = await leadsThisMonth(db, now);
   return Promise.all(
-    loadResearch().map(async (r) => {
+    allResearch().map(async (r) => {
       const pages = await db
         .select({ locale: contentItems.locale, status: contentItems.status })
         .from(contentItems)

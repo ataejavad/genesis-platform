@@ -4,7 +4,7 @@ import { isLocale, LOCALES } from "@/config/locales";
 import { getCurrentUser } from "@/lib/auth";
 import { customerOrgFor } from "@/server/portal";
 import { forYou, resolveVisitor, type VisitorProfile } from "@/server/visitor";
-import { loadResearch } from "@/server/hubs";
+import { allResearch } from "@/server/hubs";
 
 type Search = { k?: string; q?: string; utm_term?: string; all?: string; as?: string };
 
@@ -26,7 +26,7 @@ export async function currentVisitor(locale: string, sp: Search = {}) {
   if (sp.as === "demo") Object.assign(profile, { level: 2, via: "check", industry: "installers", country: "IT", company: { name: "Impianti Demo Srl", vat: "verified" }, needs: ["deadlines", "tenders"], focus: "deadlines" });
   const showAll = sp.all === "1" || !profile.industry;
   const fy = showAll ? null : await forYou(getDb(), profile, locale).catch(() => null);
-  const all = loadResearch().filter((r) => r.industry === profile.industry);
+  const all = allResearch().filter((r) => r.industry === profile.industry);
   const research = all.find((r) => r.country === profile.country) ?? all[0];
   const lang = locale.slice(0, 2) as "en";
   const trade = research ? (research.site?.label?.[lang] ?? research.site?.label?.en ?? research.name[lang] ?? research.name.en) : null;

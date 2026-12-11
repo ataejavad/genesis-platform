@@ -11,6 +11,7 @@ import { billSubscriptions, dunning } from "./finance";
 import { customerHealthWeek, monthlyResults } from "./health";
 import { checkExperiments } from "./improve";
 import { leadReminders } from "./lead-reminders";
+import { hubFactory } from "./hub-factory";
 import { publishDue, todayPost, weeklyDrafts } from "./media";
 import { dailyRadar } from "./radar";
 import { RADAR } from "@/config/radar";
@@ -21,6 +22,7 @@ import { renewalAlerts } from "./persona";
 import { sendDueEmails, startDueAiCalls } from "./outreach";
 import { deliveryWatch } from "./projects";
 import { retention } from "./retention";
+import { cachePurge } from "./llm-cache";
 import { endSubscriptions, monthlyService } from "./service";
 import { isStopped, switchesLike } from "./switches";
 import type { AdminChat } from "./admin-chat";
@@ -46,6 +48,8 @@ export const JOBS: JobDef[] = [
   { id: "lead.reminders", what: "Deadline reminders the hub leads asked for (30 days before)", schedule: { daily: "07:00" }, outward: true, run: (db, _d, now) => leadReminders(db, now) },
   // after the free AI quota resets (midnight Pacific = 09:00 Rome): companies saved without research get it
   { id: "outbound.research", what: "Research companies saved without it; rewrite their drafts with the personal line", schedule: { daily: "09:30" }, run: (db, d, now) => researchBacklog(db, { type: "system", id: "research-backlog" }, { adminChat: d.adminChat }, now) },
+  // after the free AI quota resets: one site researched, two translated, changed pages drafted (risk tiers decide who approves)
+  { id: "hubs.factory", what: "Hub factory: industry × country site rows → research (web) → translations → pages (new pages and changed facts to Javad, news and translations publish by themselves)", schedule: { daily: "10:00" }, run: (db, _d, now) => hubFactory(db, now) },
   { id: "persona.renewals", what: "Company brains: contracts whose notice date is within 30 days → one reminder to the customer", schedule: { daily: "07:45" }, outward: true, run: (db, _d, now) => renewalAlerts(db, now) },
   { id: "experiments", what: "Close experiment windows; mark winners ready for Javad", schedule: { daily: "07:30" }, run: (db, _d, now) => checkExperiments(db, now) },
   { id: "radar.daily", what: "Solutions radar: new products + tech news → problem, industries, resell / build / ignore; proposals to Javad's phone", schedule: { daily: RADAR.at }, run: (db, d, now) => dailyRadar(db, now, { adminChat: d.adminChat }) },
@@ -55,7 +59,7 @@ export const JOBS: JobDef[] = [
   { id: "customer.health", what: "Weekly health score per customer; at-risk alert", schedule: { weekly: 1, at: "07:00" }, run: (db, _d, now) => customerHealthWeek(db, now) },
   { id: "results.monthly", what: "Each customer's results of last month by email", schedule: { monthly: 1, at: "09:00" }, outward: true, run: (db, _d, now) => monthlyResults(db, now) },
   { id: "service.monthly", what: "Monthly service: each subscription's check-up tasks to partners + its expected running costs", schedule: { monthly: 1, at: "06:00" }, run: (db, _d, now) => monthlyService(db, now) },
-  { id: "data.retention", what: "Delete data past its retention period (GDPR)", schedule: { monthly: 1, at: "03:00" }, run: (db, _d, now) => retention(db, now) },
+  { id: "data.retention", what: "Delete data past its retention period (GDPR)", schedule: { monthly: 1, at: "03:00" }, run: async (db, _d, now) => ({ ...(await retention(db, now)), aiCacheDropped: await cachePurge(db, now) }) },
   { id: "ai.scout", what: "AI-capability scout: what new AI can take over or make cheaper (proposals, switched off)", schedule: { monthly: 3, at: "06:00" }, run: (db, _d, now) => aiScout(db, now) },
 ];
 

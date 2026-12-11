@@ -6,7 +6,11 @@ import { PageHead } from "@/ui/Shell";
 import { AgentControls, RunJob } from "../agents/Forms";
 import { agentBoard } from "@/server/agents";
 import { jobBoard } from "@/server/orchestrator";
-import { EmergencyStop, JobSwitch } from "./Forms";
+import { AutoPublishSwitch, EmergencyStop, JobSwitch } from "./Forms";
+import { usageNumbers } from "@/server/usage-watch";
+import { cacheStats } from "@/server/llm-cache";
+import { fallbackLlm, llm } from "@/providers/llm";
+import { autoPublishOn } from "@/server/content-risk";
 
 const LIGHT = { green: "🟢", amber: "🟡", red: "🔴" } as const;
 const BADGE: Record<Status, [string, string]> = {
@@ -18,12 +22,24 @@ const when = (d: Date | null) => (d ? d.toISOString().slice(0, 16).replace("T", 
 export default async function Systems() {
   const db = getDb();
   const now = new Date();
-  const [board, agents, jobs] = await Promise.all([systemsBoard(db, now), agentBoard(db, now), jobBoard(db, now)]);
+  const [board, agents, jobs, usage, cache, auto] = await Promise.all([systemsBoard(db, now), agentBoard(db, now), jobBoard(db, now), usageNumbers(db, now).catch(() => null), cacheStats(db).catch(() => null), autoPublishOn(db)]);
+  const model = llm();
+  const second = fallbackLlm();
   const gaps = STEPS.filter((s) => s.gap).sort((a, b) => (a.impact ?? 3) - (b.impact ?? 3));
   return (
     <main>
       <PageHead title="Systems" crumbs="Cockpit › Machine" sub={`${board.total} modules from steps 1–9. Status comes from the agents, the job log, the events and the outside services each module uses (which company, connected or not); nothing is typed by hand. Change a company in API & connections.`} actions={<EmergencyStop stopped={board.stopped} />} />
       {board.stopped && <div className="callout warn" style={{ marginBottom: 18 }}>⛔ <b>Emergency stop is on.</b> Agents and everything that reaches people outside (outreach, reminders, emails) are held. Watchdogs and billing keep running.</div>}
+      <div id="usage" className="card" style={{ marginBottom: 18 }}>
+        <div className="card-head"><h3>Free limits</h3><span className="more muted small">Warnings go to your phone through the hourly watchdog before a limit stops anything.</span></div>
+        <section className="grid g4">
+          <div className="stat"><div className="label">Database</div><div className="value">{usage ? `${usage.dbMb} / ${usage.dbLimitMb} MB` : "–"}</div><div className="delta muted">files inside: {usage?.filesMb ?? "–"} MB</div></div>
+          <div className="stat"><div className="label">AI calls · 24 h</div><div className="value">{usage?.aiCalls24h ?? "–"}</div><div className="delta muted">{usage?.aiQuotaFails24h ?? 0} hit the free quota</div></div>
+          <div className="stat"><div className="label">AI model</div><div className="value" style={{ fontSize: 16 }}>{model.provider} · {model.model}</div><div className="delta muted">light jobs on the lite model · second provider: {second ? `${second.provider} ${second.model}` : "none (LLM_FALLBACK_PROVIDER)"}</div></div>
+          <div className="stat"><div className="label">AI answers reused</div><div className="value">{cache?.hits ?? 0}</div><div className="delta muted">{cache?.rows ?? 0} cached answers (translations)</div></div>
+        </section>
+        <p className="muted small" style={{ marginTop: 10 }}>Approval by risk: {auto ? "on — news refreshes and translations of approved pages publish by themselves" : "off — every page waits for you"} <AutoPublishSwitch on={auto} />{usage?.sitesWaiting.length ? ` Sites waiting for first research: ${usage.sitesWaiting.join(", ")}.` : ""}</p>
+      </div>
       <section className="grid g4" style={{ marginBottom: 18 }}>
         {board.systems.map((s) => (
           <a key={s.id} href={`#${s.id}`} className="card" style={{ textDecoration: "none" }}>

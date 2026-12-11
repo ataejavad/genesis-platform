@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics";
 
 export type ProviderOption = {
   id: string;
@@ -115,7 +115,7 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "local", label: "Server disk (FILES_DIR)", keys: [], state: "ready", fallback: true },
       { id: "database", label: "Our Postgres database (hosts without a disk, e.g. Vercel; small files)", keys: [], state: "ready", fallback: true },
-      { id: "s3", label: "EU object storage (S3-compatible, e.g. Hetzner)", keys: [], state: "planned" },
+      { id: "s3", label: "Object storage, S3-compatible (Cloudflare R2: 10 GB free, EU bucket; Hetzner)", keys: ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"], state: "ready", note: "Keeps files out of the free database (its storage cap stops writes)." },
     ],
   },
   {
@@ -168,6 +168,16 @@ export const KINDS: KindDef[] = [
       { id: "rss", label: "Public RSS feeds (Product Hunt, Show HN, TechCrunch, EU-Startups, Hugging Face, The Verge AI; RADAR_FEEDS overrides)", keys: [], state: "ready", note: "Free, no key. Only titles, links and short descriptions are read; what we publish is our own analysis with a source link." },
       { id: "producthunt", label: "Product Hunt API (categories, votes)", keys: ["PRODUCT_HUNT_TOKEN"], state: "planned" },
       { id: "mock", label: "Mock (tests)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "analytics",
+    label: "Product analytics",
+    why: "what visitors do on the site: pages, clicks, funnels, session replay; finds where we lose customers",
+    env: "ANALYTICS_PROVIDER",
+    options: [
+      { id: "posthog", label: "PostHog EU cloud (Frankfurt)", keys: ["POSTHOG_KEY"], state: "ready", note: "Free up to 1M events + 5k replays a month. Loads only after the visitor presses Accept all." },
+      { id: "none", label: "No analytics", keys: [], state: "ready", fallback: true },
     ],
   },
 ];

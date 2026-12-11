@@ -16,8 +16,6 @@ export type Slot = { weekday: number; at: string };
 export const MEDIA = {
   /** our LinkedIn company page (created 2026-11-24); the site's media page links to it */
   linkedinPage: "https://www.linkedin.com/company/legendpartner",
-  /** one industry × country first (doc 11 §9.3: narrow beats broad); env MEDIA_FOCUS="installers-IT" overrides */
-  focus: { industry: "installers", country: "IT" },
   /** where Javad posts as the page: LinkedIn opens the page's own composer (the feed composer posts as his profile) */
   linkedinPageComposer: "https://www.linkedin.com/company/legendpartner/admin/page-posts/published/?share=true",
   /** 3–5 posts a week, each on the company page AND Javad's profile (doc 11 §5), English only (Javad 2026-11-24 / 11-28) */
@@ -66,7 +64,8 @@ export const THEME_LABEL: Record<MediaTheme | "digest", string> = {
   digest: "weekly newsletter",
 };
 
+/** One industry × country first (doc 11 §9.3: narrow beats broad). Env MEDIA_FOCUS="<industry>-<CC>"; unset = the first live site in the catalogue. */
 export function mediaFocus(env: Record<string, string | undefined> = process.env) {
   const m = env.MEDIA_FOCUS?.match(/^([a-z0-9-]+)-([A-Za-z]{2})$/);
-  return m ? { industry: m[1], country: m[2].toUpperCase() } : MEDIA.focus;
+  return m ? { industry: m[1], country: m[2].toUpperCase() } : null;
 }
