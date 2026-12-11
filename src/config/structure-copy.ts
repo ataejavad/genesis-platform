@@ -303,7 +303,7 @@ const it: StructureCopy = {
 };
 
 const de: StructureCopy = {
-  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Wissen", cta: "Ihre Persona ansehen, gratis", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Hubs", live: "Live", soon: "Bald" },
+  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Insights", cta: "Ihre Persona ansehen, gratis", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Hubs", live: "Live", soon: "Bald" },
   home: {
     kicker: "Persona · der digitale Zwilling Ihres Unternehmens",
     title: ["Ihr Unternehmen,", "das von selbst läuft."],
@@ -343,7 +343,7 @@ const de: StructureCopy = {
     groupsSub: "Jede Lösung ist ein Ergebnis, von uns eingerichtet und betrieben, zum festen Monatspreis. Einzeln oder im Paket Ihrer Branche.",
     levelsTitle: "Pakete folgen der Stufe Ihrer Persona",
     levelsSub: "Sie kaufen keine Software. Ihr Unternehmen steigt Stufe für Stufe, und Sie entscheiden wann.",
-    insightsTitle: "Wissen",
+    insightsTitle: "Insights",
     insightsSub: "News mit Quelle und was sie für Ihr Gewerk bedeuten.",
     chatTitle: "Lieber fragen? Schreiben Sie uns.",
     chatSub: "Beschreiben Sie Ihr Unternehmen in einem Satz. Wir antworten auf Deutsch und zeigen Ihnen, wo Sie anfangen.",
@@ -452,7 +452,7 @@ const de: StructureCopy = {
 };
 
 const fa: StructureCopy = {
-  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "دانستنی‌ها", cta: "پرسونای خود را رایگان ببینید", login: "ورود", menu: "منو", allSites: "همه‌ی هاب‌های صنعت", live: "فعال", soon: "به‌زودی" },
+  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "تحلیل‌ها", cta: "پرسونای خود را رایگان ببینید", login: "ورود", menu: "منو", allSites: "همه‌ی هاب‌های صنعت", live: "فعال", soon: "به‌زودی" },
   home: {
     kicker: "پرسونا · همزاد دیجیتال شرکت شما",
     title: ["شرکت شما،", "که خودش می‌چرخد."],
@@ -492,7 +492,7 @@ const fa: StructureCopy = {
     groupsSub: "هر راه‌حل یک نتیجه است که ما راه می‌اندازیم و اداره می‌کنیم، با هزینه‌ی ثابت ماهانه. تکی یا داخل بسته‌ی صنعت شما.",
     levelsTitle: "بسته‌ها هم‌پای سطح پرسونای شما هستند",
     levelsSub: "نرم‌افزار نمی‌خرید. شرکت شما پله‌پله بالا می‌رود و زمانش را شما تعیین می‌کنید.",
-    insightsTitle: "دانستنی‌ها",
+    insightsTitle: "تحلیل‌ها",
     insightsSub: "خبر با منبع و اینکه برای صنف شما چه معنایی دارد.",
     chatTitle: "ترجیح می‌دهید بپرسید؟ بنویسید.",
     chatSub: "شرکت خود را در یک جمله بگویید. به زبان شما جواب می‌دهیم و نشان می‌دهیم از کجا شروع کنید.",
