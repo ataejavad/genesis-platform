@@ -6,7 +6,7 @@ import { agentRuns, events, leads, mediaPosts, notifications, radarItems, social
 import { type ApprovalPress, mockAdminChat } from "@/providers/admin-chat";
 import { mockPublisher } from "@/providers/social";
 import { handlePress, sendWaitingAsks } from "@/server/admin-chat";
-import { confirmMediaPosted, decideMedia, editMedia, hookIssues, isoWeek, mediaKpi, personalFallback, publicMedia, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
+import { confirmMediaPosted, decideMedia, editMedia, hookIssues, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -94,6 +94,12 @@ describe("media engine", () => {
     // the site's media page shows only posted LinkedIn pieces, from their time on (drafts and the rest of the week stay off)
     expect((await publicMedia(db, new Date("2100-01-01"))).map((p) => p.id)).toEqual([post.id]);
     expect(await publicMedia(db, monday)).toHaveLength(0);
+    // each posted piece has its own page (Insights card → article); drafts, future posts and bad ids do not
+    expect((await publicMediaPost(db, post.id, new Date("2100-01-01")))?.id).toBe(post.id);
+    expect(await publicMediaPost(db, post.id, monday)).toBeNull();
+    expect(await publicMediaPost(db, "not-an-id")).toBeNull();
+    const draft = (await all()).find((p) => p.status !== "posted")!;
+    expect(await publicMediaPost(db, draft.id, new Date("2100-01-01"))).toBeNull();
     await expect(confirmMediaPosted(db, javad, post.id, true)).rejects.toThrow(/nothing waiting/);
   });
 

@@ -16,6 +16,9 @@ import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } fro
 import { currentVisitor } from "@/ui/site/visitor";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { ForYouCards } from "@/ui/site/ForYou";
+import { publicMedia } from "@/server/media";
+import { InsightGrid } from "@/ui/site/Insights";
+import { hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -46,6 +49,10 @@ export default async function LocaleHome({ params, searchParams }: Props) {
 
   // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
   const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
+  // Insights: the newest posts and guides as picture cards, topped up with the live industry hubs' news (Javad 2026-12-11).
+  const posts = await publicMedia(getDb(), new Date(), 3).catch(() => []);
+  const latest = [...posts.map((p) => postInsight(p, locale, c)), ...pages.map((p) => pageInsight(p, locale, c))].sort((a, b) => b.at - a.at).slice(0, 3);
+  const insights = [...latest, ...live.slice(0, Math.max(0, 3 - latest.length)).map((x) => hubInsight(x, locale, c))];
 
   // Personalised home (Javad 2026-12-11): once we know the visitor's trade, every section shows only what fits them.
   const v = await currentVisitor(locale, sp);
@@ -140,24 +147,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
               <h2 className="big">{s.home.insightsTitle}</h2>
               <p className="lede">{s.home.insightsSub}</p>
             </div>
-            <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/media`}>{s.groups.explore} →</Link>
+            <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/media`}>{c.media.back} →</Link>
           </div>
-          <div className="lp-news">
-            {pages.slice(0, 3).map((p) => (
-              <article key={p.slug} className="lp-card">
-                <h3><Link href={`/${locale}/${p.slug}`}>{p.title}</Link></h3>
-                {p.summary && <p className="muted small">{p.summary}</p>}
-              </article>
-            ))}
-            {live.slice(0, Math.max(0, 3 - pages.length)).map((x) => (
-              <Link key={x.industry + x.country} className="lp-card" style={{ color: "var(--fg)", textDecoration: "none" }} href={`${siteHref(locale, x)}#news`}>
-                <div className="src"><b>{x.label}</b></div>
-                <h3>{s.site.newsTitle}</h3>
-                <p className="muted small" style={{ margin: 0 }}>{s.site.newsSub}</p>
-                <span className="take"><b>{x.label}</b>{s.groups.explore} →</span>
-              </Link>
-            ))}
-          </div>
+          <InsightGrid items={insights} locale={locale} />
         </div>
       </section>
 
@@ -282,7 +274,9 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
           <span className="lp-eyebrow">{s.nav.insights}</span>
           <h2 className="big">{fillIn(fc.news.title, { trade: v.trade })}</h2>
           <p className="lede">{fc.news.sub}</p>
-          {news.length ? <ForYouCards cards={news} locale={locale} fc={fc} /> : <p className="muted">{fc.news.empty}</p>}
+          {news.length
+            ? <InsightGrid locale={locale} items={news.map((n, i) => { const it = newsInsight({ url: n.href, publisher: n.source ?? "", date: n.date ?? "", title: n.title, takeaway: n.take ?? "" }, v.industry, locale, copyFor(locale), s.site.take, i); return { ...it, meta: [it.meta, `✦ ${fc.why[n.why]}`].filter(Boolean).join(" · ") }; })} />
+            : <p className="muted">{fc.news.empty}</p>}
         </div>
       </section>
 

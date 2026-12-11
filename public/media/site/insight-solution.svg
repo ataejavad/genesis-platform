@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- a problem card matched to a solution card -->
+  <g transform="translate(220 170)"><rect width="320" height="260" rx="22" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/><circle cx="70" cy="70" r="30" fill="none" stroke="#a3a8b1" stroke-width="8"/><path d="M70 55v18M70 86v2" stroke="#a3a8b1" stroke-width="8" stroke-linecap="round"/><rect x="40" y="140" width="240" height="14" rx="7" fill="#2a2e37"/><rect x="40" y="170" width="200" height="14" rx="7" fill="#2a2e37"/><rect x="40" y="200" width="220" height="14" rx="7" fill="#2a2e37"/></g>
+  <path d="M570 300h80" stroke="#FF5A1F" stroke-width="12" stroke-linecap="round"/><path d="M630 275l25 25-25 25" fill="none" stroke="#FF5A1F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(680 170)"><rect width="320" height="260" rx="22" fill="#1b1e25" stroke="#FF5A1F" stroke-width="4"/><circle cx="70" cy="70" r="30" fill="#FF5A1F"/><path d="M56 70l10 10 20-20" fill="none" stroke="#111318" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="140" width="240" height="14" rx="7" fill="#4a4f5a"/><rect x="40" y="170" width="200" height="14" rx="7" fill="#4a4f5a"/><rect x="40" y="200" width="160" height="14" rx="7" fill="#4a4f5a"/></g>
+</svg>

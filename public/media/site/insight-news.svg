@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- a news page with its source line and our take highlighted -->
+  <g transform="translate(330 110)"><rect width="540" height="380" rx="22" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/>
+    <rect x="40" y="40" width="300" height="26" rx="13" fill="#4a4f5a"/><rect x="40" y="90" width="460" height="14" rx="7" fill="#2a2e37"/><rect x="40" y="120" width="420" height="14" rx="7" fill="#2a2e37"/><rect x="40" y="150" width="440" height="14" rx="7" fill="#2a2e37"/>
+    <rect x="40" y="210" width="8" height="120" rx="4" fill="#FF5A1F"/><rect x="70" y="214" width="200" height="16" rx="8" fill="#FF5A1F" opacity=".85"/><rect x="70" y="250" width="400" height="14" rx="7" fill="#a3a8b1"/><rect x="70" y="280" width="360" height="14" rx="7" fill="#a3a8b1"/><rect x="70" y="310" width="250" height="14" rx="7" fill="#a3a8b1"/></g>
+  <g transform="translate(900 380)"><circle cx="60" cy="60" r="60" fill="#FF5A1F"/><path d="M38 82 82 38M50 38h32v32" fill="none" stroke="#111318" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
