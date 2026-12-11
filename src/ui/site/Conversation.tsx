@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { SiteCopy } from "@/config/site-copy";
 import { isEmail, matchAnswer, prefill, type ChatQuestion } from "@/lib/chat-match";
 import { detectIndustry } from "@/lib/industry-words";
+import { wantsHuman, type Next } from "@/lib/site-chat-rules";
+import { chatCopy } from "@/config/chat-copy";
 import type { Answers, LockedReport, LocalizedCheckup, Report } from "@/server/checkup";
 import { CheckupReport } from "./CheckupReport";
 
@@ -23,10 +25,13 @@ type Props = {
   // Home page: lets the concierge react to what was said (matched solutions beside the chat).
   onUserText?: (text: string) => string | null;
   greeting?: string;
+  // Corner chat: anything the chips do not cover gets a short free answer (/api/v1/site-chat); chips stay as guides.
+  free?: boolean;
 };
 
 type Msg = { role: "user" | "assistant"; text?: string; node?: "report" | "plan" | "other" };
-type Stage = "greet" | "trade" | "q" | "busy" | "email" | "consent" | "remind" | "plan" | "phone" | "done";
+type Stage = "greet" | "trade" | "q" | "busy" | "email" | "consent" | "remind" | "plan" | "phone" | "done" | "hEmail" | "hConsent";
+type Offer = { next: Next; solution: string | null; needs: string[] };
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
 
@@ -34,8 +39,12 @@ const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-
  * One conversation engine for the check-up (and later flows): the visitor writes, speaks or taps an option;
  * the chat understands typed answers, skips what was already said and steers to the next open question.
  */
-export function Conversation({ defs, industry: initial, locale, entrance, source, c, brand, llm, onUserText, greeting }: Props) {
+export function Conversation({ defs, industry: initial, locale, entrance, source, c, brand, llm, onUserText, greeting, free }: Props) {
   const k = c.checkup;
+  const f = chatCopy(locale);
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [back, setBack] = useState<Stage>("greet");
+  const [hEmail, setHEmail] = useState("");
   const lang = locale.slice(0, 2);
   const trades = Object.keys(defs);
   const [msgs, setMsgs] = useState<Msg[]>([{ role: "assistant", text: greeting ?? k.hello }]);
@@ -84,6 +93,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
   function advance(slug: string, a: Answers, lead: string, extra: Msg[] = []) {
     const q = openQuestion(slug, a);
     setMulti([]);
+    setOffer(null);
     if (!q) return void finish(slug, a, extra);
     say(bot(`${lead} ${q.label}`.trim()));
     setStage("q");
@@ -115,6 +125,42 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     setStage("plan");
   }
 
+  // A short free answer to anything the chips do not cover; the visitor goes back to where they were.
+  async function freeAnswer(user: Msg, from: Stage, question?: string) {
+    setStage("busy");
+    const page = typeof window === "undefined" ? undefined : window.location.pathname;
+    const r = await post("/api/v1/site-chat", { locale, page, industry, question, transcript: transcript([user]) });
+    if (!r) {
+      say(bot(f.error));
+      return setStage(from);
+    }
+    say(bot(r.reply));
+    if (r.industry && !industry && defs[r.industry]) setIndustry(r.industry);
+    if (r.next === "human" && wantsHuman(user.text ?? "")) return askHuman(from, r.needs ?? []);
+    setOffer({ next: r.next, solution: r.solution, needs: r.needs ?? [] });
+    setStage(from);
+  }
+
+  function askHuman(from: Stage, needs: string[] = offer?.needs ?? []) {
+    setBack(from === "busy" ? "greet" : from);
+    setOffer({ next: "human", solution: null, needs });
+    say(bot(f.askEmail));
+    setStage("hEmail");
+  }
+
+  async function sendHuman(yes: boolean) {
+    if (!yes) {
+      say(bot(f.notSent));
+      setOffer(null);
+      return setStage(back);
+    }
+    setStage("busy");
+    const ok = await post("/api/v1/site-chat/human", { email: hEmail, locale, industry, needs: offer?.needs ?? [], consent: true, consentText: f.consent.replace("{brand}", brand) });
+    say(bot(ok ? f.sent : f.error));
+    setOffer(null);
+    setStage(back);
+  }
+
   async function handle(text: string) {
     text = text.trim();
     if (!text || stage === "busy") return;
@@ -122,6 +168,19 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     say(user);
     setInput("");
     const reply = onUserText?.(text) ?? null;
+
+    if (stage === "hEmail") {
+      if (!isEmail(text)) return say(bot(f.badEmail));
+      setHEmail(text.trim());
+      say(bot(`${f.consentAsk} ${f.consent.replace("{brand}", brand)}`));
+      return setStage("hConsent");
+    }
+    if (stage === "hConsent") {
+      const yes = matchAnswer({ id: "yn", multi: false, label: "", options: [{ id: "y", label: f.yes }, { id: "n", label: f.no }] }, text);
+      if (!yes) return say(bot(k.notSure));
+      return void sendHuman(yes === "y");
+    }
+    if (free && wantsHuman(text) && !["email", "consent", "remind", "phone"].includes(stage)) return void freeAnswer(user, stage);
 
     if (stage === "email") {
       if (!isEmail(text)) return say(bot(k.badEmail));
@@ -143,7 +202,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
       say(bot(ok ? k.called : k.error));
       return setStage("plan");
     }
-    if (stage === "plan" || stage === "done") return reply ? say(bot(reply)) : undefined;
+    if (stage === "plan" || stage === "done") return reply ? say(bot(reply)) : free ? void freeAnswer(user, stage) : undefined;
 
     if (llm) {
       setStage("busy");
@@ -167,6 +226,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
         if (reply) say(bot(reply));
         return startTrade(slug, prefill(questions(slug), text, {}), [user]);
       }
+      if (free && !reply) return void freeAnswer(user, stage === "greet" ? "greet" : "trade");
       say(bot(reply ? `${reply} ${k.askTrade}` : stage === "greet" ? k.askTrade : k.notSure));
       return setStage("trade");
     }
@@ -174,7 +234,10 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     if (!q) return;
     const found = matchAnswer(q, text);
     const extra = prefill(questions(industry), text, { ...answers, [q.id]: found ?? undefined });
-    if (!found && !Object.keys(extra).length) return say(bot(reply ? `${reply} ${k.notSure}` : k.notSure));
+    if (!found && !Object.keys(extra).length) {
+      if (free && !reply) return void freeAnswer(user, "q", q.label);
+      return say(bot(reply ? `${reply} ${k.notSure}` : k.notSure));
+    }
     const a = { ...answers, ...extra, ...(found ? { [q.id]: found } : {}) };
     setAnswers(a);
     advance(industry, a, ack(), [user]);
@@ -234,6 +297,14 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
             <button className="btn sm primary" disabled={!multi.length} onClick={() => answer(q, multi, q.options.filter((o) => multi.includes(o.id)).map((o) => o.label).join(", "))}>{k.next}</button>
           </>
         )}
+        {offer && ["greet", "trade", "q", "plan", "done"].includes(stage) && (
+          <>
+            {offer.solution && <Link className="chip" href={`/${locale}/market/${offer.solution}`}>✦ {f.seeSolution}</Link>}
+            {stage !== "q" && !result && (offer.next === "check" || offer.next === "solution") && chip("check", `🩺 ${f.startCheck}`, () => { say({ role: "user", text: f.startCheck }); if (industry) startTrade(industry, {}); else { say(bot(k.askTrade)); setOffer(null); setStage("trade"); } })}
+            {chip("human", `🙋 ${f.talk}`, () => { say({ role: "user", text: f.talk }); askHuman(stage); })}
+          </>
+        )}
+        {stage === "hConsent" && <>{chip("y", f.yes, () => { say({ role: "user", text: f.yes }); void sendHuman(true); })}{chip("n", f.no, () => { say({ role: "user", text: f.no }); void sendHuman(false); })}</>}
         {stage === "consent" && <>{chip("y", k.consentYes, () => { say({ role: "user", text: k.consentYes }); consent(true); })}{chip("n", k.consentNo, () => { say({ role: "user", text: k.consentNo }); consent(false); })}</>}
         {stage === "remind" && <>{chip("y", k.yes, () => { say({ role: "user", text: k.yes }); void unlock(true); })}{chip("n", k.no, () => { say({ role: "user", text: k.no }); void unlock(false); })}</>}
         {stage === "plan" && result && (
@@ -245,7 +316,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
       </div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); void handle(input); }}>
         <label className="sr-only" htmlFor={`conv-${entrance}`}>{k.placeholder}</label>
-        <input id={`conv-${entrance}`} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? k.listening : stage === "email" ? k.email : k.placeholder} type={stage === "email" ? "email" : stage === "phone" ? "tel" : "text"} style={{ flex: 1 }} />
+        <input id={`conv-${entrance}`} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? k.listening : stage === "email" || stage === "hEmail" ? k.email : k.placeholder} type={stage === "email" || stage === "hEmail" ? "email" : stage === "phone" ? "tel" : "text"} style={{ flex: 1 }} />
         <button type="button" className="btn" onClick={listen} aria-label={k.mic} title={k.mic}>🎤</button>
         <button className="btn primary">{k.send}</button>
       </form>

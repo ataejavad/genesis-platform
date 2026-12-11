@@ -1,0 +1,64 @@
+import { z } from "zod";
+import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import { freeTools, liveIndustries, pick, products } from "@/mock/site";
+import { NEEDS, type Next } from "@/lib/site-chat-rules";
+
+/*
+ * The corner "Ask us" chat on every public page (Javad 2026-12-11): visitors can type anything, not only the option
+ * chips, and get a SHORT answer from our own catalogue. It never sees personal data: the server removes emails,
+ * phones, tax ids and links before the text leaves us, so it may run on a free model tier (free-first). The model
+ * only writes the reply; needs, prices and the next step are checked by src/lib/site-chat-rules.ts.
+ */
+export const siteChatEnabled = () => llmEnabled();
+
+const LANG: Record<string, string> = { it: "Italian", en: "English", fa: "Persian", de: "German" };
+
+export const siteTurnSchema = z.object({
+  reply: z.string().min(1).max(1500),
+  needs: z.array(z.string()).max(6).default([]),
+  industry: z.string().nullable().default(null),
+  next: z.enum(["check", "human", "solution", "none"]).default("none"),
+  solution: z.string().nullable().default(null),
+});
+export type SiteTurn = { reply: string; needs: string[]; industry: string | null; next: Next; solution: string | null };
+
+/** What the chat may talk about: our catalogue, free tools and live trades, in the page language. */
+export function catalogue(locale: string) {
+  return {
+    trades: liveIndustries.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
+    solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, outcome: pick(p.outcome, locale), fromEurPerMonth: p.plans[0]?.price })),
+    freeTools: freeTools.map((t) => pick(t.name, locale)),
+  };
+}
+
+/** Prices the chat may name: the catalogue's "from €" per month, nothing else. */
+export const allowedEur = () => [...new Set(products.flatMap((p) => p.plans.map((x) => x.price)))];
+
+export async function siteTurn(input: { brand: string; lang: string; locale: string; page?: string; industry: string | null; question?: string; transcript: { role: "user" | "assistant"; text: string }[] }): Promise<SiteTurn> {
+  const cat = catalogue(input.locale);
+  const system = `You are the website assistant of ${input.brand}, an AI (say so if asked). We find, set up and run whatever best solves one concrete problem of a small firm (calls, quotes, paperwork, deadlines, tenders) for a fixed monthly fee; we sell results, never "AI tools" or tokens.
+Visitors may ask anything. Answer in the language of the visitor's LAST message (page language: ${LANG[input.lang] ?? "English"}).
+Keep it SHORT: 1-2 sentences, at most 300 characters, plain text, no lists, no markdown.
+Answer only from this catalogue and these facts: ${JSON.stringify(cat)}. If the answer is not in it, say briefly you are not sure and offer the free 60-second check or a person from our team. Off-topic questions: one friendly line, then steer back to their business.
+Never invent numbers, results, customers or dates; never give a price except a catalogue "from €" per month; never promise contracts, guarantees, legal or tax advice. Do not ask for personal data.
+${input.question ? `The visitor was in the middle of this question of our check (its options are shown as buttons): "${input.question}". After answering, gently invite them to pick an option.` : ""}
+Visitor's trade so far: ${input.industry ?? "unknown"}. Page: ${input.page ?? "/"}.
+Reply with one JSON object only: {"reply": string, "needs": subset of ${JSON.stringify(NEEDS)}, "industry": trade slug or null, "next": "check" | "human" | "solution" | "none", "solution": solution slug or null}. next="human" when they want a person; "solution" when one catalogue solution clearly fits; "check" when the check would help them.`;
+  const r = await llm().complete({
+    maxTokens: 1200,
+    effort: "low",
+    timeoutMs: 20_000,
+    system,
+    messages: [{ role: "user", content: input.transcript.map((m) => `${m.role === "user" ? "visitor" : "assistant"}: ${m.text}`).join("\n") }],
+  });
+  if (r.stop === "refusal") throw new Error("refused");
+  const t = siteTurnSchema.parse(extractJson(r.text));
+  // Only known needs, trades and solutions pass; everything else from the model is dropped.
+  return {
+    reply: t.reply,
+    needs: t.needs.filter((n) => (NEEDS as string[]).includes(n)),
+    industry: t.industry && cat.trades.some((x) => x.slug === t.industry) ? t.industry : null,
+    next: t.next,
+    solution: t.solution && products.some((p) => p.slug === t.solution) ? t.solution : null,
+  };
+}

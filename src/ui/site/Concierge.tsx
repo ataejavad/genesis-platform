@@ -8,13 +8,14 @@ import { pick, products, freeTools, liveIndustries } from "@/mock/site";
 import { rememberIndustry } from "@/ui/site/Remember";
 import { Conversation, type CheckupDefs } from "@/ui/site/Conversation";
 import { industryWords } from "@/lib/industry-words";
+import { chatCopy } from "@/config/chat-copy";
 
 // Home-page concierge (doc 15 §6ه.1): the agent answers from the approved catalogue and, beside the chat,
 // the page shows content matched to the need it detects. Prototype: keyword detection + canned replies.
 type Need = "calls" | "quotes" | "paperwork" | "followup";
 const detect: [Need, RegExp][] = [
   ["calls", /call|phone|anruf|telefon|chiamat|تماس|تلفن/i],
-  ["quotes", /quote|angebot|preventiv|قیمت|پیش‌فاکتور/i],
+  ["quotes", /quote|angebot|preventiv|قیمت‌دهی|پیش‌فاکتور|استعلام/i],
   ["paperwork", /paper|papier|burocr|ecobonus|invoice|rechnung|fattur|کاغذ|اسناد|مدارک|مشوق|فاکتور/i],
   ["followup", /follow|nachfass|segui|پیگیری|جواب نمی/i],
 ];
@@ -85,8 +86,8 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm }: 
           <span className="badge ai">✦ AI</span>
           <b>{c.chat.title}</b>
         </div>
-        <p className="muted small">{c.chat.disclosure}</p>
-        <Conversation defs={checkups} industry={visitorIndustry} locale={locale} entrance="home" source="home" c={c} brand={brand} llm={llm} onUserText={heard} greeting={c.chat.hello.replace("{brand}", brand)} />
+        <p className="muted small">{c.chat.disclosure} {chatCopy(locale).privacy}</p>
+        <Conversation defs={checkups} industry={visitorIndustry} locale={locale} entrance="home" source="home" c={c} brand={brand} llm={llm} onUserText={heard} free greeting={c.chat.hello.replace("{brand}", brand)} />
       </div>
       <div className="live">
         <div className="muted small" style={{ fontWeight: 700 }}>✦ {c.chat.live}</div>

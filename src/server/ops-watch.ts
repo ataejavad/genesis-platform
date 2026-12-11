@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
+import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, leads, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { MEDIA } from "@/config/media";
 import { RADAR } from "@/config/radar";
@@ -23,6 +23,7 @@ const HOUR = 36e5;
 export const WATCH = {
   offerStaleHours: 48, // an offer nobody answered is withdrawn and the next best partners get it
   requestHours: 24, // customer request answered within a working day
+  chatHumanHours: 24, // a site-chat visitor who asked for a person gets an email within a working day
   applicationHours: 72, // partner application decided within 3 days
   qaHours: 24, // delivery reviewed within a day (partner waits for money)
   approvalHours: 48, // change requests and other customer approvals (milestones have their own reminder)
@@ -78,6 +79,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const r of reqs) items.push({ key: `request:${r.id}`, kind: "request", text: r.kind === "solution" || r.kind === "change" ? `We promised a price in 24h, now ${age(now, r.at)}h: ${r.kind === "change" ? "extra change" : "new problem"} not quoted. To do: send the price in Cockpit › Customers` : `Customer request (${r.kind}) unanswered for ${age(now, r.at)}h. To do: answer it in Cockpit › Customers`, link: "/cockpit/customers" });
 
   // complaint steps past their deadline (free fix 3 days, new partner 7 days, Javad 1 working day)
+  // Site chat "talk to a person": flagged after a working day, for two days (no "answered" mark on leads yet).
+  const asked = await db.select({ id: leads.id, industry: leads.industry, country: leads.country, at: leads.createdAt }).from(leads).where(and(eq(leads.hook, "chat-human"), lt(leads.createdAt, before(WATCH.chatHumanHours)), gte(leads.createdAt, before(WATCH.chatHumanHours * 3)), isNull(leads.unsubscribedAt)));
+  for (const l of asked) items.push({ key: `chat_human:${l.id}`, kind: "request", text: `A site-chat visitor (${l.industry}, ${l.country}) asked to talk to a person ${age(now, l.at)}h ago. To do: email them from Cockpit › Leads`, link: "/cockpit/leads" });
   for (const c of await overdueComplaints(db, now)) if (!c.demo) items.push({ key: `complaint:${c.c.id}:${c.c.step}`, kind: "complaint", text: `Complaint of ${c.company} past its ${c.c.step} deadline. To do: ${c.c.step === "founder" ? "call them today" : "move it to the next step or close it"}`, link: "/cockpit/customers" });
 
   // media: a week of drafts nobody decided loses its slots; a post handed over and never confirmed may not be live
