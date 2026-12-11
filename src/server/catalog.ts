@@ -102,7 +102,7 @@ export function toIndustry(i: IndustryRecord, sites: SiteRecord[]): Industry {
 async function loadCatalog(db: Db): Promise<Catalog & { sites: SiteRecord[] }> {
   const [inds, sites, nace] = await Promise.all([
     db.select().from(industryRegistry).orderBy(asc(industryRegistry.sort), asc(industryRegistry.slug)),
-    db.select().from(industrySites).orderBy(asc(industrySites.industry), asc(industrySites.createdAt)),
+    db.select().from(industrySites).orderBy(asc(industrySites.industry), asc(industrySites.createdAt), asc(industrySites.country)),
     db.select({ code: taxonomyNodes.code, parent: taxonomyNodes.parent, level: taxonomyNodes.level, name: taxonomyNodes.name }).from(taxonomyNodes).where(eq(taxonomyNodes.scheme, "nace")).orderBy(asc(taxonomyNodes.code)),
   ]);
   const industries = inds.filter((i) => i.status !== "paused").map((i) => toIndustry(i, sites));

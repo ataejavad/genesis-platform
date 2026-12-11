@@ -29,7 +29,7 @@ describe("industry-site engine", () => {
     const sites = await listIndustrySites(db, "it-it");
     const installers = sites.find((x) => x.industry === "installers" && x.country === "IT");
     expect(installers).toMatchObject({ label: "Impianti · Italia", headline: "Meno pratiche, più cantieri.", live: true });
-    expect(sites.find((x) => x.industry === "glass")).toMatchObject({ live: false, label: "Vetro e serramenti · Germania" });
+    expect(sites.find((x) => x.industry === "glass" && x.country === "DE")).toMatchObject({ live: false, label: "Vetro e serramenti · Germania" });
     expect((await listIndustrySites(db, "en-gb")).find((x) => x.industry === "installers")?.label).toBe("Installers · Italy");
   });
 
