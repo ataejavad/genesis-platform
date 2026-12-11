@@ -9,6 +9,8 @@ export type EventType =
   | "content.published"
   | "content.rejected"
   | "lead.captured"
+  | "site_chat.need"
+  | "site_chat.human_requested"
   | "checkup.completed"
   | "checkup.unlocked"
   | "checkup.call_requested"

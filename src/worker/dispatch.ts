@@ -46,6 +46,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const head = event.type === "checkup.call_requested" ? `📞 درخواست تماس (${p.industry}, €${p.totalEur ?? "?"}): تا ۵ دقیقه زنگ بزن` : `💬 ${p.industry}: ${p.to} (${p.why ?? ""})`;
     await sendAlert(deps.adminChat, [head], "/cockpit/outreach");
   }
+  // Site chat: a visitor asked to talk to a person (lead with consent); promise = a reply within one working day.
+  if (deps.adminChat && event.type === "site_chat.human_requested") {
+    const p = event.payload as { industry?: string; country?: string; needs?: string[] };
+    await sendAlert(deps.adminChat, [`🙋 بازدیدکنندهٔ چت سایت می‌خواهد با یک نفر صحبت کند (${p.industry}, ${p.country}${p.needs?.length ? `, ${p.needs.join("/")}` : ""}): تا ۱ روز کاری ایمیل بزن`], "/cockpit/leads");
+  }
   // Customer dashboard: a customer asked for something or answered an approval (target: reply within a working day).
   if (deps.adminChat && (event.type === "customer_request.created" || event.type === "customer_approval.decided")) {
     const p = event.payload as { company?: string; kind?: string; text?: string; title?: string; decision?: string; note?: string | null };
