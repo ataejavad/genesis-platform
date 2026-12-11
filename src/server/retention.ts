@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db";
-import { contacts, inbox, jobRuns, leads, notifications, prospects, touches } from "@/db/schema";
+import { contacts, inbox, jobRuns, leads, notifications, prospects, touches, visitors } from "@/db/schema";
 import type { Actor } from "./actor";
 import { audit } from "./events";
 
@@ -16,6 +16,8 @@ export const RETENTION = {
   inboxDays: 365, // WhatsApp/phone transcripts of prospects
   sentNotificationDays: 365,
   jobRunDays: 30,
+  anonymousVisitorDays: 395, // site visitors we never got to know (13 months, as for analytics cookies)
+  knownVisitorDays: 730, // visitors linked to a CRM company, lead or customer: 2 years after the last visit
 };
 
 export async function retention(db: Db, now = new Date()) {
@@ -38,7 +40,12 @@ export async function retention(db: Db, now = new Date()) {
     const chats = (await tx.delete(inbox).where(lt(inbox.createdAt, before(RETENTION.inboxDays))).returning({ id: inbox.id })).length;
     const mails = (await tx.delete(notifications).where(and(eq(notifications.status, "sent"), lt(notifications.createdAt, before(RETENTION.sentNotificationDays)))).returning({ id: notifications.id })).length;
     const runs = (await tx.delete(jobRuns).where(lt(jobRuns.startedAt, before(RETENTION.jobRunDays))).returning({ id: jobRuns.id })).length;
-    const facts = { leads: stale.length, coldCompanies: cold.length, people, chats, mails, jobRuns: runs };
+    const anon = and(isNull(visitors.prospectId), isNull(visitors.leadId), isNull(visitors.orgId));
+    const known = or(isNotNull(visitors.prospectId), isNotNull(visitors.leadId), isNotNull(visitors.orgId));
+    const siteVisitors =
+      (await tx.delete(visitors).where(and(anon, lt(visitors.lastSeenAt, before(RETENTION.anonymousVisitorDays)))).returning({ id: visitors.id })).length +
+      (await tx.delete(visitors).where(and(known, lt(visitors.lastSeenAt, before(RETENTION.knownVisitorDays)))).returning({ id: visitors.id })).length;
+    const facts = { leads: stale.length, visitors: siteVisitors, coldCompanies: cold.length, people, chats, mails, jobRuns: runs };
     await audit(tx, actor, "data.retention", { type: "system", id: now.toISOString().slice(0, 10) }, null, facts);
     return facts;
   });

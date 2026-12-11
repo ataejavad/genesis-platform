@@ -32,6 +32,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { company?: string; industry?: string };
     await sendAlert(deps.adminChat, [`👀 ${p.company} (${p.industry}) صفحه‌اش را باز کرد`], `/cockpit/crm/${event.subjectId}`);
   }
+  // A prospect or lead came back to the site through our email link (visitor.ts, L3): warm, follow up the same day.
+  if (deps.adminChat && event.type === "visitor.recognized") {
+    const p = event.payload as { company?: string | null; industry?: string | null };
+    await sendAlert(deps.adminChat, [`👣 ${p.company ?? "?"} (${p.industry ?? "?"}) از لینک ایمیل ما وارد سایت شد: امروز پیگیری کن`], "/cockpit/visitors");
+  }
   if (deps.adminChat && event.type === "whatsapp.received") {
     const p = event.payload as { from?: string; text?: string };
     await sendAlert(deps.adminChat, [`💬 WhatsApp ${p.from}: ${String(p.text ?? "").slice(0, 200)}`], "/cockpit/outreach");

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  * The assistant lives in a corner on every page (Javad 2026-12-10): the hero is the 60-second check, the open chat is
  * for questions. "Talk to a person" without a phone number opens it (event "lp:open-chat").
  */
-export function CornerChat({ label, title, close, children }: { label: string; title: string; close: string; children: React.ReactNode }) {
+export function CornerChat({ label, title, close, nudge, children }: { label: string; title: string; close: string; nudge?: React.ReactNode; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const show = () => setOpen(true);
@@ -24,6 +24,7 @@ export function CornerChat({ label, title, close, children }: { label: string; t
           <div className="body">{children}</div>
         </div>
       )}
+      {!open && nudge}
       {!open && (
         <button type="button" className="lp-btn or bubble" onClick={() => setOpen(true)} aria-expanded={open}>
           <span aria-hidden="true">✦</span> {label}

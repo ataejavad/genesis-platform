@@ -3,15 +3,15 @@
 // No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, chosen by Javad 2026-12-10 ("Your company, running on its own").
 
 const en = {
-  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "See your Persona, free", login: "Log in", menu: "Menu", allSites: "All industry sites", live: "Live", soon: "Coming" },
+  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "See your Persona, free", login: "Log in", menu: "Menu", allSites: "All industry hubs", live: "Live", soon: "Coming" },
   home: {
     kicker: "Persona · the digital twin of your company",
     title: ["Your company,", "running on its own."],
     lead: "We build your company's Persona: the digital twin of your company, which also does the work itself. Area by area it takes over the repetitive work, and every month we show you the result.",
-    picker: { title: "Open the site for your industry", industry: "Industry", country: "Country", go: "Open" },
+    picker: { title: "Open your industry hub", industry: "Industry", country: "Country", go: "Open" },
     proof: ["A fixed contact in your language", "Data stays in the EU", "Result reported every month", "Any provider, no lock-in"],
     stairs: "How far your company runs on its own",
-    industryOpen: "Open the site", allIndustries: "All industries and countries", notListed: "Your industry is not here? Browse every industry",
+    industryOpen: "Open the hub", allIndustries: "All industries and countries", notListed: "Your industry is not here? Browse every industry",
     report: {
       title: "Rossi Impianti · November report",
       tag: "Example",
@@ -34,11 +34,11 @@ const en = {
     doorsTitle: "Where do you want to start?",
     doors: [
       { k: "I know my problem", t: "Pick a solution", d: "Five groups of results, from more quotes won to documents always ready.", cta: "See solutions", href: "solutions" },
-      { k: "I want my industry", t: "Open your industry site", d: "Everything for your trade in your country: the package, incentives, tenders, news and peers.", cta: "Choose industry", href: "industries" },
+      { k: "I want my industry", t: "Open your industry hub", d: "Everything for your trade in your country: the package, incentives, tenders, news and peers.", cta: "Choose industry", href: "industries" },
       { k: "I'm not sure", t: "Free check-up, 2 minutes", d: "Answer a few questions. You get your Persona and the first thing worth fixing.", cta: "Start the check-up", href: "checkup" },
     ],
-    sitesTitle: "One site for your industry, in your country",
-    sitesSub: "Each industry site is made for one trade in one country: its package, its rules, its news. Same brand, same service, everywhere.",
+    sitesTitle: "Your industry hub in your country: deadlines, incentives, tenders and solutions, in one place",
+    sitesSub: "The opportunities and costs you are missing in your trade, updated every week.",
     groupsTitle: "Solutions, in five groups",
     groupsSub: "Each solution is a result, set up and run by us, with a fixed monthly fee. Sold on its own or inside your industry package.",
     levelsTitle: "Packages follow your Persona's level",
@@ -121,7 +121,7 @@ const en = {
       { t: "Result every month", d: "One page: what was done, what it brought" },
       { t: "No lock-in", d: "Any provider, swapped without changing what you bought" },
     ],
-    otherSites: "Other industry sites",
+    otherSites: "Other industry hubs",
     sample: "Preview: sample content, not published",
     story: {
       kicker: "How it works for your trade",
@@ -147,22 +147,22 @@ const en = {
     sub: "Every package is a level of your Persona. You start free and move up when it pays for you.",
     priceNote: "The price follows the solutions you pick. After the free check-up we send you a fixed monthly proposal.",
     industry: "Industry package",
-    industrySub: "On every industry site: the solutions that matter most for that trade in that country, in one contract.",
+    industrySub: "On every industry hub: the solutions that matter most for that trade in that country, in one contract.",
   },
 };
 
 export type StructureCopy = typeof en;
 
 const it: StructureCopy = {
-  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Pacchetti", insights: "Approfondimenti", cta: "Vedi la tua Persona, gratis", login: "Accedi", menu: "Menu", allSites: "Tutti i siti di settore", live: "Attivo", soon: "In arrivo" },
+  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Pacchetti", insights: "Approfondimenti", cta: "Vedi la tua Persona, gratis", login: "Accedi", menu: "Menu", allSites: "Tutti gli hub di settore", live: "Attivo", soon: "In arrivo" },
   home: {
     kicker: "Persona · il gemello digitale della tua azienda",
     title: ["La tua azienda,", "che va avanti da sola."],
     lead: "Costruiamo la Persona della tua azienda: il gemello digitale dell'azienda, che fa anche il lavoro. Un'area alla volta prende in carico il lavoro ripetitivo, e ogni mese ti mostriamo il risultato.",
-    picker: { title: "Apri il sito del tuo settore", industry: "Settore", country: "Paese", go: "Apri" },
+    picker: { title: "Apri l'hub del tuo settore", industry: "Settore", country: "Paese", go: "Apri" },
     proof: ["Un referente fisso in italiano", "Dati nell'UE", "Risultato ogni mese", "Qualsiasi fornitore, nessun vincolo"],
     stairs: "Quanto la tua azienda va avanti da sola",
-    industryOpen: "Apri il sito", allIndustries: "Tutti i settori e i paesi", notListed: "Il tuo settore non c'è? Sfoglia tutti i settori",
+    industryOpen: "Apri l'hub", allIndustries: "Tutti i settori e i paesi", notListed: "Il tuo settore non c'è? Sfoglia tutti i settori",
     report: {
       title: "Rossi Impianti · report di novembre",
       tag: "Esempio",
@@ -185,11 +185,11 @@ const it: StructureCopy = {
     doorsTitle: "Da dove vuoi partire?",
     doors: [
       { k: "Conosco il mio problema", t: "Scegli una soluzione", d: "Cinque gruppi di risultati, da più preventivi vinti a documenti sempre pronti.", cta: "Vedi le soluzioni", href: "solutions" },
-      { k: "Voglio il mio settore", t: "Apri il sito del tuo settore", d: "Tutto per il tuo mestiere nel tuo paese: il pacchetto, gli incentivi, le gare, le notizie e i colleghi.", cta: "Scegli il settore", href: "industries" },
+      { k: "Voglio il mio settore", t: "Apri l'hub del tuo settore", d: "Tutto per il tuo mestiere nel tuo paese: il pacchetto, gli incentivi, le gare, le notizie e i colleghi.", cta: "Scegli il settore", href: "industries" },
       { k: "Non so da dove iniziare", t: "Check-up gratuito, 2 minuti", d: "Rispondi a poche domande. Ricevi la tua Persona e la prima cosa da sistemare.", cta: "Inizia il check-up", href: "checkup" },
     ],
-    sitesTitle: "Un sito per il tuo settore, nel tuo paese",
-    sitesSub: "Ogni sito di settore è fatto per un mestiere in un paese: il suo pacchetto, le sue regole, le sue notizie. Stesso marchio, stesso servizio, ovunque.",
+    sitesTitle: "L'hub del tuo settore nel tuo paese: scadenze, incentivi, gare e soluzioni, in un unico posto",
+    sitesSub: "Le opportunità e i costi che ti stai perdendo nel tuo settore, aggiornati ogni settimana.",
     groupsTitle: "Soluzioni, in cinque gruppi",
     groupsSub: "Ogni soluzione è un risultato, avviato e gestito da noi, a canone mensile fisso. Singola o dentro il pacchetto del tuo settore.",
     levelsTitle: "I pacchetti seguono il livello della tua Persona",
@@ -272,7 +272,7 @@ const it: StructureCopy = {
       { t: "Risultato ogni mese", d: "Una pagina: cosa è stato fatto, cosa ha portato" },
       { t: "Nessun vincolo", d: "Qualsiasi fornitore, cambiato senza cambiare ciò che hai comprato" },
     ],
-    otherSites: "Altri siti di settore",
+    otherSites: "Altri hub di settore",
     sample: "Anteprima: contenuti di esempio, non pubblicata",
     story: {
       kicker: "Come funziona per il tuo mestiere",
@@ -298,20 +298,20 @@ const it: StructureCopy = {
     sub: "Ogni pacchetto è un livello della tua Persona. Parti gratis e sali quando ti conviene.",
     priceNote: "Il prezzo dipende dalle soluzioni che scegli. Dopo il check-up gratuito ti mandiamo una proposta a canone mensile fisso.",
     industry: "Pacchetto di settore",
-    industrySub: "In ogni sito di settore: le soluzioni che contano di più per quel mestiere in quel paese, in un solo contratto.",
+    industrySub: "In ogni hub di settore: le soluzioni che contano di più per quel mestiere in quel paese, in un solo contratto.",
   },
 };
 
 const de: StructureCopy = {
-  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Wissen", cta: "Ihre Persona ansehen, gratis", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Seiten", live: "Live", soon: "Bald" },
+  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Wissen", cta: "Ihre Persona ansehen, gratis", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Hubs", live: "Live", soon: "Bald" },
   home: {
     kicker: "Persona · der digitale Zwilling Ihres Unternehmens",
     title: ["Ihr Unternehmen,", "das von selbst läuft."],
     lead: "Wir bauen die Persona Ihres Unternehmens: den digitalen Zwilling Ihrer Firma, der die Arbeit auch selbst erledigt. Bereich für Bereich übernimmt sie die wiederkehrende Arbeit, und jeden Monat zeigen wir Ihnen das Ergebnis.",
-    picker: { title: "Seite Ihrer Branche öffnen", industry: "Branche", country: "Land", go: "Öffnen" },
+    picker: { title: "Hub Ihrer Branche öffnen", industry: "Branche", country: "Land", go: "Öffnen" },
     proof: ["Ein fester Ansprechpartner auf Deutsch", "Daten bleiben in der EU", "Ergebnis jeden Monat", "Jeder Anbieter, keine Bindung"],
     stairs: "Wie weit Ihr Unternehmen von selbst läuft",
-    industryOpen: "Seite öffnen", allIndustries: "Alle Branchen und Länder", notListed: "Ihre Branche fehlt? Alle Branchen ansehen",
+    industryOpen: "Hub öffnen", allIndustries: "Alle Branchen und Länder", notListed: "Ihre Branche fehlt? Alle Branchen ansehen",
     report: {
       title: "Rossi Impianti · Bericht November",
       tag: "Beispiel",
@@ -334,11 +334,11 @@ const de: StructureCopy = {
     doorsTitle: "Wo möchten Sie anfangen?",
     doors: [
       { k: "Ich kenne mein Problem", t: "Eine Lösung wählen", d: "Fünf Gruppen von Ergebnissen, von mehr gewonnenen Angeboten bis zu Unterlagen, die immer bereit sind.", cta: "Lösungen ansehen", href: "solutions" },
-      { k: "Ich will meine Branche", t: "Ihre Branchen-Seite öffnen", d: "Alles für Ihr Gewerk in Ihrem Land: das Paket, Förderungen, Ausschreibungen, News und Kollegen.", cta: "Branche wählen", href: "industries" },
+      { k: "Ich will meine Branche", t: "Ihren Branchen-Hub öffnen", d: "Alles für Ihr Gewerk in Ihrem Land: das Paket, Förderungen, Ausschreibungen, News und Kollegen.", cta: "Branche wählen", href: "industries" },
       { k: "Ich bin nicht sicher", t: "Gratis-Check, 2 Minuten", d: "Ein paar Fragen. Sie bekommen Ihre Persona und das Erste, was sich zu lösen lohnt.", cta: "Check starten", href: "checkup" },
     ],
-    sitesTitle: "Eine Seite für Ihre Branche, in Ihrem Land",
-    sitesSub: "Jede Branchen-Seite ist für ein Gewerk in einem Land gemacht: sein Paket, seine Regeln, seine News. Gleiche Marke, gleicher Service, überall.",
+    sitesTitle: "Der Hub Ihrer Branche in Ihrem Land: Fristen, Förderungen, Ausschreibungen und Lösungen, an einem Ort",
+    sitesSub: "Die Chancen und Kosten, die Ihnen in Ihrer Branche entgehen, jede Woche aktuell.",
     groupsTitle: "Lösungen, in fünf Gruppen",
     groupsSub: "Jede Lösung ist ein Ergebnis, von uns eingerichtet und betrieben, zum festen Monatspreis. Einzeln oder im Paket Ihrer Branche.",
     levelsTitle: "Pakete folgen der Stufe Ihrer Persona",
@@ -421,7 +421,7 @@ const de: StructureCopy = {
       { t: "Ergebnis jeden Monat", d: "Eine Seite: was getan wurde, was es gebracht hat" },
       { t: "Keine Bindung", d: "Jeder Anbieter, austauschbar ohne Ihr Paket zu ändern" },
     ],
-    otherSites: "Weitere Branchen-Seiten",
+    otherSites: "Weitere Branchen-Hubs",
     sample: "Vorschau: Beispielinhalte, nicht veröffentlicht",
     story: {
       kicker: "So funktioniert es in Ihrem Handwerk",
@@ -447,20 +447,20 @@ const de: StructureCopy = {
     sub: "Jedes Paket ist eine Stufe Ihrer Persona. Sie starten gratis und steigen auf, wenn es sich lohnt.",
     priceNote: "Der Preis folgt den Lösungen, die Sie wählen. Nach dem Gratis-Check senden wir Ihnen ein Angebot zum festen Monatspreis.",
     industry: "Branchen-Paket",
-    industrySub: "Auf jeder Branchen-Seite: die wichtigsten Lösungen für dieses Gewerk in diesem Land, in einem Vertrag.",
+    industrySub: "In jedem Branchen-Hub: die wichtigsten Lösungen für dieses Gewerk in diesem Land, in einem Vertrag.",
   },
 };
 
 const fa: StructureCopy = {
-  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "دانستنی‌ها", cta: "پرسونای خود را رایگان ببینید", login: "ورود", menu: "منو", allSites: "همه‌ی سایت‌های صنعت", live: "فعال", soon: "به‌زودی" },
+  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "دانستنی‌ها", cta: "پرسونای خود را رایگان ببینید", login: "ورود", menu: "منو", allSites: "همه‌ی هاب‌های صنعت", live: "فعال", soon: "به‌زودی" },
   home: {
     kicker: "پرسونا · همزاد دیجیتال شرکت شما",
     title: ["شرکت شما،", "که خودش می‌چرخد."],
     lead: "ما پرسونای شرکت شما را می‌سازیم: همزاد دیجیتال شرکت که کار را هم خودش انجام می‌دهد. بخش به بخش کارهای تکراری را به عهده می‌گیرد و هر ماه نتیجه را به شما نشان می‌دهیم.",
-    picker: { title: "سایت صنعت خود را باز کنید", industry: "صنعت", country: "کشور", go: "باز کن" },
+    picker: { title: "هاب صنعت خود را باز کنید", industry: "صنعت", country: "کشور", go: "باز کن" },
     proof: ["یک مسئول ثابت به زبان شما", "داده در اتحادیه اروپا می‌ماند", "نتیجه هر ماه گزارش می‌شود", "هر تأمین‌کننده، بدون وابستگی"],
     stairs: "شرکت شما تا کجا خودش می‌چرخد",
-    industryOpen: "باز کردن سایت", allIndustries: "همه‌ی صنایع و کشورها", notListed: "صنعت شما اینجا نیست؟ همه‌ی صنایع را ببینید",
+    industryOpen: "باز کردن هاب", allIndustries: "همه‌ی صنایع و کشورها", notListed: "صنعت شما اینجا نیست؟ همه‌ی صنایع را ببینید",
     report: {
       title: "Rossi Impianti · گزارش نوامبر",
       tag: "نمونه",
@@ -483,11 +483,11 @@ const fa: StructureCopy = {
     doorsTitle: "از کجا می‌خواهید شروع کنید؟",
     doors: [
       { k: "مشکلم را می‌دانم", t: "یک راه‌حل انتخاب کنید", d: "پنج گروه نتیجه، از سفارش بیشتر تا مدارک همیشه آماده.", cta: "دیدن راه‌حل‌ها", href: "solutions" },
-      { k: "صنعت خودم را می‌خواهم", t: "سایت صنعت خود را باز کنید", d: "همه چیز برای صنف شما در کشور شما: بسته، مشوق‌ها، مناقصه‌ها، خبر و همکاران.", cta: "انتخاب صنعت", href: "industries" },
+      { k: "صنعت خودم را می‌خواهم", t: "هاب صنعت خود را باز کنید", d: "همه چیز برای صنف شما در کشور شما: بسته، مشوق‌ها، مناقصه‌ها، خبر و همکاران.", cta: "انتخاب صنعت", href: "industries" },
       { k: "مطمئن نیستم", t: "چک‌آپ رایگان، ۲ دقیقه", d: "به چند سؤال جواب دهید. پرسونای خود و اولین کاری که ارزش درست‌کردن دارد را می‌گیرید.", cta: "شروع چک‌آپ", href: "checkup" },
     ],
-    sitesTitle: "یک سایت برای صنعت شما، در کشور شما",
-    sitesSub: "هر سایت صنعت برای یک صنف در یک کشور ساخته شده: بسته‌ی خودش، قوانین خودش، خبرهای خودش. همان برند، همان خدمت، همه‌جا.",
+    sitesTitle: "هاب صنعت شما در کشور شما: مهلت‌ها، مشوق‌ها، مناقصه‌ها و راه‌حل‌ها، یک‌جا",
+    sitesSub: "فرصت‌ها و هزینه‌هایی که در صنعتتان از دستتان می‌رود، هر هفته به‌روز.",
     groupsTitle: "راه‌حل‌ها، در پنج گروه",
     groupsSub: "هر راه‌حل یک نتیجه است که ما راه می‌اندازیم و اداره می‌کنیم، با هزینه‌ی ثابت ماهانه. تکی یا داخل بسته‌ی صنعت شما.",
     levelsTitle: "بسته‌ها هم‌پای سطح پرسونای شما هستند",
@@ -570,7 +570,7 @@ const fa: StructureCopy = {
       { t: "نتیجه هر ماه", d: "یک صفحه: چه شد و چه آورد" },
       { t: "بدون وابستگی", d: "هر تأمین‌کننده، قابل تعویض بی‌آنکه خریدتان عوض شود" },
     ],
-    otherSites: "سایت‌های صنعت دیگر",
+    otherSites: "هاب‌های صنعت دیگر",
     sample: "پیش‌نمایش: محتوای نمونه، منتشر نشده",
     story: {
       kicker: "برای حرفه‌ی شما چطور کار می‌کند",
@@ -596,7 +596,7 @@ const fa: StructureCopy = {
     sub: "هر بسته یک سطح از پرسونای شماست. رایگان شروع می‌کنید و وقتی به‌صرفه بود بالا می‌روید.",
     priceNote: "قیمت به راه‌حل‌هایی که انتخاب می‌کنید بستگی دارد. بعد از چک‌آپ رایگان یک پیشنهاد با هزینه‌ی ثابت ماهانه می‌فرستیم.",
     industry: "بسته‌ی صنعت",
-    industrySub: "در هر سایت صنعت: مهم‌ترین راه‌حل‌های آن صنف در آن کشور، در یک قرارداد.",
+    industrySub: "در هر هاب صنعت: مهم‌ترین راه‌حل‌های آن صنف در آن کشور، در یک قرارداد.",
   },
 };
 

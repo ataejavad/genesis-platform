@@ -12,6 +12,10 @@ import { previewTrades } from "@/server/persona-preview";
 import { SolutionIcon } from "./Icon";
 import { MediaFrame } from "./Media";
 import { Groups } from "./Structure";
+import type { PersonaPreview } from "@/server/persona-preview";
+import type { ForYouCard } from "@/server/visitor";
+import { fillIn, forYouCopy } from "@/config/foryou-copy";
+import { ForYouCards } from "./ForYou";
 
 type Props = {
   locale: string;
@@ -24,13 +28,16 @@ type Props = {
   c: SiteCopy;
   brand: string;
   now?: Date;
+  /** a visitor of this trade we know (Javad 2026-12-11): their findings in the hero and a "picked for you" row first */
+  personal?: { who: string; cards: ForYouCard[]; known: PersonaPreview | null } | null;
 };
 
 /**
  * One industry × country site (Javad 2026-12-10). Same template for every trade and country: the package first, then the
  * five solution groups, incentives & deadlines, tenders, news with our take, community. Only content changes (doc 00 §9.8).
  */
-export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new Date() }: Props) {
+export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new Date(), personal }: Props) {
+  const fc = forYouCopy(locale);
   const lang = locale.slice(0, 2);
   const cc = site.country;
   const slug = site.industry;
@@ -82,7 +89,7 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
             <p className="lead">{doc?.tagline ?? (facts && pick(facts.overview, locale))}</p>
             {/* The 60-second check for this trade (same block as the mother site; only the trade is fixed). */}
             {canCheck ? (
-              <QuickCheck locale={locale} q={s.quick} brand={brand} trades={[{ industry: slug, country: cc, label: site.label }]} initial={{ industry: slug, country: cc }} fixed contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} />
+              <QuickCheck locale={locale} q={s.quick} brand={brand} trades={[{ industry: slug, country: cc, label: site.label }]} initial={{ industry: slug, country: cc }} fixed contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={personal?.known} fy={fc.check} />
             ) : (
               <div className="ctas"><Link className="lp-btn or" href={checkup}>{s.site.checkup} →</Link></div>
             )}
@@ -113,6 +120,17 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
           {statSource && <div className="lp-src">{s.site.source}: {statSource}</div>}
         </div>
       </section>
+
+      {personal && personal.cards.length > 0 && (
+        <section className="lp-sec" id="for-you">
+          <div className="lp-wrap">
+            <span className="lp-eyebrow">{fc.picked.kicker}</span>
+            <h2 className="big">{fillIn(fc.picked.title, { who: personal.who })}</h2>
+            <p className="lede">{fc.picked.sub}</p>
+            <ForYouCards cards={personal.cards} locale={locale} fc={fc} trade={trade} />
+          </div>
+        </section>
+      )}
 
       <section className="lp-sec paper" id="how">
         <div className="lp-wrap lp-how">

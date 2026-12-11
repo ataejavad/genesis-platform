@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { SiteCopy } from "@/config/site-copy";
 import { pick, products, freeTools, liveIndustries } from "@/mock/site";
 import { rememberIndustry } from "@/ui/site/Remember";
+import { sendSignals } from "@/ui/site/Visitor";
 import { Conversation, type CheckupDefs } from "@/ui/site/Conversation";
 import { industryWords } from "@/lib/industry-words";
 
@@ -72,6 +73,8 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm }: 
       setIndustry(ind.slug);
       if (rememberIndustry(ind.slug)) router.refresh();
     }
+    // what the visitor says is kept as a search on their visitor record (only after "accept all": server rule)
+    void sendSignals({ search: text.slice(0, 120), industry: ind?.slug ?? null, locale });
     return found ? replies[lang][found] : null;
   };
   const sector = industry ?? visitorIndustry;

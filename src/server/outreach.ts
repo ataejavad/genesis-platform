@@ -1,3 +1,4 @@
+import { visitorToken } from "./visitor";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
@@ -95,15 +96,18 @@ const GREETING: Record<string, (n?: string | null) => string> = {
 
 export function fill(tpl: string, c: RenderContext, lang: string) {
   const short = c.prospectId.slice(0, 8);
+  // signed link: the site recognises the company and shows its own deadlines, tenders and solutions (visitor.ts, L3)
+  const k = `k=${visitorToken("p", c.prospectId)}`;
+  const withK = (u: string) => `${u}${u.includes("?") ? "&" : "?"}${k}`;
   const vars: Record<string, string> = {
     greeting: (GREETING[lang] ?? GREETING.en)(c.firstName),
     company: c.company,
     city: c.city ?? "",
     signal: c.signal,
     deadline: c.deadline,
-    checkupUrl: `${c.appUrl}/${c.locale}/checkup?industry=${c.industry}&from=out-${short}`,
-    pageUrl: c.pageUrl ?? `${c.appUrl}/${c.locale}/checkup?industry=${c.industry}&from=out-${short}`,
-    hubUrl: `${c.appUrl}/${c.locale}/hub/${c.industry}`,
+    checkupUrl: withK(`${c.appUrl}/${c.locale}/checkup?industry=${c.industry}&from=out-${short}`),
+    pageUrl: withK(c.pageUrl ?? `${c.appUrl}/${c.locale}/checkup?industry=${c.industry}&from=out-${short}`),
+    hubUrl: withK(`${c.appUrl}/${c.locale}/hub/${c.industry}`),
     optoutUrl: `${c.appUrl}/api/v1/outreach/optout?t=${c.touchId}`,
     privacyUrl: `${c.appUrl}/${c.locale}/legal`,
     source: c.source ?? "Google Maps, sito web",
