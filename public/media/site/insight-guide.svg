@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- a guide: numbered steps with the next one in orange -->
+  <g transform="translate(360 90)"><rect width="480" height="420" rx="22" fill="#1b1e25" stroke="#2a2e37" stroke-width="3"/>
+    <g fill="none" stroke="#a3a8b1" stroke-width="6"><circle cx="70" cy="80" r="24"/><circle cx="70" cy="170" r="24"/></g>
+    <g stroke="#a3a8b1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 80l8 8 14-14M60 170l8 8 14-14"/></g>
+    <circle cx="70" cy="260" r="24" fill="#FF5A1F"/><circle cx="70" cy="350" r="24" fill="none" stroke="#3a3e48" stroke-width="6"/>
+    <rect x="120" y="72" width="280" height="16" rx="8" fill="#4a4f5a"/><rect x="120" y="162" width="240" height="16" rx="8" fill="#4a4f5a"/><rect x="120" y="252" width="300" height="16" rx="8" fill="#FF5A1F" opacity=".85"/><rect x="120" y="342" width="220" height="16" rx="8" fill="#2a2e37"/></g>
+</svg>

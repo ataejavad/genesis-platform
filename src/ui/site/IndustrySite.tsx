@@ -11,6 +11,8 @@ import { approvedMedia, mediaFor, siteContact } from "@/config/site-media";
 import { QuickCheck } from "./QuickCheck";
 import { previewTrades } from "@/server/persona-preview";
 import { SolutionIcon } from "./Icon";
+import { InsightGrid } from "@/ui/site/Insights";
+import { newsInsight } from "@/ui/site/insight-items";
 import { MediaFrame } from "./Media";
 import { Groups } from "./Structure";
 import type { PersonaPreview } from "@/server/persona-preview";
@@ -211,22 +213,8 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
           <span className="lp-eyebrow">{s.site.sub.news}</span>
           <h2 className="big">{s.site.newsTitle}</h2>
           <p className="lede">{s.site.newsSub}</p>
-          <div className="lp-news">
-            {news.slice(0, 6).map((n) => (
-              <article key={n.url} className="lp-card">
-                <div className="src"><span>{n.publisher} · {n.date}</span></div>
-                <h3><a href={n.url} target="_blank" rel="noopener nofollow">{n.title}</a></h3>
-                <div className="take"><b>{s.site.take}</b>{n.takeaway}</div>
-              </article>
-            ))}
-            {!news.length && sample.map((n) => (
-              <article key={n.t.en} className="lp-card">
-                <div className="src"><span>{n.src} · {n.date}</span></div>
-                <h3>{pick(n.t, locale)}</h3>
-                <div className="take"><b>{s.site.take}</b>{pick(n.ai, locale)}</div>
-              </article>
-            ))}
-          </div>
+          {news.length > 0 && <InsightGrid locale={locale} items={news.slice(0, 6).map((n, i) => newsInsight(n, slug, locale, c, s.site.take, i))} />}
+          {!news.length && sample.length > 0 && <InsightGrid locale={locale} items={sample.map((n, i) => ({ ...newsInsight({ url: `#news-${i}`, publisher: n.src, date: n.date, title: pick(n.t, locale), takeaway: pick(n.ai, locale) }, slug, locale, c, s.site.take, i), external: false, href: "", cta: "" }))} />}
           {!news.length && !sample.length && <p className="muted">{s.site.newsEmpty}</p>}
         </div>
       </section>

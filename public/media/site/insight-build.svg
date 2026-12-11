@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- the brand steps being built, one block placed in orange -->
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <rect x="300" y="420" width="130" height="90" rx="10"/><rect x="440" y="420" width="130" height="90" rx="10"/><rect x="580" y="420" width="130" height="90" rx="10"/><rect x="720" y="420" width="130" height="90" rx="10"/>
+    <rect x="440" y="320" width="130" height="90" rx="10"/><rect x="580" y="320" width="130" height="90" rx="10"/><rect x="720" y="320" width="130" height="90" rx="10"/>
+    <rect x="720" y="220" width="130" height="90" rx="10"/></g>
+  <rect x="580" y="220" width="130" height="90" rx="10" fill="none" stroke="#4a4f5a" stroke-width="4" stroke-dasharray="14 12"/>
+  <g transform="translate(720 90)"><rect width="130" height="90" rx="10" fill="#FF5A1F"/><path d="M65 110v40M50 135l15 15 15-15" fill="none" stroke="#FF5A1F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

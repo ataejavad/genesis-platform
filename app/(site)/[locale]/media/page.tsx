@@ -4,8 +4,13 @@ import { notFound } from "next/navigation";
 import { MEDIA } from "@/config/media";
 import { isLocale } from "@/config/locales";
 import { copyFor } from "@/config/site-copy";
+import type { InsightKind } from "@/config/site-media";
 import { getDb } from "@/db";
+import { listPublished } from "@/server/content";
+import { listIndustrySites } from "@/server/industry-sites";
 import { publicMedia } from "@/server/media";
+import { InsightGrid } from "@/ui/site/Insights";
+import { hubInsight, pageInsight, postInsight, postKind } from "@/ui/site/insight-items";
 
 export const dynamic = "force-dynamic";
 
@@ -15,52 +20,52 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: c.media.title, description: c.media.sub };
 }
 
-// The posts we publish on our LinkedIn company page, kept on our own site too (Javad 2026-11-24): every post ends in the
-// free check-up or the newsletter, and the newsletter sign-up sits in the footer of this page.
-const URL_RE = /(https?:\/\/[^\s]+)/g;
-function Text({ text }: { text: string }) {
-  return (
-    <p style={{ whiteSpace: "pre-line", margin: 0, lineHeight: 1.6 }}>
-      {text.split(URL_RE).map((part, i) => (i % 2 ? <a key={i} href={part} rel="noopener" style={{ wordBreak: "break-all" }}>{part.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}</a> : part))}
-    </p>
-  );
-}
+const KINDS: InsightKind[] = ["news", "pain", "build", "solution", "guide"];
 
-export default async function Media({ params }: { params: Promise<{ locale: string }> }) {
+// Insights (Javad 2026-12-11): every item is a card with a picture, side by side as a mosaic, the newest twice as large.
+// Our LinkedIn posts (kept on our own site too, Javad 2026-11-24) and published guides; below, one card per live industry
+// hub that opens its news. Each post has its own page with the full text, the source and the check-up or newsletter.
+export default async function Media({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ k?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const { k } = await searchParams;
   const c = copyFor(locale);
-  const posts = await publicMedia(getDb()).catch(() => []);
+  const db = getDb();
+  const [posts, pages, sites] = await Promise.all([
+    publicMedia(db).catch(() => []),
+    listPublished(db, locale).catch(() => []),
+    listIndustrySites(db, locale).catch(() => []),
+  ]);
+  const all = [
+    ...posts.map((p) => ({ ...postInsight(p, locale, c), k: postKind(p.theme) })),
+    ...pages.filter((p) => p.type !== "industry-hub").map((p) => ({ ...pageInsight(p, locale, c), k: "guide" as InsightKind })),
+  ].sort((a, b) => b.at - a.at);
+  const kinds = KINDS.filter((x) => all.some((i) => i.k === x));
+  const filter = kinds.includes(k as InsightKind) ? (k as InsightKind) : null;
+  const items = filter ? all.filter((i) => i.k === filter) : all;
+  const hubs = sites.filter((x) => x.live).map((h) => hubInsight(h, locale, c));
   return (
-    <main className="wrap-site section" style={{ maxWidth: 760 }}>
-      <h1>{c.media.title}</h1>
-      <p className="lead muted" style={{ margin: "8px 0 16px" }}>{c.media.sub}</p>
+    <main className="lp-wrap section" style={{ paddingTop: 48, paddingBottom: 72 }}>
+      <h1 className="lp-page-title">{c.media.title}</h1>
+      <p className="lead muted" style={{ margin: "0 0 16px", maxWidth: 760 }}>{c.media.sub}</p>
       <div className="row" style={{ marginBottom: 28 }}>
-        <a className="btn primary sm" href="#newsletter">{c.media.newsletter}</a>
-        <a className="btn sm" href={MEDIA.linkedinPage} rel="noopener">{c.media.follow}</a>
+        <a className="lp-btn or sm" href="#newsletter">{c.media.newsletter}</a>
+        <a className="lp-btn line sm" href={MEDIA.linkedinPage} rel="noopener">{c.media.follow}</a>
       </div>
-      {posts.length === 0 && <div className="card muted">{c.media.empty}</div>}
-      <div className="stack" style={{ gap: 28 }}>
-        {posts.map((p) => {
-          const rest = p.body.startsWith(p.title) ? p.body.slice(p.title.length).trim() : p.body;
-          return (
-            <article key={p.id} className="card" id={`post-${p.id.slice(0, 8)}`} lang={p.lang} style={{ padding: 0, overflow: "hidden" }}>
-              {p.imageUrl && <img src={p.imageUrl} alt={p.title} width={1200} height={1200} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />}
-              <div style={{ padding: 20 }}>
-                <div className="muted small">{p.publishedAt?.toISOString().slice(0, 10)}</div>
-                <h2 style={{ margin: "6px 0 12px" }}>{p.title}</h2>
-                <Text text={rest} />
-                {p.sourceUrl && <p className="small muted" style={{ marginTop: 12 }}>{c.media.source}: <a href={p.sourceUrl} rel="noopener">{p.sourceTitle ?? p.sourceUrl}</a></p>}
-                <div className="row" style={{ marginTop: 16 }}>
-                  {p.cta === "checkup"
-                    ? <Link className="btn primary sm" href={`/${locale}/checkup?from=media-${p.id.slice(0, 8)}${p.industry ? `&industry=${p.industry}` : ""}`}>{c.media.checkup}</Link>
-                    : <a className="btn primary sm" href="#newsletter">{c.media.newsletter}</a>}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {kinds.length > 1 && (
+        <nav className="lp-ins-filter" aria-label={c.media.title}>
+          <Link className={filter ? "" : "on"} href={`/${locale}/media`}>{c.media.all}</Link>
+          {kinds.map((x) => <Link key={x} className={filter === x ? "on" : ""} href={`/${locale}/media?k=${x}`}>{c.media.kinds[x]}</Link>)}
+        </nav>
+      )}
+      {items.length ? <InsightGrid items={items} locale={locale} feature={!filter} /> : <div className="card muted">{c.media.empty}</div>}
+      {hubs.length > 0 && (
+        <section style={{ marginTop: 64 }} id="hubs">
+          <h2 style={{ fontSize: 26, margin: "0 0 8px" }}>{c.media.hubsTitle}</h2>
+          <p className="muted" style={{ margin: "0 0 20px", maxWidth: 760 }}>{c.media.hubsSub}</p>
+          <InsightGrid items={hubs} locale={locale} />
+        </section>
+      )}
     </main>
   );
 }

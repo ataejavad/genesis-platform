@@ -548,6 +548,17 @@ export async function publicMedia(db: Db, now = new Date(), limit = 30) {
     .limit(limit);
 }
 
+/** One published post for its own page on the site (Insights card → article). Unknown, unpublished or future posts: null. */
+export async function publicMediaPost(db: Db, id: string, now = new Date()) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [row] = await db
+    .select({ id: mediaPosts.id, title: mediaPosts.title, body: mediaPosts.body, lang: mediaPosts.lang, theme: mediaPosts.theme, cta: mediaPosts.cta, industry: mediaPosts.industry, imageUrl: mediaPosts.imageUrl, sourceUrl: mediaPosts.sourceUrl, sourceTitle: mediaPosts.sourceTitle, publishedAt: mediaPosts.publishedAt })
+    .from(mediaPosts)
+    .where(and(eq(mediaPosts.id, id), eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "posted"), isNotNull(mediaPosts.publishedAt), lte(mediaPosts.publishedAt, now)))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function mediaList(db: Db, limit = 80) {
   return db.select().from(mediaPosts).orderBy(desc(mediaPosts.week), asc(mediaPosts.channel), asc(mediaPosts.lang), asc(mediaPosts.position)).limit(limit);
 }

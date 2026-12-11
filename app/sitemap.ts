@@ -5,6 +5,7 @@ import { products } from "@/mock/site";
 import { getCatalog } from "@/server/catalog";
 import { listIndustrySites } from "@/server/industry-sites";
 import { listPublished } from "@/server/content";
+import { publicMedia } from "@/server/media";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   const fixed = Object.keys(LOCALES).flatMap((locale) => paths.map((p) => ({ url: `${base}/${locale}${p}` })));
   const pages = await listPublished(getDb());
-  return [...fixed, ...pages.map((p) => ({ url: `${base}/${p.locale}/${p.slug}`, lastModified: p.updatedAt }))];
+  // each Insights post has its own page (2026-12-11)
+  const posts = (await publicMedia(getDb()).catch(() => [])).flatMap((m) => Object.keys(LOCALES).map((locale) => ({ url: `${base}/${locale}/media/${m.id}`, lastModified: m.publishedAt ?? undefined })));
+  return [...fixed, ...posts, ...pages.map((p) => ({ url: `${base}/${p.locale}/${p.slug}`, lastModified: p.updatedAt }))];
 }

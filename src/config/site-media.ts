@@ -80,6 +80,24 @@ export const INDUSTRY_MEDIA: Record<string, Partial<Record<MediaSlot, Media>>> =
   ),
 };
 
+/** Insights cards (Javad 2026-12-11): every item is a card with a picture. A post's own image wins; otherwise one brand-made
+ * illustration per kind of item (same style as the industry covers), never stock photos or third-party images. */
+export type InsightKind = "news" | "pain" | "build" | "solution" | "guide";
+const ins = (kind: InsightKind, alt: L): Media => ({ kind: "image", src: `/media/site/insight-${kind}.svg`, width: 1200, height: 600, alt });
+export const INSIGHT_MEDIA: Record<InsightKind, Media> = {
+  news: ins("news", { en: "A news page with its source and our take highlighted", it: "Una pagina di notizie con la fonte e la nostra lettura evidenziata", de: "Eine Nachrichtenseite mit Quelle und hervorgehobener Einordnung", fa: "صفحه‌ی خبر با منبع و برداشت ما که برجسته شده" }),
+  pain: ins("pain", { en: "A work process taken apart, one weak step under the magnifier", it: "Un processo di lavoro smontato, un passaggio debole sotto la lente", de: "Ein Arbeitsablauf zerlegt, ein schwacher Schritt unter der Lupe", fa: "یک فرایند کاری که باز شده و گام ضعیفش زیر ذره‌بین است" }),
+  build: ins("build", { en: "Steps being built block by block", it: "Gradini costruiti blocco dopo blocco", de: "Stufen, Block für Block gebaut", fa: "پله‌هایی که بلوک به بلوک ساخته می‌شوند" }),
+  solution: ins("solution", { en: "A problem matched to a solution", it: "Un problema abbinato a una soluzione", de: "Ein Problem, passend zu einer Lösung", fa: "مسئله‌ای که به راه‌حلش وصل شده" }),
+  guide: ins("guide", { en: "A guide with numbered steps", it: "Una guida con passaggi numerati", de: "Ein Leitfaden mit nummerierten Schritten", fa: "راهنمایی با گام‌های شماره‌دار" }),
+};
+
+/** The picture of one Insights card: the item's own image (any https URL or /public path), else its kind's illustration. */
+export function insightMedia(kind: InsightKind, image?: string | null, alt?: string): Media {
+  const base = INSIGHT_MEDIA[kind];
+  return image ? { ...base, src: image, alt: alt ? { en: alt, fa: alt } : base.alt } : base;
+}
+
 /** The approved industry-site page's own media (hub research `media`), keyed by slot; its text is already in the page's language. */
 export function approvedMedia(list?: { slot: MediaSlot; kind: MediaKind; src: string; poster?: string; captions?: string; width: number; height: number; alt: string; caption?: string }[]) {
   const out: Partial<Record<MediaSlot, Media>> = {};
