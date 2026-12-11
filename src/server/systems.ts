@@ -1,6 +1,10 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
 import { radarKpi } from "./radar";
+import { lastEvals } from "./evals";
+import { mcpUsage } from "./mcp";
+import { networkBoard } from "./persona-network";
+import { searchStats } from "./search";
 import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
 import { realOrder, realOrg, realPartner } from "./demo";
 import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
@@ -38,6 +42,22 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "鈥
 type Ctx = { db: Db; now: Date; month: Date; agents: AgentRow[] };
 
 const KPI: Record<string, (c: Ctx) => Promise<string>> = {
+  networkWaitlist: async ({ db }) => {
+    const b = await networkBoard(db);
+    return `${b.waitlist} on the waiting list (${b.by.offer} offer 路 ${b.by.find} find 路 ${b.by.both} both) 路 gate ${b.paying}/${b.gate.paying} paying + ${b.waitlist}/${b.gate.waitlist} list${b.gate.reached ? " 路 REACHED" : ""}`;
+  },
+  searchDocs: async ({ db }) => {
+    const s = await searchStats(db);
+    return `${s.docs} documents indexed${s.provider === "local" ? " (word vectors only)" : `, ${s.semantic} with meaning vectors`}`;
+  },
+  mcpCalls: async ({ db, month }) => {
+    const u = await mcpUsage(db, month);
+    return `${u.calls} calls from ${u.callers} outside assistants this month`;
+  },
+  evalScore: async ({ db }) => {
+    const e = await lastEvals(db);
+    return e ? `${Math.round(e.score * 100)}% of golden cases pass${e.live ? " (incl. live model)" : ""}${e.low.length ? `; low: ${e.low.join(", ")}` : ""}` : "not run yet";
+  },
   filters: async () => `last run ${lastMarketRun() ?? "never"}`,
   quotes: async ({ db }) => `${await n(db.select({ n: count() }).from(customerRequests).where(and(eq(customerRequests.status, "open"), inArray(customerRequests.kind, ["solution", "change"]))))} prices promised, ${await n(db.select({ n: count() }).from(customerRequests).where(and(eq(customerRequests.status, "open"), lt(customerRequests.dueAt, new Date()))))} late`,
   complaints: async ({ db, month }) => `${await n(db.select({ n: count() }).from(complaints).where(eq(complaints.status, "open")))} open, ${await n(db.select({ n: count() }).from(complaints).where(gte(complaints.createdAt, month)))} this month`,

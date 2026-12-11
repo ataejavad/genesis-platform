@@ -57,6 +57,8 @@ export const MODULES: ModuleDef[] = [
   { n: 102, name: "Translator (hub languages)", system: "acquire", runs: "inside the hub factory", agent: "translator", uses: AI, link: "/cockpit/markets" },
   { n: 101, name: "Site analytics (PostHog EU, only after Accept all)", system: "acquire", runs: "in the visitor's browser after consent", uses: ["analytics"], link: "/cockpit/systems" },
   { n: 100, name: "Approval by risk (news + translations publish; facts to Javad)", system: "acquire", runs: "on every draft", events: ["content.auto_published", "content.reverted"], link: "/cockpit/approvals" },
+  { n: 103, name: "Semantic search (catalogue → vectors; site API + MCP)", system: "acquire", runs: "orchestrator search.index (daily 05:30) + Run now", job: "search.index", uses: ["embeddings"], kpi: "searchDocs", link: "/cockpit/systems" },
+  { n: 104, name: "MCP server for outside AI assistants (read-only catalogue)", system: "acquire", runs: "POST /api/mcp, on every call", kpi: "mcpCalls", link: "/cockpit/systems" },
   { n: 4, name: "Hub KPI: leads per hub", system: "acquire", runs: "on every view", kpi: "leadsMonth", link: "/cockpit/markets" },
   { n: 5, name: "Leads + consent", system: "acquire", runs: "hub hooks", events: ["lead.captured"], kpi: "leadsMonth", link: "/cockpit/leads" },
   { n: 6, name: "Deadline reminders", system: "acquire", runs: "daily 07:00", job: "lead.reminders", uses: MAIL, events: ["lead.reminder_due"], kpi: "reminders", link: "/cockpit/leads" },
@@ -108,6 +110,7 @@ export const MODULES: ModuleDef[] = [
   // company brains (persona, doc 00 §10): one company brain per customer; every service is a module on it
   { n: 95, name: "Company brain (persona spine: facts, people, versions; seeded from the company page)", system: "brain", runs: "every new customer + every fact added", events: ["persona.created", "persona.updated"], kpi: "personas", link: "/cockpit/personas" },
   { n: 96, name: "Service modules + gates G1–G3 (open with the first paying customer or by switch)", system: "brain", runs: "Cockpit › Company brains; customers ask on the company brain", events: ["persona.module_requested"], kpi: "personaModules", link: "/cockpit/personas" },
+  { n: 105, name: "Persona network waiting list (coming soon on the Persona page; menu item at 20 paying + list target)", system: "brain", runs: "on every sign-up", events: ["persona_network.joined"], kpi: "networkWaitlist", link: "/cockpit/leads" },
   { n: 97, name: "Contract renewal reminders (30 days before the notice date)", system: "brain", runs: "daily 07:45", job: "persona.renewals", uses: MAIL, events: ["persona.renewal_due"], kpi: "renewals", link: "/cockpit/personas" },
   { n: 98, name: "Suggested work for the customer's team (a manager decides: AI Act)", system: "brain", runs: "modules and team suggest; customer managers decide", events: ["persona.task_suggested", "persona.task_decided"], kpi: "suggestions", link: "/cockpit/personas" },
 
@@ -159,6 +162,7 @@ export const MODULES: ModuleDef[] = [
   { n: 66, name: "Orchestrator", system: "machine", runs: "worker / local mode, every minute", kpi: "jobsFailed", link: "/cockpit/agents#jobs" },
   { n: 67, name: "Daily brief", system: "machine", runs: "daily 08:00", job: "daily.report", uses: CHAT, link: "/cockpit" },
   { n: 68, name: "Agent budgets", system: "machine", runs: "hourly", job: "agents.budget", events: ["agent.paused"], kpi: "aiSpend", link: "/cockpit/agents" },
+  { n: 106, name: "Agent quality evals (golden cases: CI on every push + weekly live model check)", system: "machine", runs: "CI + weekly Monday 06:30", job: "agents.evals", events: ["agent.evals_completed"], kpi: "evalScore", link: "/cockpit/systems" },
   { n: 69, name: "Experiments + lessons", system: "machine", runs: "daily 07:30", job: "experiments", events: ["experiment.ready", "experiment.decided"], kpi: "lessonsActive", link: "/cockpit/experiments" },
   { n: 71, name: "Emergency stop + switches", system: "machine", runs: "Cockpit › Systems", events: ["switch.changed"], link: "/cockpit/systems" },
   { n: 78, name: "AI scout", system: "machine", runs: "day 3 06:00", agent: "ai-scout", job: "ai.scout", uses: AI, webSearch: true, link: "/cockpit/experiments" },

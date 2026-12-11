@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics" | "embeddings";
 
 export type ProviderOption = {
   id: string;
@@ -178,6 +178,17 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "posthog", label: "PostHog EU cloud (Frankfurt)", keys: ["POSTHOG_KEY"], state: "ready", note: "Free up to 1M events + 5k replays a month. Loads only after the visitor presses Accept all." },
       { id: "none", label: "No analytics", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "embeddings",
+    label: "Semantic search vectors",
+    why: "search by meaning on the site, the public API and the MCP server for outside AI assistants",
+    env: "EMBEDDINGS_PROVIDER",
+    options: [
+      { id: "gemini", label: "Google Gemini embeddings (free tier)", keys: ["GEMINI_API_KEY"], state: "ready", note: "Only public catalogue text is embedded (no personal data), so the free tier is fine." },
+      { id: "openai-compatible", label: "OpenAI-compatible embeddings (Mistral, a local model …)", keys: [], state: "planned" },
+      { id: "local", label: "Local word vectors (free, no key; matches words, not meaning)", keys: [], state: "ready", fallback: true },
     ],
   },
 ];

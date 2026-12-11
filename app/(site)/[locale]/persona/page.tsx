@@ -3,6 +3,8 @@ import Link from "next/link";
 import { structureCopy } from "@/config/structure-copy";
 import { mediaFor } from "@/config/site-media";
 import { HowItWorks, Levels, Stairs } from "@/ui/site/Structure";
+import { visitorCountries, visitorIndustry } from "@/ui/site/country";
+import { PersonaNetwork } from "@/ui/site/PersonaNetwork";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -16,6 +18,7 @@ export default async function PersonaPage({ params }: Props) {
   const { locale } = await params;
   const s = structureCopy(locale);
   const checkup = `/${locale}/checkup`;
+  const [countries, industry] = await Promise.all([visitorCountries(locale), visitorIndustry().catch(() => undefined)]);
   return (
     <main>
       <section className="lp-hero">
@@ -52,6 +55,7 @@ export default async function PersonaPage({ params }: Props) {
           <Levels s={s} locale={locale} />
         </div>
       </section>
+      <PersonaNetwork locale={locale} country={countries[0] ?? "IT"} industry={industry?.slug ?? null} brand={process.env.SITE_NAME ?? "Legend Partner"} />
       <section className="lp-sec tight">
         <div className="lp-wrap">
           <h2 className="big">{s.persona.notTitle}</h2>

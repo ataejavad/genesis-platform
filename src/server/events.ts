@@ -10,6 +10,8 @@ export type EventType =
   | "content.rejected"
   | "lead.captured"
   | "site_chat.need"
+  | "persona_network.joined"
+  | "agent.evals_completed"
   | "site_chat.human_requested"
   | "checkup.completed"
   | "checkup.unlocked"
