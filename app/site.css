@@ -463,3 +463,20 @@ a.lp-cc:hover { border-color: var(--fg); }
 .lp-sector .lp-site h3 { font-size: 18px; }
 @media (max-width: 1080px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) { .lp-sites, .lp-sector .lp-sites { grid-template-columns: 1fr; } .lp-page-title { font-size: 30px; } }
+
+/* ───── Personalised blocks (2026-12-11): same template, only content changes ───── */
+.lp-fy-strip { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; color: var(--ink-muted); }
+.lp-fy-strip b { color: var(--ink-fg); }
+.lp-fy-strip a { color: var(--or); }
+.lp-fy-strip .why summary { cursor: pointer; color: var(--ink-muted); text-decoration: underline dotted; }
+.lp-fy-strip .why[open] p { margin: 6px 0 0; max-width: 520px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--or-deep); cursor: pointer; font: inherit; text-decoration: underline; }
+.lp-fy .fy-k { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--or-deep); }
+.lp-fy .fy-left { align-self: flex-start; font-size: 12px; font-weight: 700; background: var(--or); color: #111; border-radius: 999px; padding: 2px 10px; }
+.lp-fy .fy-why { font-size: 12px; color: var(--ink-muted); }
+.lp-fy .lp-btn { align-self: flex-start; }
+.lp-nudge { position: absolute; bottom: 64px; inset-inline-end: 0; width: 250px; text-align: start; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.12); font: 500 14px/1.35 inherit; cursor: pointer; }
+.lp-my-site { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: stretch; }
+@media (max-width: 860px) { .lp-my-site { grid-template-columns: 1fr; } .lp-nudge, .lp-fy-strip .opt { display: none; } }
+.lp-fy .lp-card > p.muted { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+.lp-fy .lp-card .take { margin-top: auto; }

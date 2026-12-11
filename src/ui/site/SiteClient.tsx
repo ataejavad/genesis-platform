@@ -7,9 +7,20 @@ import type { SiteCopy } from "@/config/site-copy";
 export function CookieBanner({ c }: { c: SiteCopy }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    try { setOpen(!localStorage.getItem("consent")); } catch { setOpen(true); }
+    try {
+      const v = localStorage.getItem("consent");
+      setOpen(!v);
+      // choices made before the consent cookie existed (2026-12-11)
+      if (v && !document.cookie.includes("consent=")) document.cookie = `consent=${v}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`;
+    } catch { setOpen(true); }
   }, []);
-  const choose = (v: string) => { try { localStorage.setItem("consent", v); } catch {} setOpen(false); };
+  // the choice is also a cookie so the server knows what it may keep (personalisation, visitor record)
+  const choose = (v: string) => {
+    try { localStorage.setItem("consent", v); } catch {}
+    document.cookie = `consent=${v}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`;
+    window.dispatchEvent(new Event("lp:consent"));
+    setOpen(false);
+  };
   if (!open) return null;
   return (
     <div className="cookie" role="dialog" aria-label="cookies">

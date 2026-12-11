@@ -131,7 +131,7 @@ const tradeOf = (x: SiteRow) => x.label.split(" · ")[0];
  * it comes from the visitor (saved choice → site language → IP), and the card opens that industry's site in it, or in the
  * first country where the industry is live. "All industries" lists every industry with its countries to pick another one.
  */
-export function SiteCards({ s, locale, sites, countries = [], limit = 6 }: { s: StructureCopy; locale: string; sites: SiteRow[]; countries?: string[]; limit?: number }) {
+export function SiteCards({ s, locale, sites, countries = [], limit = 6, list = true }: { s: StructureCopy; locale: string; sites: SiteRow[]; countries?: string[]; limit?: number; list?: boolean }) {
   const region = new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" });
   const rank = (cc: string) => { const i = countries.indexOf(cc); return i < 0 ? 99 : i; };
   const byIndustry = [...new Set(sites.map((x) => x.industry))].map((industry) => {
@@ -163,7 +163,7 @@ export function SiteCards({ s, locale, sites, countries = [], limit = 6 }: { s: 
   return (
     <>
       <div className="lp-sites">{byIndustry.slice(0, limit).map(card)}</div>
-      <details className="lp-all">
+      {list && <details className="lp-all">
         <summary>{s.home.allIndustries} ({byIndustry.length})</summary>
         <ul>
           {byIndustry.map(({ industry, rows }) => (
@@ -178,7 +178,7 @@ export function SiteCards({ s, locale, sites, countries = [], limit = 6 }: { s: 
           ))}
         </ul>
         <Link className="more" href={`/${locale}/explore`}>{s.home.notListed} →</Link>
-      </details>
+      </details>}
     </>
   );
 }

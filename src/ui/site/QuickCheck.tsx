@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import type { StructureCopy } from "@/config/structure-copy";
 import type { Focus, PersonaPreview } from "@/server/persona-preview";
+import type { ForYouCopy } from "@/config/foryou-copy";
+import { rememberIndustry } from "@/ui/site/Remember";
+import { consentAll, sendSignals } from "@/ui/site/Visitor";
 
 type Trade = { industry: string; country: string; label: string };
 type Props = {
@@ -16,6 +19,9 @@ type Props = {
   /** industry site: the trade is fixed, no picker */
   fixed?: boolean;
   contact: { phone: string | null; whatsapp: string | null };
+  /** a visitor we already know: their findings open directly (personalised hero) */
+  known?: PersonaPreview | null;
+  fy?: ForYouCopy["check"];
 };
 
 const FOCUS: Focus[] = ["deadlines", "tenders", "leak"];
@@ -37,14 +43,15 @@ export function TalkButtons({ q, contact }: { q: StructureCopy["quick"]; contact
  * The hero's 60-second check (research "Competitor site hooks", Javad 2026-12-10): one field, three questions as chips,
  * a first Persona with three money findings shown before any sign-up; the email only saves it and starts weekly alerts.
  */
-export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact }: Props) {
+export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, known, fy }: Props) {
   const first = trades.find((t) => t.industry === initial?.industry && t.country === initial?.country) ?? trades[0];
   const [trade, setTrade] = useState(first ? `${first.industry}:${first.country}` : "");
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<Focus>("deadlines");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [res, setRes] = useState<PersonaPreview | null>(null);
+  const [res, setRes] = useState<PersonaPreview | null>(known ?? null);
+  const [remembered, setRemembered] = useState(!!known);
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -59,7 +66,13 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact }
     try {
       const r = await fetch("/api/v1/persona-preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query, industry, country, locale, focus: f }) });
       if (!r.ok) throw new Error(String(r.status));
-      setRes((await r.json()) as PersonaPreview);
+      const out = (await r.json()) as PersonaPreview;
+      setRes(out);
+      // the check is the visitor's own choice: their trade is kept; the company only with "accept all" or "remember me"
+      rememberIndustry(industry);
+      const company = { name: out.company.name.slice(0, 120), vat: out.company.vat, ...(/^([A-Za-z]{2})?[\d\s.-]{8,15}$/.test(query.trim()) ? { number: query.trim().slice(0, 20) } : {}) };
+      void sendSignals({ company, industry, country, focus: f, locale });
+      setRemembered(consentAll());
     } catch {
       setErr(q.error);
     } finally {
@@ -102,6 +115,14 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact }
             <p>{fill(q.sub, { trade: tradeName })}</p>
             {res.company.vat === "verified" && <p className="vat ok">✓ {q.vatOk}</p>}
             {res.company.vat === "not_found" && <p className="vat">{q.vatNo}</p>}
+            {fy && (
+              <p className="vat">
+                {remembered ? <>✓ {fy.remembered}</> : (
+                  <button type="button" className="linkish" onClick={async () => { await sendSignals({ company: { name: res.company.name.slice(0, 120), vat: res.company.vat }, industry, country, focus: res.focus, locale, remember: true }); setRemembered(true); }}>{fy.remember}</button>
+                )}
+                {" · "}<button type="button" className="linkish" onClick={() => { setRes(null); setSaved(false); }}>{fy.again}</button>
+              </p>
+            )}
           </div>
         </div>
         <ol className="finds">

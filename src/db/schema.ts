@@ -1727,3 +1727,40 @@ export const personaModules = pgTable(
   },
   (t) => [primaryKey({ columns: [t.orgId, t.module] })],
 );
+
+/* ───────────── Site visitors (Javad 2026-12-11): what we learn about each visitor, for personalisation and marketing ───────────── */
+
+// One row per browser that accepted all cookies, or that we recognise (email link, "remember me", login). Nothing is
+// stored for visitors who only allowed necessary cookies. The company (CRM) is the prospect row it links to; the person
+// becomes a lead only through the normal capture with consent. Anonymous rows are deleted after 13 months (retention.ts).
+export const visitors = pgTable(
+  "visitors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // "all" (cookie banner) or "remember" (pressed "remember me" after the check) or "link" (arrived from our email)
+    basis: text("basis").notNull(),
+    level: integer("level").notNull().default(0),
+    country: text("country"),
+    industry: text("industry"),
+    companyName: text("company_name"),
+    vat: text("vat"),
+    vatStatus: text("vat_status"),
+    prospectId: uuid("prospect_id").references(() => prospects.id, { onDelete: "set null" }),
+    leadId: uuid("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    locale: text("locale"),
+    needs: text("needs").array().notNull().default(sql`'{}'::text[]`),
+    terms: text("terms").array().notNull().default(sql`'{}'::text[]`),
+    // first-touch and later sources: utm source/campaign, referrer host, our own ?from= tags
+    sources: text("sources").array().notNull().default(sql`'{}'::text[]`),
+    // last 30 pages (path + time), newest first
+    pages: jsonb("pages").$type<{ p: string; at: string }[]>().notNull().default([]),
+    visits: integer("visits").notNull().default(1),
+    pageViews: integer("page_views").notNull().default(0),
+    // what the 60-second check and the chat found (focus, needs said in chat)
+    facts: jsonb("facts").$type<Record<string, unknown>>().notNull().default({}),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("visitors_last_seen_idx").on(t.lastSeenAt), index("visitors_prospect_idx").on(t.prospectId), index("visitors_industry_idx").on(t.industry, t.country)],
+);

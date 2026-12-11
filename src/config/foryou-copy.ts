@@ -1,0 +1,133 @@
+// Words of the personalised blocks (Javad 2026-12-11). Public site text lives in per-language dictionaries (CLAUDE.md).
+// Results wording only: no "AI", no "algorithm", no "tracking" (sell results, not tools).
+
+const en = {
+  strip: {
+    for: "For {who}",
+    soon: "{n} deadlines in the next 90 days",
+    open: "See your priorities",
+    all: "See everything",
+    change: "Change industry",
+    why: "Why am I seeing this?",
+    whyText: "This page is tailored to {reasons}. From your IP address we use only the country.",
+    forget: "Delete my data",
+    myData: "My data",
+  },
+  who: { trade: "{trade}", company: "{company}" },
+  reasons: { login: "your account", email: "the link in our email", check: "your 60-second check", behavior: "your choices and searches on this site", ip: "your country" },
+  why: { deadlines: "incentives & deadlines", tenders: "tenders", sales: "more customers", service: "calls & service", money: "costs", law: "rules", team: "team", term: "your search", trade: "your trade" },
+  kinds: { deadline: "Deadline", tender: "Tender", news: "News", service: "Solution" },
+  daysLeft: "{n} days left",
+  read: "Read",
+  details: "Details",
+  weDo: "What we do",
+  picked: { kicker: "Your priorities", title: "{who}: your priorities this month", sub: "Selected for your trade and your answers. Every item cites its source." },
+  mySite: { kicker: "Your industry", title: "{trade} hub in {country}: deadlines, incentives, tenders and solutions, in one place", sub: "The opportunities and costs you may be missing in your sector, updated every week.", other: "Other industries" },
+  solutions: { title: "{trade}: solutions", sub: "Ranked by your priorities.", all: "All solutions" },
+  news: { title: "{trade}: news and analysis", sub: "What each development means for your business.", empty: "No new developments for your trade this week." },
+  levels: "{trade}: Persona levels",
+  band: { title: "Let us handle these for {who}", sub: "A free 2-minute check-up shows which of these priorities we can take off your desk first.", cta: "Start the free check-up" },
+  check: { kicker: "Your Persona, {company}", remember: "Remember my company on this device", remembered: "Remembered on this device", again: "Check another company" },
+  nudge: "{who}: {n} priorities this month. Questions? Ask us.",
+  tenderAlert: { title: "Public tenders in your sector, every week", text: "New tenders that fit your firm, by email every Monday. Free." },
+};
+export type ForYouCopy = typeof en;
+
+const it: ForYouCopy = {
+  strip: {
+    for: "Per {who}",
+    soon: "{n} scadenze nei prossimi 90 giorni",
+    open: "Vedi le tue priorità",
+    all: "Vedi tutto",
+    change: "Cambia settore",
+    why: "Perché vedo questi contenuti?",
+    whyText: "Questa pagina è personalizzata in base a {reasons}. Del tuo indirizzo IP usiamo solo il paese.",
+    forget: "Cancella i miei dati",
+    myData: "I miei dati",
+  },
+  who: { trade: "{trade}", company: "{company}" },
+  reasons: { login: "il tuo account", email: "il link nella nostra email", check: "il tuo check di 60 secondi", behavior: "le tue scelte e ricerche su questo sito", ip: "il tuo paese" },
+  why: { deadlines: "incentivi e scadenze", tenders: "gare", sales: "più clienti", service: "chiamate e assistenza", money: "costi", law: "norme", team: "personale", term: "la tua ricerca", trade: "il tuo settore" },
+  kinds: { deadline: "Scadenza", tender: "Gara", news: "Notizia", service: "Soluzione" },
+  daysLeft: "mancano {n} giorni",
+  read: "Leggi",
+  details: "Dettagli",
+  weDo: "Cosa facciamo",
+  picked: { kicker: "Le tue priorità", title: "{who}: le priorità di questo mese", sub: "Selezionate per il tuo settore e le tue risposte. Ogni scheda cita la fonte." },
+  mySite: { kicker: "Il tuo settore", title: "Hub {trade} in {country}: scadenze, incentivi, gare e soluzioni, in un unico posto", sub: "Le opportunità e i costi che rischi di perdere nel tuo settore, aggiornati ogni settimana.", other: "Altri settori" },
+  solutions: { title: "{trade}: soluzioni", sub: "In ordine di priorità per la tua impresa.", all: "Tutte le soluzioni" },
+  news: { title: "{trade}: notizie e analisi", sub: "Cosa significa ogni novità per la tua impresa.", empty: "Nessuna novità per il tuo settore questa settimana." },
+  levels: "{trade}: livelli Persona",
+  band: { title: "Ce ne occupiamo noi, per {who}", sub: "Un check-up gratuito di 2 minuti mostra quali di queste priorità possiamo gestire per prime al posto tuo.", cta: "Inizia il check-up gratuito" },
+  check: { kicker: "La tua Persona, {company}", remember: "Ricorda la mia azienda su questo dispositivo", remembered: "Ricordata su questo dispositivo", again: "Controlla un'altra azienda" },
+  nudge: "{who}: {n} priorità questo mese. Domande? Scrivici.",
+  tenderAlert: { title: "Gare pubbliche del tuo settore, ogni settimana", text: "Le nuove gare adatte alla tua impresa, via email ogni lunedì. Gratis." },
+};
+
+const de: ForYouCopy = {
+  strip: {
+    for: "Für {who}",
+    soon: "{n} Fristen in den nächsten 90 Tagen",
+    open: "Ihre Prioritäten ansehen",
+    all: "Alles ansehen",
+    change: "Branche ändern",
+    why: "Warum sehe ich das?",
+    whyText: "Diese Seite ist auf {reasons} zugeschnitten. Von Ihrer IP-Adresse verwenden wir nur das Land.",
+    forget: "Meine Daten löschen",
+    myData: "Meine Daten",
+  },
+  who: { trade: "{trade}", company: "{company}" },
+  reasons: { login: "Ihr Konto", email: "den Link in unserer E-Mail", check: "Ihren 60-Sekunden-Check", behavior: "Ihre Auswahl und Suchen auf dieser Website", ip: "Ihr Land" },
+  why: { deadlines: "Förderungen & Fristen", tenders: "Ausschreibungen", sales: "mehr Kunden", service: "Anrufe & Service", money: "Kosten", law: "Vorschriften", team: "Personal", term: "Ihre Suche", trade: "Ihre Branche" },
+  kinds: { deadline: "Frist", tender: "Ausschreibung", news: "News", service: "Lösung" },
+  daysLeft: "noch {n} Tage",
+  read: "Lesen",
+  details: "Details",
+  weDo: "Was wir tun",
+  picked: { kicker: "Ihre Prioritäten", title: "{who}: Ihre Prioritäten in diesem Monat", sub: "Ausgewählt für Ihre Branche und Ihre Angaben. Jeder Eintrag nennt seine Quelle." },
+  mySite: { kicker: "Ihre Branche", title: "Hub {trade} in {country}: Fristen, Förderungen, Ausschreibungen und Lösungen, an einem Ort", sub: "Chancen und Kosten, die Ihnen in Ihrer Branche entgehen können, jede Woche aktuell.", other: "Andere Branchen" },
+  solutions: { title: "{trade}: Lösungen", sub: "Nach Ihren Prioritäten geordnet.", all: "Alle Lösungen" },
+  news: { title: "{trade}: News und Analysen", sub: "Was jede Entwicklung für Ihren Betrieb bedeutet.", empty: "Diese Woche keine neuen Entwicklungen in Ihrer Branche." },
+  levels: "{trade}: Persona-Stufen",
+  band: { title: "Wir kümmern uns darum, für {who}", sub: "Ein kostenloser 2-Minuten-Check zeigt, welche dieser Prioritäten wir Ihnen zuerst abnehmen können.", cta: "Kostenlosen Check starten" },
+  check: { kicker: "Ihre Persona, {company}", remember: "Mein Unternehmen auf diesem Gerät merken", remembered: "Auf diesem Gerät gemerkt", again: "Anderes Unternehmen prüfen" },
+  nudge: "{who}: {n} Prioritäten in diesem Monat. Fragen? Schreiben Sie uns.",
+  tenderAlert: { title: "Öffentliche Ausschreibungen Ihrer Branche, jede Woche", text: "Neue passende Ausschreibungen jeden Montag per E-Mail. Kostenlos." },
+};
+
+const fa: ForYouCopy = {
+  strip: {
+    for: "برای {who}",
+    soon: "{n} مهلت در ۹۰ روز آینده",
+    open: "اولویت‌های شما",
+    all: "دیدن همه",
+    change: "تغییر صنعت",
+    why: "چرا این را می‌بینم؟",
+    whyText: "این صفحه بر اساس {reasons} تنظیم شده است. از نشانی IP شما فقط کشور استفاده می‌شود.",
+    forget: "حذف داده‌های من",
+    myData: "داده‌های من",
+  },
+  who: { trade: "{trade}", company: "{company}" },
+  reasons: { login: "حساب شما", email: "لینک ایمیل ما", check: "چک ۶۰ ثانیه‌ای شما", behavior: "انتخاب‌ها و جستجوهای شما در این سایت", ip: "کشور شما" },
+  why: { deadlines: "مشوق‌ها و مهلت‌ها", tenders: "مناقصه‌ها", sales: "مشتری بیشتر", service: "تماس و خدمات", money: "هزینه‌ها", law: "مقررات", team: "نیرو", term: "جستجوی شما", trade: "صنعت شما" },
+  kinds: { deadline: "مهلت", tender: "مناقصه", news: "خبر", service: "راه‌حل" },
+  daysLeft: "{n} روز مانده",
+  read: "بخوانید",
+  details: "جزئیات",
+  weDo: "کار ما",
+  picked: { kicker: "اولویت‌های شما", title: "{who}: اولویت‌های این ماه", sub: "بر اساس صنعت و پاسخ‌های شما انتخاب شده‌اند. منبع هر مورد ذکر شده است." },
+  mySite: { kicker: "صنعت شما", title: "هاب {trade} در {country}: مهلت‌ها، مشوق‌ها، مناقصه‌ها و راه‌حل‌ها، یک‌جا", sub: "فرصت‌ها و هزینه‌هایی که ممکن است در صنعتتان از دست بدهید، هر هفته به‌روز.", other: "صنایع دیگر" },
+  solutions: { title: "{trade}: راه‌حل‌ها", sub: "به ترتیب اولویت‌های شما.", all: "همه‌ی راه‌حل‌ها" },
+  news: { title: "{trade}: اخبار و تحلیل", sub: "معنای هر تحول برای کسب‌وکار شما.", empty: "این هفته تحول تازه‌ای در صنعت شما نبوده است." },
+  levels: "{trade}: سطح‌های پرسونا",
+  band: { title: "این کارها را ما برای {who} انجام می‌دهیم", sub: "یک چک‌آپ رایگان ۲ دقیقه‌ای نشان می‌دهد کدام اولویت را اول از دوش شما برمی‌داریم.", cta: "شروع چک‌آپ رایگان" },
+  check: { kicker: "پرسونای شما، {company}", remember: "شرکتم را روی این دستگاه به خاطر بسپار", remembered: "روی این دستگاه ذخیره شد", again: "بررسی شرکت دیگر" },
+  nudge: "{who}: {n} اولویت در این ماه. سؤالی دارید؟ بپرسید.",
+  tenderAlert: { title: "مناقصه‌های دولتی صنعت شما، هر هفته", text: "مناقصه‌های تازهٔ مناسب شرکت شما، هر دوشنبه با ایمیل. رایگان." },
+};
+
+const BY_LANG: Record<string, ForYouCopy> = { en, it, de, fa };
+export const forYouCopy = (locale: string): ForYouCopy => BY_LANG[locale.slice(0, 2)] ?? en;
+// numbers in the reader's digits (Persian: ۲۰, not 20)
+export const fillIn = (s: string, v: Record<string, string | number>, locale = "en") =>
+  s.replace(/\{(\w+)\}/g, (_, k) => (typeof v[k] === "number" ? (v[k] as number).toLocaleString(locale.slice(0, 2)) : String(v[k] ?? "")));
