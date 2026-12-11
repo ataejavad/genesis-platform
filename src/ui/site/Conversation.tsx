@@ -172,7 +172,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     if (stage === "hEmail") {
       if (!isEmail(text)) return say(bot(f.badEmail));
       setHEmail(text.trim());
-      say(bot(`${f.consentAsk} ${f.consent.replace("{brand}", brand)}`));
+      say(bot(lang === "fa" ? `${f.consentAsk} «${f.consent.replace("{brand}", brand)}»` : `${f.consentAsk} “${f.consent.replace("{brand}", brand)}”`));
       return setStage("hConsent");
     }
     if (stage === "hConsent") {
