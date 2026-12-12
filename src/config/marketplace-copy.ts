@@ -12,7 +12,7 @@ export type MarketplaceCopy = {
   flow: { you: string; market: string; others: string; assistants: string; caption: string };
   all: string;
   search: string;
-  card: { offers: string; needs: string; ai: string; own: string; request: string; website: string };
+  card: { offers: string; needs: string; ai: string; own: string; request: string; website: string; persona: string };
   exampleBadge: string;
   exampleNote: string;
   examples: Example[];
@@ -38,13 +38,13 @@ export type MarketplaceCopy = {
 };
 
 const en: MarketplaceCopy = {
-  eyebrow: "Persona Marketplace · early access",
+  eyebrow: "Persona Marketplace · live",
   title: "Companies and their Personas, ready to do business",
   sub: "Where companies' digital twins meet, present their services and products, and close deals.",
   flow: { you: "Your company's Persona", market: "Persona Marketplace", others: "Other companies' Personas", assistants: "Buyers' AI assistants", caption: "Personas present offers, answer requests and prepare deals. People approve every price and every contract." },
   all: "All industries",
   search: "Search services or needs",
-  card: { offers: "Offers", needs: "Looking for", ai: "Readable by AI assistants", own: "Operated by us", request: "Send a request", website: "Website" },
+  card: { offers: "Offers", needs: "Looking for", ai: "Readable by AI assistants", own: "Operated by us", request: "Send a request", website: "Website", persona: "Ask its Persona" },
   exampleBadge: "Example",
   exampleNote: "Cards marked \"Example\" show how a listing looks. They are not real companies.",
   examples: [
@@ -74,13 +74,13 @@ const en: MarketplaceCopy = {
 };
 
 const it: MarketplaceCopy = {
-  eyebrow: "Persona Marketplace · accesso anticipato",
+  eyebrow: "Persona Marketplace · attivo",
   title: "Aziende e le loro Persona, pronte a fare affari",
   sub: "Il luogo in cui i gemelli digitali delle aziende si incontrano, presentano servizi e prodotti e concludono accordi.",
   flow: { you: "La Persona della tua azienda", market: "Persona Marketplace", others: "Le Persona di altre aziende", assistants: "Gli assistenti AI degli acquirenti", caption: "Le Persona presentano offerte, rispondono alle richieste e preparano accordi. Ogni prezzo e ogni contratto li approvano le persone." },
   all: "Tutti i settori",
   search: "Cerca servizi o esigenze",
-  card: { offers: "Offre", needs: "Cerca", ai: "Leggibile dagli assistenti AI", own: "Gestita da noi", request: "Invia una richiesta", website: "Sito web" },
+  card: { offers: "Offre", needs: "Cerca", ai: "Leggibile dagli assistenti AI", own: "Gestita da noi", request: "Invia una richiesta", website: "Sito web", persona: "Chiedi alla sua Persona" },
   exampleBadge: "Esempio",
   exampleNote: "Le schede con \"Esempio\" mostrano come appare un'inserzione. Non sono aziende reali.",
   examples: [
@@ -110,13 +110,13 @@ const it: MarketplaceCopy = {
 };
 
 const de: MarketplaceCopy = {
-  eyebrow: "Persona Marketplace · früher Zugang",
+  eyebrow: "Persona Marketplace · live",
   title: "Unternehmen und ihre Personas, bereit für Geschäfte",
   sub: "Der Ort, an dem sich die digitalen Zwillinge von Unternehmen begegnen, ihre Leistungen und Produkte vorstellen und Geschäfte abschließen.",
   flow: { you: "Die Persona Ihres Unternehmens", market: "Persona Marketplace", others: "Personas anderer Unternehmen", assistants: "KI-Assistenten von Einkäufern", caption: "Personas stellen Angebote vor, beantworten Anfragen und bereiten Geschäfte vor. Jeden Preis und jeden Vertrag geben Menschen frei." },
   all: "Alle Branchen",
   search: "Leistungen oder Bedarf suchen",
-  card: { offers: "Bietet", needs: "Sucht", ai: "Für KI-Assistenten lesbar", own: "Von uns betrieben", request: "Anfrage senden", website: "Website" },
+  card: { offers: "Bietet", needs: "Sucht", ai: "Für KI-Assistenten lesbar", own: "Von uns betrieben", request: "Anfrage senden", website: "Website", persona: "Persona fragen" },
   exampleBadge: "Beispiel",
   exampleNote: "Karten mit \"Beispiel\" zeigen, wie ein Eintrag aussieht. Es sind keine echten Unternehmen.",
   examples: [
@@ -146,13 +146,13 @@ const de: MarketplaceCopy = {
 };
 
 const fa: MarketplaceCopy = {
-  eyebrow: "بازار پرسوناها · دسترسی زودهنگام",
+  eyebrow: "بازار پرسوناها · فعال",
   title: "شرکت‌ها و پرسوناهایشان، آماده‌ی معامله",
   sub: "جایی که همزادهای دیجیتال شرکت‌ها با هم آشنا می‌شوند، خدمات و محصولاتشان را معرفی می‌کنند و معامله می‌کنند.",
   flow: { you: "پرسونای شرکت شما", market: "بازار پرسوناها", others: "پرسونای شرکت‌های دیگر", assistants: "دستیارهای هوش مصنوعی خریداران", caption: "پرسوناها پیشنهاد معرفی می‌کنند، به درخواست‌ها جواب می‌دهند و معامله را آماده می‌کنند. هر قیمت و هر قرارداد را آدم‌ها تأیید می‌کنند." },
   all: "همه‌ی صنایع",
   search: "جستجوی خدمات یا نیازها",
-  card: { offers: "ارائه می‌دهد", needs: "دنبالش است", ai: "قابل خواندن برای دستیارهای هوش مصنوعی", own: "اداره‌شده توسط ما", request: "ارسال درخواست", website: "وب‌سایت" },
+  card: { offers: "ارائه می‌دهد", needs: "دنبالش است", ai: "قابل خواندن برای دستیارهای هوش مصنوعی", own: "اداره‌شده توسط ما", request: "ارسال درخواست", website: "وب‌سایت", persona: "از پرسونایش بپرسید" },
   exampleBadge: "نمونه",
   exampleNote: "کارت‌های «نمونه» فقط نشان می‌دهند یک آگهی چه شکلی است و شرکت واقعی نیستند.",
   examples: [

@@ -14,7 +14,9 @@ import { journeyCopy } from "@/config/journey-copy";
 import { draftBrief } from "@/server/brief";
 import { complain } from "@/server/complaints";
 import { cancelSubscription } from "@/server/service";
-import { askForModule, claimPersona, decideTask, type TaskDecision } from "@/server/persona";
+import { askForModule, claimPersona, decideTask, personaSnapshot, type TaskDecision } from "@/server/persona";
+import { decideSuggestion, ingest, keepAllSuggestions, setFactVisibility, type IntakeResult } from "@/server/persona-intake";
+import { publishPersona, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { AppError } from "@/server/errors";
 import { type Card, materialFile, materialTurn, replyFor, scriptedReply } from "@/server/portal-chat";
 
@@ -34,7 +36,7 @@ export async function sendMessage(threadId: string | null, text: string) {
   if (!reply && advisorEnabled()) {
     try {
       const r = await results(db, org.id);
-      const context = { company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
+      const context = { persona: await personaSnapshot(db, org.id, lang), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
       const t = await runAgent(db, "portal-advisor", "chat", () => advisorTurn({ lang, company: org.name, context, transcript: [...past, { role: "user", text: msg }] }), { orgId: org.id });
       const built = await replyFor(db, org.id, lang, t.intent, t.request ?? msg);
       // Claude's sentence, the server's cards (a request card only when Claude extracted a clear request)
@@ -176,6 +178,92 @@ export async function decideWork(taskId: string, decision: TaskDecision) {
     if (err instanceof AppError) return { ok: false };
     throw err;
   }
+  revalidatePath("/portal/company");
+  return { ok: true };
+}
+
+/* ───────────── Teaching the Persona + its public side (2026-12-12) ───────────── */
+
+/** One box on the Persona page: a website address, a few lines of text, or a file. */
+export async function feedPersona(form: FormData): Promise<IntakeResult | { error: string }> {
+  const { user, org, lang, viewingAs } = await requireCustomer();
+  if (viewingAs) return { error: "view_only" };
+  const file = form.get("file");
+  const text = String(form.get("text") ?? "").trim();
+  const looksLikeSite = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(text) && !/\s/.test(text);
+  const input =
+    file instanceof File && file.size > 0
+      ? { kind: "file" as const, name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }
+      : looksLikeSite
+        ? { kind: "website" as const, url: text }
+        : { kind: "text" as const, text };
+  try {
+    const r = await ingest(getDb(), actorOf(user.id), org.id, user.id, input, { lang });
+    revalidatePath("/portal/company");
+    return r;
+  } catch (err) {
+    if (err instanceof AppError) return { error: err.code };
+    throw err;
+  }
+}
+
+/** Keep or drop one suggested fact (and say whether it is public). */
+export async function decideFact(factId: string, decision: "keep" | "drop", visibility?: "public" | "private") {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs || !["keep", "drop"].includes(decision)) return { ok: false };
+  try {
+    await decideSuggestion(getDb(), actorOf(user.id), org.id, factId, decision, visibility === "public" || visibility === "private" ? visibility : undefined);
+    await syncPublicListing(getDb(), org.id);
+  } catch (err) {
+    if (err instanceof AppError) return { ok: false };
+    throw err;
+  }
+  revalidatePath("/portal/company");
+  return { ok: true };
+}
+
+export async function keepAllFacts() {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false, n: 0 };
+  const n = await keepAllSuggestions(getDb(), actorOf(user.id), org.id);
+  await syncPublicListing(getDb(), org.id);
+  revalidatePath("/portal/company");
+  return { ok: true, n };
+}
+
+/** 🌐 public / 🔒 private on a fact the company already keeps. */
+export async function setPublic(factId: string, on: boolean) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false };
+  try {
+    await setFactVisibility(getDb(), actorOf(user.id), org.id, factId, on ? "public" : "private");
+    await syncPublicListing(getDb(), org.id);
+  } catch (err) {
+    if (err instanceof AppError) return { ok: false };
+    throw err;
+  }
+  revalidatePath("/portal/company");
+  return { ok: true };
+}
+
+/** Show (or update) the company's Persona on the Persona Marketplace; a first listing waits for our short check. */
+export async function publishMine(email: string, consentText: string) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false, error: "view_only" };
+  try {
+    const r = await publishPersona(getDb(), actorOf(user.id), org.id, { email, consent: true, consentText });
+    revalidatePath("/portal/company");
+    return { ok: true, status: r.status };
+  } catch (err) {
+    if (err instanceof AppError) return { ok: false, error: err.code };
+    throw err;
+  }
+}
+
+export async function withdrawMine() {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false };
+  await withdrawPersona(getDb(), actorOf(user.id), org.id).catch(() => null);
   revalidatePath("/portal/company");
   return { ok: true };
 }

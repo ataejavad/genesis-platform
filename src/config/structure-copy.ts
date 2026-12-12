@@ -132,15 +132,52 @@ const en = {
   persona: {
     title: "Your company's Persona",
     sub: "The digital twin of your company, which also does the work itself.",
-    story: "Your company is already a person in law. With its Persona it can also work like one: it knows your costs, contracts, deadlines and people, and takes over a little more of the work every month.",
-    blocks: [
-      { t: "What it knows", d: "Costs, contracts and deadlines, customers and suppliers, people and roles. Yours, and you can download or delete it any time." },
-      { t: "What it does", d: "Each area you switch on runs by itself: calls answered, quotes followed up, documents prepared. We report the result every month." },
-      { t: "Who decides", d: "You do. Your Persona suggests; a manager in your company decides. Nothing goes out without the rules you set." },
-    ],
+    story: "Your Persona knows your company from the inside and represents it on the outside: it presents what you offer, answers buyers and their AI assistants at any hour, and brings every request to you. Every price and every commitment stays your decision.",
+    cta: "Start your Persona, free",
+    cta2: "See the Persona Marketplace",
+    why: {
+      eyebrow: "Why now",
+      title: "Buyers already ask AI first",
+      sub: "Companies now look for suppliers by asking AI assistants, and AI agents are starting to do part of the buying. Large platforms call what we build an \"enterprise digital twin\". We build it for small and mid-sized companies, done for you.",
+      items: [
+        { stat: "94%", d: "of business buyers use AI in their buying process.", src: "Forrester, January 2026", url: "https://www.forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one/" },
+        { stat: "75%", d: "of B2B purchases will involve AI agents in 2027, mostly to find and compare suppliers.", src: "Forrester, Predictions 2027, October 2026", url: "https://www.forrester.com/blogs/predictions-2027-ai-takes-over-business-buying-but-humans-retain-control/" },
+        { stat: "$15 trillion", d: "of B2B spending will pass through AI agents by 2028, according to Gartner.", src: "Gartner via Digital Commerce 360, November 2025", url: "https://www.digitalcommerce360.com/2025/11/28/gartner-ai-agents-15-trillion-in-b2b-purchases-by-2028/" },
+      ],
+      note: "AI agents talk to each other through open standards (MCP and A2A, now hosted by the Linux Foundation's Agentic AI Foundation). Your Persona can be read through MCP from day one.",
+    },
+    sides: {
+      title: "One Persona, two sides",
+      in: { k: "Inside your company", t: "It knows your company", items: ["What you sell, to whom, and where it hurts", "Costs and contracts, with the notice date: you are reminded 30 days before", "Suppliers, tools, goals and who decides what", "Every service you use works from it and adds its results to it"] },
+      out: { k: "Outside your company", t: "It represents your company", items: ["Presents your offers on the Persona Marketplace, readable by people and AI assistants", "Answers visitors and buyers' AI assistants in seconds, at any hour", "Passes every request on to you, with the need already described", "Points you to deadlines, incentives and tenders in your industry hub"] },
+    },
+    benefits: {
+      title: "What it brings you",
+      items: [
+        { icon: "🔎", t: "Found where buyers search now", d: "Your offers are readable by people and by AI assistants, so you appear when buyers ask them." },
+        { icon: "⚡", t: "An answer in seconds, at any hour", d: "Your Persona answers the first questions straight away; you spend your time on serious requests." },
+        { icon: "⏰", t: "No missed deadline", d: "Notice dates and renewals reach you 30 days ahead, before they cost you money." },
+        { icon: "🧭", t: "One clear picture of your company", d: "Offers, customers, costs, contracts and people in one place, kept current." },
+        { icon: "🧩", t: "Services that fit from day one", d: "Every service we deliver starts from your Persona instead of asking the same questions again." },
+        { icon: "🔒", t: "Yours, under your rules", d: "You choose what is public. Download or delete everything at any time." },
+      ],
+    },
+    start: {
+      title: "How it starts",
+      steps: [
+        { t: "Give it your website or files", d: "In your dashboard, paste your website address or a few lines, or attach a document." },
+        { t: "Your Persona reads and suggests", d: "It suggests what it learned: offers, customers, contracts, costs, deadlines." },
+        { t: "You confirm, and choose what is public", d: "Keep what is right with one tap. 🌐 marks what your Persona may say to anyone." },
+        { t: "It works and represents you", d: "Inside, it reminds and prepares. Outside, it presents you on the Persona Marketplace and passes requests to you." },
+      ],
+    },
+    rules: {
+      title: "The rules your Persona follows",
+      items: ["It always says that it is an AI acting for your company (EU AI Act).", "It only says what you have made public.", "Prices, dates and contracts are always confirmed by you.", "Your data is stored in the EU and stays yours: export or delete it at any time."],
+    },
+    final: { title: "Start with your Persona today", sub: "Your Persona is free. You pay only for the services you switch on." },
     notTitle: "What we don't do",
     not: ["No software for you to learn", "No usage meters or surprise bills", "No decisions about your people without a manager"],
-    cta: "See your Persona, free",
   },
   packages: {
     title: "Packages",
@@ -283,15 +320,52 @@ const it: StructureCopy = {
   persona: {
     title: "La Persona della tua azienda",
     sub: "Il gemello digitale della tua azienda, che fa anche il lavoro.",
-    story: "La tua azienda è già una persona giuridica. Con la sua Persona può anche lavorare come tale: conosce costi, contratti, scadenze e persone, e ogni mese prende in carico un po' più di lavoro.",
-    blocks: [
-      { t: "Cosa sa", d: "Costi, contratti e scadenze, clienti e fornitori, persone e ruoli. È tua: puoi scaricarla o cancellarla quando vuoi." },
-      { t: "Cosa fa", d: "Ogni area che attivi va avanti da sola: chiamate con risposta, preventivi richiamati, documenti pronti. Ogni mese ti mostriamo il risultato." },
-      { t: "Chi decide", d: "Tu. La Persona propone, un responsabile della tua azienda decide. Niente parte senza le regole che fissi." },
-    ],
+    story: "La tua Persona conosce l'azienda dall'interno e la rappresenta all'esterno: presenta ciò che offri, risponde a qualsiasi ora agli acquirenti e ai loro assistenti AI e ti porta ogni richiesta. Ogni prezzo e ogni impegno restano una tua decisione.",
+    cta: "Crea la tua Persona, gratis",
+    cta2: "Vedi il Persona Marketplace",
+    why: {
+      eyebrow: "Perché ora",
+      title: "Gli acquirenti chiedono già prima all'AI",
+      sub: "Oggi le aziende cercano fornitori chiedendo agli assistenti AI, e gli agenti AI iniziano a occuparsi di una parte degli acquisti. Le grandi piattaforme chiamano ciò che costruiamo \"gemello digitale d'impresa\". Noi lo realizziamo per le piccole e medie imprese, chiavi in mano.",
+      items: [
+        { stat: "94%", d: "degli acquirenti aziendali usa l'AI nel processo d'acquisto.", src: "Forrester, gennaio 2026", url: "https://www.forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one/" },
+        { stat: "75%", d: "degli acquisti B2B coinvolgerà agenti AI nel 2027, soprattutto per trovare e confrontare fornitori.", src: "Forrester, Predictions 2027, ottobre 2026", url: "https://www.forrester.com/blogs/predictions-2027-ai-takes-over-business-buying-but-humans-retain-control/" },
+        { stat: "15.000 mld $", d: "di spesa B2B passeranno attraverso agenti AI entro il 2028, secondo Gartner.", src: "Gartner tramite Digital Commerce 360, novembre 2025", url: "https://www.digitalcommerce360.com/2025/11/28/gartner-ai-agents-15-trillion-in-b2b-purchases-by-2028/" },
+      ],
+      note: "Gli agenti AI dialogano tra loro con standard aperti (MCP e A2A, oggi ospitati dall'Agentic AI Foundation della Linux Foundation). La tua Persona è leggibile via MCP fin dal primo giorno.",
+    },
+    sides: {
+      title: "Una Persona, due lati",
+      in: { k: "Dentro l'azienda", t: "Conosce la tua azienda", items: ["Cosa vendi, a chi e dove fa male", "Costi e contratti con la data di disdetta: ti avvisiamo 30 giorni prima", "Fornitori, strumenti, obiettivi e chi decide cosa", "Ogni servizio che usi lavora da qui e aggiunge i suoi risultati"] },
+      out: { k: "Fuori dall'azienda", t: "Rappresenta la tua azienda", items: ["Presenta le tue offerte sul Persona Marketplace, leggibili da persone e assistenti AI", "Risponde in pochi secondi, a qualsiasi ora, ai visitatori e agli assistenti AI degli acquirenti", "Ti passa ogni richiesta, con l'esigenza già descritta", "Ti segnala scadenze, incentivi e gare nell'hub del tuo settore"] },
+    },
+    benefits: {
+      title: "Cosa ti porta",
+      items: [
+        { icon: "🔎", t: "Trovato dove gli acquirenti cercano oggi", d: "Le tue offerte sono leggibili da persone e assistenti AI: compari quando gli acquirenti chiedono a loro." },
+        { icon: "⚡", t: "Una risposta in pochi secondi, a qualsiasi ora", d: "La Persona risponde subito alle prime domande; tu dedichi il tempo alle richieste serie." },
+        { icon: "⏰", t: "Nessuna scadenza persa", d: "Disdette e rinnovi ti arrivano 30 giorni prima, prima che ti costino." },
+        { icon: "🧭", t: "Un quadro chiaro della tua azienda", d: "Offerte, clienti, costi, contratti e persone in un unico posto, sempre aggiornato." },
+        { icon: "🧩", t: "Servizi su misura dal primo giorno", d: "Ogni servizio che forniamo parte dalla tua Persona, senza rifarti le stesse domande." },
+        { icon: "🔒", t: "Tua, con le tue regole", d: "Decidi tu cosa è pubblico. Puoi scaricare o cancellare tutto quando vuoi." },
+      ],
+    },
+    start: {
+      title: "Come si parte",
+      steps: [
+        { t: "Dalle il tuo sito o dei file", d: "Nella tua area clienti incolla l'indirizzo del sito o qualche riga, oppure allega un documento." },
+        { t: "La Persona legge e propone", d: "Ti propone ciò che ha imparato: offerte, clienti, contratti, costi, scadenze." },
+        { t: "Confermi e scegli cosa è pubblico", d: "Tieni ciò che è giusto con un tocco. 🌐 indica ciò che la Persona può dire a chiunque." },
+        { t: "Lavora e ti rappresenta", d: "Dentro, ricorda e prepara. Fuori, ti presenta sul Persona Marketplace e ti passa le richieste." },
+      ],
+    },
+    rules: {
+      title: "Le regole che la tua Persona rispetta",
+      items: ["Dichiara sempre di essere un'AI che agisce per la tua azienda (AI Act UE).", "Dice solo ciò che hai reso pubblico.", "Prezzi, date e contratti li confermi sempre tu.", "I tuoi dati sono conservati nell'UE e restano tuoi: esportali o cancellali quando vuoi."],
+    },
+    final: { title: "Inizia oggi con la tua Persona", sub: "La Persona è gratuita. Paghi solo i servizi che attivi." },
     notTitle: "Cosa non facciamo",
-    not: ["Nessun software da imparare", "Nessun contatore a consumo né bollette a sorpresa", "Nessuna decisione sulle persone senza un responsabile"],
-    cta: "Vedi la tua Persona, gratis",
+    not: ["Nessun software da imparare", "Nessun contatore di consumo né fatture a sorpresa", "Nessuna decisione sulle persone senza un responsabile"],
   },
   packages: {
     title: "Pacchetti",
@@ -432,15 +506,52 @@ const de: StructureCopy = {
   persona: {
     title: "Die Persona Ihres Unternehmens",
     sub: "Der digitale Zwilling Ihres Unternehmens, der die Arbeit auch selbst erledigt.",
-    story: "Ihr Unternehmen ist schon eine juristische Person. Mit seiner Persona kann es auch wie eine arbeiten: Sie kennt Kosten, Verträge, Fristen und Menschen und übernimmt jeden Monat etwas mehr Arbeit.",
-    blocks: [
-      { t: "Was sie weiß", d: "Kosten, Verträge und Fristen, Kunden und Lieferanten, Menschen und Rollen. Sie gehört Ihnen; Download oder Löschung jederzeit." },
-      { t: "Was sie tut", d: "Jeder Bereich, den Sie einschalten, läuft von selbst: Anrufe beantwortet, Angebote nachgefasst, Unterlagen bereit. Jeden Monat zeigen wir das Ergebnis." },
-      { t: "Wer entscheidet", d: "Sie. Die Persona schlägt vor, eine Führungskraft entscheidet. Nichts geht raus ohne Ihre Regeln." },
-    ],
+    story: "Ihre Persona kennt Ihr Unternehmen von innen und vertritt es nach außen: Sie stellt vor, was Sie anbieten, beantwortet Einkäufern und ihren KI-Assistenten rund um die Uhr Fragen und bringt jede Anfrage zu Ihnen. Jeder Preis und jede Zusage bleibt Ihre Entscheidung.",
+    cta: "Ihre Persona starten, gratis",
+    cta2: "Zum Persona Marketplace",
+    why: {
+      eyebrow: "Warum jetzt",
+      title: "Einkäufer fragen schon zuerst die KI",
+      sub: "Unternehmen suchen Lieferanten heute über KI-Assistenten, und KI-Agenten übernehmen erste Teile des Einkaufs. Große Plattformen nennen das, was wir bauen, einen \"digitalen Zwilling des Unternehmens\". Wir bauen ihn für kleine und mittlere Unternehmen, schlüsselfertig.",
+      items: [
+        { stat: "94 %", d: "der Geschäftskunden nutzen KI im Einkaufsprozess.", src: "Forrester, Januar 2026", url: "https://www.forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one/" },
+        { stat: "75 %", d: "der B2B-Käufe werden 2027 KI-Agenten einbeziehen, vor allem um Lieferanten zu finden und zu vergleichen.", src: "Forrester, Predictions 2027, Oktober 2026", url: "https://www.forrester.com/blogs/predictions-2027-ai-takes-over-business-buying-but-humans-retain-control/" },
+        { stat: "15 Bio. $", d: "B2B-Ausgaben laufen laut Gartner bis 2028 über KI-Agenten.", src: "Gartner über Digital Commerce 360, November 2025", url: "https://www.digitalcommerce360.com/2025/11/28/gartner-ai-agents-15-trillion-in-b2b-purchases-by-2028/" },
+      ],
+      note: "KI-Agenten sprechen über offene Standards miteinander (MCP und A2A, heute bei der Agentic AI Foundation der Linux Foundation). Ihre Persona ist vom ersten Tag an über MCP lesbar.",
+    },
+    sides: {
+      title: "Eine Persona, zwei Seiten",
+      in: { k: "Im Unternehmen", t: "Sie kennt Ihr Unternehmen", items: ["Was Sie verkaufen, an wen, und wo es hakt", "Kosten und Verträge mit Kündigungsfrist: Erinnerung 30 Tage vorher", "Lieferanten, Werkzeuge, Ziele und wer was entscheidet", "Jede Leistung, die Sie nutzen, arbeitet damit und ergänzt ihre Ergebnisse"] },
+      out: { k: "Nach außen", t: "Sie vertritt Ihr Unternehmen", items: ["Stellt Ihre Angebote im Persona Marketplace vor, lesbar für Menschen und KI-Assistenten", "Beantwortet Besucher und die KI-Assistenten von Einkäufern in Sekunden, rund um die Uhr", "Gibt jede Anfrage an Sie weiter, mit bereits beschriebenem Bedarf", "Zeigt Ihnen Fristen, Förderungen und Ausschreibungen im Hub Ihrer Branche"] },
+    },
+    benefits: {
+      title: "Was sie Ihnen bringt",
+      items: [
+        { icon: "🔎", t: "Gefunden, wo Einkäufer heute suchen", d: "Ihre Angebote sind für Menschen und KI-Assistenten lesbar: Sie erscheinen, wenn Einkäufer diese fragen." },
+        { icon: "⚡", t: "Antwort in Sekunden, rund um die Uhr", d: "Ihre Persona beantwortet die ersten Fragen sofort; Ihre Zeit gehört den ernsthaften Anfragen." },
+        { icon: "⏰", t: "Keine verpasste Frist", d: "Kündigungsfristen und Verlängerungen erreichen Sie 30 Tage vorher, bevor sie Geld kosten." },
+        { icon: "🧭", t: "Ein klares Bild Ihres Unternehmens", d: "Angebote, Kunden, Kosten, Verträge und Menschen an einem Ort, immer aktuell." },
+        { icon: "🧩", t: "Leistungen, die vom ersten Tag passen", d: "Jede Leistung startet mit Ihrer Persona, statt dieselben Fragen erneut zu stellen." },
+        { icon: "🔒", t: "Ihre, nach Ihren Regeln", d: "Sie bestimmen, was öffentlich ist. Download oder Löschung jederzeit." },
+      ],
+    },
+    start: {
+      title: "So geht es los",
+      steps: [
+        { t: "Website oder Dateien geben", d: "Fügen Sie in Ihrem Kundenbereich Ihre Website-Adresse oder ein paar Zeilen ein, oder hängen Sie ein Dokument an." },
+        { t: "Die Persona liest und schlägt vor", d: "Sie schlägt vor, was sie gelernt hat: Angebote, Kunden, Verträge, Kosten, Fristen." },
+        { t: "Sie bestätigen und wählen, was öffentlich ist", d: "Behalten Sie mit einem Tipp, was stimmt. 🌐 markiert, was Ihre Persona jedem sagen darf." },
+        { t: "Sie arbeitet und vertritt Sie", d: "Innen erinnert und bereitet sie vor. Außen stellt sie Sie im Persona Marketplace vor und gibt Anfragen an Sie weiter." },
+      ],
+    },
+    rules: {
+      title: "Die Regeln Ihrer Persona",
+      items: ["Sie sagt immer, dass sie eine KI ist, die für Ihr Unternehmen handelt (EU AI Act).", "Sie sagt nur, was Sie veröffentlicht haben.", "Preise, Termine und Verträge bestätigen immer Sie.", "Ihre Daten liegen in der EU und gehören Ihnen: Export oder Löschung jederzeit."],
+    },
+    final: { title: "Starten Sie heute mit Ihrer Persona", sub: "Ihre Persona ist kostenlos. Sie zahlen nur für die Leistungen, die Sie einschalten." },
     notTitle: "Was wir nicht tun",
     not: ["Keine Software, die Sie lernen müssen", "Keine Verbrauchszähler, keine Überraschungsrechnungen", "Keine Entscheidungen über Mitarbeiter ohne Führungskraft"],
-    cta: "Ihre Persona ansehen, gratis",
   },
   packages: {
     title: "Pakete",
@@ -581,15 +692,52 @@ const fa: StructureCopy = {
   persona: {
     title: "پرسونای شرکت شما",
     sub: "همزاد دیجیتال شرکت شما، که کار را هم خودش انجام می‌دهد.",
-    story: "شرکت شما از نظر قانون همین حالا یک «شخص» است. با پرسونا می‌تواند مثل یک شخص کار هم بکند: هزینه‌ها، قراردادها، مهلت‌ها و افراد را می‌شناسد و هر ماه کمی بیشتر از کار را به عهده می‌گیرد.",
-    blocks: [
-      { t: "چه می‌داند", d: "هزینه‌ها، قراردادها و مهلت‌ها، مشتری‌ها و تأمین‌کننده‌ها، افراد و نقش‌ها. مال شماست و هر وقت بخواهید دانلود یا پاک می‌شود." },
-      { t: "چه می‌کند", d: "هر بخشی که روشن کنید خودش می‌چرخد: تماس‌ها جواب داده می‌شود، پیش‌فاکتورها پیگیری می‌شود، مدارک آماده می‌شود. هر ماه نتیجه را نشان می‌دهیم." },
-      { t: "چه کسی تصمیم می‌گیرد", d: "شما. پرسونا پیشنهاد می‌دهد و مدیر شرکت تصمیم می‌گیرد. هیچ چیز بیرون از قواعد شما نمی‌رود." },
-    ],
+    story: "پرسونای شما شرکت را از درون می‌شناسد و در بیرون نماینده‌ی آن است: آنچه ارائه می‌دهید را معرفی می‌کند، در هر ساعتی به خریداران و دستیارهای هوش مصنوعی آن‌ها پاسخ می‌دهد و هر درخواست را به شما می‌رساند. تصمیم درباره‌ی هر قیمت و هر تعهد همیشه با خود شماست.",
+    cta: "پرسونای خود را رایگان بسازید",
+    cta2: "دیدن بازار پرسوناها",
+    why: {
+      eyebrow: "چرا همین حالا",
+      title: "خریداران از همین حالا اول از هوش مصنوعی می‌پرسند",
+      sub: "شرکت‌ها امروز تأمین‌کننده را با پرسیدن از دستیارهای هوش مصنوعی پیدا می‌کنند و عامل‌های هوش مصنوعی کم‌کم بخشی از خرید را انجام می‌دهند. پلتفرم‌های بزرگ چیزی را که ما می‌سازیم «همزاد دیجیتال سازمان» می‌نامند. ما آن را برای شرکت‌های کوچک و متوسط، به‌صورت کامل و آماده، می‌سازیم.",
+      items: [
+        { stat: "۹۴٪", d: "از خریداران سازمانی در فرایند خرید از هوش مصنوعی استفاده می‌کنند.", src: "Forrester، ژانویه ۲۰۲۶", url: "https://www.forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one/" },
+        { stat: "۷۵٪", d: "از خریدهای B2B در سال ۲۰۲۷ با مشارکت عامل‌های هوش مصنوعی انجام می‌شود، بیشتر برای یافتن و مقایسه‌ی تأمین‌کننده‌ها.", src: "Forrester، پیش‌بینی‌های ۲۰۲۷، اکتبر ۲۰۲۶", url: "https://www.forrester.com/blogs/predictions-2027-ai-takes-over-business-buying-but-humans-retain-control/" },
+        { stat: "۱۵ تریلیون دلار", d: "از هزینه‌های B2B تا سال ۲۰۲۸ از طریق عامل‌های هوش مصنوعی انجام می‌شود، به گفته‌ی Gartner.", src: "Gartner به نقل از Digital Commerce 360، نوامبر ۲۰۲۵", url: "https://www.digitalcommerce360.com/2025/11/28/gartner-ai-agents-15-trillion-in-b2b-purchases-by-2028/" },
+      ],
+      note: "عامل‌های هوش مصنوعی از طریق استانداردهای باز با هم صحبت می‌کنند (MCP و A2A، که اکنون در Agentic AI Foundation بنیاد لینوکس هستند). پرسونای شما از روز اول از طریق MCP قابل خواندن است.",
+    },
+    sides: {
+      title: "یک پرسونا، دو چهره",
+      in: { k: "درون شرکت", t: "شرکت شما را می‌شناسد", items: ["چه می‌فروشید، به چه کسی، و کجا مشکل دارید", "هزینه‌ها و قراردادها با مهلت اعلام فسخ: ۳۰ روز قبل یادآوری می‌شود", "تأمین‌کننده‌ها، ابزارها، اهداف و اینکه چه کسی تصمیم می‌گیرد", "هر خدمتی که استفاده می‌کنید از روی آن کار می‌کند و نتایجش را به آن اضافه می‌کند"] },
+      out: { k: "بیرون از شرکت", t: "نماینده‌ی شرکت شماست", items: ["پیشنهادهای شما را در بازار پرسوناها معرفی می‌کند، قابل خواندن برای انسان‌ها و دستیارهای هوش مصنوعی", "در چند ثانیه و در هر ساعتی به بازدیدکنندگان و دستیارهای هوش مصنوعی خریداران پاسخ می‌دهد", "هر درخواست را با شرح نیاز به شما می‌رساند", "مهلت‌ها، مشوق‌ها و مناقصه‌های هاب صنعت شما را نشانتان می‌دهد"] },
+    },
+    benefits: {
+      title: "چه چیزی برایتان می‌آورد",
+      items: [
+        { icon: "🔎", t: "دیده شدن جایی که خریداران امروز جست‌وجو می‌کنند", d: "پیشنهادهای شما برای انسان‌ها و دستیارهای هوش مصنوعی قابل خواندن است؛ وقتی خریداران از آن‌ها می‌پرسند، شما دیده می‌شوید." },
+        { icon: "⚡", t: "پاسخ در چند ثانیه، در هر ساعت", d: "پرسونا به سؤال‌های اول فوراً پاسخ می‌دهد؛ وقت شما صرف درخواست‌های جدی می‌شود." },
+        { icon: "⏰", t: "هیچ مهلتی از دست نمی‌رود", d: "مهلت‌های فسخ و تمدید ۳۰ روز قبل به شما می‌رسد، پیش از آنکه هزینه بسازند." },
+        { icon: "🧭", t: "یک تصویر روشن از شرکت شما", d: "پیشنهادها، مشتری‌ها، هزینه‌ها، قراردادها و افراد در یک جا، همیشه به‌روز." },
+        { icon: "🧩", t: "خدماتی که از روز اول متناسب‌اند", d: "هر خدمتی که ارائه می‌دهیم از پرسونای شما شروع می‌شود و همان سؤال‌ها را دوباره نمی‌پرسد." },
+        { icon: "🔒", t: "مال شما، با قواعد شما", d: "شما انتخاب می‌کنید چه چیزی عمومی باشد. هر وقت بخواهید همه چیز را دانلود یا پاک کنید." },
+      ],
+    },
+    start: {
+      title: "شروع کار چطور است",
+      steps: [
+        { t: "سایت یا فایل‌هایتان را بدهید", d: "در داشبورد خود آدرس سایت یا چند خط متن را بچسبانید، یا یک سند پیوست کنید." },
+        { t: "پرسونا می‌خواند و پیشنهاد می‌دهد", d: "آنچه یاد گرفته را پیشنهاد می‌دهد: پیشنهادها، مشتری‌ها، قراردادها، هزینه‌ها، مهلت‌ها." },
+        { t: "تأیید می‌کنید و عمومی‌ها را انتخاب می‌کنید", d: "موارد درست را با یک ضربه نگه دارید. 🌐 یعنی پرسونا می‌تواند آن را به همه بگوید." },
+        { t: "کار می‌کند و نماینده‌ی شماست", d: "در درون یادآوری و آماده‌سازی می‌کند. در بیرون شما را در بازار پرسوناها معرفی می‌کند و درخواست‌ها را به شما می‌رساند." },
+      ],
+    },
+    rules: {
+      title: "قواعدی که پرسونای شما رعایت می‌کند",
+      items: ["همیشه می‌گوید که یک هوش مصنوعی است که از طرف شرکت شما کار می‌کند (قانون هوش مصنوعی اتحادیه اروپا).", "فقط چیزی را می‌گوید که شما عمومی کرده‌اید.", "قیمت، تاریخ و قرارداد را همیشه خودتان تأیید می‌کنید.", "داده‌های شما در اتحادیه اروپا نگهداری می‌شود و مال شماست: هر وقت بخواهید خروجی بگیرید یا پاک کنید."],
+    },
+    final: { title: "همین امروز با پرسونای خود شروع کنید", sub: "پرسونا رایگان است. فقط برای خدماتی که روشن می‌کنید پرداخت می‌کنید." },
     notTitle: "کارهایی که نمی‌کنیم",
     not: ["نرم‌افزاری که شما یاد بگیرید", "کنتور مصرف یا صورت‌حساب غافلگیرکننده", "تصمیم درباره‌ی کارکنان بدون مدیر"],
-    cta: "پرسونای خود را رایگان ببینید",
   },
   packages: {
     title: "بسته‌ها",

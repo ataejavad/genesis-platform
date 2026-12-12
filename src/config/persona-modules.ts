@@ -60,12 +60,13 @@ export const AREAS: AreaDef[] = [
   { id: "goals", icon: "🎯", apqc: "1.0 Vision & strategy", kinds: ["goal", "decision"], core: true,
     name: { en: "Goals & decisions", it: "Obiettivi e decisioni", de: "Ziele & Entscheidungen", fa: "هدف‌ها و تصمیم‌ها" },
     empty: { en: "Where you want to be, and what was decided.", it: "Dove volete arrivare e cosa è stato deciso.", de: "Wohin Sie wollen und was entschieden wurde.", fa: "می‌خواهید به کجا برسید و چه تصمیمی گرفته شد." } },
-  { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal"], core: false,
+  { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal", "need"], core: false,
     name: { en: "Deals with other companies", it: "Accordi con altre aziende", de: "Geschäfte mit anderen Firmen", fa: "معامله با شرکت‌های دیگر" },
     empty: { en: "Later: offers your Persona receives and makes.", it: "In seguito: offerte ricevute e fatte dalla vostra Persona.", de: "Später: Angebote, die Ihre Persona erhält und macht.", fa: "بعداً: پیشنهادهایی که پرسونای شرکت شما می‌گیرد و می‌دهد." } },
 ];
 
 export const area = (id: string) => AREAS.find((a) => a.id === id);
+export const areaName = (id: string, lang: string) => { const a = area(id); return a ? tr(a.name, lang) : id; };
 export const areaOfKind = (kind: string): AreaId | undefined => AREAS.find((a) => a.kinds.includes(kind))?.id;
 
 /* ───────────── Service modules ───────────── */

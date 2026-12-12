@@ -7,7 +7,8 @@ import { networkCopy } from "@/config/network-copy";
 import { BRAND } from "@/mock/data";
 import { AppError } from "./errors";
 import { publicHub, publicIndustries, publicOfferings } from "./public-catalog";
-import { getListing, listListings, sendRequest } from "./marketplace";
+import { listListings, sendRequest } from "./marketplace";
+import { askPersona, publicPersona } from "./persona-public";
 import { search } from "./search";
 
 /*
@@ -69,9 +70,22 @@ const TOOLS: Tool[] = [
   {
     name: "get_persona",
     title: "Read a company Persona",
-    description: "One company's Persona card in the Persona Marketplace.",
+    description: "One company's Persona in the Persona Marketplace: what it offers and looks for, its summary and every other fact the company made public. Never contact details or private data.",
     inputSchema: { type: "object", properties: { id: str("Persona id from list_personas"), locale: str("Language", { enum: ["en-gb", "it-it", "de-de", "fa-ir"] }) }, required: ["id"] },
-    run: (db, a) => getListing(db, String(a.id ?? ""), a.locale as string | undefined),
+    run: async (db, a) => {
+      const { url, ...p } = await publicPersona(db, String(a.id ?? ""), a.locale as string | undefined);
+      return { ...p, page: url };
+    },
+  },
+  {
+    name: "ask_persona",
+    title: "Ask a company's Persona",
+    description: "Ask a listed company's AI Persona a question on behalf of your user (what it offers, where it works, what it looks for). It answers only from what the company made public and never quotes prices, dates or commitments: for those, use request_offer.",
+    inputSchema: { type: "object", properties: { persona: str("Persona id from list_personas"), question: str("Your user's question, up to 1000 characters"), locale: str("Language of the answer", { enum: ["en-gb", "it-it", "de-de", "fa-ir"] }) }, required: ["persona", "question"] },
+    run: async (db, a, ctx) => {
+      const r = await askPersona(db, { persona: a.persona, locale: a.locale, transcript: [{ role: "user", text: String(a.question ?? "").slice(0, 1000) }] }, { via: "mcp", ip: ctx.ip });
+      return { answer: r.reply, nextStep: r.request ? "request_offer" : null, disclosure: "Answer by the company's AI Persona from its public information; people at the company confirm prices and commitments." };
+    },
   },
   {
     name: "request_offer",
@@ -96,7 +110,7 @@ const TOOLS: Tool[] = [
     run: async (_db, a) => {
       const locale = typeof a.locale === "string" && /^(en-gb|it-it|de-de|fa-ir)$/.test(a.locale) ? a.locale : "en-gb";
       const c = networkCopy(locale);
-      return { status: "waiting_list", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, join: `${process.env.APP_URL ?? ""}/${locale}/persona#network` };
+      return { status: "live", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, directory: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace`, join: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace#list` };
     },
   },
 ];

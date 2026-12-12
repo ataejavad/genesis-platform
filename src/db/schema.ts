@@ -1660,8 +1660,10 @@ export const personaFacts = pgTable(
     source: text("source").notNull(),
     // GDPR basis for holding it: contract | consent | legitimate_interest | public
     basis: text("basis").notNull().default("contract"),
-    // active | superseded | removed
+    // suggested (read from the customer's website or files, waits for the customer) → active | rejected; active → superseded | removed
     status: text("status").notNull().default("active"),
+    // private (only the company and its services) | public (the company's Persona may say it to anyone: site, Marketplace, AI assistants)
+    visibility: text("visibility").notNull().default("private"),
     supersedes: uuid("supersedes"),
     // the renewal alert for dueAt went out (once per fact)
     remindedAt: timestamp("reminded_at", { withTimezone: true }),
@@ -1669,6 +1671,32 @@ export const personaFacts = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("persona_facts_org_idx").on(t.orgId, t.area, t.status), index("persona_facts_due_idx").on(t.dueAt)],
+);
+
+// What the customer gave its Persona to learn from (2026-12-12): its website, a file or pasted text. The Persona reads
+// it and SUGGESTS facts; the customer keeps or drops each one. Files the reader cannot open go to our team (1 working day).
+export const personaIntakes = pgTable(
+  "persona_intakes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
+    // website | text | file
+    kind: text("kind").notNull(),
+    // website address or file name (never the pasted text itself)
+    label: text("label").notNull(),
+    fileKey: text("file_key"),
+    // done (facts suggested) | team (our team reads it, request kind file) | failed
+    status: text("status").notNull().default("done"),
+    // ai | rules | team
+    readBy: text("read_by").notNull().default("rules"),
+    suggested: integer("suggested").notNull().default(0),
+    error: text("error"),
+    requestId: uuid("request_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("persona_intakes_org_idx").on(t.orgId, t.createdAt)],
 );
 
 // The customer's own people (and agents working for them): who does what, who reports to whom.
