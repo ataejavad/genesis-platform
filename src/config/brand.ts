@@ -8,7 +8,7 @@ export const BRAND = {
   name: "Legend Partner",
   tagline: "Fewer hours lost. More jobs won.",
   positioning: "The first call when your company has a problem.",
-  symbol: { name: "The Pact", files: { color: "/brand/symbol.svg", reversed: "/brand/symbol-reversed.svg", appIcon: "/brand/app-icon.svg" } },
+  symbol: { name: "Pact 2", files: { color: "/brand/symbol.svg", reversed: "/brand/symbol-reversed.svg", appIcon: "/brand/app-icon.svg" } },
   colors: {
     ink: "#111318",
     orange: "#FF5A1F", // big numbers, symbol, the one key action; ink text on it (white fails WCAG)
