@@ -178,11 +178,11 @@ const en = {
     final: { title: "Start with your Persona today", sub: "Your Persona is free. You pay only for the services you switch on." },
     soon: {
       eyebrow: "Coming soon",
-      title: "Autonomous negotiation and agent-to-agent commerce",
-      sub: "The next capability of the Persona Marketplace: structured, rule-based transactions between companies, executed by their Personas. Availability will be announced shortly.",
+      title: "Agentic commerce: autonomous negotiation between AI agents",
+      sub: "The next capability of the Persona Marketplace: structured, rule-based B2B transactions between companies, executed by their Personas and AI agents. Availability will be announced shortly.",
       items: [
         { t: "Persona-to-Persona negotiation", d: "Your Persona conducts structured negotiations with your counterparties' Personas and issues quotations and counter-offers strictly within the commercial parameters you define: price ranges, volumes and delivery terms." },
-        { t: "Agent-to-agent exchange", d: "Procurement and sales agents of other organisations submit requests for quotation and receive validated responses from your Persona through open protocols (MCP, A2A)." },
+        { t: "Agent-to-agent (A2A) exchange", d: "Procurement and sales agents of other organisations submit requests for quotation and receive validated responses from your Persona through open protocols (MCP, A2A)." },
       ],
       note: "Governance: every price, commitment and contract requires your company's authorisation before it becomes binding.",
     },
@@ -376,11 +376,11 @@ const it: StructureCopy = {
     final: { title: "Inizia oggi con la tua Persona", sub: "La Persona è gratuita. Paghi solo i servizi che attivi." },
     soon: {
       eyebrow: "Prossimamente",
-      title: "Negoziazione autonoma e commercio tra agenti",
-      sub: "La prossima funzionalità del Persona Marketplace: transazioni strutturate e regolate tra aziende, eseguite dalle rispettive Persona. La disponibilità sarà comunicata a breve.",
+      title: "Agentic commerce: negoziazione autonoma tra agenti AI",
+      sub: "La prossima funzionalità del Persona Marketplace: transazioni B2B strutturate e regolate tra aziende, eseguite dalle rispettive Persona e dagli agenti AI. La disponibilità sarà comunicata a breve.",
       items: [
         { t: "Negoziazione tra Persona", d: "La tua Persona conduce negoziazioni strutturate con le Persona delle controparti ed emette offerte e controproposte esclusivamente entro i parametri commerciali da te definiti: fasce di prezzo, volumi e condizioni di consegna." },
-        { t: "Scambio tra agenti", d: "Gli agenti di acquisto e di vendita di altre organizzazioni inviano richieste di offerta e ricevono risposte validate dalla tua Persona tramite protocolli aperti (MCP, A2A)." },
+        { t: "Scambio agent-to-agent (A2A)", d: "Gli agenti di acquisto e di vendita di altre organizzazioni inviano richieste di offerta e ricevono risposte validate dalla tua Persona tramite protocolli aperti (MCP, A2A)." },
       ],
       note: "Governance: ogni prezzo, impegno e contratto richiede l'autorizzazione della tua azienda prima di diventare vincolante.",
     },
@@ -572,11 +572,11 @@ const de: StructureCopy = {
     final: { title: "Starten Sie heute mit Ihrer Persona", sub: "Ihre Persona ist kostenlos. Sie zahlen nur für die Leistungen, die Sie einschalten." },
     soon: {
       eyebrow: "Demnächst verfügbar",
-      title: "Autonome Verhandlung und Agent-to-Agent-Handel",
-      sub: "Die nächste Ausbaustufe des Persona Marketplace: strukturierte, regelbasierte Transaktionen zwischen Unternehmen, ausgeführt durch deren Personas. Die Verfügbarkeit wird in Kürze bekannt gegeben.",
+      title: "Agentic Commerce: autonome Verhandlung zwischen KI-Agenten",
+      sub: "Die nächste Ausbaustufe des Persona Marketplace: strukturierte, regelbasierte B2B-Transaktionen zwischen Unternehmen, ausgeführt durch deren Personas und KI-Agenten. Die Verfügbarkeit wird in Kürze bekannt gegeben.",
       items: [
         { t: "Verhandlung zwischen Personas", d: "Ihre Persona führt strukturierte Verhandlungen mit den Personas Ihrer Geschäftspartner und erstellt Angebote und Gegenangebote ausschließlich innerhalb der von Ihnen festgelegten kommerziellen Parameter: Preisspannen, Mengen und Lieferbedingungen." },
-        { t: "Agent-to-Agent-Austausch", d: "Einkaufs- und Vertriebsagenten anderer Organisationen übermitteln Angebotsanfragen und erhalten validierte Antworten Ihrer Persona über offene Protokolle (MCP, A2A)." },
+        { t: "Agent-to-Agent-Austausch (A2A)", d: "Einkaufs- und Vertriebsagenten anderer Organisationen übermitteln Angebotsanfragen und erhalten validierte Antworten Ihrer Persona über offene Protokolle (MCP, A2A)." },
       ],
       note: "Governance: Jeder Preis, jede Zusage und jeder Vertrag bedarf der Freigabe durch Ihr Unternehmen, bevor er verbindlich wird.",
     },
@@ -768,11 +768,11 @@ const fa: StructureCopy = {
     final: { title: "همین امروز با پرسونای خود شروع کنید", sub: "پرسونا رایگان است. فقط برای خدماتی که روشن می‌کنید پرداخت می‌کنید." },
     soon: {
       eyebrow: "به‌زودی",
-      title: "مذاکره خودکار و تجارت عامل‌به‌عامل",
-      sub: "قابلیت بعدی بازار پرسوناها: انجام معاملات ساختاریافته و قاعده‌مند میان شرکت‌ها، از طریق پرسونای هر شرکت. زمان ارائه به‌زودی اعلام می‌شود.",
+      title: "تجارت عامل‌محور: مذاکره خودکار میان عامل‌های هوش مصنوعی",
+      sub: "قابلیت بعدی بازار پرسوناها در حوزه‌ی تجارت عامل‌محور (\u2066Agentic Commerce\u2069): انجام معاملات B2B ساختاریافته و قاعده‌مند میان شرکت‌ها، از طریق پرسونای هر شرکت و عامل‌های هوش مصنوعی. زمان ارائه به‌زودی اعلام می‌شود.",
       items: [
         { t: "مذاکره پرسونا با پرسونا", d: "پرسونای شرکت شما با پرسونای طرف‌های تجاری مذاکرات ساختاریافته انجام می‌دهد و پیشنهاد قیمت و پیشنهاد متقابل را صرفاً در چارچوب پارامترهای تجاری تعیین‌شده توسط شما صادر می‌کند: بازه قیمت، حجم و شرایط تحویل." },
-        { t: "تبادل میان عامل‌های هوشمند", d: "عامل‌های خرید و فروش سازمان‌های دیگر درخواست استعلام قیمت ارسال می‌کنند و پاسخ‌های اعتبارسنجی‌شده را از طریق پروتکل‌های باز (MCP و A2A) از پرسونای شما دریافت می‌کنند." },
+        { t: "تبادل عامل‌به‌عامل (A2A)", d: "عامل‌های خرید و فروش سازمان‌های دیگر درخواست استعلام قیمت ارسال می‌کنند و پاسخ‌های اعتبارسنجی‌شده را از طریق پروتکل‌های باز (MCP و A2A) از پرسونای شما دریافت می‌کنند." },
       ],
       note: "حاکمیت: هر قیمت، تعهد و قرارداد پیش از الزام‌آور شدن، به تأیید شرکت شما نیاز دارد.",
     },
