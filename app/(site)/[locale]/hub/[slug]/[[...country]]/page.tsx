@@ -12,6 +12,7 @@ import { listIndustrySites } from "@/server/industry-sites";
 import { radarForHub } from "@/server/radar";
 import { visitorCountries } from "@/ui/site/country";
 import { IndustrySite } from "@/ui/site/IndustrySite";
+import { heroVariant } from "@/ui/site/hero-variant";
 import { RememberIndustry } from "@/ui/site/Remember";
 import { currentVisitor } from "@/ui/site/visitor";
 
@@ -81,7 +82,7 @@ export default async function Hub({ params, searchParams }: Props) {
   return (
     <>
       {r.site.live && <RememberIndustry slug={slug} />}
-      <IndustrySite locale={locale} site={r.site} facts={r.facts} doc={doc} s={structureCopy(locale)} c={copyFor(locale)} brand={BRAND} personal={personal} />
+      <IndustrySite locale={locale} site={r.site} facts={r.facts} doc={doc} s={structureCopy(locale)} c={copyFor(locale)} brand={BRAND} personal={personal} hero={await heroVariant()} />
     </>
   );
 }

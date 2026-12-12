@@ -9,6 +9,7 @@ import { HubHook } from "./HubHook";
 import { Newsletter } from "./SiteClient";
 import { approvedMedia, mediaFor, siteContact } from "@/config/site-media";
 import { QuickCheck } from "./QuickCheck";
+import type { HeroVariant } from "./hero-variant";
 import { previewTrades } from "@/server/persona-preview";
 import { SolutionIcon } from "./Icon";
 import { InsightGrid } from "@/ui/site/Insights";
@@ -22,6 +23,8 @@ import { ForYouCards } from "./ForYou";
 
 type Props = {
   locale: string;
+  /** home-hero A/B variant (src/ui/site/hero-variant.ts) */
+  hero?: HeroVariant;
   site: SiteRow;
   /** sample facts from the prototype catalogue; a site built only from research has none */
   facts?: CountryFacts;
@@ -39,7 +42,7 @@ type Props = {
  * One industry × country site (Javad 2026-12-10). Same template for every trade and country: the package first, then the
  * five solution groups, incentives & deadlines, tenders, news with our take, community. Only content changes (doc 00 §9.8).
  */
-export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new Date(), personal }: Props) {
+export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new Date(), personal, hero }: Props) {
   const fc = forYouCopy(locale);
   const lang = locale.slice(0, 2);
   const cc = site.country;
@@ -92,7 +95,7 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
             <p className="lead">{doc?.tagline ?? (facts && pick(facts.overview, locale))}</p>
             {/* The 60-second check for this trade (same block as the mother site; only the trade is fixed). */}
             {canCheck ? (
-              <QuickCheck locale={locale} q={s.quick} brand={brand} trades={[{ industry: slug, country: cc, label: site.label }]} initial={{ industry: slug, country: cc }} fixed contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={personal?.known} fy={fc.check} />
+              <QuickCheck locale={locale} q={s.quick} brand={brand} trades={[{ industry: slug, country: cc, label: site.label }]} initial={{ industry: slug, country: cc }} fixed contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={personal?.known} fy={fc.check} variant={hero} />
             ) : (
               <div className="ctas"><Link className="lp-btn or" href={checkup}>{s.site.checkup} →</Link></div>
             )}

@@ -5,10 +5,10 @@ import type { Db } from "@/db";
 import { agentRuns, visitors } from "@/db/schema";
 import { allowedEur, siteChatEnabled, siteTurn } from "@/agents/site-chat";
 import { LOCALES, isLocale } from "@/config/locales";
-import { products } from "@/mock/site";
+import { pick, products } from "@/mock/site";
 import { detectIndustry, liveOf } from "@/lib/catalog";
 import { getCatalog } from "./catalog";
-import { detectNeeds, faqReply, langOf, needReply, safeReply, solutionsFor, wantsHuman, type Next } from "@/lib/site-chat-rules";
+import { detectNeeds, discoverStep, faqReply, langOf, needReply, safeReply, solutionsFor, wantsHuman, type Next } from "@/lib/site-chat-rules";
 import type { Actor } from "./actor";
 import { agentStatus, runAgent } from "./agents";
 import { AppError } from "./errors";
@@ -34,10 +34,13 @@ export const turnInput = z.object({
   industry: z.string().max(60).nullable().default(null),
   // the check question shown as chips right now, when the visitor typed something else
   question: z.string().max(300).optional(),
+  // hero smart box: when the visitor is vague, ask short diagnostic questions with answer buttons
+  discover: z.boolean().default(false),
+  entrance: z.enum(["corner", "hero"]).default("corner"),
   transcript: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).min(1).max(80),
 });
 
-export type TurnResult = { reply: string; next: Next; solution: string | null; industry: string | null; needs: string[]; by: "ai" | "rules" };
+export type TurnResult = { reply: string; next: Next; solution: string | null; industry: string | null; needs: string[]; by: "ai" | "rules"; options: string[] };
 
 const clean = (t: string) => redact(t, { company: [], people: [] }).clean;
 export const whoHash = (ip: string | null, visitor: string | null) => createHash("sha256").update(visitor && visitor !== "anonymous" ? `v:${visitor}` : `ip:${ip ?? "?"}`).digest("hex").slice(0, 16);
@@ -62,13 +65,15 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   const who = whoHash(ctx.ip, ctx.visitor);
   const now = ctx.now ?? new Date();
   const liveIndustries = liveOf(await getCatalog(db));
-  const industry0 = body.industry && liveIndustries.some((i) => i.slug === body.industry) ? body.industry : null;
+  const userTexts = body.transcript.filter((m) => m.role === "user").map((m) => m.text);
+  // the trade may have been named earlier in the conversation (e.g. an answer to the sector question)
+  const industry0 = (body.industry && liveIndustries.some((i) => i.slug === body.industry) ? body.industry : null) ?? (body.discover ? (detectIndustry(userTexts.join(" "), liveIndustries) ?? null) : null);
 
   let turn: Omit<TurnResult, "by"> | null = null;
   if (siteChatEnabled() && (await agentStatus(db, "site-chat")).allowed && (await underCaps(db, who, now))) {
     // only the last turns, without emails, phones, tax ids, links or addresses
     const transcript = body.transcript.slice(-12).map((m) => ({ role: m.role, text: clean(m.text).slice(0, 600) }));
-    const t = await runAgent(db, "site-chat", "turn", () => siteTurn({ brand: ctx.brand, lang, locale, page: body.page, industry: industry0, question: body.question, transcript, trades: liveIndustries }), { who }).catch(() => null);
+    const t = await runAgent(db, "site-chat", "turn", () => siteTurn({ brand: ctx.brand, lang, locale, page: body.page, industry: industry0, question: body.question, discover: body.discover, transcript, trades: liveIndustries }), { who }).catch(() => null);
     const reply = t ? safeReply(t.reply, allowedEur()) : null;
     if (t && reply) turn = { ...t, reply };
   }
@@ -76,9 +81,14 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   if (!turn) {
     const f = faqReply(last, lang);
     const need = detectNeeds(last)[0];
+    const step = body.discover && ["other", "hello", "where"].includes(f.intent) && !need
+      ? discoverStep({ lang, userTexts, assistantTexts: body.transcript.filter((m) => m.role === "assistant").map((m) => m.text), industryKnown: !!industry0, trades: liveIndustries.map((i) => pick(i.name, locale)) })
+      : null;
     // a problem we sell a solution for: point to it, without numbers we cannot source
     const sol = need && f.intent === "other" ? solutionsFor[need].find((s) => products.some((p) => p.slug === s && (!industry0 || p.industries.includes(industry0)))) : undefined;
-    turn = sol ? { reply: needReply(lang), next: "solution", solution: sol, industry: null, needs: [] } : { reply: f.reply, next: f.next, solution: null, industry: null, needs: [] };
+    turn = step
+      ? { reply: step.reply, next: "none", solution: null, industry: null, needs: [], options: step.options }
+      : sol ? { reply: needReply(lang), next: "solution", solution: sol, industry: null, needs: [], options: [] } : { reply: f.reply, next: f.next, solution: null, industry: null, needs: [], options: [] };
   }
   if (wantsHuman(last)) turn.next = "human";
   const needs = [...new Set([...detectNeeds(last), ...turn.needs])];
@@ -89,7 +99,7 @@ export async function siteChatTurn(db: Db, raw: unknown, ctx: { brand: string; v
   if (needs.length || (industry && industry !== industry0)) {
     const actor: Actor = { type: "system", id: "site-chat" };
     const subject = { type: "visitor", id: ctx.visitor || "anonymous" };
-    const facts = { needs, industry, country, locale, page: body.page ?? null, by };
+    const facts = { needs, industry, country, locale, page: body.page ?? null, by, entrance: body.entrance };
     await db.transaction(async (tx) => {
       await emit(tx, actor, "site_chat.need", subject, facts);
       await audit(tx, actor, "site_chat.need", subject, null, facts);

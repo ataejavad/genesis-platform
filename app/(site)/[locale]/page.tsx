@@ -10,6 +10,7 @@ import { factsFor, hubKey, liveOf } from "@/lib/catalog";
 import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { QuickCheck } from "@/ui/site/QuickCheck";
+import { heroVariant, type HeroVariant } from "@/ui/site/hero-variant";
 import { previewTrades } from "@/server/persona-preview";
 import { siteContact } from "@/config/site-media";
 import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } from "@/ui/site/Structure";
@@ -57,7 +58,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   // Personalised home (Javad 2026-12-11): once we know the visitor's trade, every section shows only what fits them.
   const v = await currentVisitor(locale, sp);
   if (v.fy && v.trade && v.who && v.profile.industry) {
-    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={await visitorCountries(locale)} />;
+    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={await visitorCountries(locale)} hero={await heroVariant()} />;
   }
 
   return (
@@ -74,7 +75,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             <span className="lp-eyebrow">{s.home.kicker}</span>
             <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
             <p className="lead">{s.home.lead}</p>
-            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} />
+            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} variant={await heroVariant()} />
           </div>
           <ResultReport s={s} />
         </div>
@@ -177,7 +178,7 @@ type PersonalProps = {
 };
 
 /** The same template as the general home, with every section filled from the visitor's trade, company and needs. */
-function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
+function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalProps & { hero: HeroVariant }) {
   const s = structureCopy(locale);
   const fc = forYouCopy(locale);
   const p = v.profile;
@@ -205,7 +206,7 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
             <span className="lp-eyebrow">{known ? fillIn(fc.check.kicker, { company: p.company!.name }) : `${v.trade} · ${new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(cc) ?? cc}`}</span>
             <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
             <p className="lead">{doc?.tagline ?? s.home.lead}</p>
-            <QuickCheck key={known ? "known" : "new"} locale={locale} q={s.quick} brand={brand} trades={trades} initial={{ industry: v.industry, country: cc }} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={known} fy={fc.check} />
+            <QuickCheck key={known ? "known" : "new"} locale={locale} q={s.quick} brand={brand} trades={trades} initial={{ industry: v.industry, country: cc }} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={known} fy={fc.check} variant={hero} />
           </div>
           <div className="lp-pack" style={{ alignSelf: "start", marginTop: 40 }}>
             <div className="k">{fc.picked.kicker}</div>
