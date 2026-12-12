@@ -92,6 +92,20 @@ export default async function PersonaPage({ params }: Props) {
 
       <PersonaNetwork locale={locale} />
 
+      <section className="lp-sec paper">
+        <div className="lp-wrap">
+          <span className="lp-eyebrow">{p.soon.eyebrow}</span>
+          <h2 className="big">{p.soon.title}</h2>
+          <p className="lede">{p.soon.sub}</p>
+          <div className="lp-sides">
+            {p.soon.items.map((x) => (
+              <div key={x.t} className="lp-card" style={{ borderStyle: "dashed" }}><h3>{x.t}</h3><p className="muted" style={{ margin: 0 }}>{x.d}</p></div>
+            ))}
+          </div>
+          <p className="muted" style={{ marginTop: 18 }}>✓ {p.soon.note}</p>
+        </div>
+      </section>
+
       <section className="lp-sec">
         <div className="lp-wrap">
           <h2 className="big">{p.rules.title}</h2>
