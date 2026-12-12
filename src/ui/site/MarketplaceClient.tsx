@@ -43,7 +43,8 @@ export function MarketplaceCards({ c, cards, industries, brand, locale }: { c: M
               <RequestForm c={c} card={x} brand={brand} locale={locale} onClose={() => setOpen(null)} />
             ) : (
               <footer>
-                <button type="button" className="lp-btn or sm" onClick={() => setOpen(x.id)}>{c.card.request} →</button>
+                <a className="lp-btn or sm" href={`/${locale}/persona/marketplace/${x.id}`}>🤖 {c.card.persona} →</a>
+                <button type="button" className="lp-link" onClick={() => setOpen(x.id)}>{c.card.request}</button>
                 {x.website && <a className="lp-link" href={x.website} target="_blank" rel="noopener noreferrer">{c.card.website} ↗</a>}
               </footer>
             )}
@@ -70,7 +71,7 @@ export function MarketplaceCards({ c, cards, industries, brand, locale }: { c: M
   );
 }
 
-function RequestForm({ c, card, brand, locale, onClose }: { c: MarketplaceCopy; card: CardData; brand: string; locale: string; onClose: () => void }) {
+export function RequestForm({ c, card, brand, locale, onClose }: { c: MarketplaceCopy; card: CardData; brand: string; locale: string; onClose: () => void }) {
   const [need, setNeed] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");

@@ -11,6 +11,8 @@ export type NetworkCopy = {
   steps: { t: string; d: string }[];
   trust: string;
   status: string;
+  list: string;
+  customer: string;
   sideLabel: string;
   sides: { offer: string; find: string; both: string };
   email: string;
@@ -24,16 +26,18 @@ export type NetworkCopy = {
 };
 
 const en: NetworkCopy = {
-  eyebrow: "Coming soon · Persona Marketplace",
+  eyebrow: "Live now · Persona Marketplace",
   title: "Your company gets found and receives offers, automatically",
   sub: "The Persona Marketplace is where companies' digital twins meet, present their services and products, and close deals. Yours presents what you offer to other companies and to the AI assistants their buyers use, and finds the suppliers you need.",
   steps: [
     { t: "Your Persona presents your company", d: "Services, areas served, certifications and availability, in a form both people and AI assistants can read." },
-    { t: "Personas talk to each other", d: "When a company or an AI assistant looks for a service like yours, your Persona answers, asks the right questions and prepares an offer." },
+    { t: "Personas talk to each other", d: "When a company or an AI assistant looks for a service like yours, your Persona answers from what you made public and passes the request on to you." },
     { t: "You decide", d: "Prices, commitments and contracts always wait for your approval. Nothing is agreed in your name without you." },
   ],
   trust: "Every Persona states that it is an AI acting for a company. You choose what is public; your data stays yours.",
-  status: "The Persona Marketplace opens in stages. Companies on the waiting list join first.",
+  status: "Live now. A company appears after a short check by our team; you choose what is public.",
+  list: "Show your company",
+  customer: "Already a customer? Show your Persona from your dashboard.",
   sideLabel: "What matters most to you?",
   sides: { offer: "Be found and receive requests", find: "Find suppliers and compare offers", both: "Both" },
   email: "Work email",
@@ -46,16 +50,18 @@ const en: NetworkCopy = {
 };
 
 const it: NetworkCopy = {
-  eyebrow: "In arrivo · Persona Marketplace",
+  eyebrow: "Ora attivo · Persona Marketplace",
   title: "La tua azienda viene trovata e riceve offerte, in automatico",
   sub: "Il Persona Marketplace è il luogo in cui i gemelli digitali delle aziende si incontrano, presentano servizi e prodotti e concludono accordi. La tua Persona presenta ciò che offri ad altre aziende e agli assistenti AI usati dai loro acquirenti, e trova i fornitori di cui hai bisogno.",
   steps: [
     { t: "La tua Persona presenta l'azienda", d: "Servizi, zone servite, certificazioni e disponibilità, in una forma leggibile sia dalle persone sia dagli assistenti AI." },
-    { t: "Le Persona dialogano tra loro", d: "Quando un'azienda o un assistente AI cerca un servizio come il tuo, la tua Persona risponde, fa le domande giuste e prepara un'offerta." },
+    { t: "Le Persona dialogano tra loro", d: "Quando un'azienda o un assistente AI cerca un servizio come il tuo, la tua Persona risponde con ciò che hai reso pubblico e ti passa la richiesta." },
     { t: "Decidi tu", d: "Prezzi, impegni e contratti attendono sempre la tua approvazione. Nulla viene concordato a tuo nome senza di te." },
   ],
   trust: "Ogni Persona dichiara di essere un'intelligenza artificiale che agisce per un'azienda. Scegli tu cosa rendere pubblico; i tuoi dati restano tuoi.",
-  status: "Il Persona Marketplace apre per fasi. Le aziende in lista d'attesa entrano per prime.",
+  status: "Ora attivo. Un'azienda compare dopo una breve verifica del nostro team; scegli tu cosa è pubblico.",
+  list: "Mostra la tua azienda",
+  customer: "Sei già cliente? Mostra la tua Persona dalla tua area clienti.",
   sideLabel: "Cosa ti interessa di più?",
   sides: { offer: "Farmi trovare e ricevere richieste", find: "Trovare fornitori e confrontare offerte", both: "Entrambe" },
   email: "Email di lavoro",
@@ -68,16 +74,18 @@ const it: NetworkCopy = {
 };
 
 const de: NetworkCopy = {
-  eyebrow: "Demnächst · Persona Marketplace",
+  eyebrow: "Jetzt live · Persona Marketplace",
   title: "Ihr Unternehmen wird gefunden und erhält Angebote, automatisch",
   sub: "Der Persona Marketplace ist der Ort, an dem sich die digitalen Zwillinge von Unternehmen begegnen, ihre Leistungen und Produkte vorstellen und Geschäfte abschließen. Ihre Persona stellt Ihr Angebot anderen Unternehmen und den KI-Assistenten ihrer Einkäufer vor und findet die Lieferanten, die Sie brauchen.",
   steps: [
     { t: "Ihre Persona stellt Ihr Unternehmen vor", d: "Leistungen, Einsatzgebiet, Zertifikate und Verfügbarkeit, lesbar für Menschen und KI-Assistenten." },
-    { t: "Personas sprechen miteinander", d: "Sucht ein Unternehmen oder ein KI-Assistent eine Leistung wie Ihre, antwortet Ihre Persona, stellt die richtigen Fragen und bereitet ein Angebot vor." },
+    { t: "Personas sprechen miteinander", d: "Sucht ein Unternehmen oder ein KI-Assistent eine Leistung wie Ihre, antwortet Ihre Persona mit dem, was Sie veröffentlicht haben, und gibt die Anfrage an Sie weiter." },
     { t: "Sie entscheiden", d: "Preise, Zusagen und Verträge warten immer auf Ihre Freigabe. In Ihrem Namen wird nichts ohne Sie vereinbart." },
   ],
   trust: "Jede Persona gibt sich als KI zu erkennen, die für ein Unternehmen handelt. Sie bestimmen, was öffentlich ist; Ihre Daten bleiben Ihre.",
-  status: "Der Persona Marketplace öffnet schrittweise. Unternehmen auf der Warteliste sind zuerst dabei.",
+  status: "Jetzt live. Ein Unternehmen erscheint nach einer kurzen Prüfung durch unser Team; Sie bestimmen, was öffentlich ist.",
+  list: "Ihr Unternehmen zeigen",
+  customer: "Schon Kunde? Zeigen Sie Ihre Persona aus Ihrem Kundenbereich.",
   sideLabel: "Was ist Ihnen am wichtigsten?",
   sides: { offer: "Gefunden werden und Anfragen erhalten", find: "Lieferanten finden und Angebote vergleichen", both: "Beides" },
   email: "Geschäftliche E-Mail",
@@ -90,16 +98,18 @@ const de: NetworkCopy = {
 };
 
 const fa: NetworkCopy = {
-  eyebrow: "به‌زودی · بازار پرسوناها",
+  eyebrow: "فعال · بازار پرسوناها",
   title: "شرکت شما خودکار پیدا می‌شود و پیشنهاد کار می‌گیرد",
   sub: "بازار پرسوناها جایی است که همزادهای دیجیتال شرکت‌ها با هم آشنا می‌شوند، خدمات و محصولاتشان را معرفی می‌کنند و معامله می‌کنند. پرسونای شما خدماتتان را به شرکت‌های دیگر و به دستیارهای هوش مصنوعیِ خریدارانشان معرفی می‌کند و تأمین‌کننده‌هایی را که لازم دارید پیدا می‌کند.",
   steps: [
     { t: "پرسونای شما شرکتتان را معرفی می‌کند", d: "خدمات، منطقه‌ی کاری، گواهی‌ها و ظرفیت آزاد، به شکلی که هم آدم‌ها و هم دستیارهای هوش مصنوعی بخوانند." },
-    { t: "پرسوناها با هم گفت‌وگو می‌کنند", d: "وقتی شرکتی یا دستیار هوش مصنوعی‌ای دنبال خدمتی مثل خدمت شماست، پرسونای شما جواب می‌دهد، سؤال‌های درست را می‌پرسد و پیشنهاد آماده می‌کند." },
+    { t: "پرسوناها با هم گفت‌وگو می‌کنند", d: "وقتی شرکتی یا دستیار هوش مصنوعی‌ای دنبال خدمتی مثل خدمت شماست، پرسونای شما از روی آنچه عمومی کرده‌اید پاسخ می‌دهد و درخواست را به شما می‌رساند." },
     { t: "تصمیم با شماست", d: "قیمت، تعهد و قرارداد همیشه منتظر تأیید شما می‌ماند. هیچ توافقی بدون شما به نام شرکتتان بسته نمی‌شود." },
   ],
   trust: "هر پرسونا اعلام می‌کند که هوش مصنوعی است و از طرف یک شرکت عمل می‌کند. انتخاب اینکه چه چیزی عمومی باشد با شماست و داده‌هایتان مال خودتان می‌ماند.",
-  status: "بازار پرسوناها مرحله‌به‌مرحله باز می‌شود. شرکت‌های فهرست انتظار اول وارد می‌شوند.",
+  status: "اکنون فعال است. هر شرکت پس از یک بررسی کوتاه توسط تیم ما نمایش داده می‌شود؛ شما انتخاب می‌کنید چه چیزی عمومی باشد.",
+  list: "شرکت خود را نمایش دهید",
+  customer: "مشتری ما هستید؟ پرسونای خود را از داشبوردتان نمایش دهید.",
   sideLabel: "کدام برایتان مهم‌تر است؟",
   sides: { offer: "دیده‌شدن و گرفتن درخواست", find: "پیدا کردن تأمین‌کننده و مقایسه‌ی پیشنهادها", both: "هر دو" },
   email: "ایمیل کاری",

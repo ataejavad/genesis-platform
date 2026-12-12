@@ -1,8 +1,8 @@
-import { and, countDistinct, desc, eq, gte, lt, or, sql, sum } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gte, like, lt, or, sql, sum } from "drizzle-orm";
 import { costEur, metered } from "@/agents/meter";
 import { AGENTS, type AgentDef, agentDef, type KpiId } from "@/config/agents";
 import type { Db, DbOrTx } from "@/db";
-import { agentRuns, agentSettings, checkups, inbox, leads, lessons, partners, portalMessages, portalThreads, prospects, qaReviews, radarItems } from "@/db/schema";
+import { agentRuns, agentSettings, checkups, inbox, leads, lessons, marketplaceRequests, personaFacts, partners, portalMessages, portalThreads, prospects, qaReviews, radarItems } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -132,6 +132,8 @@ async function measure(db: Db, a: AgentDef, w: Window): Promise<Measure> {
     costPerSubscriber: async () => per(await newSubscribers(db, w.from, w.to)),
     costPerKeptSolution: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(radarItems).where(and(eq(radarItems.status, "shortlisted"), inWin(radarItems.decidedAt))))[0].n),
     costPerChatLead: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(leads).where(and(eq(leads.hook, "chat-human"), inWin(leads.createdAt))))[0].n),
+    costPerKeptFact: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(personaFacts).where(and(like(personaFacts.source, "intake:%"), eq(personaFacts.status, "active"), inWin(personaFacts.createdAt))))[0].n),
+    costPerPersonaRequest: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(marketplaceRequests).where(inWin(marketplaceRequests.createdAt)))[0].n),
     costPerConversation: async () => per((await db.select({ n: countDistinct(inbox.party) }).from(inbox).where(and(eq(inbox.channel, "whatsapp"), inWin(inbox.createdAt))))[0].n),
   };
   return kpi[a.kpi.id]();
