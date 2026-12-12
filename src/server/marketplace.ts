@@ -57,7 +57,7 @@ export async function listListings(db: Db, opts: { locale?: string; industry?: s
   const out = rows.map((r) => {
     const ind = r.industry ? cat.industries.find((i) => i.slug === r.industry) : undefined;
     const name = ind ? ((ind.name as Record<string, string>)[lang] ?? ind.name.en) : null;
-    return { id: r.slug, name: r.name, country: r.country, industry: r.industry, industryName: name, region: r.region, offers: r.offers.map((o) => pickText(o, lang)), needs: r.needs.map((o) => pickText(o, lang)), website: r.website, own: r.source === "internal", url: `${base}/${locale}/persona/marketplace#${r.slug}` };
+    return { id: r.slug, name: r.name, country: r.country, industry: r.industry, industryName: name, region: r.region, offers: r.offers.map((o) => pickText(o, lang)), needs: r.needs.map((o) => pickText(o, lang)), website: r.website, own: r.source === "internal", url: `${base}/${locale}/persona/marketplace/${r.slug}` };
   });
   if (!opts.q) return out;
   const q = opts.q.toLowerCase();

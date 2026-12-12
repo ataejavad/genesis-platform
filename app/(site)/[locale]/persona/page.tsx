@@ -1,52 +1,104 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { structureCopy } from "@/config/structure-copy";
-import { mediaFor } from "@/config/site-media";
-import { HowItWorks, Levels, Stairs } from "@/ui/site/Structure";
-import { visitorCountries, visitorIndustry } from "@/ui/site/country";
+import { Levels, Stairs } from "@/ui/site/Structure";
 import { PersonaNetwork } from "@/ui/site/PersonaNetwork";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = structureCopy((await params).locale);
-  return { title: s.persona.title, description: s.persona.sub };
+  return { title: s.persona.title, description: `${s.persona.sub} ${s.persona.story}`.slice(0, 300) };
 }
 
-// "Persona" in the main menu: the one core message (Javad 2026-12-10), always with its descriptor.
+// "Persona" in the main menu (Javad 2026-12-10), rewritten 2026-12-12 as a full, deliverable service: why now (sourced),
+// the two sides (inside: knows; outside: represents), what it brings, how it starts, its rules, the Marketplace (live).
 export default async function PersonaPage({ params }: Props) {
   const { locale } = await params;
   const s = structureCopy(locale);
-  const checkup = `/${locale}/checkup`;
-  const [countries, industry] = await Promise.all([visitorCountries(locale), visitorIndustry().catch(() => undefined)]);
+  const p = s.persona;
+  const start = `/${locale}/persona/start`;
+  const market = `/${locale}/persona/marketplace`;
   return (
     <main>
       <section className="lp-hero">
         <div className="lp-wrap grid" style={{ paddingBottom: 72 }}>
           <div>
             <span className="lp-eyebrow">{s.nav.persona}</span>
-            <h1>{s.persona.title}</h1>
-            <p className="lead" style={{ fontSize: 22, color: "#fff" }}>{s.persona.sub}</p>
-            <p className="lead">{s.persona.story}</p>
-            <div className="ctas"><Link className="lp-btn or" href={checkup}>{s.persona.cta} →</Link></div>
+            <h1>{p.title}</h1>
+            <p className="lead" style={{ fontSize: 22, color: "#fff" }}>{p.sub}</p>
+            <p className="lead">{p.story}</p>
+            <div className="ctas"><Link className="lp-btn or" href={start}>{p.cta} →</Link><Link className="lp-btn ghost" href={market}>{p.cta2}</Link></div>
           </div>
           <Stairs s={s} locale={locale} />
         </div>
       </section>
+
       <section className="lp-sec">
         <div className="lp-wrap">
-          <div className="lp-blocks">
-            {s.persona.blocks.map((b, i) => (
-              <div key={b.t} className="lp-card"><span className="n">0{i + 1}</span><h3>{b.t}</h3><p className="muted" style={{ margin: 0 }}>{b.d}</p></div>
+          <span className="lp-eyebrow">{p.why.eyebrow}</span>
+          <h2 className="big">{p.why.title}</h2>
+          <p className="lede">{p.why.sub}</p>
+          <div className="lp-why">
+            {p.why.items.map((x) => (
+              <div key={x.stat} className="lp-card">
+                <span className="stat">{x.stat}</span>
+                <p>{x.d}</p>
+                <span className="src"><a href={x.url} target="_blank" rel="noopener noreferrer">{x.src} ↗</a></span>
+              </div>
+            ))}
+          </div>
+          <p className="muted" style={{ marginTop: 18, maxWidth: 820 }}>⇄ {p.why.note}</p>
+        </div>
+      </section>
+
+      <section className="lp-sec paper">
+        <div className="lp-wrap">
+          <h2 className="big">{p.sides.title}</h2>
+          <div className="lp-sides">
+            {[{ cls: "in", ...p.sides.in }, { cls: "out", ...p.sides.out }].map((x) => (
+              <div key={x.cls} className={`lp-side ${x.cls}`}>
+                <span className="k">{x.k}</span>
+                <h3>{x.t}</h3>
+                <ul>{x.items.map((i) => <li key={i}>{i}</li>)}</ul>
+              </div>
             ))}
           </div>
         </div>
       </section>
-      <section className="lp-sec paper">
+
+      <section className="lp-sec">
         <div className="lp-wrap">
-          <HowItWorks s={s} locale={locale} media={mediaFor("persona.how")} />
+          <h2 className="big">{p.benefits.title}</h2>
+          <div className="lp-benefits">
+            {p.benefits.items.map((b) => (
+              <div key={b.t} className="lp-card"><span className="ico" aria-hidden="true">{b.icon}</span><h3>{b.t}</h3><p className="muted" style={{ margin: 0 }}>{b.d}</p></div>
+            ))}
+          </div>
         </div>
       </section>
+
+      <section className="lp-sec paper">
+        <div className="lp-wrap">
+          <h2 className="big">{p.start.title}</h2>
+          <ol className="lp-start">
+            {p.start.steps.map((x, i) => (
+              <li key={x.t}><span className="n">0{i + 1}</span><h3>{x.t}</h3><p>{x.d}</p></li>
+            ))}
+          </ol>
+          <div className="ctas" style={{ marginTop: 28 }}><Link className="lp-btn or" href={start}>{p.cta} →</Link></div>
+        </div>
+      </section>
+
+      <PersonaNetwork locale={locale} />
+
+      <section className="lp-sec">
+        <div className="lp-wrap">
+          <h2 className="big">{p.rules.title}</h2>
+          <ul className="lp-rules">{p.rules.items.map((r) => <li key={r}><span aria-hidden="true">✓</span><span>{r}</span></li>)}</ul>
+        </div>
+      </section>
+
       <section className="lp-sec dark">
         <div className="lp-wrap">
           <span className="lp-eyebrow">{s.nav.packages}</span>
@@ -55,11 +107,15 @@ export default async function PersonaPage({ params }: Props) {
           <Levels s={s} locale={locale} />
         </div>
       </section>
-      <PersonaNetwork locale={locale} country={countries[0] ?? "IT"} industry={industry?.slug ?? null} brand={process.env.SITE_NAME ?? "Legend Partner"} />
+
       <section className="lp-sec tight">
         <div className="lp-wrap">
-          <h2 className="big">{s.persona.notTitle}</h2>
-          <ul className="lp-not" style={{ marginTop: 24 }}>{s.persona.not.map((n) => <li key={n}>{n}</li>)}</ul>
+          <h2 className="big">{p.notTitle}</h2>
+          <ul className="lp-not" style={{ marginTop: 24 }}>{p.not.map((n) => <li key={n}>{n}</li>)}</ul>
+          <div className="lp-final" style={{ marginTop: 40 }}>
+            <div><h2 style={{ margin: 0 }}>{p.final.title}</h2><p className="muted" style={{ margin: "6px 0 0" }}>{p.final.sub}</p></div>
+            <Link className="lp-btn or" href={start}>{p.cta} →</Link>
+          </div>
         </div>
       </section>
     </main>

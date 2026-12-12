@@ -4,7 +4,9 @@ import { fmtEur, NUM_LOCALE } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
 import { companyFile } from "@/server/persona";
-import { ClaimButton, ModuleAsk, TaskButtons } from "@/ui/portal/CompanyFile";
+import { intakesOf, suggestionsOf } from "@/server/persona-intake";
+import { publicSide } from "@/server/persona-public";
+import { ClaimButton, FeedBox, KeepAll, ModuleAsk, PublicToggle, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
 import { PageHead } from "@/ui/Shell";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +21,11 @@ const BADGE: Record<string, string> = { active: "ok", interested: "warn", open: 
 export default async function CompanyFilePage() {
   const { user, org, lang } = await requireCustomer();
   const c = personaCopy(lang);
-  const f = await companyFile(getDb(), { type: "user", id: user.id }, org.id, lang);
+  const db = getDb();
+  const f = await companyFile(db, { type: "user", id: user.id }, org.id, lang);
+  const [suggestions, intakes, outside] = await Promise.all([suggestionsOf(db, org.id), intakesOf(db, org.id, 5), publicSide(db, org.id)]);
+  const brand = process.env.SITE_NAME ?? "Legend Partner";
+  const locale = { it: "it-it", de: "de-de", fa: "fa-ir" }[lang] ?? "en-gb";
   const day = (d: Date) => new Intl.DateTimeFormat(NUM_LOCALE[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" }).format(d);
   const tell = (areaName: string) => `/portal?say=${encodeURIComponent(c.tellPrefill.replace("{area}", areaName))}`;
   const src = (s: string) => c.sources[s.split(":")[0]] ?? s;
@@ -41,6 +47,55 @@ export default async function CompanyFilePage() {
         {f.persona.stage === "seed" && f.persona.seededFrom === "company_page" && (
           <div className="callout row small"><span>{c.seedNote}</span><span className="spacer" /><ClaimButton c={c} /></div>
         )}
+      </div>
+
+      <h2>📥 {c.feed.title}</h2>
+      <div className="card stack" style={{ gap: 8 }}>
+        <p className="small muted" style={{ margin: 0 }}>{c.feed.sub}</p>
+        <FeedBox c={c} />
+        {intakes.length > 0 && (
+          <div className="list">
+            <div className="small muted">{c.feed.recent}</div>
+            {intakes.map((i) => (
+              <div className="item small" key={i.id}>
+                <span>{i.kind === "website" ? "🌐" : i.kind === "file" ? "📎" : "✍️"}</span>
+                <span className="grow">{i.label}</span>
+                <span className="muted">{c.feed.by[i.readBy] ?? ""}{i.suggested ? ` · ${i.suggested}` : ""}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {suggestions.length > 0 && (
+        <>
+          <h2>🔎 {c.suggest.title}</h2>
+          <div className="card list">
+            <div className="row small"><span className="muted grow">{c.suggest.sub}</span><KeepAll c={c} /></div>
+            {suggestions.map((x) => {
+              const a = areaDef(x.area);
+              return (
+                <div className="item small" key={x.id}>
+                  <span title={a ? tr(a.name, lang) : x.area}>{a?.icon ?? "•"}</span>
+                  <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}{x.amountEur ? <span className="muted"> · {fmtEur(x.amountEur, lang)}</span> : null}</span>
+                  <SuggestionButtons id={x.id} visibility={x.visibility} c={c} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <h2>🌐 {c.outside.title}</h2>
+      <div className="card stack" style={{ gap: 8 }}>
+        <p className="small muted" style={{ margin: 0 }}>{c.outside.sub}</p>
+        <div className="row small" style={{ gap: 12, flexWrap: "wrap" }}>
+          <span>{c.outside.publicCount.replace("{n}", String(outside.publicFacts)).replace("{o}", String(outside.publicOffers))}</span>
+          {outside.listing && <span className={`badge ${outside.listing.status === "live" ? "ok" : outside.listing.status === "pending" ? "warn" : "gray"}`}>{c.outside.status[outside.listing.status] ?? outside.listing.status}</span>}
+          {outside.listing?.status === "live" && <a className="btn sm" href={`/${locale}/persona/marketplace/${outside.listing.slug}`} target="_blank" rel="noopener">{c.outside.open} ↗</a>}
+          {outside.listing && <span className="muted">{c.outside.requests.replace("{n}", String(outside.requests))}</span>}
+        </div>
+        <PublishBox c={c} brand={brand} email0={user.email ?? ""} status={outside.listing?.status ?? null} canPublish={outside.publicOffers > 0} />
       </div>
 
       <h2>⏰ {c.renewals}</h2>
@@ -81,6 +136,7 @@ export default async function CompanyFilePage() {
                   <div className="item small" key={x.id} title={c.from.replace("{source}", src(x.source))}>
                     <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}{typeof x.data?.sourceUrl === "string" ? <> · <a className="muted" href={x.data.sourceUrl} rel="nofollow noopener" target="_blank">{String(x.data.sourceName ?? "")}</a></> : null}</span>
                     {x.amountEur ? <span className="num">{fmtEur(x.amountEur, lang)}</span> : null}
+                    <PublicToggle id={x.id} on={x.visibility === "public"} c={c} />
                   </div>
                 ))}
               </div>

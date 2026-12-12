@@ -1,6 +1,7 @@
 import { AREAS, MODULES_P } from "@/config/persona-modules";
 import { getDb } from "@/db";
 import { fileRequests, gateProgress, moduleBoard, personaBoard, staleSuggestions } from "@/server/persona";
+import { intakeBoard, staleIntakeSuggestions } from "@/server/persona-intake";
 import { PageHead } from "@/ui/Shell";
 import { RunJob } from "../agents/Forms";
 import { addFactFromCockpit, moduleMode } from "./actions";
@@ -17,7 +18,7 @@ const KINDS = [...new Set(AREAS.flatMap((a) => a.kinds))];
  */
 export default async function CompanyBrains() {
   const db = getDb();
-  const [gates, modules, personas, stale, requests] = await Promise.all([gateProgress(db), moduleBoard(db), personaBoard(db), staleSuggestions(db), fileRequests(db)]);
+  const [gates, modules, personas, stale, requests, intakes, unread] = await Promise.all([gateProgress(db), moduleBoard(db), personaBoard(db), staleSuggestions(db), fileRequests(db), intakeBoard(db), staleIntakeSuggestions(db)]);
   const customers = personas.filter((p) => p.org.kind === "customer");
   return (
     <main className="stack">
@@ -84,6 +85,28 @@ export default async function CompanyBrains() {
           </div>
         </>
       )}
+
+      <h2>📥 What customers gave their Persona to read ({intakes.length})</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>Website, text and text files are read at once (AI reader when allowed, else the built-in reader) and become suggestions the customer keeps or drops. PDF, Office and pictures go to the team as a &quot;file&quot; request above (promise: 1 working day). {unread.length ? `${unread.length} suggestions waiting > 7 days for the customer.` : ""}</p>
+      <div className="card table-wrap">
+        {intakes.length ? (
+          <table>
+            <thead><tr><th>Company</th><th>What</th><th>Read by</th><th>Suggested</th><th>Status</th><th>When</th></tr></thead>
+            <tbody>
+              {intakes.map(({ i, company }) => (
+                <tr key={i.id}>
+                  <td>{company}</td>
+                  <td className="small">{i.kind === "website" ? "🌐" : i.kind === "file" ? "📎" : "✍️"} {i.label}</td>
+                  <td className="small">{i.readBy}</td>
+                  <td className="num">{i.suggested}</td>
+                  <td><span className={`badge ${i.status === "done" ? "ok" : i.status === "team" ? "warn" : "gray"}`}>{i.status}</span>{i.error ? <span className="small muted"> {i.error}</span> : null}</td>
+                  <td className="small">{i.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="muted small">Nothing read yet.</p>}
+      </div>
 
       <h2>🗂️ Company brains ({customers.length} customers + persona #0)</h2>
       {stale.length > 0 && <div className="callout small">⏳ {stale.length} suggested task(s) wait more than 7 days for a customer's manager. Mention them in the next monthly call; never assign them yourself.</div>}

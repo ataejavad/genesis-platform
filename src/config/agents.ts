@@ -4,7 +4,7 @@
  * spend) → Javad decides keep / stop in the daily brief. Javad's switches live in the database (agent_settings).
  */
 
-export type KpiId = "costPerLead" | "costPerReply" | "unlockRate" | "costPerActiveCustomer" | "costPerActivePartner" | "judgeAgreement" | "costPerConversation" | "costPerAdoption" | "costPerSubscriber" | "costPerKeptSolution" | "costPerChatLead";
+export type KpiId = "costPerLead" | "costPerReply" | "unlockRate" | "costPerActiveCustomer" | "costPerActivePartner" | "judgeAgreement" | "costPerConversation" | "costPerAdoption" | "costPerSubscriber" | "costPerKeptSolution" | "costPerChatLead" | "costPerKeptFact" | "costPerPersonaRequest";
 
 export type AgentDef = {
   id: string;
@@ -23,6 +23,8 @@ export const AGENTS: AgentDef[] = [
   { id: "company-research", name: "Company research", job: "Researches prospects, writes persona and first line", runs: "script", kpi: { id: "costPerReply", label: "€ per prospect reply", target: 25, better: "lower", unit: "€" }, budgetEur: 60 },
   { id: "checkup-chat", name: "Check-up chat", job: "Runs the free check-up conversation", runs: "app", kpi: { id: "unlockRate", label: "check-ups unlocked", target: 30, better: "higher", unit: "%" }, budgetEur: 20 },
   { id: "site-chat", name: "Site chat", job: "Answers any visitor question in the corner chat, short, from our catalogue; steers to the check or a person", runs: "app", kpi: { id: "costPerChatLead", label: "€ per lead from the site chat", target: 1, better: "lower", unit: "€" }, budgetEur: 3 },
+  { id: "persona-reader", name: "Persona reader", job: "Reads a customer's website, files or text and suggests facts for its Persona; the customer keeps or drops each one", runs: "app", kpi: { id: "costPerKeptFact", label: "€ per fact a customer kept", target: 0.05, better: "lower", unit: "€" }, budgetEur: 3 },
+  { id: "persona-rep", name: "Public Persona", job: "Answers visitors and outside AI assistants on behalf of a listed company, only from what the company made public; steers to a request", runs: "app", kpi: { id: "costPerPersonaRequest", label: "€ per request a Persona received", target: 1, better: "lower", unit: "€" }, budgetEur: 3 },
   { id: "checkup-advisor", name: "Check-up advisor", job: "Writes the three-sentence advice in the report", runs: "app", kpi: { id: "unlockRate", label: "check-ups unlocked", target: 30, better: "higher", unit: "%" }, budgetEur: 10 },
   { id: "portal-advisor", name: "Customer advisor", job: "Answers customers in their dashboard chat", runs: "app", kpi: { id: "costPerActiveCustomer", label: "€ per active customer / month", target: 5, better: "lower", unit: "€" }, budgetEur: 20 },
   { id: "partner-advisor", name: "Partner advisor", job: "Answers partners in their portal chat", runs: "app", kpi: { id: "costPerActivePartner", label: "€ per active partner / month", target: 3, better: "lower", unit: "€" }, budgetEur: 15 },

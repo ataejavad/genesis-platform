@@ -163,7 +163,7 @@ export async function syncPersonaSeeds(db: Db, actor: Actor) {
   return { linked, facts };
 }
 
-async function bump(tx: DbOrTx, personaId: string) {
+export async function bump(tx: DbOrTx, personaId: string) {
   const [p] = await tx.update(personas).set({ version: sql`${personas.version} + 1` }).where(eq(personas.id, personaId)).returning({ version: personas.version });
   return p.version;
 }
@@ -375,6 +375,28 @@ export async function companyFile(db: Db, actor: Actor, orgId: string, lang: str
 }
 
 export type CompanyFile = Awaited<ReturnType<typeof companyFile>>;
+
+/**
+ * What the customer's advisor chat may use from the Persona (2026-12-12: the dashboard chat answers from the Persona):
+ * summary and the kept facts, compact, newest first, capped so the prompt stays small.
+ */
+export async function personaSnapshot(db: DbOrTx, orgId: string, lang: string, max = 40) {
+  const [p] = await db.select({ summary: personas.summary, version: personas.version }).from(personas).where(eq(personas.orgId, orgId));
+  if (!p) return null;
+  const facts = await db
+    .select({ area: personaFacts.area, kind: personaFacts.kind, title: personaFacts.title, detail: personaFacts.detail, amountEur: personaFacts.amountEur, dueAt: personaFacts.dueAt, visibility: personaFacts.visibility })
+    .from(personaFacts)
+    .where(and(eq(personaFacts.orgId, orgId), eq(personaFacts.status, "active")))
+    .orderBy(desc(personaFacts.createdAt))
+    .limit(max);
+  const people = await db.select({ name: personaPeople.name, role: personaPeople.role }).from(personaPeople).where(and(eq(personaPeople.orgId, orgId), eq(personaPeople.active, true))).limit(20);
+  return {
+    summary: p.summary[lang] ?? p.summary.en ?? Object.values(p.summary)[0] ?? null,
+    version: p.version,
+    facts: facts.map((f) => ({ area: f.area, kind: f.kind, title: f.title, ...(f.detail ? { detail: f.detail.slice(0, 200) } : {}), ...(f.amountEur != null ? { eur: f.amountEur } : {}), ...(f.dueAt ? { due: f.dueAt.toISOString().slice(0, 10) } : {}), ...(f.visibility === "public" ? { public: true } : {}) })),
+    people: people.map((x) => `${x.name} (${x.role})`),
+  };
+}
 
 /** GDPR export (art. 15/20): the whole persona with history. */
 export async function personaExport(db: DbOrTx, orgId: string) {

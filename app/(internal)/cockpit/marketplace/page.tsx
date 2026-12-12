@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { marketplaceBoard } from "@/server/marketplace";
+import { askBoard } from "@/server/persona-public";
 import { PageHead } from "@/ui/Shell";
 import { decide, forwarded } from "./actions";
 
@@ -10,7 +11,7 @@ const text = (r: Record<string, string>[]) => r.map((o) => Object.values(o)[0]).
 // Persona Marketplace (Javad 2026-12-11): listings wait for your OK before they are public; requests are passed on by hand
 // for now (promise: within one working day; ops-watch flags them after 24 h).
 export default async function MarketplaceCockpit() {
-  const b = await marketplaceBoard(getDb());
+  const [b, asked] = await Promise.all([marketplaceBoard(getDb()), askBoard(getDb())]);
   return (
     <>
       <PageHead title="Persona Marketplace" crumbs="Cockpit › Growth" sub="Companies list their Persona on /persona/marketplace. A listing goes public only after you press Publish. Requests from visitors and AI assistants (MCP) are passed on to the listed company: email them the request, then mark it passed on." />
@@ -27,7 +28,7 @@ export default async function MarketplaceCockpit() {
           <tbody>
             {b.listings.map((l) => (
               <tr key={l.id}>
-                <td>{l.name}{l.source === "internal" ? " (us)" : ""}{l.website ? <> · <a href={l.website} target="_blank" rel="noopener noreferrer">site</a></> : null}</td>
+                <td>{l.name}{l.source === "internal" ? " (us)" : l.source === "persona" ? " (from its Persona)" : ""}{l.website ? <> · <a href={l.website} target="_blank" rel="noopener noreferrer">site</a></> : null}</td>
                 <td>{l.industry ?? "other"} · {l.country}</td>
                 <td>{text(l.offers)}</td>
                 <td>{text(l.needs) || "—"}</td>
@@ -73,6 +74,16 @@ export default async function MarketplaceCockpit() {
             </tbody>
           </table>
         ) : <p className="muted small">No requests yet.</p>}
+      </section>
+      <section className="card" style={{ marginTop: 18 }}>
+        <b>Questions to company Personas (last 30 days)</b>
+        <p className="muted small">Visitors and AI assistants (MCP ask_persona) ask a listed company&apos;s Persona; it answers from public facts only (AI within caps, else built-in answers). Text is not stored.</p>
+        {asked.length ? (
+          <table className="small" style={{ width: "100%", marginTop: 8 }}>
+            <thead><tr><th align="left">Persona</th><th align="right">Questions</th><th align="right">by AI</th></tr></thead>
+            <tbody>{asked.map((r) => <tr key={r.persona}><td>{r.persona}</td><td align="right">{r.n}</td><td align="right">{r.ai}</td></tr>)}</tbody>
+          </table>
+        ) : <p className="muted small">No questions yet.</p>}
       </section>
     </>
   );
