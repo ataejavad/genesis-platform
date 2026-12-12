@@ -10,6 +10,7 @@ import { rememberIndustry } from "@/ui/site/Remember";
 import { sendSignals } from "@/ui/site/Visitor";
 import { Conversation, type CheckupDefs } from "@/ui/site/Conversation";
 import { chatCopy } from "@/config/chat-copy";
+import { customCopy } from "@/config/custom-copy";
 import { needWords as detect, solutionsFor as productFor, type Need } from "@/lib/site-chat-rules";
 
 // Home-page concierge (doc 15 §6ه.1): the agent answers from the approved catalogue and, beside the chat,
@@ -53,6 +54,8 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm, in
         </div>
         <p className="muted small">{c.chat.disclosure} {chatCopy(locale).privacy}</p>
         <Conversation defs={checkups} industry={visitorIndustry} locale={locale} entrance="home" source="home" c={c} brand={brand} llm={llm} onUserText={heard} free greeting={c.chat.hello.replace("{brand}", brand)} />
+        {/* a problem we do not list: the dedicated solution entry (Javad 2026-12-12) */}
+        <Link className="cs-chat" href={`/${locale}/transformation#custom`}>✦ {customCopy(locale).chat} →</Link>
       </div>
       <div className="live">
         <div className="muted small" style={{ fontWeight: 700 }}>✦ {c.chat.live}</div>

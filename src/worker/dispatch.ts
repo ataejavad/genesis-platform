@@ -51,6 +51,15 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { industry?: string; country?: string; needs?: string[] };
     await sendAlert(deps.adminChat, [`🙋 بازدیدکنندهٔ چت سایت می‌خواهد با یک نفر صحبت کند (${p.industry}, ${p.country}${p.needs?.length ? `, ${p.needs.join("/")}` : ""}): تا ۱ روز کاری ایمیل بزن`], "/cockpit/leads");
   }
+  // Dedicated solution requests: answer within one working day; a repeated pattern = a catalogue product candidate.
+  if (deps.adminChat && event.type === "custom_request.created") {
+    const p = event.payload as { area?: string; outcome?: string; industry?: string; country?: string; verdict?: string; flags?: string[]; match?: string | null };
+    await sendAlert(deps.adminChat, [`🧩 Dedicated solution request (${p.industry}, ${p.country}, ${p.area} → ${p.outcome}): filter says ${p.verdict}${p.flags?.length ? ` (${p.flags.join(", ")})` : ""}${p.match ? `; listed solution ${p.match} fits` : ""}. Answer within 1 working day`], "/cockpit/custom");
+  }
+  if (deps.adminChat && event.type === "custom_request.pattern") {
+    const p = event.payload as { area?: string; outcome?: string; industry?: string; count?: number };
+    await sendAlert(deps.adminChat, [`📦 ${p.count} similar dedicated requests (${p.industry}, ${p.area} → ${p.outcome}): make it a catalogue product`], "/cockpit/custom#patterns");
+  }
   // Persona Marketplace: a company wants to be listed (your OK before it is public) or someone sent a request to a listing.
   if (deps.adminChat && event.type === "marketplace.listing_submitted") {
     const p = event.payload as { company?: string; country?: string; industry?: string | null };

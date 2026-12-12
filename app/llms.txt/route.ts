@@ -2,6 +2,7 @@ import { getDb } from "@/db";
 import { LOCALES } from "@/config/locales";
 import { listPublished } from "@/server/content";
 import { transformationCopy } from "@/config/transformation-copy";
+import { customCopy } from "@/config/custom-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export async function GET() {
     "",
     // Digital & AI transformation (Javad 2026-12-12): one of our basic services, in every language
     ...Object.keys(LOCALES).map((l) => `- [${transformationCopy(l).meta.title}](${base}/${l}/transformation): ${transformationCopy(l).meta.description}`),
+    // problems we do not list: a dedicated solution, answer within one working day (POST /api/v1/custom-requests)
+    ...Object.keys(LOCALES).map((l) => `- [${customCopy(l).title}](${base}/${l}/transformation#custom): ${customCopy(l).sub}`),
     "",
     "## For AI assistants and agents",
     "",

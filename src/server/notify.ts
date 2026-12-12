@@ -5,9 +5,10 @@ import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
 import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
+import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
-import { account, companyProfile, contracts, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
+import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -210,9 +211,21 @@ export async function notifyEvent(db: Db, e: Event) {
       await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "deadlineReminder", { title: t(p.title), date: day(new Date(`${p.date}T12:00:00Z`), lang), days: Number(p.days ?? 30), what: t(p.what), offer: t(p.offer), link: `${appUrl()}/${lang}/hub/${l.industry}/${l.country.toLowerCase()}`, unsubscribe: unsub }, e.id, "marketing", unsub);
       return;
     }
+    // "A dedicated solution for your company": receipt with our one-working-day promise, then our answer
+    case "custom_request.created":
+    case "custom_request.answered": {
+      const [r] = await db.select().from(customRequests).where(eq(customRequests.id, id!));
+      if (!r?.email) return;
+      const to = { audience: "lead" as const, email: r.email, locale: r.locale, name: "" };
+      const problem = r.problem.length > 600 ? `${r.problem.slice(0, 600)}…` : r.problem;
+      if (e.type === "custom_request.created") await queue(db, to, "customReceived", { problem, due: day(r.dueAt, r.locale) }, e.id);
+      else if (r.reply) await queue(db, to, "customReply", { problem, reply: r.reply }, e.id);
+      return;
+    }
     case "lead.captured": {
       const [l] = await db.select().from(leads).where(eq(leads.id, id!));
-      if (!l || l.confirmedAt || l.unsubscribedAt) return;
+      // a dedicated-solution request gets its own transactional email (custom_request.created), no newsletter opt-in
+      if (!l || l.confirmedAt || l.unsubscribedAt || l.hook === CUSTOM_HOOK) return;
       await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: buySellWhat(l.hook, l.locale) ?? (l.hook === NETWORK_HOOK ? networkCopy(l.locale).what : l.hook), link: leadConfirmUrl(l.id) }, e.id);
       return;
     }

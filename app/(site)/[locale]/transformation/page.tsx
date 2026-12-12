@@ -4,6 +4,8 @@ import { getDb } from "@/db";
 import { LEVELS } from "@/config/site-structure";
 import { structureCopy } from "@/config/structure-copy";
 import { transformationCopy } from "@/config/transformation-copy";
+import { customCopy } from "@/config/custom-copy";
+import { CustomSection } from "@/ui/site/CustomSection";
 import { pick } from "@/mock/site";
 import { listIndustrySites } from "@/server/industry-sites";
 import { visitorCountries } from "@/ui/site/country";
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t.meta.title,
     description: t.meta.description,
-    keywords: t.meta.keywords,
+    keywords: [...t.meta.keywords, ...customCopy(locale).keywords],
     alternates: { canonical: `/${locale}/transformation` },
     openGraph: { title: t.meta.title, description: t.meta.description },
   };
@@ -30,6 +32,9 @@ export default async function TransformationPage({ params }: Props) {
   const { locale } = await params;
   const t = transformationCopy(locale);
   const s = structureCopy(locale);
+  const cs = customCopy(locale);
+  // the dedicated-solution question is part of the page's FAQ (and its FAQPage data)
+  const faq = [...t.faq.items, cs.faq];
   const checkup = `/${locale}/checkup?from=transformation`;
   const sites = await listIndustrySites(getDb(), locale).catch(() => []);
   const base = process.env.APP_URL ?? "";
@@ -47,7 +52,7 @@ export default async function TransformationPage({ params }: Props) {
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
-      mainEntity: t.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ];
   return (
@@ -64,6 +69,7 @@ export default async function TransformationPage({ params }: Props) {
             <a className="lp-btn ghost" href="#path">{t.hero.cta2}</a>
           </div>
           <ul className="tf-proof">{t.hero.proof.map((p) => <li key={p}>{p}</li>)}</ul>
+          <p className="tf-custom-link"><a href="#custom">{cs.chat} →</a></p>
         </div>
       </section>
 
@@ -156,6 +162,12 @@ export default async function TransformationPage({ params }: Props) {
         </div>
       </section>
 
+      <section className="lp-sec dark" id="custom">
+        <div className="lp-wrap">
+          <CustomSection locale={locale} from="transformation" />
+        </div>
+      </section>
+
       {sites.length > 0 && (
         <section className="lp-sec" id="industries">
           <div className="lp-wrap">
@@ -172,7 +184,7 @@ export default async function TransformationPage({ params }: Props) {
           <span className="lp-eyebrow">{t.faq.kicker}</span>
           <h2 className="big">{t.faq.title}</h2>
           <div className="tf-faq">
-            {t.faq.items.map((f) => (
+            {faq.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
