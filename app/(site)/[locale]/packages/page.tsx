@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { Levels, SiteCards } from "@/ui/site/Structure";
+import { TransformationPathNote } from "@/ui/site/Transformation";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -26,6 +27,7 @@ export default async function PackagesPage({ params }: Props) {
           <h1 style={{ fontSize: 52, lineHeight: 1.05, margin: "0 0 14px", color: "#fff" }}>{s.packages.title}</h1>
           <p className="lede">{s.packages.sub}</p>
           <Levels s={s} locale={locale} />
+          <TransformationPathNote locale={locale} />
           <p className="small" style={{ color: "var(--ink-muted)", marginTop: 18 }}>{s.packages.priceNote}</p>
         </div>
       </section>

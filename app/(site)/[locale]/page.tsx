@@ -20,6 +20,7 @@ import { ForYouCards } from "@/ui/site/ForYou";
 import { publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
 import { hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
+import { TransformationBand, TransformationPathNote } from "@/ui/site/Transformation";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -90,6 +91,13 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       </section>
 
+      {/* Digital & AI transformation (Javad 2026-12-12): a basic service with its own section */}
+      <section className="lp-sec" id="transformation" style={{ borderTop: "1px solid var(--line)" }}>
+        <div className="lp-wrap">
+          <TransformationBand locale={locale} />
+        </div>
+      </section>
+
       <section className="lp-sec paper">
         <div className="lp-wrap">
           <h2 className="big">{s.home.doorsTitle}</h2>
@@ -136,6 +144,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <h2 className="big">{s.home.levelsTitle}</h2>
           <p className="lede">{s.home.levelsSub}</p>
           <Levels s={s} locale={locale} />
+          <TransformationPathNote locale={locale} />
           <p className="small" style={{ color: "var(--ink-muted)", marginTop: 18 }}>{s.packages.priceNote}</p>
         </div>
       </section>
@@ -266,6 +275,7 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
           <h2 className="big">{fillIn(fc.levels, { trade: v.trade })}</h2>
           <p className="lede">{s.home.levelsSub}</p>
           <Levels s={s} locale={locale} />
+          <TransformationPathNote locale={locale} />
           <p className="small" style={{ color: "var(--ink-muted)", marginTop: 18 }}>{s.packages.priceNote}</p>
         </div>
       </section>

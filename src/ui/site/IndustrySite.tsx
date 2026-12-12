@@ -20,6 +20,8 @@ import type { PersonaPreview } from "@/server/persona-preview";
 import type { ForYouCard } from "@/server/visitor";
 import { fillIn, forYouCopy } from "@/config/foryou-copy";
 import { ForYouCards } from "./ForYou";
+import { TransformationHub } from "./Transformation";
+import { transformationCopy } from "@/config/transformation-copy";
 
 type Props = {
   locale: string;
@@ -83,7 +85,7 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
         <div className="lp-wrap in">
           {(["package", "solutions", "deadlines", "tenders", "news", "community"] as const).map((id) => (
             <a key={id} href={`#${id}`}>{s.site.sub[id]}</a>
-          ))}
+          )).flatMap((a, i) => (i === 0 ? [a, <a key="transformation" href="#transformation">{transformationCopy(locale).nav}</a>] : [a]))}
         </div>
       </nav>
 
@@ -152,7 +154,21 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
         </div>
       </section>
 
-      <section className="lp-sec" id="solutions">
+      {/* Digital & AI transformation for this trade (Javad 2026-12-12): pains, AI-use figure and first steps all come from this site's rows */}
+      <section className="lp-sec" id="transformation">
+        <div className="lp-wrap">
+          <TransformationHub
+            locale={locale}
+            trade={trade}
+            aiUse={aiUse ? `${n(aiUse.value, 1)}%` : facts?.stats.aiAdoption}
+            pains={doc?.pains.length ? doc.pains.map((p) => p.text) : (facts?.pains ?? []).map((p) => pick(p, locale))}
+            steps={(doc?.solutions.length ? doc.solutions.map((x) => ({ title: x.title, outcome: x.outcome })) : list.map((p) => ({ title: pick(p.kind, locale), outcome: pick(p.outcome, locale) })))}
+            checkup={`/${locale}/checkup${q}&from=transformation`}
+          />
+        </div>
+      </section>
+
+      <section className="lp-sec" id="solutions" style={{ borderTop: "1px solid var(--line)" }}>
         <div className="lp-wrap">
           <span className="lp-eyebrow">{s.site.sub.solutions}</span>
           <h2 className="big">{s.site.groupsTitle}</h2>

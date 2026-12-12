@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { LOCALES } from "@/config/locales";
 import { listPublished } from "@/server/content";
+import { transformationCopy } from "@/config/transformation-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,12 @@ export async function GET() {
   const lines = [
     `# ${process.env.SITE_NAME ?? "Genesis"}`,
     "",
-    `> ${process.env.SITE_DESCRIPTION ?? "Technology adoption partner for companies: we find, integrate and run the right AI and software for each industry."}`,
+    `> ${process.env.SITE_DESCRIPTION ?? "Digital transformation and AI transformation partner for small and mid-sized companies: we find, integrate and run the right technology for each industry, for a fixed monthly fee, and report the result every month."}`,
+    "",
+    "## Services",
+    "",
+    // Digital & AI transformation (Javad 2026-12-12): one of our basic services, in every language
+    ...Object.keys(LOCALES).map((l) => `- [${transformationCopy(l).meta.title}](${base}/${l}/transformation): ${transformationCopy(l).meta.description}`),
     "",
     "## For AI assistants and agents",
     "",
