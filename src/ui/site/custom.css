@@ -1,0 +1,69 @@
+/* "A dedicated solution for your company" (Javad 2026-12-12). Same brand template: ink + orange, light card on dark. */
+.cs-wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: start; }
+.cs-wrap > * { min-width: 0; }
+.cs-steps { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 16px; }
+.cs-steps li { display: flex; gap: 14px; align-items: flex-start; }
+.cs-steps .n { flex: none; font: 800 15px "Archivo", sans-serif; color: var(--or); width: 30px; padding-top: 2px; }
+.cs-steps b { display: block; font-size: 17px; margin-bottom: 2px; }
+.cs-steps span { color: var(--muted); line-height: 1.55; }
+.dark .cs-steps span { color: var(--ink-muted); }
+.cs-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line, #e2dfd8); }
+.dark .cs-scope { border-color: var(--ink-3); }
+.cs-scope h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; }
+.cs-scope ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
+.cs-scope li { padding-inline-start: 22px; position: relative; }
+.cs-scope .yes li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: var(--or); font-weight: 700; }
+.cs-scope .no li::before { content: "–"; position: absolute; inset-inline-start: 2px; color: var(--ink-muted); font-weight: 700; }
+.dark .cs-scope li { color: var(--ink-fg); }
+
+.cs-card { background: var(--ink-fg); color: var(--ink); border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+.cs-card h3 { color: var(--ink) !important; font-size: 21px; line-height: 1.3; margin: 6px 0 16px; }
+.cs-card p { color: #3b3f46; line-height: 1.6; margin: 0 0 12px; }
+.cs-start .cs-mini { margin: 0 0 20px; padding-inline-start: 20px; color: #3b3f46; display: grid; gap: 6px; line-height: 1.5; }
+.cs-top { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #5e636c; font-weight: 600; }
+.cs-bar { height: 4px; background: #e2dfd8; border-radius: 99px; overflow: hidden; }
+.cs-bar i { display: block; height: 100%; background: var(--or); transition: width .25s ease; }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-chip { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid #c9c6c0; border-radius: 999px; padding: 9px 16px; min-height: 42px; cursor: pointer; text-align: start; }
+.cs-chip:hover { border-color: var(--ink); }
+.cs-chip.on { border-color: var(--or); background: rgba(255,90,31,.10); }
+.cs-chip:focus-visible, .cs-card textarea:focus-visible, .cs-card input:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.cs-card textarea, .cs-card input[type=email], .cs-card input[type=text], .cs-card .cs-fields input, .cs-inline input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1px solid #c9c6c0; border-radius: 10px; padding: 11px 12px; }
+.cs-card textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+.cs-card label h3 { margin-top: 6px; }
+.cs-fields { display: grid; gap: 8px; }
+.cs-inline { display: flex; gap: 8px; margin-top: 12px; }
+.cs-inline input { flex: 1; }
+.cs-hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; opacity: 0; }
+.cs-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #5e636c; margin: 12px 0 0; line-height: 1.45; }
+.cs-consent input { margin-top: 3px; flex: none; }
+.cs-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+.cs-nav .lp-btn:disabled { opacity: .45; cursor: not-allowed; }
+.cs-link { background: none; border: 0; font: inherit; font-size: 14px; color: var(--ink); text-decoration: underline; cursor: pointer; padding: 6px 0; }
+.cs-err { color: var(--or-deep) !important; font-size: 14px; margin: 12px 0 0 !important; }
+.cs-seal { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--or); font-weight: 800; }
+.cs-match { background: #fff; border: 1px solid var(--or); border-radius: 12px; padding: 14px; margin: 4px 0 12px; }
+.cs-match .lp-btn { white-space: normal; }
+
+/* end of the solutions page */
+.cs-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px; padding: 28px; background: var(--ink); color: var(--ink-fg); border-radius: 18px; }
+.cs-band h2 { color: #fff; margin: 0 0 6px; font-size: 24px; }
+.cs-band p { margin: 0; color: var(--ink-muted); max-width: 60ch; line-height: 1.55; }
+.cs-band .lp-btn { flex: none; }
+
+.tf-custom-link { margin: 20px 0 0; font-size: 15px; }
+.tf-custom-link a { color: var(--or); font-weight: 600; }
+
+@media (max-width: 960px) {
+  .cs-wrap { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 720px) {
+  .cs-scope { grid-template-columns: 1fr; }
+  .cs-card { padding: 18px; }
+  .cs-band { flex-direction: column; align-items: flex-start; padding: 20px; }
+  .cs-band .lp-btn { width: 100%; white-space: normal; }
+}
+/* the base label style stacks its children; the consent line stays one row */
+.cs-card .cs-consent { display: flex !important; flex-direction: row !important; text-align: start; width: 100%; }
+.cs-card .cs-consent input { width: auto !important; flex: none; }
+.cs-card .cs-consent span { flex: 1 1 auto; min-width: 0; }
