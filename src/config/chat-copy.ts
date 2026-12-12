@@ -14,6 +14,17 @@ const en = {
   notSent: "Understood, nothing has been saved. You are welcome to keep asking here.",
   error: "Sorry, something went wrong. Please try again in a moment.",
   privacy: "Please do not enter personal details in this chat.",
+  hero: {
+    placeholder: "Describe a problem, or enter your company",
+    go: "Start",
+    ai: "You are talking to an AI assistant; a person reviews every offer",
+    chipsLabel: "Common problems",
+    back: "New question",
+    check: "Run the 60-second check for my company",
+    implement: "Have our team set it up",
+    from: "from",
+    perMonth: "/month",
+  },
 };
 export type ChatCopy = typeof en;
 
@@ -34,6 +45,17 @@ const COPY: Record<string, ChatCopy> = {
     notSent: "Va bene, non abbiamo salvato nulla. Puoi continuare a farmi domande qui.",
     error: "Si è verificato un problema. Riprova tra qualche istante.",
     privacy: "Ti chiediamo di non inserire dati personali in questa chat.",
+    hero: {
+      placeholder: "Descrivi un problema o scrivi la tua azienda",
+      go: "Inizia",
+      ai: "Stai parlando con un assistente IA; ogni offerta è verificata da una persona",
+      chipsLabel: "Problemi frequenti",
+      back: "Nuova domanda",
+      check: "Fai il check di 60 secondi per la mia azienda",
+      implement: "Fallo attivare dal nostro team",
+      from: "da",
+      perMonth: "/mese",
+    },
   },
   de: {
     thinking: "…",
@@ -50,6 +72,17 @@ const COPY: Record<string, ChatCopy> = {
     notSent: "In Ordnung, es wurde nichts gespeichert. Sie können mir hier gern weitere Fragen stellen.",
     error: "Leider ist ein Fehler aufgetreten. Bitte versuchen Sie es gleich noch einmal.",
     privacy: "Bitte geben Sie in diesem Chat keine persönlichen Daten ein.",
+    hero: {
+      placeholder: "Problem beschreiben oder Firma eingeben",
+      go: "Starten",
+      ai: "Sie sprechen mit einem KI-Assistenten; jedes Angebot prüft ein Mensch",
+      chipsLabel: "Häufige Probleme",
+      back: "Neue Frage",
+      check: "60-Sekunden-Check für meinen Betrieb",
+      implement: "Von unserem Team einrichten lassen",
+      from: "ab",
+      perMonth: "/Monat",
+    },
   },
   fa: {
     thinking: "…",
@@ -66,6 +99,17 @@ const COPY: Record<string, ChatCopy> = {
     notSent: "بسیار خب، چیزی ذخیره نشد. می‌توانید پرسش‌های خود را همین‌جا ادامه دهید.",
     error: "متأسفانه مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره امتحان کنید.",
     privacy: "لطفاً در این گفت‌وگو اطلاعات شخصی وارد نکنید.",
+    hero: {
+      placeholder: "مشکل خود یا نام شرکت را بنویسید",
+      go: "شروع",
+      ai: "شما با دستیار هوش مصنوعی گفت‌وگو می‌کنید؛ هر پیشنهاد را یک کارشناس بررسی می‌کند",
+      chipsLabel: "مشکلات رایج",
+      back: "پرسش تازه",
+      check: "چک ۶۰ ثانیه‌ای برای شرکت من",
+      implement: "راه‌اندازی توسط تیم ما",
+      from: "از",
+      perMonth: "/ماه",
+    },
   },
 };
 

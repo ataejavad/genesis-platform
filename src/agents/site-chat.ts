@@ -19,8 +19,9 @@ export const siteTurnSchema = z.object({
   industry: z.string().nullable().default(null),
   next: z.enum(["check", "human", "solution", "none"]).default("none"),
   solution: z.string().nullable().default(null),
+  options: z.array(z.string().max(60)).max(5).default([]),
 });
-export type SiteTurn = { reply: string; needs: string[]; industry: string | null; next: Next; solution: string | null };
+export type SiteTurn = { reply: string; needs: string[]; industry: string | null; next: Next; solution: string | null; options: string[] };
 
 /** What the chat may talk about: our catalogue, free tools and live trades, in the page language. */
 export type Trade = { slug: string; name: Parameters<typeof pick>[0] };
@@ -29,7 +30,7 @@ export type Trade = { slug: string; name: Parameters<typeof pick>[0] };
 export function catalogue(locale: string, trades: Trade[]) {
   return {
     trades: trades.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
-    solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, outcome: pick(p.outcome, locale), fromEurPerMonth: p.plans[0]?.price })),
+    solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, solves: pick(p.kind, locale), fromEurPerMonth: p.plans[0]?.price })),
     freeTools: freeTools.map((t) => pick(t.name, locale)),
   };
 }
@@ -37,7 +38,7 @@ export function catalogue(locale: string, trades: Trade[]) {
 /** Prices the chat may name: the catalogue's "from €" per month, nothing else. */
 export const allowedEur = () => [...new Set(products.flatMap((p) => p.plans.map((x) => x.price)))];
 
-export async function siteTurn(input: { brand: string; lang: string; locale: string; page?: string; industry: string | null; question?: string; transcript: { role: "user" | "assistant"; text: string }[]; trades: Trade[] }): Promise<SiteTurn> {
+export async function siteTurn(input: { brand: string; lang: string; locale: string; page?: string; industry: string | null; question?: string; discover?: boolean; transcript: { role: "user" | "assistant"; text: string }[]; trades: Trade[] }): Promise<SiteTurn> {
   const cat = catalogue(input.locale, input.trades);
   const system = `You are the website assistant of ${input.brand}, an AI (say so if asked). We find, set up and run whatever best solves one concrete problem of a small firm (calls, quotes, paperwork, deadlines, tenders) for a fixed monthly fee; we sell results, never "AI tools" or tokens.
 Visitors may ask anything. Answer in the language of the visitor's LAST message (page language: ${LANG[input.lang] ?? "English"}).
@@ -46,8 +47,9 @@ Keep it SHORT: 1-2 sentences, at most 300 characters, plain text, no lists, no m
 Answer only from this catalogue and these facts: ${JSON.stringify(cat)}. If the answer is not in it, say briefly you are not sure and offer the free 60-second check or a person from our team. Off-topic questions: one friendly line, then steer back to their business.
 Never invent numbers, results, customers or dates; never give a price except a catalogue "from €" per month; never promise contracts, guarantees, legal or tax advice. Do not ask for personal data.
 ${input.question ? `The visitor was in the middle of this question of our check (its options are shown as buttons): "${input.question}". After answering, gently invite them to pick an option.` : ""}
+${input.discover ? `The visitor wrote in the main box of our home page. If their problem is vague, help them discover it: ask ONE short diagnostic question at a time (their sector, then where they lose the most time or money, then what happens today), with 2-4 short answer options in "options"; at most 3 questions in the whole conversation. As soon as the real problem is clear, name it in plain words, point to the matching catalogue solution (next="solution") and offer that our team sets it up.` : ""}
 Visitor's trade so far: ${input.industry ?? "unknown"}. Page: ${input.page ?? "/"}.
-Reply with one JSON object only: {"reply": string, "needs": subset of ${JSON.stringify(NEEDS)}, "industry": trade slug or null, "next": "check" | "human" | "solution" | "none", "solution": solution slug or null}. next="human" when they want a person; "solution" when one catalogue solution clearly fits; "check" when the check would help them.`;
+Reply with one JSON object only: {"reply": string, "needs": subset of ${JSON.stringify(NEEDS)}, "industry": trade slug or null, "next": "check" | "human" | "solution" | "none", "solution": solution slug or null, "options": short answer buttons for your question, or []}. next="human" when they want a person; "solution" when one catalogue solution clearly fits; "check" when the check would help them.`;
   const r = await llm().complete({
     maxTokens: 1200,
     effort: "low",
@@ -64,5 +66,6 @@ Reply with one JSON object only: {"reply": string, "needs": subset of ${JSON.str
     industry: t.industry && cat.trades.some((x) => x.slug === t.industry) ? t.industry : null,
     next: t.next,
     solution: t.solution && products.some((p) => p.slug === t.solution) ? t.solution : null,
+    options: input.discover ? t.options.map((o) => o.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 4) : [],
   };
 }

@@ -37,6 +37,8 @@ export function safeReply(reply: string, allowedEur: number[]): string | null {
   if (!text) return null;
   const eur = [...text.matchAll(/(?:€\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(?:€|eur\b|euro))/gi)].map((m) => Number((m[1] ?? m[2]).replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")));
   if (eur.some((n) => !allowedEur.includes(n))) return null;
+  // no figures we cannot source (Javad 2026-12-11): percentages are never ours to claim in a chat
+  if (/\d\s?%|٪/.test(text)) return null;
   if (/\b(guarantee|garantiert|garantiamo|garantito|contract is|vertrag ist|we promise|versprechen|promettiamo)\b|تضمین می‌کنیم/i.test(text)) return null;
   return cut(text, 420);
 }
@@ -134,3 +136,45 @@ export const needReply = (lang: Lang) => NEED_REPLY[lang];
 
 /** The visitor asks for a person: the chat offers the email hand-over instead of guessing. */
 export const wantsHuman = (text: string) => INTENTS[0][1].test(text);
+
+/* ───────── Hero smart box (Javad 2026-12-11): one field for "my company" or "my problem" ───────── */
+
+const LEGAL_FORM = /\b(s\.?r\.?l\.?s?|s\.?p\.?a\.?|s\.?n\.?c\.?|s\.?a\.?s\.?|gmbh|ag|kg|ug|ohg|e\.?k\.?|ltd|llc|inc|bv|sarl)\b/i;
+const PROBLEM_WORDS = /\?|\b(we|our|us|i|my|how|why|what|can|lose|losing|lost|slow|too|problem|need|help|want|noi|nostr[aio]|abbiamo|perdiamo|perdo|come|perch[eé]|troppo|troppa|problema|serve|aiuto|vorrei|non|wir|unser[e]?|ich|wie|warum|was|zu|problem|brauchen|hilfe|keine?|nicht|costs?|costi|costano|kosten|teuer|car[oi]|expensive|lent[oi]|langsam|ritard\w*|late|errors?|errori|fehler)\b|هزینه|گران|کند|مشکل|چطور|چرا|کمک|زیاد|نمی|داریم|ما /i;
+
+/** What the visitor typed into the hero box: a company (name or VAT number) for the check, or a problem for the chat. */
+export function classifyEntry(text: string): "company" | "problem" {
+  const t = text.trim();
+  if (/^([A-Za-z]{2})?[\d\s.-]{8,15}$/.test(t)) return "company";
+  if (LEGAL_FORM.test(t)) return "company";
+  if (detectNeeds(t).length || PROBLEM_WORDS.test(t)) return "problem";
+  return t.split(/\s+/).length <= 4 ? "company" : "problem";
+}
+
+/** Short labels for the pains we solve; each one contains its need's keyword, so a tap is understood like typing it. */
+export const PAIN_LABELS: Record<Lang, Record<Need, string>> = {
+  en: { calls: "Missed phone calls", quotes: "Quotes take too long", paperwork: "Too much paperwork", followup: "No follow-up on offers" },
+  it: { calls: "Chiamate perse", quotes: "Preventivi troppo lenti", paperwork: "Troppa burocrazia e fatture", followup: "Nessun seguito alle offerte" },
+  de: { calls: "Verpasste Anrufe", quotes: "Angebote dauern zu lange", paperwork: "Zu viel Papierkram", followup: "Kein Nachfassen" },
+  fa: { calls: "تماس‌های بی‌پاسخ", quotes: "پیش‌فاکتور دیر آماده می‌شود", paperwork: "کارهای اداری و مدارک زیاد", followup: "پیگیری نشدن پیشنهادها" },
+};
+
+const DISCOVER: Record<Lang, { trade: string; pain: string; other: string }> = {
+  en: { trade: "Gladly. To understand your situation: which sector does your business work in?", pain: "Thank you. Where does your business lose the most time or money today?", other: "Another sector" },
+  it: { trade: "Volentieri. Per capire meglio la tua situazione: in quale settore opera la tua impresa?", pain: "Grazie. Dove perde più tempo o denaro la tua impresa oggi?", other: "Un altro settore" },
+  de: { trade: "Gern. Damit ich Ihre Lage verstehe: In welcher Branche ist Ihr Betrieb tätig?", pain: "Vielen Dank. Wo verliert Ihr Betrieb heute am meisten Zeit oder Geld?", other: "Eine andere Branche" },
+  fa: { trade: "با کمال میل. برای اینکه وضعیت شما را بهتر بشناسم: کسب‌وکار شما در چه حوزه‌ای فعالیت می‌کند؟", pain: "سپاسگزارم. کسب‌وکار شما امروز بیشترین زمان یا هزینه را کجا از دست می‌دهد؟", other: "حوزهٔ دیگر" },
+};
+
+/**
+ * Problem discovery without a model: when the visitor is vague, ask at most two short questions (sector, then where
+ * time or money is lost) with answer buttons, until the need is clear. Returns null when there is nothing to ask.
+ */
+export function discoverStep(input: { lang: Lang; userTexts: string[]; assistantTexts: string[]; industryKnown: boolean; trades: string[] }) {
+  const d = DISCOVER[input.lang];
+  if (input.userTexts.some((t) => detectNeeds(t).length)) return null;
+  const asked = (q: string) => input.assistantTexts.includes(q);
+  if (!input.industryKnown && !asked(d.trade)) return { reply: d.trade, options: [...input.trades, d.other] };
+  if (!asked(d.pain)) return { reply: d.pain, options: NEEDS.map((n) => PAIN_LABELS[input.lang][n]) };
+  return null;
+}

@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StructureCopy } from "@/config/structure-copy";
 import type { Focus, PersonaPreview } from "@/server/persona-preview";
 import type { ForYouCopy } from "@/config/foryou-copy";
 import { rememberIndustry } from "@/ui/site/Remember";
 import { consentAll, sendSignals } from "@/ui/site/Visitor";
+import { chatCopy } from "@/config/chat-copy";
+import { NEEDS, PAIN_LABELS, classifyEntry, solutionsFor, type Lang } from "@/lib/site-chat-rules";
+import { products } from "@/mock/site";
+import { HeroChat } from "./HeroChat";
+import { heroExperiment, track } from "./track";
+import type { HeroVariant } from "./hero-variant";
 
 type Trade = { industry: string; country: string; label: string };
 type Props = {
@@ -22,6 +28,8 @@ type Props = {
   /** a visitor we already know: their findings open directly (personalised hero) */
   known?: PersonaPreview | null;
   fy?: ForYouCopy["check"];
+  /** home A/B test: "smart" = one box for a problem or a company (problem → chat in the hero), "check" = check only */
+  variant?: HeroVariant;
 };
 
 const FOCUS: Focus[] = ["deadlines", "tenders", "leak"];
@@ -43,7 +51,7 @@ export function TalkButtons({ q, contact }: { q: StructureCopy["quick"]; contact
  * The hero's 60-second check (research "Competitor site hooks", Javad 2026-12-10): one field, three questions as chips,
  * a first Persona with three money findings shown before any sign-up; the email only saves it and starts weekly alerts.
  */
-export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, known, fy }: Props) {
+export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, known, fy, variant = "check" }: Props) {
   const first = trades.find((t) => t.industry === initial?.industry && t.country === initial?.country) ?? trades[0];
   const [trade, setTrade] = useState(first ? `${first.industry}:${first.country}` : "");
   const [query, setQuery] = useState("");
@@ -57,10 +65,30 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, 
   const [saved, setSaved] = useState(false);
   const [industry, country] = trade.split(":");
   const consentText = q.consent.replace("{brand}", brand);
+  const smart = variant === "smart";
+  const h = chatCopy(locale).hero;
+  const [chat, setChat] = useState<string | null>(null);
+  // the chat only assumes a trade the visitor chose (or we know), never the first entry of the list
+  const [picked, setPicked] = useState(!!initial || !!fixed);
+  const lang = (["fa", "en", "de", "it"].includes(locale.slice(0, 2)) ? locale.slice(0, 2) : "en") as Lang;
+  // three common problems we solve for this trade (the catalogue decides which)
+  const pains = NEEDS.filter((n) => solutionsFor[n].some((s) => products.some((p) => p.slug === s && (!industry || p.industries.includes(industry))))).slice(0, 3);
+
+  useEffect(() => {
+    heroExperiment(variant);
+    track("hero_shown", { variant, industry });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function talk(text: string) {
+    track("hero_chat_start", { variant, industry, typed: text !== "" });
+    setChat(text);
+  }
 
   async function run(f: Focus = focus) {
     setFocus(f);
     if (query.trim().length < 2 || !industry) return document.getElementById("qc-query")?.focus();
+    track("hero_check_run", { variant, industry, focus: f });
     setBusy(true);
     setErr(null);
     try {
@@ -169,22 +197,42 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, 
     );
   }
 
+  if (chat !== null)
+    return (
+      <HeroChat
+        locale={locale}
+        brand={brand}
+        industry={picked ? industry ?? null : null}
+        first={chat}
+        onCheck={() => { setChat(null); setQuery(""); setTimeout(() => document.getElementById("qc-query")?.focus(), 0); }}
+        onClose={() => { setChat(null); setQuery(""); }}
+      />
+    );
+
   return (
-    <form className="lp-qc" onSubmit={(e) => { e.preventDefault(); run(); }}>
+    <form className="lp-qc" onSubmit={(e) => { e.preventDefault(); if (smart && query.trim().length >= 2 && classifyEntry(query) === "problem") return talk(query.trim()); run(); }}>
       <div className="field">
         {!fixed && trades.length > 1 && (
-          <select aria-label={q.trade} value={trade} onChange={(e) => setTrade(e.target.value)}>
+          <select aria-label={q.trade} value={trade} onChange={(e) => { setTrade(e.target.value); setPicked(true); }}>
             {trades.map((t) => <option key={`${t.industry}:${t.country}`} value={`${t.industry}:${t.country}`}>{t.label}</option>)}
           </select>
         )}
-        <input id="qc-query" autoComplete="organization" placeholder={q.placeholder} aria-label={q.placeholder} value={query} maxLength={120} onChange={(e) => setQuery(e.target.value)} />
-        <button className="lp-btn or" disabled={busy}>{busy ? q.loading : `${q.go} →`}</button>
+        <input id="qc-query" autoComplete={smart ? "off" : "organization"} placeholder={smart ? h.placeholder : q.placeholder} aria-label={smart ? h.placeholder : q.placeholder} value={query} maxLength={smart ? 500 : 120} onChange={(e) => setQuery(e.target.value)} />
+        <button className="lp-btn or" disabled={busy}>{busy ? q.loading : `${smart ? h.go : q.go} →`}</button>
       </div>
-      <div className="chips" role="group" aria-label={q.go}>
-        {FOCUS.map((f) => (
-          <button key={f} type="button" className={`chip ${f === focus ? "on" : ""}`} aria-pressed={f === focus} onClick={() => run(f)} disabled={busy}>{q.chips[f]}</button>
-        ))}
-      </div>
+      {smart ? (
+        <div className="chips" role="group" aria-label={h.chipsLabel}>
+          {pains.map((n) => (
+            <button key={n} type="button" className="chip" onClick={() => talk(PAIN_LABELS[lang][n])} disabled={busy}>{PAIN_LABELS[lang][n]}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="chips" role="group" aria-label={q.go}>
+          {FOCUS.map((f) => (
+            <button key={f} type="button" className={`chip ${f === focus ? "on" : ""}`} aria-pressed={f === focus} onClick={() => run(f)} disabled={busy}>{q.chips[f]}</button>
+          ))}
+        </div>
+      )}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="foot">
         <span className="note">{q.note}</span>

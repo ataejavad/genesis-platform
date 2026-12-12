@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { agentRuns, events, leads, visitors } from "@/db/schema";
 import { setLlmForTests, type Llm } from "@/providers/llm";
 import { allowedEur } from "@/agents/site-chat";
-import { detectNeeds, faqReply, langOf, safeReply, wantsHuman } from "@/lib/site-chat-rules";
+import { classifyEntry, detectNeeds, faqReply, langOf, PAIN_LABELS, safeReply, wantsHuman } from "@/lib/site-chat-rules";
 import { PER_VISITOR_HOUR, requestHuman, siteChatTurn } from "@/server/site-chat";
 import { opsWatch } from "@/server/ops-watch";
 import { useTestDb } from "./helpers";
@@ -107,5 +107,33 @@ describe("talk to a person", () => {
     const items = (await opsWatch(db, later)).items ?? [];
     expect(JSON.stringify(items)).toContain("chat_human:");
     await expect(requestHuman(db, { type: "system", id: "public-site" }, { email: "x@y.it", locale: "it-it", consent: false, consentText: "no" }, null)).rejects.toThrow();
+  });
+});
+
+describe("hero smart box", () => {
+  it("tells a company from a problem", () => {
+    expect(classifyEntry("IT01234567890")).toBe("company");
+    expect(classifyEntry("Rossi Impianti Srl")).toBe("company");
+    expect(classifyEntry("Vetreria Bianchi")).toBe("company");
+    expect(classifyEntry("perdiamo troppe chiamate")).toBe("problem");
+    expect(classifyEntry("costi software alti")).toBe("problem");
+    expect(classifyEntry("Wie bekomme ich mehr Aufträge?")).toBe("problem");
+    expect(classifyEntry("مشتری کم داریم")).toBe("problem");
+  });
+
+  it("discovers a vague problem with at most two questions, then points to the solution", async () => {
+    const t1 = [{ role: "user", text: "Non so da dove iniziare, gli affari vanno male" }];
+    const a = await siteChatTurn(db, ask("", { discover: true, entrance: "hero", transcript: t1 }), ctx);
+    expect(a.options.length).toBeGreaterThan(1); // which sector?
+    const t2 = [...t1, { role: "assistant", text: a.reply }, { role: "user", text: a.options[0] }];
+    const b = await siteChatTurn(db, ask("", { discover: true, entrance: "hero", transcript: t2 }), ctx);
+    expect(b.options).toContain(PAIN_LABELS.it.calls); // where do you lose time or money?
+    const t3 = [...t2, { role: "assistant", text: b.reply }, { role: "user", text: PAIN_LABELS.it.calls }];
+    const c = await siteChatTurn(db, ask("", { discover: true, entrance: "hero", transcript: t3 }), ctx);
+    expect(c.solution).toBe("phone-agent");
+    expect(c.options).toEqual([]);
+    // the corner chat never interrogates
+    const corner = await siteChatTurn(db, ask("Non so da dove iniziare"), ctx);
+    expect(corner.options).toEqual([]);
   });
 });
