@@ -10,6 +10,7 @@ import { pick } from "@/mock/site";
 import { listIndustrySites } from "@/server/industry-sites";
 import { visitorCountries } from "@/ui/site/country";
 import { Groups, SiteCards } from "@/ui/site/Structure";
+import { ScoutingStrip } from "@/ui/site/Scouting";
 import "@/ui/site/transformation.css";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -137,6 +138,13 @@ export default async function TransformationPage({ params }: Props) {
           <h2 className="big">{t.areas.title}</h2>
           <p className="lede">{t.areas.sub}</p>
           <Groups s={s} locale={locale} query="?from=transformation" />
+        </div>
+      </section>
+
+      {/* Technology Scouting & Integration (Javad 2026-12-12): keeps the transformation current */}
+      <section className="lp-sec dark" id="technology-scouting">
+        <div className="lp-wrap">
+          <ScoutingStrip locale={locale} />
         </div>
       </section>
 

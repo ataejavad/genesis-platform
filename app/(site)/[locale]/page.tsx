@@ -21,6 +21,7 @@ import { publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
 import { hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
 import { TransformationBand, TransformationPathNote } from "@/ui/site/Transformation";
+import { ScoutingStrip } from "@/ui/site/Scouting";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -95,6 +96,13 @@ export default async function LocaleHome({ params, searchParams }: Props) {
       <section className="lp-sec" id="transformation" style={{ borderTop: "1px solid var(--line)" }}>
         <div className="lp-wrap">
           <TransformationBand locale={locale} />
+        </div>
+      </section>
+
+      {/* Technology Scouting & Integration (Javad 2026-12-12): the ongoing part of the transformation */}
+      <section className="lp-sec dark" id="technology-scouting">
+        <div className="lp-wrap">
+          <ScoutingStrip locale={locale} />
         </div>
       </section>
 
