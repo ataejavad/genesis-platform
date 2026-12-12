@@ -19,6 +19,7 @@ import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import { CornerChat } from "@/ui/site/CornerChat";
+import { transformationCopy } from "@/config/transformation-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
@@ -28,6 +29,7 @@ import { ForYouStrip } from "@/ui/site/ForYou";
 import { ChatNudge, VisitorCapture } from "@/ui/site/Visitor";
 import "../../ui.css";
 import "../../site.css";
+import "@/ui/site/transformation.css";
 
 const siteName = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -81,6 +83,7 @@ export default async function SiteLayout({ children, params }: { children: React
                   <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
                 </div>
               </Drop>
+              <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
               <Link href={`${home}/market`}>{s.nav.solutions}</Link>
               <Link href={`${home}/persona`}>{s.nav.persona}</Link>
               <Link href={`${home}/packages`}>{s.nav.packages}</Link>
@@ -101,6 +104,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <span className="grp">{s.nav.industry}</span>
                 {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
                 <span className="grp">{siteName}</span>
+                <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>
@@ -137,6 +141,7 @@ export default async function SiteLayout({ children, params }: { children: React
               </div>
               <div className="col">
                 <b>{s.nav.solutions}</b>
+                <Link href={`${home}/transformation`}>{transformationCopy(locale).meta.title}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>
