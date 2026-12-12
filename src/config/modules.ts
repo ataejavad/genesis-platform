@@ -68,6 +68,7 @@ export const MODULES: ModuleDef[] = [
   { n: 12, name: "Check-up advisor (AI)", system: "acquire", runs: "at unlock", agent: "checkup-advisor", uses: AI, link: "/cockpit/agents" },
   { n: 13, name: "Check-up conversation (AI)", system: "acquire", runs: "every check-up turn", agent: "checkup-chat", uses: AI, personalData: true, link: "/cockpit/agents" },
   { n: 99, name: "Site chat: free questions (AI, short answers)", system: "acquire", runs: "every page, corner chat", agent: "site-chat", uses: AI, events: ["site_chat.need", "site_chat.human_requested"], kpi: "leadsMonth", link: "/cockpit/agents" },
+  { n: 111, name: "Dedicated solution requests (fit filter, answer, patterns → products)", system: "convert", runs: "public /transformation#custom, /market, site chat; Javad answers in the cockpit", events: ["custom_request.created", "custom_request.answered", "custom_request.pattern"], kpi: "leadsMonth", link: "/cockpit/custom" },
   { n: 14, name: "Company finder + scorer", system: "acquire", runs: "Cockpit › Outbound › Find customers (server) or npm run agents:outbound", script: "outbound", uses: ["company_search"], events: ["prospect.added"], kpi: "prospects", link: "/cockpit/crm" },
   { n: 15, name: "Decision-maker finder", system: "acquire", runs: "with the company finder", uses: ["people_search"], kpi: "contacts", link: "/cockpit/crm" },
   { n: 16, name: "Company research + page + persona", system: "acquire", runs: "per new company", agent: "company-research", events: ["company_page.viewed"], kpi: "pageViews", link: "/cockpit/crm" },

@@ -678,3 +678,6 @@ a.lp-cc:hover { border-color: var(--fg); }
 .lp-final { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
 @media (max-width: 900px) { .lp-why, .lp-sides, .lp-benefits, .lp-rules { grid-template-columns: 1fr; } .lp-start { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .lp-start { grid-template-columns: 1fr; } }
+/* corner chat: entry to "A dedicated solution for your company" (src/ui/site/custom.css has the rest) */
+.concierge .cs-chat { display: block; margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--or); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--or-deep); text-decoration: none; }
+.concierge .cs-chat:hover { background: rgba(255,90,31,.08); }

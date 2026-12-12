@@ -1982,3 +1982,54 @@ export const marketplaceRequests = pgTable(
   },
   (t) => [index("marketplace_requests_status_idx").on(t.status, t.createdAt), index("marketplace_requests_who_idx").on(t.who, t.createdAt)],
 );
+
+/* ───────────── Dedicated solution requests (Javad 2026-12-12) ───────────── */
+
+// A company describes a problem we do not list ("A dedicated solution for your company" on /transformation, the
+// solutions page and the site chat). One row per request: the fit filter's suggestion, our answer, and the pattern
+// that turns repeated requests into a catalogue product. Pre-customer data (like leads): org_id is set once the
+// company becomes a customer.
+export const customRequests = pgTable(
+  "custom_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    leadId: uuid("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    // needed to answer; cleared by retention when the request is closed and a year old
+    email: text("email"),
+    company: text("company"),
+    locale: text("locale").notNull(),
+    country: text("country").notNull(),
+    // an industry row's slug, or "other" (then industryText says which trade)
+    industry: text("industry").notNull(),
+    industryText: text("industry_text"),
+    // solution group id (src/config/site-structure.ts) or "other"
+    area: text("area").notNull(),
+    // revenue | profit | independence
+    outcome: text("outcome").notNull(),
+    size: text("size").notNull(),
+    timing: text("timing").notNull(),
+    problem: text("problem").notNull(),
+    // a listed solution that already covers it (public catalogue slug)
+    matchSlug: text("match_slug"),
+    // fit | review | outside (suggestion), with the reasons
+    verdict: text("verdict").notNull(),
+    flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
+    pattern: text("pattern").notNull(),
+    // new | diagnosis | matched | declined | won | closed
+    status: text("status").notNull().default("new"),
+    // fixed price of the paid diagnosis we offered (credited to the project)
+    diagnosisEur: integer("diagnosis_eur"),
+    reply: text("reply"),
+    // hashed caller, for the hourly cap
+    who: text("who").notNull(),
+    consentText: text("consent_text").notNull(),
+    // our promise: an answer within one working day
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    productizedAt: timestamp("productized_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("custom_requests_status_idx").on(t.status, t.createdAt), index("custom_requests_pattern_idx").on(t.pattern), index("custom_requests_who_idx").on(t.who, t.createdAt)],
+);

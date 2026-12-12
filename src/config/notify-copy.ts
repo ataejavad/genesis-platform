@@ -29,13 +29,17 @@ export type Template =
   | "cancelConfirm"
   | "recruitInvite"
   | "newsletter"
-  | "renewalDue";
+  | "renewalDue"
+  | "customReceived"
+  | "customReply";
 
 type T = Record<Template, { subject: string; body: string }>;
 
 const sign = "\n\n— {company}";
 
 const it: T = {
+  customReceived: { subject: "Abbiamo ricevuto la vostra richiesta", body: "Buongiorno,\n\ngrazie per averci descritto il vostro problema:\n«{problem}»\n\nVi rispondiamo entro un giorno lavorativo ({due}) con il passo successivo: un'offerta di diagnosi a prezzo fisso, la soluzione in elenco che lo risolve già, oppure una spiegazione chiara se non rientra nel nostro ambito.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
+  customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
@@ -65,6 +69,8 @@ const it: T = {
 };
 
 const en: T = {
+  customReceived: { subject: "We have received your request", body: "Hello,\n\nthank you for describing your problem:\n\"{problem}\"\n\nWe will answer within one working day ({due}) with the next step: a fixed-price diagnosis offer, the listed solution that already covers it, or a clear explanation if it is outside what we do.\n\nYou can add details by replying to this email." + sign },
+  customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
@@ -94,6 +100,8 @@ const en: T = {
 };
 
 const de: T = {
+  customReceived: { subject: "Wir haben Ihre Anfrage erhalten", body: "Guten Tag,\n\nvielen Dank für die Beschreibung Ihres Problems:\n„{problem}“\n\nWir antworten innerhalb eines Werktags ({due}) mit dem nächsten Schritt: einem Angebot für eine Analyse zum Festpreis, der gelisteten Lösung, die es bereits abdeckt, oder einer klaren Begründung, falls es außerhalb unseres Leistungsbereichs liegt.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
+  customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
@@ -123,6 +131,8 @@ const de: T = {
 };
 
 const fa: T = {
+  customReceived: { subject: "درخواست شما را دریافت کردیم", body: "سلام،\n\nاز شرح مشکل‌تان سپاسگزاریم:\n«{problem}»\n\nظرف یک روز کاری ({due}) با گام بعدی پاسخ می‌دهیم: پیشنهاد ارزیابی با قیمت ثابت، راهکاری از فهرست که آن را حل می‌کند، یا توضیحی روشن اگر خارج از حوزه‌ی کار ما باشد.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
+  customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },

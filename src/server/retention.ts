@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import { contacts, inbox, jobRuns, leads, notifications, prospects, touches, visitors } from "@/db/schema";
 import type { Actor } from "./actor";
 import { audit } from "./events";
+import { forgetOldCustomRequests } from "./custom-requests";
 
 /*
  * Data retention (GDPR art. 5(1)(e), step 9): what we no longer need is deleted on the 1st of each month.
@@ -17,7 +18,8 @@ export const RETENTION = {
   sentNotificationDays: 365,
   jobRunDays: 30,
   anonymousVisitorDays: 395, // site visitors we never got to know (13 months, as for analytics cookies)
-  knownVisitorDays: 730, // visitors linked to a CRM company, lead or customer: 2 years after the last visit
+  knownVisitorDays: 730,
+  customRequestDays: 365, // dedicated-solution requests that did not become a customer: email and company name go // visitors linked to a CRM company, lead or customer: 2 years after the last visit
 };
 
 export async function retention(db: Db, now = new Date()) {
@@ -45,7 +47,8 @@ export async function retention(db: Db, now = new Date()) {
     const siteVisitors =
       (await tx.delete(visitors).where(and(anon, lt(visitors.lastSeenAt, before(RETENTION.anonymousVisitorDays)))).returning({ id: visitors.id })).length +
       (await tx.delete(visitors).where(and(known, lt(visitors.lastSeenAt, before(RETENTION.knownVisitorDays)))).returning({ id: visitors.id })).length;
-    const facts = { leads: stale.length, visitors: siteVisitors, coldCompanies: cold.length, people, chats, mails, jobRuns: runs };
+    const customRequests = await forgetOldCustomRequests(tx, before(RETENTION.customRequestDays));
+    const facts = { leads: stale.length, visitors: siteVisitors, coldCompanies: cold.length, people, chats, mails, jobRuns: runs, customRequests };
     await audit(tx, actor, "data.retention", { type: "system", id: now.toISOString().slice(0, 10) }, null, facts);
     return facts;
   });

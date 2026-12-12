@@ -7,6 +7,7 @@ import { factsFor, liveOf } from "@/lib/catalog";
 import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
 import { CountrySwitch } from "@/ui/site/CountrySwitch";
+import { CustomBand } from "@/ui/site/CustomSection";
 
 // Industry-specific marketplace (doc 15 §6ه.5): no generic aisle, the visitor picks an industry first.
 export default async function Market({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ industry?: string; country?: string }> }) {
@@ -58,6 +59,7 @@ export default async function Market({ params, searchParams }: { params: Promise
           ))}
         </div>
       )}
+      <CustomBand locale={locale} />
       <p className="muted small" style={{ marginTop: 18 }}>
         {tx(locale, "برای ایجنت‌های خریدار: همین فهرست به‌صورت ماشین‌خوان در ", "For buyer agents: the same catalogue is machine-readable at ")}<a className="ltr" href="/api/v1/catalog">/api/v1/catalog</a>
       </p>
