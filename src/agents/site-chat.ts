@@ -3,6 +3,7 @@ import { extractJson, llm, llmEnabled } from "@/providers/llm";
 import { freeTools, pick, products } from "@/mock/site";
 import { NEEDS, type Next } from "@/lib/site-chat-rules";
 import { transformationCopy } from "@/config/transformation-copy";
+import { scoutingCopy } from "@/config/scouting-copy";
 
 /*
  * The corner "Ask us" chat on every public page (Javad 2026-12-11): visitors can type anything, not only the option
@@ -34,7 +35,10 @@ export function catalogue(locale: string, trades: Trade[]) {
     solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, solves: pick(p.kind, locale), fromEurPerMonth: p.plans[0]?.price })),
     freeTools: freeTools.map((t) => pick(t.name, locale)),
     // Digital & AI transformation (Javad 2026-12-12): our basic service; its stages are the Persona levels
-    services: [{ name: transformationCopy(locale).meta.title, what: transformationCopy(locale).meta.description, page: `/${locale}/transformation` }],
+    services: [
+      { name: transformationCopy(locale).meta.title, what: transformationCopy(locale).meta.description, page: `/${locale}/transformation` },
+      { name: scoutingCopy(locale).meta.title, what: scoutingCopy(locale).meta.description, page: `/${locale}/technology-scouting`, fromEurPerMonth: 149 },
+    ],
   };
 }
 

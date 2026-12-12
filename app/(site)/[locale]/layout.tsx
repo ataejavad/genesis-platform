@@ -20,6 +20,7 @@ import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import { CornerChat } from "@/ui/site/CornerChat";
 import { transformationCopy } from "@/config/transformation-copy";
+import { scoutingCopy } from "@/config/scouting-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
@@ -83,7 +84,13 @@ export default async function SiteLayout({ children, params }: { children: React
                   <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
                 </div>
               </Drop>
-              <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
+              {/* Transformation (Javad 2026-12-12): Digital & AI transformation + Technology Scouting & Integration */}
+              <Drop className="lp-drop tf-drop" summary={<>{transformationCopy(locale).nav} ▾</>}>
+                <div className="panel">
+                  <Link href={`${home}/transformation`}><span>{transformationCopy(locale).meta.title}</span></Link>
+                  <Link href={`${home}/technology-scouting`}><span>{scoutingCopy(locale).meta.title}</span></Link>
+                </div>
+              </Drop>
               <Link href={`${home}/market`}>{s.nav.solutions}</Link>
               <Link href={`${home}/persona`}>{s.nav.persona}</Link>
               <Link href={`${home}/packages`}>{s.nav.packages}</Link>
@@ -105,6 +112,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
                 <span className="grp">{siteName}</span>
                 <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
+                <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).nav}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>
@@ -142,6 +150,7 @@ export default async function SiteLayout({ children, params }: { children: React
               <div className="col">
                 <b>{s.nav.solutions}</b>
                 <Link href={`${home}/transformation`}>{transformationCopy(locale).meta.title}</Link>
+                <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).meta.title}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>

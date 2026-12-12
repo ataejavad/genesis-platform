@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { transformationCopy } from "@/config/transformation-copy";
+import { scoutingCopy } from "@/config/scouting-copy";
 import "./transformation.css";
 
 /*
@@ -68,6 +69,7 @@ export function TransformationHub({ locale, trade, aiUse, pains, steps, checkup 
           <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link className="lp-btn or sm" href={checkup}>{t.hero.cta} →</Link>
             <Link className="lp-btn line sm" href={`/${locale}/transformation`}>{t.hub.cta}</Link>
+            <Link className="lp-btn line sm" href={`/${locale}/technology-scouting`}>{scoutingCopy(locale).strip.hub}</Link>
           </div>
         </div>
       </div>

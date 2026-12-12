@@ -229,3 +229,18 @@ export async function radarKpi(db: Db, now = new Date()) {
 export async function staleProposals(db: Db, now = new Date()) {
   return db.select({ id: radarItems.id }).from(radarItems).where(and(eq(radarItems.status, "proposed"), lt(radarItems.createdAt, new Date(now.getTime() - RADAR.decideHours * 36e5))));
 }
+
+/* ───────────── public: the Technology Scouting page (Javad 2026-12-12) ───────────── */
+
+/** Recently kept solutions with our take in the page's language (English otherwise), for the public scouting page. */
+export async function radarPublic(db: Db, lang: string, limit = 6, now = new Date()) {
+  const rows = await db.select().from(radarItems).where(and(eq(radarItems.status, "shortlisted"), gte(radarItems.decidedAt, new Date(now.getTime() - 90 * DAY)))).orderBy(desc(radarItems.decidedAt)).limit(limit);
+  return rows.map((r) => ({
+    url: r.url,
+    title: r.title,
+    publisher: r.maker ?? r.source,
+    date: (r.publishedAt ?? r.decidedAt ?? r.createdAt).toISOString().slice(0, 10),
+    take: r.takeaway[lang] ?? r.takeaway.en ?? r.problem ?? "",
+    industries: r.industries.map((i) => i.name).filter(Boolean).slice(0, 2),
+  }));
+}

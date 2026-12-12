@@ -91,9 +91,10 @@
 @media (min-width: 1361px) {
   .lp-head .bar { gap: 12px; }
   .lp-head nav.main { gap: 0; font-size: 14px; }
-  .lp-head nav.main > a, .lp-head nav.main summary { padding: 8px 4px; }
+  .lp-head nav.main > a, .lp-head nav.main summary { padding: 8px 3px; }
   .lp-head .right { gap: 8px; }
-  .lp-head .lang-switch select { max-width: 92px; }
+  .lp-head .lang-switch select { max-width: 96px; }
+  .lp-login > summary { padding-inline: 9px; }
 }
 @media (max-width: 1360px) {
   .lp-head nav.main, .lp-head .right .login, .lp-head .right .lang-switch { display: none; }
@@ -106,3 +107,5 @@
   .lp-mobile .sheet .grp { font-size: 12px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .06em; padding-top: 14px; }
   .lp-mobile .sheet .lang-switch { margin-top: 14px; display: flex; width: 100%; }
 }
+
+.lp-head .tf-drop .panel { min-width: 420px; }

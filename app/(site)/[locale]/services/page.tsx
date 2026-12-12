@@ -14,7 +14,7 @@ export default async function Services({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const c = copyFor(locale);
   const s = servicesCopy(locale);
-  const href = (id: string) => (id === "buy-sell" ? `/${locale}/buy-sell` : `/${locale}/checkup`);
+  const href = (id: string) => (id === "buy-sell" ? `/${locale}/buy-sell` : id === "tech-updates" ? `/${locale}/technology-scouting` : `/${locale}/checkup`);
   return (
     <main className="wrap-site section">
       <h1>{s.title}</h1>
