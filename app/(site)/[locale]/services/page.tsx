@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { copyFor } from "@/config/site-copy";
 import { servicesCopy } from "@/config/services-copy";
+import { structureCopy } from "@/config/structure-copy";
+import { customCopy } from "@/config/custom-copy";
+import { Groups } from "@/ui/site/Structure";
+import { PathTable } from "@/ui/site/Path";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -9,41 +12,48 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: s.title, description: s.sub, alternates: { canonical: `/${locale}/services` } };
 }
 
-// Every service of the company in one list (doc 13 axis 1): the ladder, then the ongoing service lines.
+// Every service of the company in one place (Javad 2026-12-13): two groups, then the ongoing service lines.
+//   1 Solutions: single results, bought on their own (five areas), plus the dedicated solution for unlisted problems.
+//   2 AI transformation: the one path L0 free check-up … L5 Persona (paid).
 export default async function Services({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const c = copyFor(locale);
   const s = servicesCopy(locale);
+  const st = structureCopy(locale);
+  const cs = customCopy(locale);
   const href = (id: string) => (id === "buy-sell" ? `/${locale}/buy-sell` : id === "tech-updates" ? `/${locale}/technology-scouting` : `/${locale}/checkup`);
   return (
-    <main className="wrap-site section">
-      <h1>{s.title}</h1>
-      <p className="sub muted">{s.sub}</p>
-      <h2>{s.ladder}</h2>
-      <div className="ladder">
-        {c.ladder.items.map((r) => (
-          <div key={r.n} className={`rung ${r.free ? "free" : ""}`}>
-            <div className="n">{r.n}</div>
-            <h3>{r.title}</h3>
-            <p className="muted small">{r.desc}</p>
-            <div className="row" style={{ marginTop: 8 }}>
-              <b className="small">{r.price}</b>
-              <span className="spacer" />
-              <Link className={`btn sm ${r.free ? "primary" : ""}`} href={r.free ? `/${locale}/checkup` : `/${locale}/market`}>{r.free ? c.ladder.cta : "→"}</Link>
-            </div>
+    <main>
+      <section className="lp-sec">
+        <div className="lp-wrap">
+          <h1 style={{ fontSize: 48, lineHeight: 1.05, margin: "0 0 14px" }}>{s.title}</h1>
+          <p className="lede">{s.sub}</p>
+          <h2 className="big" id="solutions" style={{ marginTop: 40 }}>{s.groupA}</h2>
+          <p className="lede">{s.groupASub}</p>
+          <Groups s={st} locale={locale} />
+          <p style={{ marginTop: 24 }}><Link className="lp-btn line sm" href={`/${locale}/transformation#custom`}>{cs.chat} →</Link></p>
+        </div>
+      </section>
+      <section className="lp-sec dark" id="path">
+        <div className="lp-wrap">
+          <h2 className="big">{s.groupB}</h2>
+          <p className="lede">{s.groupBSub}</p>
+          <PathTable locale={locale} from="services" />
+        </div>
+      </section>
+      <section className="lp-sec">
+        <div className="lp-wrap">
+          <h2 className="big">{s.lines}</h2>
+          <div className="grid g2">
+            {s.items.map((i) => (
+              <Link key={i.id} className="tile" href={href(i.id)}>
+                <div className="row"><span className="ico">{i.icon}</span><b style={{ flex: 1 }}>{i.title}</b>{i.status && <span className="badge ok">{i.status}</span>}</div>
+                <div className="muted">{i.desc}</div>
+                <div className="row small"><b>{i.price}</b><span className="spacer" /><span>{s.more} →</span></div>
+              </Link>
+            ))}
           </div>
-        ))}
-      </div>
-      <h2 style={{ marginTop: 32 }}>{s.lines}</h2>
-      <div className="grid g2">
-        {s.items.map((i) => (
-          <Link key={i.id} className="tile" href={href(i.id)}>
-            <div className="row"><span className="ico">{i.icon}</span><b style={{ flex: 1 }}>{i.title}</b>{i.status && <span className="badge ok">{i.status}</span>}</div>
-            <div className="muted">{i.desc}</div>
-            <div className="row small"><b>{i.price}</b><span className="spacer" /><span>{s.more} →</span></div>
-          </Link>
-        ))}
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

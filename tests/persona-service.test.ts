@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { customerRequests, events, marketplaceListings, organizations, personaFacts, personaIntakes, personas, user } from "@/db/schema";
+import { customerRequests, events, marketplaceListings, organizations, personaFacts, personaIntakes, personas, subscriptions, user } from "@/db/schema";
 import { setLlmForTests } from "@/providers/llm";
 import { mockLlm } from "@/providers/llm/mock";
 import { handleMcp } from "@/server/mcp";
 import { decideListing } from "@/server/marketplace";
 import { addFact, companyFile, personaSnapshot } from "@/server/persona";
 import { decideSuggestion, fetchPage, ingest, isPublicAddress, keepAllSuggestions, normalizeUrl, ruleFactsFromText, setFactVisibility, suggestionsOf } from "@/server/persona-intake";
-import { askPersona, onlyKnownNumbers, publicPersona, publishPersona, publicSide, syncPublicListing, withdrawPersona } from "@/server/persona-public";
+import { askForPersona, askPersona, onlyKnownNumbers, PERSONA_PRODUCT, publicPersona, publishPersona, publicSide, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { startFreePersona, STARTS_PER_HOUR } from "@/server/persona-start";
 import { createCustomer } from "@/server/portal";
 import { javad, useTestDb } from "./helpers";
@@ -131,8 +131,32 @@ describe("the public Persona", () => {
     await addFact(db, system, c.org.id, { kind: "need", title: "Ponteggi a noleggio", source: "customer" });
     const [need] = await db.select().from(personaFacts).where(and(eq(personaFacts.orgId, c.org.id), eq(personaFacts.kind, "need")));
     await setFactVisibility(db, system, c.org.id, need.id, "public");
+    // Persona is the paid level 5 (Javad 2026-12-13): the company has the Persona plan
+    await db.insert(subscriptions).values({ orgId: c.org.id, product: PERSONA_PRODUCT, plan: "Persona", monthlyEur: 1 });
     return { c, secret };
   }
+
+  it("Persona is paid: without the plan the company asks for it (one open request); earlier listings are kept", async () => {
+    const { c } = await published();
+    await db.delete(subscriptions).where(eq(subscriptions.orgId, c.org.id));
+    const input = { email: "o@rossi.test", consent: true, consentText: "Accetto la pubblicazione della mia Persona." };
+    await expect(publishPersona(db, system, c.org.id, input)).rejects.toThrow(/paid level 5/);
+    expect(await publicSide(db, c.org.id)).toMatchObject({ plan: false, canShow: false, asked: false });
+    const a = await askForPersona(db, system, c.org.id, c.userId);
+    expect(a.already).toBe(false);
+    expect((await askForPersona(db, system, c.org.id, c.userId)).already).toBe(true);
+    const reqs = await db.select().from(customerRequests).where(eq(customerRequests.orgId, c.org.id));
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0]).toMatchObject({ kind: "upgrade", status: "open" });
+    expect(reqs[0].dueAt).toBeTruthy();
+    expect((await publicSide(db, c.org.id)).asked).toBe(true);
+    // a listing from before the rule stays and can still be updated (kept, not taken down)
+    await db.insert(subscriptions).values({ orgId: c.org.id, product: PERSONA_PRODUCT, plan: "Persona", monthlyEur: 1 });
+    await publishPersona(db, system, c.org.id, input);
+    await db.delete(subscriptions).where(eq(subscriptions.orgId, c.org.id));
+    expect(await publicSide(db, c.org.id)).toMatchObject({ plan: false, canShow: true });
+    await expect(publishPersona(db, system, c.org.id, input)).resolves.toMatchObject({ status: "pending" });
+  });
 
   it("publishing needs a public offer, waits for Javad, then shows only public facts (never contact or private data)", async () => {
     const bare = await customer("Vuota Srl", "v@vuota.test");
@@ -202,7 +226,7 @@ describe("the public Persona", () => {
   });
 });
 
-describe("start your Persona, free", () => {
+describe("open your free company file (not a Persona)", () => {
   const start = (over: Record<string, unknown> = {}, ip = "9.9.9.9") =>
     startFreePersona(db, { company: "Verdi Vetri", website: "verdi.example", email: "Anna@Verdi.test", locale: "it-it", consent: true, consentText: "Accetto che venga creato un account gratuito.", ...over }, { ip, fetchImpl: fakeFetch({ "https://verdi.example/": { body: SITE } }), resolve: publicDns });
 

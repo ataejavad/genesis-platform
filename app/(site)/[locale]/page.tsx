@@ -21,7 +21,7 @@ import { publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
 import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
 import { listFuture } from "@/server/future";
-import { TransformationBand, TransformationPathNote } from "@/ui/site/Transformation";
+import { TransformationBand } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
@@ -155,7 +155,6 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <h2 className="big">{s.home.levelsTitle}</h2>
           <p className="lede">{s.home.levelsSub}</p>
           <Levels s={s} locale={locale} />
-          <TransformationPathNote locale={locale} />
           <p className="small" style={{ color: "var(--ink-muted)", marginTop: 18 }}>{s.packages.priceNote}</p>
         </div>
       </section>
@@ -286,7 +285,6 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
           <h2 className="big">{fillIn(fc.levels, { trade: v.trade })}</h2>
           <p className="lede">{s.home.levelsSub}</p>
           <Levels s={s} locale={locale} />
-          <TransformationPathNote locale={locale} />
           <p className="small" style={{ color: "var(--ink-muted)", marginTop: 18 }}>{s.packages.priceNote}</p>
         </div>
       </section>

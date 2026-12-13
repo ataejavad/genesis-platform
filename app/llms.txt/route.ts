@@ -2,6 +2,7 @@ import { getDb } from "@/db";
 import { LOCALES } from "@/config/locales";
 import { listPublished } from "@/server/content";
 import { transformationCopy } from "@/config/transformation-copy";
+import { CORE_PROCESSES, PATH } from "@/config/path";
 import { scoutingCopy } from "@/config/scouting-copy";
 import { customCopy } from "@/config/custom-copy";
 import { futureCopy } from "@/config/future";
@@ -25,6 +26,12 @@ export async function GET() {
     ...Object.keys(LOCALES).map((l) => `- [${scoutingCopy(l).meta.title}](${base}/${l}/technology-scouting): ${scoutingCopy(l).meta.description}`),
     // problems we do not list: a dedicated solution, answer within one working day (POST /api/v1/custom-requests)
     ...Object.keys(LOCALES).map((l) => `- [${customCopy(l).title}](${base}/${l}/transformation#custom): ${customCopy(l).sub}`),
+    "",
+    // the one AI transformation path (Javad 2026-12-13): a level = share of 12 core processes (APQC) that run on their own
+    "## AI transformation path (L0–L5)",
+    "",
+    ...PATH.map((l) => `- ${l.level} ${l.name.en} (${l.share} of work automated${l.free ? ", free" : ""}${l.recommended ? ", recommended" : ""}): ${l.desc.en} Done when: ${l.exit.en}.`),
+    `- Measured on 12 core processes: ${CORE_PROCESSES.map((p) => `${p.name.en} (APQC ${p.apqc})`).join("; ")}. Score = points ÷ 36 (0 by hand … 3 runs on its own).`,
     "",
     "## Research",
     "",

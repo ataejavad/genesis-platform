@@ -16,7 +16,7 @@ import { complain } from "@/server/complaints";
 import { cancelSubscription } from "@/server/service";
 import { askForModule, claimPersona, decideTask, personaSnapshot, type TaskDecision } from "@/server/persona";
 import { decideSuggestion, ingest, keepAllSuggestions, setFactVisibility, type IntakeResult } from "@/server/persona-intake";
-import { publishPersona, syncPublicListing, withdrawPersona } from "@/server/persona-public";
+import { askForPersona, publishPersona, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { AppError } from "@/server/errors";
 import { type Card, materialFile, materialTurn, replyFor, scriptedReply } from "@/server/portal-chat";
 
@@ -258,6 +258,15 @@ export async function publishMine(email: string, consentText: string) {
     if (err instanceof AppError) return { ok: false, error: err.code };
     throw err;
   }
+}
+
+/** "Ask for my Persona": Persona is the paid level 5, so the company asks and the team answers within one working day. */
+export async function askPersonaMine() {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return { ok: false };
+  await askForPersona(getDb(), actorOf(user.id), org.id, user.id);
+  revalidatePath("/portal/company");
+  return { ok: true };
 }
 
 export async function withdrawMine() {

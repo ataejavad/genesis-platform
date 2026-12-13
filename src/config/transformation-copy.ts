@@ -3,12 +3,11 @@
  * the site. The searched terms (digital transformation, AI transformation, trasformazione digitale, KI-Transformation,
  * تحول دیجیتال, تحول هوش مصنوعی …) are named on purpose so search engines and AI assistants find us; every line below
  * them still names the customer's result (sell results, not tools): no "AI agent", tokens or tool names.
- * The path stages are the Persona levels L1–L4 (src/config/site-structure.ts LEVELS); industry content comes from the
+ * The path is the one L0–L5 table of src/config/path.ts (L0 free check-up, L5 Persona, paid); industry content comes from the
  * industry × country rows (hub research), never from this file.
  */
 
 type Item = { t: string; d: string };
-type Stage = { id: "persona" | "start" | "grow" | "autopilot"; get: string; measure: string };
 
 export type TransformationCopy = {
   nav: string;
@@ -16,21 +15,22 @@ export type TransformationCopy = {
   hero: { kicker: string; title: [string, string]; lead: string; cta: string; cta2: string; proof: string[] };
   terms: { kicker: string; title: string; items: Item[] };
   outcomes: { kicker: string; title: string; sub: string; items: (Item & { k: string })[] };
-  path: { kicker: string; title: string; sub: string; get: string; measure: string; stages: Stage[]; cta: string };
+  /** the path table itself (levels, labels) lives in src/config/path.ts */
+  path: { kicker: string };
   areas: { kicker: string; title: string; sub: string };
   how: { kicker: string; title: string; items: Item[] };
   report: { kicker: string; title: string; sub: string; card: string; tag: string; kpis: { v: string; l: string }[]; note: string };
   industry: { kicker: string; title: string; sub: string };
   faq: { kicker: string; title: string; items: { q: string; a: string }[] };
   end: { title: string; sub: string; cta: string };
-  /** a short band on the home page and the packages page */
-  band: { kicker: string; title: string; sub: string; cta: string; pathNote: string };
+  /** a short band on the home page */
+  band: { kicker: string; title: string; sub: string; cta: string };
   /** the block on every industry × country site, filled from that site's research row */
   hub: { kicker: string; title: string; sub: string; aiUse: string; losses: string; steps: string; step1: string; cta: string };
 };
 
 const en: TransformationCopy = {
-  nav: "Transformation",
+  nav: "AI transformation",
   meta: {
     title: "Digital & AI transformation for small and mid-sized companies",
     description: "Digital transformation and AI transformation for SMEs, done for you: more revenue, more profit and a company that runs without depending on the owner. Step by step, fixed monthly fee, results reported every month.",
@@ -63,20 +63,7 @@ const en: TransformationCopy = {
       { k: "Independence", t: "A company that runs without you", d: "Processes written down and running, deadlines watched, one page a month for the owner. Less risk, higher company value." },
     ],
   },
-  path: {
-    kicker: "The transformation path",
-    title: "Four stages, at your pace",
-    sub: "Our packages are the stages of your company's transformation. You move to the next stage only when the last one has paid off.",
-    get: "What you get",
-    measure: "How we measure it",
-    stages: [
-      { id: "persona", get: "Your transformation map: where your company loses time and money today, what to change first and what it is worth.", measure: "Hours and euros at stake, per area" },
-      { id: "start", get: "The first area runs on its own, for example enquiries and quotes. We set it up with the tools you already have.", measure: "Answered enquiries, quotes sent, jobs won" },
-      { id: "grow", get: "Several areas work together: sales, customer service, costs and deadlines share one picture of your company.", measure: "Revenue added, costs removed, hours saved" },
-      { id: "autopilot", get: "Daily operations run without you. You see exceptions and decisions only, with one fixed contact.", measure: "Decisions that still need the owner" },
-    ],
-    cta: "Start with stage 1, free",
-  },
+  path: { kicker: "The transformation path" },
   areas: { kicker: "Where we start", title: "The five areas we transform", sub: "Every transformation starts with one concrete problem in one area. These are the areas and the results we deliver in each." },
   how: {
     kicker: "How we work",
@@ -111,12 +98,12 @@ const en: TransformationCopy = {
     ],
   },
   end: { title: "Start your company's transformation today", sub: "Your free transformation map shows where to begin and what it is worth.", cta: "Get your free transformation map" },
-  band: { kicker: "Digital & AI transformation", title: "Transform your company step by step, measured in results", sub: "More revenue, more profit and a company that runs without depending on you. One area at a time, fixed monthly fee.", cta: "How the transformation works", pathNote: "These levels are your company's digital and AI transformation path." },
+  band: { kicker: "Digital & AI transformation", title: "Transform your company step by step, measured in results", sub: "More revenue, more profit and a company that runs without depending on you. One area at a time, fixed monthly fee.", cta: "How the transformation works" },
   hub: { kicker: "Digital & AI transformation", title: "Digital and AI transformation for {trade}", sub: "Where companies in this trade lose time and money today, and the first steps that pay off.", aiUse: "of companies in this sector already use AI", losses: "Where time and money are lost", steps: "Your transformation path", step1: "Free transformation map of your company", cta: "How the transformation works" },
 };
 
 const it: TransformationCopy = {
-  nav: "Trasformazione",
+  nav: "Trasformazione AI",
   meta: {
     title: "Trasformazione digitale e AI per PMI",
     description: "Trasformazione digitale e trasformazione AI per piccole e medie imprese, chiavi in mano: più fatturato, più margine e un'azienda che non dipende dal titolare. Un passo alla volta, canone mensile fisso, risultati ogni mese.",
@@ -149,20 +136,7 @@ const it: TransformationCopy = {
       { k: "Indipendenza", t: "Un'azienda che va avanti senza di te", d: "Processi scritti e operativi, scadenze sotto controllo, una pagina al mese per il titolare. Meno rischio, più valore dell'azienda." },
     ],
   },
-  path: {
-    kicker: "Il percorso di trasformazione",
-    title: "Quattro tappe, al tuo ritmo",
-    sub: "I nostri pacchetti sono le tappe della trasformazione della tua azienda. Passi alla tappa successiva solo quando la precedente ha reso.",
-    get: "Cosa ottieni",
-    measure: "Come lo misuriamo",
-    stages: [
-      { id: "persona", get: "La tua mappa di trasformazione: dove l'azienda perde tempo e denaro oggi, cosa cambiare per primo e quanto vale.", measure: "Ore ed euro in gioco, per area" },
-      { id: "start", get: "La prima area va avanti da sola, per esempio richieste e preventivi. La impostiamo con gli strumenti che già usi.", measure: "Richieste gestite, preventivi inviati, commesse vinte" },
-      { id: "grow", get: "Più aree lavorano insieme: vendite, servizio clienti, costi e scadenze condividono un unico quadro dell'azienda.", measure: "Fatturato in più, costi tolti, ore risparmiate" },
-      { id: "autopilot", get: "La gestione quotidiana va avanti senza di te. Vedi solo eccezioni e decisioni, con un referente fisso.", measure: "Decisioni che richiedono ancora il titolare" },
-    ],
-    cta: "Inizia dalla tappa 1, gratis",
-  },
+  path: { kicker: "Il percorso di trasformazione" },
   areas: { kicker: "Da dove partiamo", title: "Le cinque aree che trasformiamo", sub: "Ogni trasformazione parte da un problema concreto in un'area. Ecco le aree e i risultati che portiamo in ciascuna." },
   how: {
     kicker: "Come lavoriamo",
@@ -197,12 +171,12 @@ const it: TransformationCopy = {
     ],
   },
   end: { title: "Inizia oggi la trasformazione della tua azienda", sub: "La mappa di trasformazione gratuita ti mostra da dove partire e quanto vale.", cta: "Ricevi la tua mappa di trasformazione gratuita" },
-  band: { kicker: "Trasformazione digitale e AI", title: "Trasforma la tua azienda passo dopo passo, misurando i risultati", sub: "Più fatturato, più margine e un'azienda che non dipende da te. Un'area alla volta, canone mensile fisso.", cta: "Come funziona la trasformazione", pathNote: "Questi livelli sono il percorso di trasformazione digitale e AI della tua azienda." },
+  band: { kicker: "Trasformazione digitale e AI", title: "Trasforma la tua azienda passo dopo passo, misurando i risultati", sub: "Più fatturato, più margine e un'azienda che non dipende da te. Un'area alla volta, canone mensile fisso.", cta: "Come funziona la trasformazione" },
   hub: { kicker: "Trasformazione digitale e AI", title: "Trasformazione digitale e AI per {trade}", sub: "Dove le imprese di questo settore perdono tempo e denaro oggi, e i primi passi che rendono.", aiUse: "delle imprese del settore usa già l'intelligenza artificiale", losses: "Dove si perdono tempo e denaro", steps: "Il tuo percorso di trasformazione", step1: "Mappa di trasformazione gratuita della tua azienda", cta: "Come funziona la trasformazione" },
 };
 
 const de: TransformationCopy = {
-  nav: "Transformation",
+  nav: "KI-Transformation",
   meta: {
     title: "Digitale Transformation und KI-Transformation für den Mittelstand",
     description: "Digitale Transformation und KI-Transformation für kleine und mittlere Unternehmen, komplett umgesetzt: mehr Umsatz, mehr Gewinn und ein Unternehmen, das nicht vom Inhaber abhängt. Schritt für Schritt, feste Monatsgebühr, Ergebnisse jeden Monat.",
@@ -235,20 +209,7 @@ const de: TransformationCopy = {
       { k: "Unabhängigkeit", t: "Ein Unternehmen, das ohne Sie läuft", d: "Abläufe beschrieben und in Betrieb, Fristen überwacht, eine Seite im Monat für den Inhaber. Weniger Risiko, höherer Unternehmenswert." },
     ],
   },
-  path: {
-    kicker: "Der Transformationsweg",
-    title: "Vier Stufen, in Ihrem Tempo",
-    sub: "Unsere Pakete sind die Stufen der Transformation Ihres Unternehmens. Die nächste Stufe folgt erst, wenn sich die vorige gelohnt hat.",
-    get: "Was Sie bekommen",
-    measure: "Woran wir es messen",
-    stages: [
-      { id: "persona", get: "Ihre Transformationskarte: wo Ihr Unternehmen heute Zeit und Geld verliert, was zuerst zu ändern ist und was es wert ist.", measure: "Stunden und Euro, die auf dem Spiel stehen, je Bereich" },
-      { id: "start", get: "Der erste Bereich läuft von selbst, zum Beispiel Anfragen und Angebote. Wir richten ihn mit den Werkzeugen ein, die Sie schon haben.", measure: "Beantwortete Anfragen, versandte Angebote, gewonnene Aufträge" },
-      { id: "grow", get: "Mehrere Bereiche arbeiten zusammen: Vertrieb, Kundenservice, Kosten und Fristen teilen ein Bild Ihres Unternehmens.", measure: "Mehr Umsatz, gesenkte Kosten, gesparte Stunden" },
-      { id: "autopilot", get: "Der Alltag läuft ohne Sie. Sie sehen nur Ausnahmen und Entscheidungen, mit einem festen Ansprechpartner.", measure: "Entscheidungen, die noch den Inhaber brauchen" },
-    ],
-    cta: "Mit Stufe 1 beginnen, kostenlos",
-  },
+  path: { kicker: "Der Transformationsweg" },
   areas: { kicker: "Wo wir anfangen", title: "Die fünf Bereiche, die wir transformieren", sub: "Jede Transformation beginnt mit einem konkreten Problem in einem Bereich. Das sind die Bereiche und die Ergebnisse, die wir dort liefern." },
   how: {
     kicker: "Wie wir arbeiten",
@@ -283,12 +244,12 @@ const de: TransformationCopy = {
     ],
   },
   end: { title: "Beginnen Sie heute mit der Transformation Ihres Unternehmens", sub: "Ihre kostenlose Transformationskarte zeigt, wo Sie anfangen und was es wert ist.", cta: "Kostenlose Transformationskarte erhalten" },
-  band: { kicker: "Digitale Transformation & KI", title: "Transformieren Sie Ihr Unternehmen Schritt für Schritt, gemessen am Ergebnis", sub: "Mehr Umsatz, mehr Gewinn und ein Unternehmen, das nicht von Ihnen abhängt. Ein Bereich nach dem anderen, feste Monatsgebühr.", cta: "So funktioniert die Transformation", pathNote: "Diese Stufen sind der Weg Ihres Unternehmens durch die digitale und die KI-Transformation." },
+  band: { kicker: "Digitale Transformation & KI", title: "Transformieren Sie Ihr Unternehmen Schritt für Schritt, gemessen am Ergebnis", sub: "Mehr Umsatz, mehr Gewinn und ein Unternehmen, das nicht von Ihnen abhängt. Ein Bereich nach dem anderen, feste Monatsgebühr.", cta: "So funktioniert die Transformation" },
   hub: { kicker: "Digitale Transformation & KI", title: "Digitale Transformation und KI für {trade}", sub: "Wo Betriebe dieser Branche heute Zeit und Geld verlieren, und die ersten Schritte, die sich lohnen.", aiUse: "der Unternehmen dieser Branche nutzen bereits KI", losses: "Wo Zeit und Geld verloren gehen", steps: "Ihr Transformationsweg", step1: "Kostenlose Transformationskarte Ihres Unternehmens", cta: "So funktioniert die Transformation" },
 };
 
 const fa: TransformationCopy = {
-  nav: "تحول دیجیتال",
+  nav: "تحول AI",
   meta: {
     title: "تحول دیجیتال و تحول هوش مصنوعی برای شرکت‌های کوچک و متوسط",
     description: "تحول دیجیتال و تحول هوش مصنوعی (AI) برای شرکت‌های کوچک و متوسط، از صفر تا اجرا: فروش بیشتر، سود بیشتر و شرکتی که به حضور مدیر وابسته نیست. گام‌به‌گام، با هزینه‌ی ماهانه‌ی ثابت و گزارش نتیجه در هر ماه.",
@@ -321,20 +282,7 @@ const fa: TransformationCopy = {
       { k: "استقلال", t: "شرکتی که بدون شما می‌چرخد", d: "فرایندها مکتوب و در جریان، مهلت‌ها زیر نظر، ماهی یک صفحه گزارش برای مدیر. ریسک کمتر و ارزش بیشتر برای شرکت." },
     ],
   },
-  path: {
-    kicker: "مسیر تحول",
-    title: "چهار مرحله، با سرعت شما",
-    sub: "بسته‌های ما همان مراحل تحول شرکت شما هستند. به مرحله‌ی بعد فقط وقتی می‌روید که مرحله‌ی قبل نتیجه داده باشد.",
-    get: "آنچه می‌گیرید",
-    measure: "چطور می‌سنجیم",
-    stages: [
-      { id: "persona", get: "نقشه‌ی تحول شما: شرکت امروز کجا وقت و پول از دست می‌دهد، اول چه چیزی باید تغییر کند و ارزشش چقدر است.", measure: "ساعت و یوروی در خطر، به تفکیک هر بخش" },
-      { id: "start", get: "اولین بخش خودش کار می‌کند، مثلاً درخواست‌ها و پیش‌فاکتورها. آن را با ابزارهایی که همین حالا دارید راه می‌اندازیم.", measure: "درخواست‌های پاسخ‌داده‌شده، پیش‌فاکتورهای ارسالی، سفارش‌های برنده" },
-      { id: "grow", get: "چند بخش با هم کار می‌کنند: فروش، خدمت به مشتری، هزینه‌ها و مهلت‌ها یک تصویر مشترک از شرکت دارند.", measure: "درآمد افزوده، هزینه‌ی حذف‌شده، ساعت صرفه‌جویی‌شده" },
-      { id: "autopilot", get: "کار روزمره بدون شما پیش می‌رود. فقط استثناها و تصمیم‌ها را می‌بینید، با یک مسئول ثابت.", measure: "تصمیم‌هایی که هنوز به مدیر نیاز دارند" },
-    ],
-    cta: "از مرحله‌ی ۱ رایگان شروع کنید",
-  },
+  path: { kicker: "مسیر تحول" },
   areas: { kicker: "از کجا شروع می‌کنیم", title: "پنج بخشی که متحول می‌کنیم", sub: "هر تحول با یک مشکل مشخص در یک بخش شروع می‌شود. این بخش‌ها و نتیجه‌ای است که در هر کدام می‌دهیم." },
   how: {
     kicker: "روش کار ما",
@@ -369,7 +317,7 @@ const fa: TransformationCopy = {
     ],
   },
   end: { title: "تحول شرکت خود را از امروز شروع کنید", sub: "نقشه‌ی تحول رایگان نشان می‌دهد از کجا شروع کنید و ارزشش چقدر است.", cta: "نقشه‌ی تحول رایگان خود را بگیرید" },
-  band: { kicker: "تحول دیجیتال و هوش مصنوعی", title: "شرکت خود را گام‌به‌گام متحول کنید، سنجیده با نتیجه", sub: "درآمد بیشتر، سود بیشتر و شرکتی که به شما وابسته نیست. بخش به بخش، با هزینه‌ی ماهانه‌ی ثابت.", cta: "تحول چطور انجام می‌شود", pathNote: "این سطح‌ها همان مسیر تحول دیجیتال و هوش مصنوعی شرکت شما هستند." },
+  band: { kicker: "تحول دیجیتال و هوش مصنوعی", title: "شرکت خود را گام‌به‌گام متحول کنید، سنجیده با نتیجه", sub: "درآمد بیشتر، سود بیشتر و شرکتی که به شما وابسته نیست. بخش به بخش، با هزینه‌ی ماهانه‌ی ثابت.", cta: "تحول چطور انجام می‌شود" },
   hub: { kicker: "تحول دیجیتال و هوش مصنوعی", title: "تحول دیجیتال و هوش مصنوعی برای {trade}", sub: "شرکت‌های این صنف امروز کجا وقت و پول از دست می‌دهند و اولین گام‌های سودآور کدام‌اند.", aiUse: "از شرکت‌های این بخش همین حالا از هوش مصنوعی استفاده می‌کنند", losses: "جاهایی که وقت و پول از دست می‌رود", steps: "مسیر تحول شما", step1: "نقشه‌ی تحول رایگان شرکت شما", cta: "تحول چطور انجام می‌شود" },
 };
 

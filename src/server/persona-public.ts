@@ -5,7 +5,7 @@ import { repEnabled, repTurn } from "@/agents/persona-rep";
 import { LOCALES } from "@/config/locales";
 import { fill, personaPublicCopy } from "@/config/persona-public-copy";
 import type { Db, DbOrTx } from "@/db";
-import { agentRuns, marketplaceListings, marketplaceRequests, organizations, personaFacts, personas } from "@/db/schema";
+import { agentRuns, customerRequests, marketplaceListings, marketplaceRequests, organizations, personaFacts, personas, subscriptions } from "@/db/schema";
 import type { Actor } from "./actor";
 import { agentStatus, runAgent } from "./agents";
 import { getCatalog } from "./catalog";
@@ -13,6 +13,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { getListing, type PublicListing } from "./marketplace";
 import { ensurePersona } from "./persona";
+import { createRequest } from "./portal";
 import { redact } from "./redact";
 
 /*
@@ -22,6 +23,9 @@ import { redact } from "./redact";
  *  - A new listing waits for Javad's check (Cockpit › Persona Marketplace) before it is public; after that the
  *    company's own changes to its public facts update its listing directly (the company approved them itself).
  *  - The public Persona answers only from public material; prices, dates and commitments go to people (a request).
+ *  - Persona is the PAID level 5 (Javad 2026-12-13: never free, never L1). A new public Persona needs an active "persona"
+ *    subscription; the free account is the company file. Listings published before that rule stay (kept, not taken down);
+ *    the company can still update or withdraw them. Asking for Persona = an upgrade request (1 working day, ops-watch).
  */
 
 export const ASK_PER_HOUR = Number(process.env.PERSONA_ASK_PER_HOUR ?? 20);
@@ -48,6 +52,30 @@ async function listingTexts(tx: DbOrTx, orgId: string, lang: string) {
   return { offers: facts.filter((f) => f.kind === "offer").slice(0, 8).map((f) => line(f.title)), needs: facts.filter((f) => f.kind === "need").slice(0, 5).map((f) => line(f.title)), facts };
 }
 
+/* ───────────── Persona = paid level 5 ───────────── */
+
+/** subscriptions.product of the Persona plan (level 5). */
+export const PERSONA_PRODUCT = "persona";
+export const PERSONA_REQUEST_TEXT = "Persona (level 5): the company asks for its own Persona";
+
+export async function hasPersonaPlan(db: DbOrTx, orgId: string) {
+  const [s] = await db.select({ id: subscriptions.id }).from(subscriptions).where(and(eq(subscriptions.orgId, orgId), eq(subscriptions.product, PERSONA_PRODUCT), eq(subscriptions.status, "active"))).limit(1);
+  return Boolean(s);
+}
+
+async function openPersonaAsk(db: DbOrTx, orgId: string) {
+  const [r] = await db.select({ id: customerRequests.id }).from(customerRequests).where(and(eq(customerRequests.orgId, orgId), eq(customerRequests.kind, "upgrade"), eq(customerRequests.text, PERSONA_REQUEST_TEXT), sql`${customerRequests.status} <> 'done'`)).limit(1);
+  return r?.id ?? null;
+}
+
+/** "Ask for my Persona" in the dashboard: one open upgrade request per company (answered within one working day). */
+export async function askForPersona(db: Db, actor: Actor, orgId: string, userId: string | null) {
+  const open = await openPersonaAsk(db, orgId);
+  if (open) return { id: open, already: true };
+  const row = await createRequest(db, actor, orgId, userId, "upgrade", PERSONA_REQUEST_TEXT);
+  return { id: row.id, already: false };
+}
+
 export async function ownListing(db: DbOrTx, orgId: string) {
   return (await db.select().from(marketplaceListings).where(and(eq(marketplaceListings.orgId, orgId), eq(marketplaceListings.source, "persona"))).limit(1))[0];
 }
@@ -59,7 +87,10 @@ export async function publicSide(db: Db, orgId: string) {
     publicFacts(db, orgId),
     db.select({ n: count() }).from(marketplaceRequests).innerJoin(marketplaceListings, eq(marketplaceListings.id, marketplaceRequests.listingId)).where(and(eq(marketplaceListings.orgId, orgId), eq(marketplaceListings.source, "persona"))),
   ]);
-  return { listing: listing ? { slug: listing.slug, status: listing.status } : null, publicFacts: facts.length, publicOffers: facts.filter((f) => f.kind === "offer").length, requests: asks.n };
+  const [plan, asked] = await Promise.all([hasPersonaPlan(db, orgId), openPersonaAsk(db, orgId)]);
+  // the paid plan, or a listing from before the paid rule (kept)
+  const canShow = plan || Boolean(listing);
+  return { listing: listing ? { slug: listing.slug, status: listing.status } : null, publicFacts: facts.length, publicOffers: facts.filter((f) => f.kind === "offer").length, requests: asks.n, plan, canShow, asked: Boolean(asked) };
 }
 
 export const publishInput = z.object({ email: z.email().max(200), consent: z.literal(true), consentText: z.string().min(10).max(1000) });
@@ -79,6 +110,7 @@ export async function publishPersona(db: Db, actor: Actor, orgId: string, raw: u
     const cat = await getCatalog(tx as unknown as Db);
     const industry = org.industry && cat.industries.some((i) => i.slug === org.industry) ? org.industry : null;
     const had = await ownListing(tx, orgId);
+    if (!had && !(await hasPersonaPlan(tx, orgId))) throw new AppError(403, "persona_plan_needed", "Persona is the paid level 5: ask for it first");
     let id: string;
     let status: string;
     if (had) {
