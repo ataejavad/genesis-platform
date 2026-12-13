@@ -27,7 +27,7 @@ import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { currentVisitor } from "@/ui/site/visitor";
-import { ForYouStrip } from "@/ui/site/ForYou";
+import { ForYouStrip, GeneralStrip } from "@/ui/site/ForYou";
 import { ChatNudge, VisitorCapture } from "@/ui/site/Visitor";
 import "../../ui.css";
 import "../../site.css";
@@ -136,7 +136,9 @@ export default async function SiteLayout({ children, params }: { children: React
               </div>
             </Drop>
           </div>
-          {v.fy && v.who ? (
+          {v.general && v.who && v.profile.industry ? (
+            <GeneralStrip who={v.who} locale={locale} fc={fc} />
+          ) : v.fy && v.who ? (
             <ForYouStrip p={v.profile} who={v.who} soon={soon} locale={locale} fc={fc} hubHref={myHub?.href} />
           ) : mine && (
             <div className="lp-wrap small mine-bar" style={{ color: "var(--ink-muted)", paddingBottom: 6 }}>
@@ -192,7 +194,7 @@ export default async function SiteLayout({ children, params }: { children: React
             </div>
           </div>
         </footer>
-        <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close} nudge={v.fy && v.who ? <ChatNudge text={fillIn(fc.nudge, { who: v.who, n: Math.min(v.fy.cards.length, 3) }, locale)} /> : undefined}>
+        <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close} nudge={v.fy && v.who && !v.general ? <ChatNudge text={fillIn(fc.nudge, { who: v.who, n: Math.min(v.fy.cards.length, 3) }, locale)} /> : undefined}>
           <Concierge locale={locale} c={c} brand={siteName} checkups={await checkupDefsFor(locale)} visitorIndustry={v.profile.industry ?? mine?.slug} llm={chatEnabled()} industries={liveOf(await getCatalog()).map((i) => ({ slug: i.slug, icon: i.icon, name: i.name, keywords: i.keywords }))} />
         </CornerChat>
         <CookieBanner c={c} />

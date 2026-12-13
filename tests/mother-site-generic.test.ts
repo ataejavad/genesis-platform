@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Javad 2026-12-13: the mother site is generic. Industry × country content (trade names, a trade's deadlines, incentives,
- * news, "let us handle these for installers") belongs only on that industry's hub. A visitor's industry may show on a
- * mother page in ONE labelled slot (the header strip "For Installers · open your hub", with "why am I seeing this"), never
- * as page sections. This guard fails the build when a mother page renders the personalised sections again, or when the
- * mother site's words name a trade from the catalogue.
+ * news) belongs on that industry's hub. Javad's follow-up the same day: a visitor whose trade we know may get a
+ * personalised home (it sells better), but must always be able to switch to the general site and back. A visitor with
+ * no signal sees only general content: no default trade, no trade in the mother site's words.
+ * This guard fails the build when any of that comes back.
  */
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -47,16 +47,20 @@ describe("the mother site is generic (industry × country content only on hubs)"
     expect(tradeNames().length).toBeGreaterThan(3);
   });
 
-  it("no mother page renders the personalised sections (they live on the hub)", () => {
+  it("only the home is personalised; other mother pages render no personalised sections", () => {
     const banned = [/@\/config\/foryou-copy/, /\bForYouCards\b/, /\bforYou\(/, /\bPersonalHome\b/];
-    const bad = motherPages.flatMap((f) => banned.filter((b) => b.test(readFileSync(f, "utf8"))).map((b) => `${f}: ${b}`));
+    const bad = motherPages.filter((f) => f !== path.join(SITE, "page.tsx")).flatMap((f) => banned.filter((b) => b.test(readFileSync(f, "utf8"))).map((b) => `${f}: ${b}`));
     expect(bad).toEqual([]);
   });
 
-  it("the home page looks the same for every visitor", () => {
+  it("a personalised visitor can always switch to the general site and back", () => {
     const home = readFileSync(path.join(SITE, "page.tsx"), "utf8");
-    expect(home).not.toMatch(/\b(currentVisitor|visitorIndustry)\(/);
+    expect(home).toMatch(/if \(!v\.general && /);
     expect(home).toMatch(/\.filter\(companyWide\)/);
+    const strip = readFileSync(path.join("src", "ui", "site", "ForYou.tsx"), "utf8");
+    expect(strip).toMatch(/<ViewSwitch[^>]*to="general"/);
+    expect(strip).toMatch(/<ViewSwitch[^>]*to="mine"/);
+    expect(readFileSync(path.join(SITE, "layout.tsx"), "utf8")).toMatch(/<GeneralStrip /);
   });
 
   it("no default industry: a visitor without a signal never gets one picked for them", () => {

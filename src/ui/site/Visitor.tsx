@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { VIEW_COOKIE } from "@/ui/site/view";
 
 // Browser side of the personalised site (src/server/visitor.ts decides what may be kept under the visitor's consent).
 
@@ -62,6 +63,21 @@ export function ChatNudge({ text }: { text: string }) {
   return (
     <button type="button" className="lp-nudge" onClick={() => window.dispatchEvent(new Event("lp:open-chat"))}>
       ✦ {text}
+    </button>
+  );
+}
+
+/**
+ * Switch between the visitor's personalised home and the general mother site (Javad 2026-12-13). The choice is kept in a
+ * cookie, so it lasts across pages until the visitor switches back; industry hubs stay personalised either way.
+ */
+export function ViewSwitch({ label, to, home }: { label: string; to: "general" | "mine"; home: string }) {
+  return (
+    <button type="button" className="linkish opt-view" onClick={() => {
+      document.cookie = to === "general" ? `${VIEW_COOKIE}=general; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax` : `${VIEW_COOKIE}=; path=/; max-age=0; samesite=lax`;
+      location.href = home;
+    }}>
+      {label} →
     </button>
   );
 }
