@@ -3,7 +3,7 @@
 // No prices for now (Javad 2026-12-10). Words name results, never tools. Headline = option A, chosen by Javad 2026-12-10 ("Your company, running on its own").
 
 const en = {
-  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "Packages", insights: "Insights", cta: "Free check-up", login: "Log in", menu: "Menu", allSites: "All industry hubs", live: "Live", soon: "Coming" },
+  nav: { industry: "Your industry", solutions: "Solutions", persona: "Persona", packages: "AI transformation path", insights: "Insights", cta: "Free check-up", login: "Log in", menu: "Menu", allSites: "All industry hubs", live: "Live", soon: "Coming" },
   home: {
     kicker: "Persona · the digital twin of your company",
     title: ["Your company,", "running on its own."],
@@ -41,8 +41,8 @@ const en = {
     sitesSub: "The opportunities and costs you are missing in your trade, updated every week.",
     groupsTitle: "Solutions, in five groups",
     groupsSub: "Each solution is a result, set up and run by us, with a fixed monthly fee. Sold on its own or inside your industry package.",
-    levelsTitle: "Five levels, from a free check-up to your own Persona",
-    levelsSub: "You don't buy software. Your company moves up one level at a time, and you decide when.",
+    levelsTitle: "Six levels, from a free check-up to your own Persona",
+    levelsSub: "Each level is a share of your company's work that runs on its own. You move up one level at a time, and you decide when.",
     insightsTitle: "Insights",
     insightsSub: "News with its source and what it means for your trade.",
     chatTitle: "Prefer to ask? Write to us.",
@@ -190,18 +190,14 @@ const en = {
     not: ["No software for you to learn", "No usage meters or surprise bills", "No decisions about your people without a manager"],
   },
   packages: {
-    title: "Packages",
-    sub: "Five levels on one path: a free check-up first, your company's Persona last. You move up only when the last level has paid off.",
     priceNote: "The price follows the solutions you pick. After the free check-up we send you a fixed monthly proposal.",
-    industry: "Industry package",
-    industrySub: "On every industry hub: the solutions that matter most for that trade in that country, in one contract.",
   },
 };
 
 export type StructureCopy = typeof en;
 
 const it: StructureCopy = {
-  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Pacchetti", insights: "Approfondimenti", cta: "Check-up gratuito", login: "Accedi", menu: "Menu", allSites: "Tutti gli hub di settore", live: "Attivo", soon: "In arrivo" },
+  nav: { industry: "Il tuo settore", solutions: "Soluzioni", persona: "Persona", packages: "Percorso di trasformazione AI", insights: "Approfondimenti", cta: "Check-up gratuito", login: "Accedi", menu: "Menu", allSites: "Tutti gli hub di settore", live: "Attivo", soon: "In arrivo" },
   home: {
     kicker: "Persona · il gemello digitale della tua azienda",
     title: ["La tua azienda,", "che va avanti da sola."],
@@ -239,8 +235,8 @@ const it: StructureCopy = {
     sitesSub: "Le opportunità e i costi che ti stai perdendo nel tuo settore, aggiornati ogni settimana.",
     groupsTitle: "Soluzioni, in cinque gruppi",
     groupsSub: "Ogni soluzione è un risultato, avviato e gestito da noi, a canone mensile fisso. Singola o dentro il pacchetto del tuo settore.",
-    levelsTitle: "Cinque livelli, dal check-up gratuito alla tua Persona",
-    levelsSub: "Non compri un software. La tua azienda sale un livello alla volta, e decidi tu quando.",
+    levelsTitle: "Sei livelli, dal check-up gratuito alla tua Persona",
+    levelsSub: "Ogni livello è una quota del lavoro dell'azienda che va avanti da sola. Si sale un livello alla volta, e decidi tu quando.",
     insightsTitle: "Approfondimenti",
     insightsSub: "Notizie con la fonte e cosa significano per il tuo mestiere.",
     chatTitle: "Preferisci chiedere? Scrivici.",
@@ -388,16 +384,12 @@ const it: StructureCopy = {
     not: ["Nessun software da imparare", "Nessun contatore di consumo né fatture a sorpresa", "Nessuna decisione sulle persone senza un responsabile"],
   },
   packages: {
-    title: "Pacchetti",
-    sub: "Cinque livelli su un unico percorso: prima il check-up gratuito, per ultima la Persona della tua azienda. Sali solo quando il livello precedente ha reso.",
     priceNote: "Il prezzo dipende dalle soluzioni che scegli. Dopo il check-up gratuito ti mandiamo una proposta a canone mensile fisso.",
-    industry: "Pacchetto di settore",
-    industrySub: "In ogni hub di settore: le soluzioni che contano di più per quel mestiere in quel paese, in un solo contratto.",
   },
 };
 
 const de: StructureCopy = {
-  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Pakete", insights: "Insights", cta: "Gratis-Check", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Hubs", live: "Live", soon: "Bald" },
+  nav: { industry: "Ihre Branche", solutions: "Lösungen", persona: "Persona", packages: "Weg der KI-Transformation", insights: "Insights", cta: "Gratis-Check", login: "Anmelden", menu: "Menü", allSites: "Alle Branchen-Hubs", live: "Live", soon: "Bald" },
   home: {
     kicker: "Persona · der digitale Zwilling Ihres Unternehmens",
     title: ["Ihr Unternehmen,", "das von selbst läuft."],
@@ -435,8 +427,8 @@ const de: StructureCopy = {
     sitesSub: "Die Chancen und Kosten, die Ihnen in Ihrer Branche entgehen, jede Woche aktuell.",
     groupsTitle: "Lösungen, in fünf Gruppen",
     groupsSub: "Jede Lösung ist ein Ergebnis, von uns eingerichtet und betrieben, zum festen Monatspreis. Einzeln oder im Paket Ihrer Branche.",
-    levelsTitle: "Fünf Stufen, vom Gratis-Check bis zu Ihrer eigenen Persona",
-    levelsSub: "Sie kaufen keine Software. Ihr Unternehmen steigt Stufe für Stufe, und Sie entscheiden wann.",
+    levelsTitle: "Sechs Stufen, vom Gratis-Check bis zu Ihrer eigenen Persona",
+    levelsSub: "Jede Stufe ist ein Anteil der Arbeit Ihres Unternehmens, der von selbst läuft. Es geht Stufe für Stufe, und Sie entscheiden wann.",
     insightsTitle: "Insights",
     insightsSub: "News mit Quelle und was sie für Ihr Gewerk bedeuten.",
     chatTitle: "Lieber fragen? Schreiben Sie uns.",
@@ -584,16 +576,12 @@ const de: StructureCopy = {
     not: ["Keine Software, die Sie lernen müssen", "Keine Verbrauchszähler, keine Überraschungsrechnungen", "Keine Entscheidungen über Mitarbeiter ohne Führungskraft"],
   },
   packages: {
-    title: "Pakete",
-    sub: "Fünf Stufen auf einem Weg: zuerst der Gratis-Check, zuletzt die Persona Ihres Unternehmens. Sie steigen erst auf, wenn sich die letzte Stufe gelohnt hat.",
     priceNote: "Der Preis folgt den Lösungen, die Sie wählen. Nach dem Gratis-Check senden wir Ihnen ein Angebot zum festen Monatspreis.",
-    industry: "Branchen-Paket",
-    industrySub: "In jedem Branchen-Hub: die wichtigsten Lösungen für dieses Gewerk in diesem Land, in einem Vertrag.",
   },
 };
 
 const fa: StructureCopy = {
-  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "بسته‌ها", insights: "تحلیل‌ها", cta: "چک‌آپ رایگان", login: "ورود", menu: "منو", allSites: "همه‌ی هاب‌های صنعت", live: "فعال", soon: "به‌زودی" },
+  nav: { industry: "صنعت شما", solutions: "راه‌حل‌ها", persona: "پرسونا", packages: "مسیر تحول AI", insights: "تحلیل‌ها", cta: "چک‌آپ رایگان", login: "ورود", menu: "منو", allSites: "همه‌ی هاب‌های صنعت", live: "فعال", soon: "به‌زودی" },
   home: {
     kicker: "پرسونا · همزاد دیجیتال شرکت شما",
     title: ["شرکت شما،", "که خودش می‌چرخد."],
@@ -631,8 +619,8 @@ const fa: StructureCopy = {
     sitesSub: "فرصت‌ها و هزینه‌هایی که در صنعتتان از دستتان می‌رود، هر هفته به‌روز.",
     groupsTitle: "راه‌حل‌ها، در پنج گروه",
     groupsSub: "هر راه‌حل یک نتیجه است که ما راه می‌اندازیم و اداره می‌کنیم، با هزینه‌ی ثابت ماهانه. تکی یا داخل بسته‌ی صنعت شما.",
-    levelsTitle: "پنج سطح، از چک‌آپ رایگان تا پرسونای شرکت شما",
-    levelsSub: "نرم‌افزار نمی‌خرید. شرکت شما پله‌پله بالا می‌رود و زمانش را شما تعیین می‌کنید.",
+    levelsTitle: "شش سطح، از چک‌آپ رایگان تا پرسونای شرکت شما",
+    levelsSub: "هر سطح یعنی سهمی از کار شرکت شما که خودش اجرا می‌شود. شرکت پله‌پله بالا می‌رود و زمانش را شما تعیین می‌کنید.",
     insightsTitle: "تحلیل‌ها",
     insightsSub: "خبر با منبع و اینکه برای صنف شما چه معنایی دارد.",
     chatTitle: "ترجیح می‌دهید بپرسید؟ بنویسید.",
@@ -780,11 +768,7 @@ const fa: StructureCopy = {
     not: ["نرم‌افزاری که شما یاد بگیرید", "کنتور مصرف یا صورت‌حساب غافلگیرکننده", "تصمیم درباره‌ی کارکنان بدون مدیر"],
   },
   packages: {
-    title: "بسته‌ها",
-    sub: "پنج سطح در یک مسیر: اول چک‌آپ رایگان، در آخر پرسونای شرکت شما. فقط وقتی بالا می‌روید که سطح قبل نتیجه داده باشد.",
     priceNote: "قیمت به راه‌حل‌هایی که انتخاب می‌کنید بستگی دارد. بعد از چک‌آپ رایگان یک پیشنهاد با هزینه‌ی ثابت ماهانه می‌فرستیم.",
-    industry: "بسته‌ی صنعت",
-    industrySub: "در هر هاب صنعت: مهم‌ترین راه‌حل‌های آن صنف در آن کشور، در یک قرارداد.",
   },
 };
 

@@ -7,7 +7,7 @@ import { scoutingCopy } from "@/config/scouting-copy";
 import { customCopy } from "@/config/custom-copy";
 import { buySellCopy } from "@/config/buy-sell-copy";
 import { structureCopy } from "@/config/structure-copy";
-import { LEVELS } from "@/config/site-structure";
+import { PATH } from "@/config/path";
 
 /*
  * The corner "Ask us" chat on every public page (Javad 2026-12-11): visitors can type anything, not only the option
@@ -38,7 +38,7 @@ export function catalogue(locale: string, trades: Trade[]) {
     trades: trades.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
     solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, solves: pick(p.kind, locale), fromEurPerMonth: p.plans[0]?.price })),
     freeTools: freeTools.map((t) => pick(t.name, locale)),
-    // Digital & AI transformation (Javad 2026-12-12): our basic service; its stages are the levels L1–L4
+    // Two service groups (Javad 2026-12-13): single solutions (above) and the AI transformation path L0–L5 (`levels`)
     services: [
       { name: transformationCopy(locale).meta.title, what: transformationCopy(locale).meta.description, page: `/${locale}/transformation` },
       { name: scoutingCopy(locale).meta.title, what: scoutingCopy(locale).meta.description, page: `/${locale}/technology-scouting`, fromEurPerMonth: 149 },
@@ -49,7 +49,8 @@ export function catalogue(locale: string, trades: Trade[]) {
       // Persona (Javad 2026-12-13): level 5 of the path, fixed monthly fee, NEVER free; the free entry is the check-up + company file
       { name: "Persona", what: structureCopy(locale).persona.final.sub, page: `/${locale}/persona`, level: "L5 (paid)" },
     ],
-    levels: LEVELS.map((l) => ({ level: l.level, name: pick(l.name, locale), free: Boolean(l.free) })),
+    // the path: L0 free check-up … L5 Persona (paid); a level = share of the 12 core processes that run on their own
+    levels: PATH.map((l) => ({ level: l.level, name: pick(l.name, locale), free: Boolean(l.free), recommended: Boolean(l.recommended), workAutomated: l.share, owner: pick(l.owner, locale), duration: pick(l.duration, locale), doneWhen: pick(l.exit, locale) })),
   };
 }
 

@@ -36,7 +36,7 @@ export default async function StartPage({ params }: Props) {
       <section className="lp-sec dark lp-mk-hero">
         <div className="lp-wrap lp-mk-join">
           <div>
-            <Link className="lp-link back" href={`/${locale}/packages`}>{dir === "rtl" ? "→" : "←"} {s.packages.title}</Link>
+            <Link className="lp-link back" href={`/${locale}/transformation#path`}>{dir === "rtl" ? "→" : "←"} {s.nav.packages}</Link>
             <span className="lp-eyebrow">{LEVELS[0].level} · {pick(LEVELS[0].name, locale)}</span>
             <h1>{c.title}</h1>
             <p className="lede">{c.sub}</p>

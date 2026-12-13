@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db";
-import { LEVELS } from "@/config/site-structure";
+import { pathCopy } from "@/config/path";
 import { structureCopy } from "@/config/structure-copy";
 import { transformationCopy } from "@/config/transformation-copy";
 import { customCopy } from "@/config/custom-copy";
 import { CustomSection } from "@/ui/site/CustomSection";
-import { pick } from "@/mock/site";
 import { listIndustrySites } from "@/server/industry-sites";
 import { visitorCountries } from "@/ui/site/country";
 import { Groups, SiteCards } from "@/ui/site/Structure";
 import { ScoutingStrip } from "@/ui/site/Scouting";
+import { PathTable } from "@/ui/site/Path";
 import "@/ui/site/transformation.css";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -28,12 +28,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // Digital & AI transformation (Javad 2026-12-12): one of our basic services, with its own section of the site.
-// The searched terms are named; every line under them names a result. Stages = levels L1–L4 (L1 free check-up; Persona is the paid L5).
+// The searched terms are named; every line under them names a result. The path = levels L0–L5 (src/config/path.ts):
+// L0 free check-up … L5 Persona (paid), measured as the share of 12 core processes that run on their own.
 export default async function TransformationPage({ params }: Props) {
   const { locale } = await params;
   const t = transformationCopy(locale);
   const s = structureCopy(locale);
   const cs = customCopy(locale);
+  const pc = pathCopy(locale);
   // the dedicated-solution question is part of the page's FAQ (and its FAQPage data)
   const faq = [...t.faq.items, cs.faq];
   const checkup = `/${locale}/checkup?from=transformation`;
@@ -111,24 +113,9 @@ export default async function TransformationPage({ params }: Props) {
       <section className="lp-sec dark" id="path">
         <div className="lp-wrap">
           <span className="lp-eyebrow">{t.path.kicker}</span>
-          <h2 className="big">{t.path.title}</h2>
-          <p className="lede">{t.path.sub}</p>
-          <ol className="tf-path">
-            {t.path.stages.map((st, i) => {
-              const l = LEVELS.find((x) => x.id === st.id);
-              return (
-                <li key={st.id} className={l?.free ? "free" : ""}>
-                  <div className="hd"><span className="lv">{l?.level}</span><h3>{l ? pick(l.name, locale) : st.id}</h3></div>
-                  <div className="lp-bar"><i style={{ width: `${(i + 1) * 25}%` }} /></div>
-                  <dl>
-                    <dt>{t.path.get}</dt><dd>{st.get}</dd>
-                    <dt>{t.path.measure}</dt><dd className="m">{st.measure}</dd>
-                  </dl>
-                </li>
-              );
-            })}
-          </ol>
-          <div style={{ marginTop: 32 }}><Link className="lp-btn or" href={checkup}>{t.path.cta} →</Link></div>
+          <h2 className="big">{pc.title}</h2>
+          <p className="lede">{pc.sub}</p>
+          <PathTable locale={locale} from="transformation" />
         </div>
       </section>
 

@@ -1,11 +1,12 @@
 /*
  * Public site structure (Javad 2026-12-10, thread "Define one core message and customer journey"):
  * one mother site + one site per industry × country (/hub/<industry>/<cc>), all from ONE brand template (doc 00 §9.8):
- * same logo, colours, fonts, layout and voice; only the content changes. Menu: Your industry · Solutions (5 outcome
- * groups) · Persona · Packages (L1 free check-up … L5 Persona, paid) · Insights. No prices on the site for now (Javad: price follows the
+ * same logo, colours, fonts, layout and voice; only the content changes. Menu (Javad 2026-12-13): two service groups,
+ * Solutions (5 outcome groups, single results) and AI transformation (the path L0 free check-up … L5 Persona, paid), plus Your industry · Insights. No prices on the site for now (Javad: price follows the
  * solutions a customer picks). Words name results, never tools (sell results, not tools).
  */
 import type { L } from "@/mock/site";
+import { PATH } from "./path";
 
 type T = L & { it: string; de: string };
 
@@ -59,23 +60,12 @@ export const SOLUTION_GROUPS: SolutionGroup[] = [
   },
 ];
 
-/* ───────────── Packages = autonomy levels of the Persona ───────────── */
+/* ───────────── Levels = the one AI transformation path (src/config/path.ts) ───────────── */
 
-export type Level = { id: string; level: string; name: T; /** narrow staircase label */ short?: T; desc: T; free?: boolean; later?: boolean };
+export type Level = { id: string; level: string; name: T; /** narrow staircase label */ short?: T; desc: T; free?: boolean; later?: boolean; recommended?: boolean };
 
-export const LEVELS: Level[] = [
-  // L1 is the free entry (check-up + company file); Persona is the paid last step (Javad 2026-12-13: never free, never L1)
-  { id: "checkup", level: "L1", free: true, name: { en: "Free check-up", it: "Check-up gratuito", de: "Gratis-Check", fa: "چک‌آپ رایگان" }, short: { en: "Check-up", it: "Check-up", de: "Check", fa: "چک‌آپ" },
-    desc: { en: "Where your company loses time and money and what to fix first, plus a free file of your company. No card.", it: "Dove la vostra azienda perde tempo e denaro e cosa sistemare per primo, più un fascicolo gratuito dell'azienda. Senza carta.", de: "Wo Ihr Unternehmen Zeit und Geld verliert und was zuerst zu lösen ist, dazu eine kostenlose Firmenakte. Ohne Karte.", fa: "شرکت شما کجا وقت و پول از دست می‌دهد و اول چه چیزی باید درست شود، به‌علاوه‌ی پرونده‌ی رایگان شرکت. بدون کارت." } },
-  { id: "start", level: "L2", name: { en: "Start", it: "Start", de: "Start", fa: "شروع" },
-    desc: { en: "One area runs by itself. You approve; we report the result every month.", it: "Un'area va avanti da sola. Voi approvate, noi vi mostriamo il risultato ogni mese.", de: "Ein Bereich läuft von selbst. Sie geben frei, wir berichten jeden Monat das Ergebnis.", fa: "یک بخش خودش کار می‌کند. شما تأیید می‌کنید، ما هر ماه نتیجه را گزارش می‌دهیم." } },
-  { id: "grow", level: "L3", name: { en: "Grow", it: "Crescita", de: "Wachstum", fa: "رشد" },
-    desc: { en: "Several areas working together. We suggest, a manager decides.", it: "Più aree che lavorano insieme. Noi proponiamo, un responsabile decide.", de: "Mehrere Bereiche arbeiten zusammen. Wir schlagen vor, eine Führungskraft entscheidet.", fa: "چند بخش با هم کار می‌کنند. ما پیشنهاد می‌دهیم، مدیر تصمیم می‌گیرد." } },
-  { id: "autopilot", level: "L4", name: { en: "Autopilot", it: "Pilota automatico", de: "Autopilot", fa: "خلبان خودکار" },
-    desc: { en: "Daily running handled. You see exceptions and decisions only, with one fixed contact.", it: "La gestione quotidiana è fatta. Vedete solo eccezioni e decisioni, con un referente fisso.", de: "Der Alltag läuft. Sie sehen nur Ausnahmen und Entscheidungen, mit einem festen Ansprechpartner.", fa: "کار روزانه می‌چرخد. شما فقط استثناها و تصمیم‌ها را می‌بینید، با یک مسئول ثابت." } },
-  { id: "persona", level: "L5", name: { en: "Persona", it: "Persona", de: "Persona", fa: "پرسونا" },
-    desc: { en: "The digital twin of your company, built on the areas already running. It represents your company outside, answers buyers and their AI assistants, and brings every request to you. Fixed monthly fee.", it: "Il gemello digitale della vostra azienda, costruito sulle aree già avviate. Rappresenta l'azienda all'esterno, risponde agli acquirenti e ai loro assistenti AI e vi porta ogni richiesta. Canone mensile fisso.", de: "Der digitale Zwilling Ihres Unternehmens, aufgebaut auf den Bereichen, die schon laufen. Er vertritt Ihr Unternehmen nach außen, antwortet Einkäufern und ihren KI-Assistenten und bringt Ihnen jede Anfrage. Feste Monatsgebühr.", fa: "همزاد دیجیتال شرکت شما، ساخته‌شده روی بخش‌هایی که از قبل راه افتاده‌اند. نماینده‌ی شرکت در بیرون است، به خریداران و دستیارهای هوش مصنوعی‌شان جواب می‌دهد و هر درخواست را به شما می‌رساند. هزینه‌ی ماهانه‌ی ثابت." } },
-];
+// L0 free check-up … L5 Persona (paid). One framework for the whole site (Javad 2026-12-13).
+export const LEVELS: Level[] = PATH.map(({ id, level, name, short, desc, free, recommended }) => ({ id, level, name, short, desc, free, recommended }));
 
 /* ───────────── Industry package: the first offer of every industry × country site ───────────── */
 
