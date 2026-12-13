@@ -63,7 +63,7 @@ const en = {
   forPage: {
     kicker: "Prepared for", sub: "We made this page from public sources before writing to you. Every number below is an estimate you can correct in the chat.",
     facts: "What we found", estimate: "Estimated check-up", estimateNote: "Estimated from public data and typical values for your trade; correct it in the chat for your real numbers.",
-    persona: "Your company assistant (free)", personaNote: "A first profile of your company. Correct it and it becomes your own assistant: it answers customers and prepares quotes the way you work.",
+    persona: "Your company assistant (preview)", personaNote: "A first profile of your company. Correct it and it becomes your own assistant: it answers customers and prepares quotes the way you work.",
     pains: "What may cost you time", questions: "Questions worth answering",
     chat: "Talk to it", hello: "Hi, I am the first assistant of {company}. I know what is on this page. Tell me what is wrong or missing, or answer a few questions and I will turn the estimate into your real numbers.",
     remove: "Do not want this page? Remove it", prepared: "Prepared on {d}",
@@ -133,7 +133,7 @@ const fa: SiteCopy = {
   forPage: {
     kicker: "آماده‌شده برای", sub: "این صفحه را پیش از نوشتن به شما، از منابع عمومی ساختیم. هر عدد اینجا برآورد است و در چت اصلاحش می‌کنید.",
     facts: "آنچه پیدا کردیم", estimate: "چک‌آپ برآوردی", estimateNote: "از داده‌های عمومی و مقدارهای معمول صنف شما برآورد شده؛ در چت عددهای واقعی را بدهید.",
-    persona: "دستیار شرکت شما (رایگان)", personaNote: "نخستین پروفایل شرکت شما. اصلاحش کنید تا دستیار خودتان شود: به مشتری جواب می‌دهد و پیش‌فاکتور را به روش شما آماده می‌کند.",
+    persona: "دستیار شرکت شما (پیش‌نمایش)", personaNote: "نخستین پروفایل شرکت شما. اصلاحش کنید تا دستیار خودتان شود: به مشتری جواب می‌دهد و پیش‌فاکتور را به روش شما آماده می‌کند.",
     pains: "چیزهایی که شاید وقتتان را می‌گیرد", questions: "سؤال‌هایی که ارزش جواب دادن دارد",
     chat: "با آن حرف بزنید", hello: "سلام، من نخستین دستیار {company} هستم. آنچه در این صفحه است را می‌دانم. بگویید چه چیزی غلط است یا جا افتاده، یا به چند سؤال جواب دهید تا برآورد به عددهای واقعی شما تبدیل شود.",
     remove: "این صفحه را نمی‌خواهید؟ حذفش کنید", prepared: "آماده‌شده در {d}",
@@ -186,7 +186,7 @@ const de: SiteCopy = {
   forPage: {
     kicker: "Vorbereitet für", sub: "Diese Seite haben wir aus öffentlichen Quellen erstellt, bevor wir Ihnen schreiben. Jede Zahl ist eine Schätzung, die Sie im Chat korrigieren.",
     facts: "Was wir gefunden haben", estimate: "Geschätzter Check", estimateNote: "Geschätzt aus öffentlichen Daten und typischen Werten Ihres Handwerks; im Chat werden es Ihre echten Zahlen.",
-    persona: "Ihr Firmenassistent (gratis)", personaNote: "Ein erstes Profil Ihres Betriebs. Korrigieren Sie es, und es wird Ihr eigener Assistent: beantwortet Kunden und bereitet Angebote so vor, wie Sie arbeiten.",
+    persona: "Ihr Firmenassistent (Vorschau)", personaNote: "Ein erstes Profil Ihres Betriebs. Korrigieren Sie es, und es wird Ihr eigener Assistent: beantwortet Kunden und bereitet Angebote so vor, wie Sie arbeiten.",
     pains: "Was Sie Zeit kosten könnte", questions: "Fragen, die sich lohnen",
     chat: "Mit ihm sprechen", hello: "Hallo, ich bin der erste Assistent von {company}. Ich kenne, was auf dieser Seite steht. Sagen Sie mir, was falsch ist oder fehlt, oder beantworten Sie ein paar Fragen für Ihre echten Zahlen.",
     remove: "Diese Seite nicht gewünscht? Entfernen", prepared: "Erstellt am {d}",
@@ -239,7 +239,7 @@ const it: SiteCopy = {
   forPage: {
     kicker: "Preparato per", sub: "Abbiamo preparato questa pagina da fonti pubbliche prima di scrivervi. Ogni numero è una stima che potete correggere nella chat.",
     facts: "Cosa abbiamo trovato", estimate: "Check-up stimato", estimateNote: "Stimato da dati pubblici e valori tipici del vostro mestiere; nella chat diventa con i vostri numeri reali.",
-    persona: "Il vostro assistente aziendale (gratis)", personaNote: "Un primo profilo della vostra impresa. Correggetelo e diventa il vostro assistente: risponde ai clienti e prepara i preventivi come lavorate voi.",
+    persona: "Il vostro assistente aziendale (anteprima)", personaNote: "Un primo profilo della vostra impresa. Correggetelo e diventa il vostro assistente: risponde ai clienti e prepara i preventivi come lavorate voi.",
     pains: "Cosa potrebbe farvi perdere tempo", questions: "Domande che vale la pena chiarire",
     chat: "Parlategli", hello: "Ciao, sono il primo assistente di {company}. So cosa c'è in questa pagina. Ditemi cosa è sbagliato o manca, oppure rispondete a qualche domanda e trasformo la stima nei vostri numeri reali.",
     remove: "Non volete questa pagina? Rimuovetela", prepared: "Preparata il {d}",

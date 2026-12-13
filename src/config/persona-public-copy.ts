@@ -20,7 +20,7 @@ export type PersonaPublicCopy = {
   error: string;
   requestCta: string;
   back: string;
-  /** "Start your Persona, free" (/[locale]/persona/start) */
+  /** "Open your free company file" (/[locale]/persona/start). Not called Persona: Persona is the paid level 5 (Javad 2026-12-13). */
   start: { title: string; sub: string; steps: { company: string; website: string; websiteHint: string; industry: string; industryNone: string; email: string }; next: string; back: string; skip: string; send: string; consent: string; sent: string; error: string; note: string };
   /** built-in answers (no AI): {company}, {items} */
   rules: { intro: string; offers: string; needs: string; where: string; price: string; unknown: string; request: string };
@@ -44,14 +44,14 @@ const en: PersonaPublicCopy = {
   requestCta: "Send a request to {company}",
   back: "All companies",
   start: {
-    title: "Start your Persona, free",
-    sub: "Four short questions. Your Persona reads your website and is waiting for you at your first login.",
-    steps: { company: "What is your company called?", website: "Your website (your Persona reads it first)", websiteHint: "www.yourcompany.com", industry: "Which trade are you in?", industryNone: "Another trade", email: "Your work email (we send the link to open your Persona)" },
-    next: "Next", back: "Back", skip: "Skip", send: "Start my Persona",
-    consent: "I agree that {brand} creates a free account for my company, reads my website for my Persona and emails me about it. Nothing is public until I decide.",
-    sent: "Done. Check your inbox: the link to open your Persona is on its way (it is valid for 7 days).",
+    title: "Open your free company file",
+    sub: "Four short questions. We read your website, and your company file is waiting for you at your first login.",
+    steps: { company: "What is your company called?", website: "Your website (we read it first)", websiteHint: "www.yourcompany.com", industry: "Which trade are you in?", industryNone: "Another trade", email: "Your work email (we send the link to open your company file)" },
+    next: "Next", back: "Back", skip: "Skip", send: "Open my company file",
+    consent: "I agree that {brand} creates a free account for my company, reads my website for my company file and emails me about it. Nothing is public until I decide.",
+    sent: "Done. Check your inbox: the link to open your company file is on its way (it is valid for 7 days).",
     error: "Something went wrong. Please try again in a moment.",
-    note: "Free, no card, no contract. You pay only if you later switch on a service.",
+    note: "Free, no card, no contract. Paid services and your company's Persona (level 5) only if you ask for them later.",
   },
   rules: {
     intro: "Here is what {company} has made public.",
@@ -82,14 +82,14 @@ const it: PersonaPublicCopy = {
   requestCta: "Invia una richiesta a {company}",
   back: "Tutte le aziende",
   start: {
-    title: "Crea la tua Persona, gratis",
-    sub: "Quattro domande brevi. La tua Persona legge il tuo sito e ti aspetta al primo accesso.",
-    steps: { company: "Come si chiama la tua azienda?", website: "Il tuo sito (la Persona lo legge per primo)", websiteHint: "www.tuaazienda.it", industry: "In quale settore lavori?", industryNone: "Un altro settore", email: "La tua email di lavoro (ti inviamo il link per aprire la Persona)" },
-    next: "Avanti", back: "Indietro", skip: "Salta", send: "Crea la mia Persona",
-    consent: "Accetto che {brand} crei un account gratuito per la mia azienda, legga il mio sito per la mia Persona e mi scriva via email. Niente è pubblico finché non lo decido io.",
-    sent: "Fatto. Controlla la tua casella: il link per aprire la Persona sta arrivando (valido 7 giorni).",
+    title: "Apri il fascicolo gratuito della tua azienda",
+    sub: "Quattro domande brevi. Leggiamo il tuo sito e il fascicolo della tua azienda ti aspetta al primo accesso.",
+    steps: { company: "Come si chiama la tua azienda?", website: "Il tuo sito (lo leggiamo per primo)", websiteHint: "www.tuaazienda.it", industry: "In quale settore lavori?", industryNone: "Un altro settore", email: "La tua email di lavoro (ti inviamo il link per aprire il fascicolo)" },
+    next: "Avanti", back: "Indietro", skip: "Salta", send: "Apri il mio fascicolo",
+    consent: "Accetto che {brand} crei un account gratuito per la mia azienda, legga il mio sito per il fascicolo aziendale e mi scriva via email. Niente è pubblico finché non lo decido io.",
+    sent: "Fatto. Controlla la tua casella: il link per aprire il fascicolo sta arrivando (valido 7 giorni).",
     error: "Qualcosa non ha funzionato. Riprova tra un momento.",
-    note: "Gratis, senza carta e senza contratto. Paghi solo se in seguito attivi un servizio.",
+    note: "Gratis, senza carta e senza contratto. I servizi a pagamento e la Persona della tua azienda (livello 5) solo se li richiedi in seguito.",
   },
   rules: {
     intro: "Ecco cosa ha reso pubblico {company}.",
@@ -120,14 +120,14 @@ const de: PersonaPublicCopy = {
   requestCta: "Anfrage an {company} senden",
   back: "Alle Unternehmen",
   start: {
-    title: "Ihre Persona starten, gratis",
-    sub: "Vier kurze Fragen. Ihre Persona liest Ihre Website und wartet beim ersten Login auf Sie.",
-    steps: { company: "Wie heißt Ihr Unternehmen?", website: "Ihre Website (Ihre Persona liest sie zuerst)", websiteHint: "www.ihrefirma.de", industry: "In welcher Branche sind Sie?", industryNone: "Eine andere Branche", email: "Ihre geschäftliche E-Mail (wir senden den Link zu Ihrer Persona)" },
-    next: "Weiter", back: "Zurück", skip: "Überspringen", send: "Meine Persona starten",
-    consent: "Ich bin einverstanden, dass {brand} ein kostenloses Konto für mein Unternehmen anlegt, meine Website für meine Persona liest und mir dazu E-Mails sendet. Nichts ist öffentlich, bevor ich es entscheide.",
-    sent: "Erledigt. Schauen Sie in Ihr Postfach: der Link zu Ihrer Persona ist unterwegs (7 Tage gültig).",
+    title: "Kostenlose Firmenakte anlegen",
+    sub: "Vier kurze Fragen. Wir lesen Ihre Website, und Ihre Firmenakte wartet beim ersten Login auf Sie.",
+    steps: { company: "Wie heißt Ihr Unternehmen?", website: "Ihre Website (wir lesen sie zuerst)", websiteHint: "www.ihrefirma.de", industry: "In welcher Branche sind Sie?", industryNone: "Eine andere Branche", email: "Ihre geschäftliche E-Mail (wir senden den Link zu Ihrer Firmenakte)" },
+    next: "Weiter", back: "Zurück", skip: "Überspringen", send: "Meine Firmenakte anlegen",
+    consent: "Ich bin einverstanden, dass {brand} ein kostenloses Konto für mein Unternehmen anlegt, meine Website für meine Firmenakte liest und mir dazu E-Mails sendet. Nichts ist öffentlich, bevor ich es entscheide.",
+    sent: "Erledigt. Schauen Sie in Ihr Postfach: der Link zu Ihrer Firmenakte ist unterwegs (7 Tage gültig).",
     error: "Etwas ist schiefgelaufen. Bitte gleich noch einmal versuchen.",
-    note: "Kostenlos, ohne Karte, ohne Vertrag. Sie zahlen nur, wenn Sie später eine Leistung einschalten.",
+    note: "Kostenlos, ohne Karte, ohne Vertrag. Kostenpflichtige Leistungen und die Persona Ihres Unternehmens (Stufe 5) nur, wenn Sie sie später anfragen.",
   },
   rules: {
     intro: "Das hat {company} veröffentlicht.",
@@ -158,14 +158,14 @@ const fa: PersonaPublicCopy = {
   requestCta: "ارسال درخواست به {company}",
   back: "همه شرکت‌ها",
   start: {
-    title: "پرسونای خود را رایگان بسازید",
-    sub: "چهار سؤال کوتاه. پرسونای شما سایتتان را می‌خواند و در اولین ورود منتظر شماست.",
-    steps: { company: "نام شرکت شما چیست؟", website: "سایت شما (پرسونا اول آن را می‌خواند)", websiteHint: "www.company.com", industry: "در چه صنفی کار می‌کنید؟", industryNone: "صنف دیگر", email: "ایمیل کاری شما (لینک باز کردن پرسونا را می‌فرستیم)" },
-    next: "بعدی", back: "قبلی", skip: "رد شدن", send: "ساختن پرسونای من",
-    consent: "موافقم که {brand} یک حساب رایگان برای شرکت من بسازد، سایتم را برای پرسونای من بخواند و در این باره به من ایمیل بزند. تا من تصمیم نگیرم هیچ چیز عمومی نمی‌شود.",
-    sent: "انجام شد. صندوق ایمیل خود را ببینید: لینک باز کردن پرسونا در راه است (۷ روز معتبر).",
+    title: "پرونده‌ی رایگان شرکت خود را باز کنید",
+    sub: "چهار سؤال کوتاه. سایت شما را می‌خوانیم و پرونده‌ی شرکت‌تان در اولین ورود منتظر شماست.",
+    steps: { company: "نام شرکت شما چیست؟", website: "سایت شما (اول آن را می‌خوانیم)", websiteHint: "www.company.com", industry: "در چه صنفی کار می‌کنید؟", industryNone: "صنف دیگر", email: "ایمیل کاری شما (لینک باز کردن پرونده‌ی شرکت را می‌فرستیم)" },
+    next: "بعدی", back: "قبلی", skip: "رد شدن", send: "باز کردن پرونده‌ی شرکت من",
+    consent: "موافقم که {brand} یک حساب رایگان برای شرکت من بسازد، سایتم را برای پرونده‌ی شرکت بخواند و در این باره به من ایمیل بزند. تا من تصمیم نگیرم هیچ چیز عمومی نمی‌شود.",
+    sent: "انجام شد. صندوق ایمیل خود را ببینید: لینک باز کردن پرونده‌ی شرکت در راه است (۷ روز معتبر).",
     error: "مشکلی پیش آمد. لطفاً کمی بعد دوباره تلاش کنید.",
-    note: "رایگان، بدون کارت و بدون قرارداد. فقط اگر بعداً خدمتی را روشن کنید پرداخت می‌کنید.",
+    note: "رایگان، بدون کارت و بدون قرارداد. خدمات پولی و پرسونای شرکت (سطح ۵) فقط اگر بعداً درخواست کنید.",
   },
   rules: {
     intro: "این‌ها را {company} عمومی کرده است.",

@@ -8,7 +8,7 @@ import { MediaFrame } from "./Media";
 
 // Shared blocks of the public site template (mother site + industry sites): same look everywhere, only content changes.
 
-/** The Persona's levels as a staircase: the picture of "how far your company runs on its own". */
+/** The levels as a staircase, free check-up (L1) to Persona (L5): the picture of "how far your company runs on its own". */
 export function Stairs({ s, locale }: { s: StructureCopy; locale: string }) {
   return (
     <div className="lp-stairs" aria-label={s.home.stairs}>
@@ -17,11 +17,11 @@ export function Stairs({ s, locale }: { s: StructureCopy; locale: string }) {
         {LEVELS.map((l, i) => (
           <div key={l.id} className={`lp-step ${l.free ? "free" : ""} ${l.later ? "later" : ""}`} style={{ height: `${30 + i * 17.5}%` }}>
             <span className="n">{l.level}</span>
-            <b>{pick(l.name, locale)}</b>
+            <b>{pick(l.short ?? l.name, locale)}</b>
           </div>
         ))}
       </div>
-      <div className="cap"><span>{s.levels.free}</span><span>{LEVELS.at(-1) && pick(LEVELS.at(-1)!.name, locale)} · {s.levels.later}</span></div>
+      <div className="cap"><span>{s.levels.free}</span><span>{LEVELS.at(-1) && pick(LEVELS.at(-1)!.name, locale)}</span></div>
     </div>
   );
 }
@@ -78,7 +78,7 @@ export function HowItWorks({ s, locale, media }: { s: StructureCopy; locale: str
   );
 }
 
-/** Packages = autonomy levels, no prices (Javad 2026-12-10). */
+/** Packages = autonomy levels, no prices (Javad 2026-12-10). L1 = free check-up, L5 = Persona (paid; Javad 2026-12-13). */
 export function Levels({ s, locale }: { s: StructureCopy; locale: string }) {
   const checkup = `/${locale}/checkup`;
   return (
@@ -112,6 +112,10 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
             <ul>
               {list.map((p) => (
                 <li key={p.slug}><Link href={`/${locale}/market/${p.slug}${query}`}><span className="ic"><SolutionIcon slug={p.slug} /></span>{pick(p.kind, locale)}</Link></li>
+              ))}
+              {/* live services with their own page; an industry site lists only its own catalogue products */}
+              {!only && (g.links ?? []).map((x) => (
+                <li key={x.path}><Link href={`/${locale}/${x.path}`}><span className="ic"><SolutionIcon slug={x.icon} /></span>{pick(x.name, locale)}</Link></li>
               ))}
             </ul>
             {/* planned results: one quiet line, not a row of "coming" boxes (design audit 2026-12-10) */}

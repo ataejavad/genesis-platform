@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // Digital & AI transformation (Javad 2026-12-12): one of our basic services, with its own section of the site.
-// The searched terms are named; every line under them names a result. Stages = Persona levels L1–L4.
+// The searched terms are named; every line under them names a result. Stages = levels L1–L4 (L1 free check-up; Persona is the paid L5).
 export default async function TransformationPage({ params }: Props) {
   const { locale } = await params;
   const t = transformationCopy(locale);

@@ -3,12 +3,12 @@
  * the site. The searched terms (digital transformation, AI transformation, trasformazione digitale, KI-Transformation,
  * تحول دیجیتال, تحول هوش مصنوعی …) are named on purpose so search engines and AI assistants find us; every line below
  * them still names the customer's result (sell results, not tools): no "AI agent", tokens or tool names.
- * The path stages are the Persona levels L1–L4 (src/config/site-structure.ts LEVELS); industry content comes from the
+ * The path stages are the levels L1–L4 (src/config/site-structure.ts LEVELS; L1 = free check-up, Persona = paid L5); industry content comes from the
  * industry × country rows (hub research), never from this file.
  */
 
 type Item = { t: string; d: string };
-type Stage = { id: "persona" | "start" | "grow" | "autopilot"; get: string; measure: string };
+type Stage = { id: "checkup" | "start" | "grow" | "autopilot"; get: string; measure: string };
 
 export type TransformationCopy = {
   nav: string;
@@ -70,7 +70,7 @@ const en: TransformationCopy = {
     get: "What you get",
     measure: "How we measure it",
     stages: [
-      { id: "persona", get: "Your transformation map: where your company loses time and money today, what to change first and what it is worth.", measure: "Hours and euros at stake, per area" },
+      { id: "checkup", get: "Your transformation map: where your company loses time and money today, what to change first and what it is worth.", measure: "Hours and euros at stake, per area" },
       { id: "start", get: "The first area runs on its own, for example enquiries and quotes. We set it up with the tools you already have.", measure: "Answered enquiries, quotes sent, jobs won" },
       { id: "grow", get: "Several areas work together: sales, customer service, costs and deadlines share one picture of your company.", measure: "Revenue added, costs removed, hours saved" },
       { id: "autopilot", get: "Daily operations run without you. You see exceptions and decisions only, with one fixed contact.", measure: "Decisions that still need the owner" },
@@ -156,7 +156,7 @@ const it: TransformationCopy = {
     get: "Cosa ottieni",
     measure: "Come lo misuriamo",
     stages: [
-      { id: "persona", get: "La tua mappa di trasformazione: dove l'azienda perde tempo e denaro oggi, cosa cambiare per primo e quanto vale.", measure: "Ore ed euro in gioco, per area" },
+      { id: "checkup", get: "La tua mappa di trasformazione: dove l'azienda perde tempo e denaro oggi, cosa cambiare per primo e quanto vale.", measure: "Ore ed euro in gioco, per area" },
       { id: "start", get: "La prima area va avanti da sola, per esempio richieste e preventivi. La impostiamo con gli strumenti che già usi.", measure: "Richieste gestite, preventivi inviati, commesse vinte" },
       { id: "grow", get: "Più aree lavorano insieme: vendite, servizio clienti, costi e scadenze condividono un unico quadro dell'azienda.", measure: "Fatturato in più, costi tolti, ore risparmiate" },
       { id: "autopilot", get: "La gestione quotidiana va avanti senza di te. Vedi solo eccezioni e decisioni, con un referente fisso.", measure: "Decisioni che richiedono ancora il titolare" },
@@ -242,7 +242,7 @@ const de: TransformationCopy = {
     get: "Was Sie bekommen",
     measure: "Woran wir es messen",
     stages: [
-      { id: "persona", get: "Ihre Transformationskarte: wo Ihr Unternehmen heute Zeit und Geld verliert, was zuerst zu ändern ist und was es wert ist.", measure: "Stunden und Euro, die auf dem Spiel stehen, je Bereich" },
+      { id: "checkup", get: "Ihre Transformationskarte: wo Ihr Unternehmen heute Zeit und Geld verliert, was zuerst zu ändern ist und was es wert ist.", measure: "Stunden und Euro, die auf dem Spiel stehen, je Bereich" },
       { id: "start", get: "Der erste Bereich läuft von selbst, zum Beispiel Anfragen und Angebote. Wir richten ihn mit den Werkzeugen ein, die Sie schon haben.", measure: "Beantwortete Anfragen, versandte Angebote, gewonnene Aufträge" },
       { id: "grow", get: "Mehrere Bereiche arbeiten zusammen: Vertrieb, Kundenservice, Kosten und Fristen teilen ein Bild Ihres Unternehmens.", measure: "Mehr Umsatz, gesenkte Kosten, gesparte Stunden" },
       { id: "autopilot", get: "Der Alltag läuft ohne Sie. Sie sehen nur Ausnahmen und Entscheidungen, mit einem festen Ansprechpartner.", measure: "Entscheidungen, die noch den Inhaber brauchen" },
@@ -328,7 +328,7 @@ const fa: TransformationCopy = {
     get: "آنچه می‌گیرید",
     measure: "چطور می‌سنجیم",
     stages: [
-      { id: "persona", get: "نقشه‌ی تحول شما: شرکت امروز کجا وقت و پول از دست می‌دهد، اول چه چیزی باید تغییر کند و ارزشش چقدر است.", measure: "ساعت و یوروی در خطر، به تفکیک هر بخش" },
+      { id: "checkup", get: "نقشه‌ی تحول شما: شرکت امروز کجا وقت و پول از دست می‌دهد، اول چه چیزی باید تغییر کند و ارزشش چقدر است.", measure: "ساعت و یوروی در خطر، به تفکیک هر بخش" },
       { id: "start", get: "اولین بخش خودش کار می‌کند، مثلاً درخواست‌ها و پیش‌فاکتورها. آن را با ابزارهایی که همین حالا دارید راه می‌اندازیم.", measure: "درخواست‌های پاسخ‌داده‌شده، پیش‌فاکتورهای ارسالی، سفارش‌های برنده" },
       { id: "grow", get: "چند بخش با هم کار می‌کنند: فروش، خدمت به مشتری، هزینه‌ها و مهلت‌ها یک تصویر مشترک از شرکت دارند.", measure: "درآمد افزوده، هزینه‌ی حذف‌شده، ساعت صرفه‌جویی‌شده" },
       { id: "autopilot", get: "کار روزمره بدون شما پیش می‌رود. فقط استثناها و تصمیم‌ها را می‌بینید، با یک مسئول ثابت.", measure: "تصمیم‌هایی که هنوز به مدیر نیاز دارند" },

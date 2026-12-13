@@ -5,6 +5,9 @@ import { NEEDS, type Next } from "@/lib/site-chat-rules";
 import { transformationCopy } from "@/config/transformation-copy";
 import { scoutingCopy } from "@/config/scouting-copy";
 import { customCopy } from "@/config/custom-copy";
+import { buySellCopy } from "@/config/buy-sell-copy";
+import { structureCopy } from "@/config/structure-copy";
+import { LEVELS } from "@/config/site-structure";
 
 /*
  * The corner "Ask us" chat on every public page (Javad 2026-12-11): visitors can type anything, not only the option
@@ -35,13 +38,18 @@ export function catalogue(locale: string, trades: Trade[]) {
     trades: trades.map((i) => ({ slug: i.slug, name: pick(i.name, locale) })),
     solutions: products.map((p) => ({ slug: p.slug, name: pick(p.name, locale), trades: p.industries, solves: pick(p.kind, locale), fromEurPerMonth: p.plans[0]?.price })),
     freeTools: freeTools.map((t) => pick(t.name, locale)),
-    // Digital & AI transformation (Javad 2026-12-12): our basic service; its stages are the Persona levels
+    // Digital & AI transformation (Javad 2026-12-12): our basic service; its stages are the levels L1–L4
     services: [
       { name: transformationCopy(locale).meta.title, what: transformationCopy(locale).meta.description, page: `/${locale}/transformation` },
       { name: scoutingCopy(locale).meta.title, what: scoutingCopy(locale).meta.description, page: `/${locale}/technology-scouting`, fromEurPerMonth: 149 },
       // + the dedicated solution for problems we do not list (Javad 2026-12-12): answer within one working day
       { name: customCopy(locale).title, what: customCopy(locale).sub, page: `/${locale}/transformation#custom` },
+      // one cost service (2026-12-13): "Buy smarter" is the only cost-cutting offer; paid from verified savings
+      { name: buySellCopy(locale).buyer.title, what: buySellCopy(locale).buyer.outcome, page: `/${locale}/buy-sell`, status: buySellCopy(locale).buyer.status },
+      // Persona (Javad 2026-12-13): level 5 of the path, fixed monthly fee, NEVER free; the free entry is the check-up + company file
+      { name: "Persona", what: structureCopy(locale).persona.final.sub, page: `/${locale}/persona`, level: "L5 (paid)" },
     ],
+    levels: LEVELS.map((l) => ({ level: l.level, name: pick(l.name, locale), free: Boolean(l.free) })),
   };
 }
 

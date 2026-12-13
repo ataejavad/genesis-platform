@@ -6,7 +6,7 @@ import { requireCustomer } from "@/lib/portal-auth";
 import { companyFile } from "@/server/persona";
 import { intakesOf, suggestionsOf } from "@/server/persona-intake";
 import { publicSide } from "@/server/persona-public";
-import { ClaimButton, FeedBox, KeepAll, ModuleAsk, PublicToggle, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
+import { AskPersona, ClaimButton, FeedBox, KeepAll, ModuleAsk, PublicToggle, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
 import { PageHead } from "@/ui/Shell";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +14,10 @@ export const dynamic = "force-dynamic";
 const BADGE: Record<string, string> = { active: "ok", interested: "warn", open: "ai", waitlist: "gray" };
 
 /*
- * "Your company brain" (doc 00 §10): the persona as the customer sees it. Free, visible from month 1, the place every
+ * "Your company file" (doc 00 §10): free, visible from month 1, the place every
  * service module reads from and writes to. Adding something is a sentence in the conversation (no forms): "Tell us"
- * opens the home chat with the area named; the team or an agent turns it into facts.
+ * opens the home chat with the area named; the team or an agent turns it into facts. The outward Persona (public page,
+ * Marketplace) is the paid level 5 (Javad 2026-12-13): without the plan the company asks for it.
  */
 export default async function CompanyFilePage() {
   const { user, org, lang } = await requireCustomer();
@@ -95,7 +96,9 @@ export default async function CompanyFilePage() {
           {outside.listing?.status === "live" && <a className="btn sm" href={`/${locale}/persona/marketplace/${outside.listing.slug}`} target="_blank" rel="noopener">{c.outside.open} ↗</a>}
           {outside.listing && <span className="muted">{c.outside.requests.replace("{n}", String(outside.requests))}</span>}
         </div>
-        <PublishBox c={c} brand={brand} email0={user.email ?? ""} status={outside.listing?.status ?? null} canPublish={outside.publicOffers > 0} />
+        {outside.canShow
+          ? <PublishBox c={c} brand={brand} email0={user.email ?? ""} status={outside.listing?.status ?? null} canPublish={outside.publicOffers > 0} />
+          : <AskPersona c={c} asked={outside.asked} />}
       </div>
 
       <h2>⏰ {c.renewals}</h2>
