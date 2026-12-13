@@ -20,6 +20,7 @@ import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import { CornerChat } from "@/ui/site/CornerChat";
 import { transformationCopy } from "@/config/transformation-copy";
+import { futureCopy } from "@/config/future";
 import { scoutingCopy } from "@/config/scouting-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
@@ -94,7 +95,13 @@ export default async function SiteLayout({ children, params }: { children: React
                 </div>
               </Drop>
               <Link href={`${home}/market`}>{s.nav.solutions}</Link>
-              <Link href={`${home}/media`}>{s.nav.insights}</Link>
+              {/* Insights with its Future research sub-section (Javad 2026-12-13) */}
+              <Drop className="lp-drop tf-drop" summary={<>{s.nav.insights} ▾</>}>
+                <div className="panel">
+                  <Link href={`${home}/media`}><span>{c.media.back}</span></Link>
+                  <Link href={`${home}/media/future`}><span>{futureCopy(locale).label}</span><span className="st">2030</span></Link>
+                </div>
+              </Drop>
             </nav>
             <div className="right">
               <LanguageSwitcher locale={locale} />
@@ -116,6 +123,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/persona`}>{s.nav.persona} · L5</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href={`${home}/media/future`}>· {futureCopy(locale).label}</Link>
                 <span className="grp">{s.nav.login}</span>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
@@ -160,6 +168,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <b>{c.footer.company}</b>
                 <Link href={`${home}/about`}>{c.about.title}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href={`${home}/media/future`}>{futureCopy(locale).label}</Link>
                 <Link href={`${home}/partners`}>{c.nav.partners}</Link>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>

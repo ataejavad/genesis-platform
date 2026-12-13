@@ -5,6 +5,7 @@ import { transformationCopy } from "@/config/transformation-copy";
 import { CORE_PROCESSES, PATH } from "@/config/path";
 import { scoutingCopy } from "@/config/scouting-copy";
 import { customCopy } from "@/config/custom-copy";
+import { futureCopy } from "@/config/future";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,11 @@ export async function GET() {
     ...PATH.map((l) => `- ${l.level} ${l.name.en} (${l.share} of work automated${l.free ? ", free" : ""}${l.recommended ? ", recommended" : ""}): ${l.desc.en} Done when: ${l.exit.en}.`),
     `- Measured on 12 core processes: ${CORE_PROCESSES.map((p) => `${p.name.en} (APQC ${p.apqc})`).join("; ")}. Score = points ÷ 36 (0 by hand … 3 runs on its own).`,
     "",
+    "## Research",
+    "",
+    // Insights › Future research (2026-12-13): future of work, future of business, agentic commerce, autonomous companies
+    ...Object.keys(LOCALES).map((l) => `- [${futureCopy(l).meta.title}](${base}/${l}/media/future): ${futureCopy(l).meta.description}`),
+    "",
     "## For AI assistants and agents",
     "",
     `- [MCP server](${base}/api/mcp): read-only tools search, list_offerings, list_industries, get_industry_hub, persona_marketplace_status (Streamable HTTP, POST JSON-RPC)`,
@@ -43,7 +49,7 @@ export async function GET() {
     const own = pages.filter((p) => p.locale === locale);
     if (own.length === 0) continue;
     lines.push(`## ${LOCALES[locale as keyof typeof LOCALES].label}`, "");
-    for (const p of own) lines.push(`- [${p.title}](${base}/${p.locale}/${p.slug})${p.summary ? `: ${p.summary}` : ""}`);
+    for (const p of own) lines.push(`- [${p.title}](${base}/${p.locale}/${p.type === "future" ? `media/${p.slug}` : p.slug})${p.summary ? `: ${p.summary}` : ""}`);
     lines.push("");
   }
   return new Response(lines.join("\n"), {

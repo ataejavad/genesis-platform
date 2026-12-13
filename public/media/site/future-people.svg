@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- people and technology: a person and a machine, trust and rules in between -->
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <circle cx="330" cy="230" r="62"/><path d="M220 480c0-80 50-140 110-140s110 60 110 140z"/>
+    <rect x="770" y="165" width="140" height="130" rx="26"/><rect x="760" y="330" width="160" height="150" rx="20"/></g>
+  <g fill="none" stroke="#4a4f5a" stroke-width="6" stroke-linecap="round"><circle cx="815" cy="225" r="10"/><circle cx="865" cy="225" r="10"/><path d="M810 262h60M840 165v-30"/></g>
+  <circle cx="840" cy="128" r="9" fill="#4a4f5a"/>
+  <path d="M600 170l90 34v76c0 66-40 112-90 136-50-24-90-70-90-136v-76z" fill="#FF5A1F"/>
+  <path d="M562 296l26 26 52-56" fill="none" stroke="#111318" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

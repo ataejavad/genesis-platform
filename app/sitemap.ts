@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 // Every public page in every language: fixed pages, live industry hubs (one URL per country, as their
 // canonical says), marketplace listings, then the published content pages.
-const FIXED = ["", "/transformation", "/technology-scouting", "/checkup", "/persona", "/explore", "/market", "/tools", "/buy-sell", "/services", "/media", "/about", "/partners", "/signup", "/legal"];
+const FIXED = ["", "/transformation", "/technology-scouting", "/checkup", "/persona", "/explore", "/market", "/tools", "/buy-sell", "/services", "/media", "/media/future", "/about", "/partners", "/signup", "/legal"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.APP_URL ?? "";
@@ -27,5 +27,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await listPublished(getDb());
   // each Insights post has its own page (2026-12-11)
   const posts = (await publicMedia(getDb()).catch(() => [])).flatMap((m) => Object.keys(LOCALES).map((locale) => ({ url: `${base}/${locale}/media/${m.id}`, lastModified: m.publishedAt ?? undefined })));
-  return [...fixed, ...posts, ...pages.map((p) => ({ url: `${base}/${p.locale}/${p.slug}`, lastModified: p.updatedAt }))];
+  return [...fixed, ...posts, ...pages.map((p) => ({ url: `${base}/${p.locale}/${p.type === "future" ? `media/${p.slug}` : p.slug}`, lastModified: p.updatedAt }))];
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- agentic commerce: a buyer agent and a seller agent exchange an order -->
+  <path d="M330 300 C480 170 720 170 870 300" fill="none" stroke="#2a2e37" stroke-width="4" stroke-dasharray="14 12"/>
+  <path d="M330 300 C480 430 720 430 870 300" fill="none" stroke="#4a4f5a" stroke-width="4"/>
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <rect x="210" y="220" width="160" height="160" rx="28"/><rect x="830" y="220" width="160" height="160" rx="28"/></g>
+  <g fill="none" stroke="#4a4f5a" stroke-width="6" stroke-linecap="round"><circle cx="268" cy="285" r="10"/><circle cx="312" cy="285" r="10"/><path d="M260 330h60"/>
+    <circle cx="888" cy="285" r="10"/><circle cx="932" cy="285" r="10"/><path d="M880 330h60"/></g>
+  <g transform="translate(540 135)"><rect width="120" height="84" rx="12" fill="#FF5A1F"/><path d="M28 30h64M28 54h40" stroke="#111318" stroke-width="8" stroke-linecap="round"/></g>
+  <path d="M660 177l40 0" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round"/><path d="M688 163l14 14-14 14" fill="none" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#2a2e37"><circle cx="600" cy="397" r="10"/><circle cx="520" cy="384" r="7"/><circle cx="680" cy="384" r="7"/></g>
+</svg>

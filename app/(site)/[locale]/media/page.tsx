@@ -10,7 +10,10 @@ import { listPublished } from "@/server/content";
 import { listIndustrySites } from "@/server/industry-sites";
 import { publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
-import { hubInsight, pageInsight, postInsight, postKind } from "@/ui/site/insight-items";
+import { futureInsight, hubInsight, pageInsight, postInsight, postKind } from "@/ui/site/insight-items";
+import { futureCopy } from "@/config/future";
+import { listFuture } from "@/server/future";
+import "@/ui/site/future.css";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: c.media.title, description: c.media.sub };
 }
 
-const KINDS: InsightKind[] = ["news", "pain", "build", "solution", "guide"];
+const KINDS: InsightKind[] = ["future", "news", "pain", "build", "solution", "guide"];
 
 // Insights (Javad 2026-12-11): every item is a card with a picture, side by side as a mosaic, the newest twice as large.
 // Our LinkedIn posts (kept on our own site too, Javad 2026-11-24) and published guides; below, one card per live industry
@@ -31,14 +34,17 @@ export default async function Media({ params, searchParams }: { params: Promise<
   const { k } = await searchParams;
   const c = copyFor(locale);
   const db = getDb();
-  const [posts, pages, sites] = await Promise.all([
+  const [posts, pages, sites, future] = await Promise.all([
     publicMedia(db).catch(() => []),
     listPublished(db, locale).catch(() => []),
     listIndustrySites(db, locale).catch(() => []),
+    listFuture(db, locale).catch(() => []),
   ]);
+  const fc = futureCopy(locale);
   const all = [
     ...posts.map((p) => ({ ...postInsight(p, locale, c), k: postKind(p.theme) })),
-    ...pages.filter((p) => p.type !== "industry-hub").map((p) => ({ ...pageInsight(p, locale, c), k: "guide" as InsightKind })),
+    ...pages.filter((p) => p.type !== "industry-hub" && p.type !== "future").map((p) => ({ ...pageInsight(p, locale, c), k: "guide" as InsightKind })),
+    ...future.map((f) => ({ ...futureInsight(f, locale, c), k: "future" as InsightKind })),
   ].sort((a, b) => b.at - a.at);
   const kinds = KINDS.filter((x) => all.some((i) => i.k === x));
   const filter = kinds.includes(k as InsightKind) ? (k as InsightKind) : null;
@@ -52,10 +58,17 @@ export default async function Media({ params, searchParams }: { params: Promise<
         <a className="lp-btn or sm" href="#newsletter">{c.media.newsletter}</a>
         <a className="lp-btn line sm" href={MEDIA.linkedinPage} rel="noopener">{c.media.follow}</a>
       </div>
+      {/* Future research (Javad 2026-12-13): its own sub-section of Insights, always signposted here */}
+      <Link className="fr-band" href={`/${locale}/media/future`}>
+        <span className="lp-eyebrow">{fc.band.kicker}</span>
+        <b>{fc.band.title}</b>
+        <span className="muted">{fc.band.sub}</span>
+        <span className="go">{fc.band.cta} →</span>
+      </Link>
       {kinds.length > 1 && (
         <nav className="lp-ins-filter" aria-label={c.media.title}>
           <Link className={filter ? "" : "on"} href={`/${locale}/media`}>{c.media.all}</Link>
-          {kinds.map((x) => <Link key={x} className={filter === x ? "on" : ""} href={`/${locale}/media?k=${x}`}>{c.media.kinds[x]}</Link>)}
+          {kinds.map((x) => <Link key={x} className={filter === x ? "on" : ""} href={x === "future" ? `/${locale}/media/future` : `/${locale}/media?k=${x}`}>{c.media.kinds[x]}</Link>)}
         </nav>
       )}
       {items.length ? <InsightGrid items={items} locale={locale} feature={!filter} /> : <div className="card muted">{c.media.empty}</div>}

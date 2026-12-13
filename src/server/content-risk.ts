@@ -62,6 +62,7 @@ export async function autoPublishOn(db: DbOrTx) {
 
 /** Who has to approve this draft. */
 export async function classifyDraft(db: DbOrTx, input: { type: string; locale: string; slug: string; body: string }): Promise<Risk> {
+  if (input.type === "future") return classifyFuture(db, input);
   if (input.type !== "industry-hub") return { risk: "high", reason: `${input.type} pages always need a person` };
   if (!(await autoPublishOn(db))) return { risk: "high", reason: "auto-publish is switched off" };
   const doc = parseHubDoc(input.body);
@@ -97,4 +98,28 @@ export async function twinsOf(db: DbOrTx, approvedBody: string, slug: string, ex
     const d = parseHubDoc(r.body);
     return d && factsFingerprint(d) === fp;
   });
+}
+
+/** What a future-research piece states as fact in any language: its sources, which signal rests on which, and every figure. */
+export function futureFacts(body: string) {
+  try {
+    const d = JSON.parse(body) as { axis?: string; horizon?: number; signals?: { text: string; source: number }[]; scenario?: string[]; impact?: { d: string }[]; actions?: { d: string }[]; sources?: { url: string }[] };
+    const texts = [...(d.signals ?? []).map((s) => s.text), ...(d.scenario ?? []), ...(d.impact ?? []).map((x) => x.d), ...(d.actions ?? []).map((x) => x.d)];
+    return JSON.stringify({ axis: d.axis, horizon: d.horizon, src: (d.sources ?? []).map((s) => s.url), refs: (d.signals ?? []).map((s) => s.source), figures: texts.map(figuresOf) });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Future research (2026-12-13): Javad approves every new English piece; a translation publishes by itself when it states
+ * exactly the facts (sources, figures) of the approved English piece of the same name. Anything else goes to Javad.
+ */
+async function classifyFuture(db: DbOrTx, input: { locale: string; slug: string; body: string }): Promise<Risk> {
+  if (input.locale === "en-gb") return { risk: "high", reason: "new future research: Javad approves the English piece" };
+  if (!(await autoPublishOn(db))) return { risk: "high", reason: "auto-publish is switched off" };
+  const [en] = await db.select({ body: contentItems.body }).from(contentItems).where(and(eq(contentItems.slug, input.slug), eq(contentItems.locale, "en-gb"), eq(contentItems.type, "future"), eq(contentItems.status, "published")));
+  if (!en) return { risk: "high", reason: "no approved English piece to compare with" };
+  const a = futureFacts(en.body);
+  return a && a === futureFacts(input.body) ? { risk: "low", reason: "translation of the approved en-gb piece (same sources and figures)" } : { risk: "high", reason: "translation states other facts than the approved English piece" };
 }

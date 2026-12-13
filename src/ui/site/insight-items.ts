@@ -1,4 +1,5 @@
 import type { MediaTheme } from "@/config/media";
+import { futureCopy, futureImage, type FutureAxis } from "@/config/future";
 import { insightMedia, mediaFor, type InsightKind } from "@/config/site-media";
 import { siteHref } from "@/config/site-structure";
 import type { SiteCopy } from "@/config/site-copy";
@@ -72,5 +73,24 @@ export function newsInsight(n: { url: string; publisher: string; date: string; t
     title: n.title,
     take: n.takeaway ? { label: takeLabel, text: n.takeaway } : undefined,
     cta: c.media.readSource,
+  };
+}
+
+/** A future-research piece as a card: its research area's picture and name, reading time, the summary. */
+export function futureInsight(f: { slug: string; title: string; summary: string | null; publishedAt: Date | null; minutes: number; doc: { axis: FutureAxis } }, locale: string, c: SiteCopy): Insight & { at: number } {
+  const fc = futureCopy(locale);
+  const axis = fc.axes.items[f.doc.axis];
+  // Persian pages show Persian digits (texts are stored with Western digits for the translation figure check)
+  const fa = (x: string) => (locale.startsWith("fa") ? x.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : x);
+  return {
+    key: `f-${f.slug}`,
+    href: `/${locale}/media/future/${f.slug}`,
+    media: { ...insightMedia("future"), src: futureImage(f.doc.axis), alt: { en: axis.alt, fa: axis.alt } },
+    kind: `${c.media.kinds.future} · ${axis.name}`,
+    meta: [fmtDate(f.publishedAt, locale), fa(fc.article.minutes.replace("{n}", String(f.minutes)))].filter(Boolean).join(" · "),
+    title: fa(f.title),
+    excerpt: f.summary ? fa(excerpt(f.summary)) : undefined,
+    cta: c.media.read,
+    at: f.publishedAt?.getTime() ?? 0,
   };
 }

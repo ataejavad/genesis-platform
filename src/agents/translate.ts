@@ -41,7 +41,7 @@ const LANG_NAME: Record<string, string> = { it: "Italian", de: "German", fa: "Pe
 const STYLE: Record<string, string> = {
   it: "Address the reader as 'voi'. Plain words for a small-business owner (impresa, titolare).",
   de: "Address the reader as 'Sie'. Plain words for a small-business owner (Betrieb, Inhaber).",
-  fa: "Address the reader as 'شما'. Plain, professional Persian.",
+  fa: "Address the reader as 'شما'. Plain, professional Persian. Write every number with Western digits (0-9), so the figure check can compare it.",
 };
 
 /** Words that stay as they are in every language. */

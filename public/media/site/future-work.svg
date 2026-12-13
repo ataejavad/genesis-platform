@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- future of work: a person beside tasks that run by themselves -->
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <circle cx="380" cy="215" r="62"/><path d="M270 470c0-80 50-140 110-140s110 60 110 140z"/></g>
+  <g transform="translate(600 140)">
+    <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3"><rect width="330" height="80" rx="14"/><rect y="110" width="330" height="80" rx="14"/><rect y="220" width="330" height="80" rx="14"/></g>
+    <g fill="none" stroke="#4a4f5a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 40l14 14 26-28M28 150l14 14 26-28"/><path d="M96 34h190M96 54h120M96 144h190M96 164h120M96 254h190M96 274h120"/></g>
+    <circle cx="48" cy="260" r="22" fill="#FF5A1F"/><path d="M48 248v12l9 7" fill="none" stroke="#111318" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M470 300h100" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round"/><path d="M552 286l18 14-18 14" fill="none" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

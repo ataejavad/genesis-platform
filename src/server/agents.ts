@@ -8,6 +8,7 @@ import { AppError } from "./errors";
 import { audit, emit } from "./events";
 import { isStopped } from "./switches";
 import { newSubscribers } from "./media";
+import { futureResults } from "./future";
 
 /*
  * Agents as employees (doc 15 §6ز, value filter): each Claude call goes through runAgent(), which checks the switch
@@ -134,6 +135,10 @@ async function measure(db: Db, a: AgentDef, w: Window): Promise<Measure> {
     costPerChatLead: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(leads).where(and(eq(leads.hook, "chat-human"), inWin(leads.createdAt))))[0].n),
     costPerKeptFact: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(personaFacts).where(and(like(personaFacts.source, "intake:%"), eq(personaFacts.status, "active"), inWin(personaFacts.createdAt))))[0].n),
     costPerPersonaRequest: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(marketplaceRequests).where(inWin(marketplaceRequests.createdAt)))[0].n),
+    costPerFutureLead: async () => {
+      const r = await futureResults(db, w.from, w.to);
+      return per(r.leads + r.checkups);
+    },
     costPerConversation: async () => per((await db.select({ n: countDistinct(inbox.party) }).from(inbox).where(and(eq(inbox.channel, "whatsapp"), inWin(inbox.createdAt))))[0].n),
   };
   return kpi[a.kpi.id]();

@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
+import { futureKpi } from "./future";
 import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
 import { mcpUsage } from "./mcp";
@@ -93,6 +94,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   mediaQueue: async ({ db }) => {
     const k = await mediaKpi(db);
     return `${k.drafts} drafts to decide, ${k.approved} scheduled, ${k.handed} waiting for you to post, ${k.publishedMonth} published this month`;
+  },
+  future: async ({ db }) => {
+    const k = await futureKpi(db);
+    return `${k.published["en-gb"] ?? 0} pieces live (EN), ${k.pending} waiting for you · 30 days: ${k.last30.subscribers} subscribers, ${k.last30.leads} leads, ${k.last30.checkups} check-ups`;
   },
   radar: async ({ db }) => {
     const k = await radarKpi(db);

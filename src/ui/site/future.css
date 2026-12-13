@@ -1,0 +1,78 @@
+/* Insights › Future research (2026-12-13). Same brand template as the other sections; only these blocks are new. */
+.fr-band { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; align-items: center; margin: 0 0 28px; padding: 22px 26px; border-radius: 16px; background: var(--ink); color: var(--ink-fg) !important; text-decoration: none !important; position: relative; overflow: hidden; }
+.fr-band::after { content: ""; position: absolute; width: 380px; height: 380px; inset-inline-end: -120px; top: -200px; background: radial-gradient(circle, rgba(255,90,31,.28), transparent 62%); pointer-events: none; }
+.fr-band .lp-eyebrow { color: var(--or); margin: 0; grid-column: 1; }
+.fr-band b { font: 700 22px "Archivo", sans-serif; color: #fff; grid-column: 1; }
+:lang(fa) .fr-band b { font-family: "Vazirmatn", sans-serif; }
+.fr-band .muted { color: var(--ink-muted); grid-column: 1; max-width: 70ch; }
+.fr-band .go { grid-column: 2; grid-row: 1 / span 3; color: var(--or); font-weight: 700; white-space: nowrap; position: relative; z-index: 1; }
+.fr-band:hover .go { text-decoration: underline; }
+
+.fr-crumb { font-size: 14px; color: var(--ink-muted); margin-bottom: 18px; }
+.fr-crumb a { color: var(--ink-fg); }
+.fr-h { font-size: 32px; line-height: 1.15; margin: 0 0 22px; }
+.fr-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.fr .tf-hero h1 { max-width: 22ch; }
+
+.fr-axes-sec { padding-bottom: 24px; }
+.fr-axes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.fr-axes a { display: flex; flex-direction: column; gap: 6px; height: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); color: var(--fg) !important; text-decoration: none !important; transition: border-color .15s, transform .15s; }
+.fr-axes a:hover, .fr-axes a.on { border-color: var(--or); }
+.fr-axes a.on { box-shadow: inset 0 -3px 0 var(--or); }
+.fr-axes img { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; display: block; background: var(--ink); }
+.fr-axes b { padding: 6px 14px 0; font-size: 16px; }
+.fr-axes span { padding: 0 14px 16px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.fr-latest { padding-top: 48px; }
+
+.fr-hook { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.fr-hook .newsletter { margin: 0; }
+.fr-check { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--or-deep); }
+
+/* one piece */
+.fr-col { max-width: 820px; }
+.fr-piece-hero { padding-bottom: 56px; }
+.fr-piece-hero h1 { font-size: 46px; line-height: 1.1; max-width: none; }
+.fr-piece-hero .lead { max-width: none; }
+.fr-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--ink-muted); font-size: 14px; }
+.fr-meta span + span::before { content: "·"; margin-inline-end: 22px; color: var(--ink-3); }
+.fr-body { padding-top: 40px; padding-bottom: 72px; font-size: 18px; line-height: 1.7; }
+.fr-body h2 { font-size: 28px; line-height: 1.2; margin: 48px 0 16px; }
+.fr-body p { margin: 0 0 16px; }
+.fr-cover { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); display: block; }
+.fr-signals { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.fr-signals li { padding: 14px 18px; border-inline-start: 3px solid var(--or); background: var(--panel); border-radius: 0 12px 12px 0; }
+:dir(rtl) .fr-signals li, [dir="rtl"] .fr-signals li { border-radius: 12px 0 0 12px; }
+.fr-cite { font-size: 13px; font-weight: 700; color: var(--or-deep); text-decoration: none; vertical-align: super; }
+.fr-impact { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.fr-impact article { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--panel); }
+.fr-impact h3 { margin: 0 0 6px; font-size: 18px; }
+.fr-impact p { margin: 0; font-size: 16px; color: var(--muted); line-height: 1.6; }
+.fr-now ol { list-style: none; counter-reset: s; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.fr-now li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 2px 14px; }
+.fr-now li::before { content: counter(s); grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--or); color: var(--ink); font: 800 18px "Archivo", sans-serif; }
+.fr-now span { color: var(--muted); }
+.fr-cta { margin: 48px 0 0; padding: 24px 26px; border-radius: 16px; background: var(--ink); color: var(--ink-fg); display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fr-cta div { display: flex; flex-direction: column; gap: 4px; max-width: 52ch; }
+.fr-cta b { font-size: 20px; color: #fff; }
+.fr-cta span { color: var(--ink-muted); font-size: 16px; line-height: 1.5; }
+.fr-sources ol { padding-inline-start: 22px; margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
+.fr-sources li { margin-bottom: 6px; scroll-margin-top: 96px; }
+.fr-sources li:target { background: var(--brand-soft); border-radius: 6px; }
+:lang(fa) .fr-sources ol { direction: ltr; text-align: left; }
+.fr-body .fr-hook { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+.fr-body .fr-hook h2 { margin-top: 0; }
+
+@media (max-width: 1080px) { .fr-axes { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) {
+  .fr-band { grid-template-columns: 1fr; padding: 20px; }
+  .fr-band .go { grid-column: 1; grid-row: auto; }
+  .fr-axes { grid-template-columns: 1fr 1fr; }
+  .fr-hook, .fr-impact { grid-template-columns: 1fr; }
+  .fr-h { font-size: 26px; }
+  .fr-piece-hero h1 { font-size: 32px; }
+  .fr-body { font-size: 17px; }
+}
+.fr-hook-go { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; justify-self: end; }
+@media (max-width: 720px) { .fr-hook-go { justify-self: start; } }
+.fr-impact article:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 720px) { .fr-axes li:last-child:nth-child(odd) { grid-column: 1 / -1; } }

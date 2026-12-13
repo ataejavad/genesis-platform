@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { getDb } from "@/db";
@@ -22,6 +22,8 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 export default async function ContentPage(props: Params) {
   const page = await load(props);
   if (!page) notFound();
+  // future research lives under Insights (its own page layout); the plain content address forwards there
+  if (page.type === "future") permanentRedirect(`/${page.locale}/media/${page.slug}`);
   // Machine-readable description of the page for search engines and buyer agents (doc 06 §3و).
   const jsonLd = {
     "@context": "https://schema.org",

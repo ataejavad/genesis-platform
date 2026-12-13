@@ -14,7 +14,7 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 export const draftInput = z.object({
   locale: z.enum(Object.keys(LOCALES) as [keyof typeof LOCALES, ...(keyof typeof LOCALES)[]]),
   slug: z.string().max(200).regex(slugPattern, "lowercase words separated by - and /"),
-  type: z.enum(["page", "article", "industry-hub", "solution"]).default("page"),
+  type: z.enum(["page", "article", "industry-hub", "solution", "future"]).default("page"),
   title: z.string().min(1).max(200),
   summary: z.string().max(500).optional(),
   body: z.string().min(1).max(200_000),

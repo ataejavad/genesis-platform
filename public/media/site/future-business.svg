@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- future of business: today's bars, a dashed projection, the 2030 bar in orange -->
+  <path d="M220 480h760" stroke="#2a2e37" stroke-width="4"/>
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <rect x="260" y="380" width="90" height="100" rx="10"/><rect x="390" y="340" width="90" height="140" rx="10"/><rect x="520" y="300" width="90" height="180" rx="10"/><rect x="650" y="250" width="90" height="230" rx="10"/></g>
+  <rect x="780" y="130" width="90" height="350" rx="10" fill="#FF5A1F"/>
+  <path d="M305 360L435 320L565 280L695 228L825 108" fill="none" stroke="#4a4f5a" stroke-width="5" stroke-dasharray="14 12" stroke-linecap="round"/>
+  <circle cx="825" cy="108" r="14" fill="#FF5A1F"/>
+</svg>
