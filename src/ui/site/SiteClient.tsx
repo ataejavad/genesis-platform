@@ -131,3 +131,14 @@ export function RoiCalc({ fa }: { fa: boolean }) {
     </div>
   );
 }
+
+/** Marks the visit's source when the address has none (future research pages: "future-<piece>"), so a sign-up or a check
+ * started on the page counts for the section's KPI. A `?from=` from a post or an email always wins. */
+export function KeepFrom({ value }: { value: string }) {
+  useEffect(() => {
+    try {
+      if (!new URLSearchParams(window.location.search).get("from") && !sessionStorage.getItem("from")) sessionStorage.setItem("from", value.slice(0, 40));
+    } catch {}
+  }, [value]);
+  return null;
+}

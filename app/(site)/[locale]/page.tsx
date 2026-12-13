@@ -19,7 +19,8 @@ import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { ForYouCards } from "@/ui/site/ForYou";
 import { publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
-import { hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
+import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
+import { listFuture } from "@/server/future";
 import { TransformationBand, TransformationPathNote } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
 
@@ -51,10 +52,12 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const contact = siteContact();
 
   // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
-  const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub");
+  const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub" && p.type !== "future");
+  // future research (2026-12-13): the newest piece joins the cards with its research area's picture
+  const future = (await listFuture(getDb(), locale).catch(() => [])).slice(0, 1);
   // Insights: the newest posts and guides as picture cards, topped up with the live industry hubs' news (Javad 2026-12-11).
   const posts = await publicMedia(getDb(), new Date(), 3).catch(() => []);
-  const latest = [...posts.map((p) => postInsight(p, locale, c)), ...pages.map((p) => pageInsight(p, locale, c))].sort((a, b) => b.at - a.at).slice(0, 3);
+  const latest = [...posts.map((p) => postInsight(p, locale, c)), ...pages.map((p) => pageInsight(p, locale, c)), ...future.map((f) => futureInsight(f, locale, c))].sort((a, b) => b.at - a.at).slice(0, 3);
   const insights = [...latest, ...live.slice(0, Math.max(0, 3 - latest.length)).map((x) => hubInsight(x, locale, c))];
 
   // Personalised home (Javad 2026-12-11): once we know the visitor's trade, every section shows only what fits them.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" aria-hidden="true">
+  <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b1e25"/></pattern>
+  <radialGradient id="o" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#FF5A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="600" fill="#111318"/><rect width="1200" height="600" fill="url(#g)"/><rect width="1200" height="600" fill="url(#o)"/>
+  <!-- autonomous company: processes connected around one decision core -->
+  <g stroke="#2a2e37" stroke-width="4"><path d="M600 300L400 170M600 300L800 170M600 300L400 430M600 300L800 430M600 300L300 300M600 300L900 300"/></g>
+  <g fill="#1b1e25" stroke="#2a2e37" stroke-width="3">
+    <rect x="340" y="125" width="120" height="90" rx="14"/><rect x="740" y="125" width="120" height="90" rx="14"/>
+    <rect x="340" y="385" width="120" height="90" rx="14"/><rect x="740" y="385" width="120" height="90" rx="14"/>
+    <rect x="220" y="255" width="120" height="90" rx="14"/><rect x="860" y="255" width="120" height="90" rx="14"/></g>
+  <g fill="none" stroke="#4a4f5a" stroke-width="5" stroke-linecap="round"><path d="M365 160h70M365 185h40M765 160h70M765 185h40M365 420h70M365 445h40M765 420h70M765 445h40M245 290h70M245 315h40M885 290h70M885 315h40"/></g>
+  <circle cx="600" cy="300" r="86" fill="#111318" stroke="#4a4f5a" stroke-width="4" stroke-dasharray="10 10"/>
+  <circle cx="600" cy="300" r="56" fill="#FF5A1F"/>
+  <path d="M600 272v28l20 14" fill="none" stroke="#111318" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

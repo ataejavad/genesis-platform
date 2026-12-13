@@ -20,6 +20,7 @@ import { structureCopy } from "@/config/structure-copy";
 import { Drop, SiteChip } from "@/ui/site/SiteNav";
 import { CornerChat } from "@/ui/site/CornerChat";
 import { transformationCopy } from "@/config/transformation-copy";
+import { futureCopy } from "@/config/future";
 import { scoutingCopy } from "@/config/scouting-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
@@ -117,6 +118,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/packages`}>{s.nav.packages}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href={`${home}/media/future`}>· {futureCopy(locale).label}</Link>
                 <span className="grp">{s.nav.login}</span>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
@@ -162,6 +164,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <b>{c.footer.company}</b>
                 <Link href={`${home}/about`}>{c.about.title}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
+                <Link href={`${home}/media/future`}>{futureCopy(locale).label}</Link>
                 <Link href={`${home}/partners`}>{c.nav.partners}</Link>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
