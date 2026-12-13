@@ -4,18 +4,18 @@ import type { ForYouCard, VisitorProfile } from "@/server/visitor";
 import { ForgetMe } from "@/ui/site/Visitor";
 
 /** Under the header on every page once we know the visitor: who it is for, why, and the ways out (see all, change, forget). */
-export function ForYouStrip({ p, who, soon, locale, fc, pathAll }: { p: VisitorProfile; who: string; soon: number; locale: string; fc: ForYouCopy; pathAll: string }) {
+// On every page the strip is the visitor's one labelled shortcut to their industry hub, where the personalised sections live.
+export function ForYouStrip({ p, who, soon, locale, fc, hubHref }: { p: VisitorProfile; who: string; soon: number; locale: string; fc: ForYouCopy; hubHref?: string }) {
   const reasons = [fc.reasons[p.via], ...(p.via !== "ip" && p.country ? [fc.reasons.ip] : [])].join(", ");
   return (
     <div className="lp-wrap small mine-bar lp-fy-strip">
       <span>✦ <b>{fillIn(fc.strip.for, { who })}</b></span>
-      {soon > 0 && <Link className="opt" href={`/${locale}#for-you`}>{fillIn(fc.strip.soon, { n: soon }, locale)} →</Link>}
+      {hubHref && <Link className="opt" href={`${hubHref}#for-you`}>{soon > 0 ? fillIn(fc.strip.soon, { n: soon }, locale) : fc.strip.open} →</Link>}
       <details className="why">
         <summary>{fc.strip.why}</summary>
         <p>{fillIn(fc.strip.whyText, { reasons })}</p>
         <p><a href="/api/v1/visitor" target="_blank" rel="noopener">{fc.strip.myData}</a> · <ForgetMe label={fc.strip.forget} /></p>
       </details>
-      <Link href={pathAll}>{fc.strip.all}</Link>
       <Link className="opt" href={`/${locale}/explore`}>{fc.strip.change}</Link>
     </div>
   );

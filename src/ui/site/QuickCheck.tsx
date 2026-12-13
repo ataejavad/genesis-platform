@@ -52,7 +52,8 @@ export function TalkButtons({ q, contact }: { q: StructureCopy["quick"]; contact
  * a first Persona with three money findings shown before any sign-up; the email only saves it and starts weekly alerts.
  */
 export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, known, fy, variant = "check" }: Props) {
-  const first = trades.find((t) => t.industry === initial?.industry && t.country === initial?.country) ?? trades[0];
+  // no default trade (Javad 2026-12-13): on the mother site the visitor picks; a hub or a known visitor preselects theirs
+  const first = trades.find((t) => t.industry === initial?.industry && t.country === initial?.country) ?? (fixed || trades.length === 1 ? trades[0] : undefined);
   const [trade, setTrade] = useState(first ? `${first.industry}:${first.country}` : "");
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<Focus>("deadlines");
@@ -87,7 +88,8 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, 
 
   async function run(f: Focus = focus) {
     setFocus(f);
-    if (query.trim().length < 2 || !industry) return document.getElementById("qc-query")?.focus();
+    if (!industry) return document.getElementById("qc-trade")?.focus();
+    if (query.trim().length < 2) return document.getElementById("qc-query")?.focus();
     track("hero_check_run", { variant, industry, focus: f });
     setBusy(true);
     setErr(null);
@@ -213,7 +215,8 @@ export function QuickCheck({ locale, q, brand, trades, initial, fixed, contact, 
     <form className="lp-qc" onSubmit={(e) => { e.preventDefault(); if (smart && query.trim().length >= 2 && classifyEntry(query) === "problem") return talk(query.trim()); run(); }}>
       <div className="field">
         {!fixed && trades.length > 1 && (
-          <select aria-label={q.trade} value={trade} onChange={(e) => { setTrade(e.target.value); setPicked(true); }}>
+          <select id="qc-trade" aria-label={q.trade} value={trade} onChange={(e) => { setTrade(e.target.value); setPicked(true); }}>
+            {!trade && <option value="" disabled>{q.trade}</option>}
             {trades.map((t) => <option key={`${t.industry}:${t.country}`} value={`${t.industry}:${t.country}`}>{t.label}</option>)}
           </select>
         )}

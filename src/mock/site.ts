@@ -70,7 +70,7 @@ export const products: Product[] = [
   },
   {
     slug: "compliance-pack", icon: "🛡️", industries: ["metal"], countries: ["IT"], process: "APQC 11.3 · Risk › Compliance",
-    kind: { fa: "مهلت‌ها رعایت شده", en: "Deadlines met", it: "Scadenze rispettate" },
+    kind: { fa: "مهلت‌ها رعایت شده", en: "Deadlines met", it: "Scadenze rispettate", de: "Fristen eingehalten" },
     name: { fa: "بسته مدارک انطباق (DoP، CE، CBAM)", en: "Compliance pack (DoP, CE, CBAM)", it: "Pacchetto conformità (DoP, CE, CBAM)" },
     outcome: { fa: "مدارک هر سفارش آماده و به‌روز با قوانین تازه", en: "Documents for every order ready and up to date with new rules", it: "Documenti di ogni commessa pronti e aggiornati alle nuove regole" },
     how: [{ fa: "DoP الکترونیک طبق CPR 2024/3110", en: "Electronic DoP under CPR 2024/3110", it: "DoP elettronica secondo CPR 2024/3110" }, { fa: "گزارش CBAM برای واردات فولاد", en: "CBAM reports for steel imports", it: "Dichiarazioni CBAM per l'acciaio importato" }],

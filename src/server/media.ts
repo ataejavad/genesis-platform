@@ -541,18 +541,27 @@ export async function mediaKpi(db: Db, now = new Date()) {
 /** The site's media page: LinkedIn posts that are out (posted by hand or by a provider), newest first, never before their time. */
 export async function publicMedia(db: Db, now = new Date(), limit = 30) {
   return db
-    .select({ id: mediaPosts.id, title: mediaPosts.title, body: mediaPosts.body, lang: mediaPosts.lang, theme: mediaPosts.theme, cta: mediaPosts.cta, industry: mediaPosts.industry, imageUrl: mediaPosts.imageUrl, sourceUrl: mediaPosts.sourceUrl, sourceTitle: mediaPosts.sourceTitle, publishedAt: mediaPosts.publishedAt })
+    .select({ id: mediaPosts.id, title: mediaPosts.title, body: mediaPosts.body, lang: mediaPosts.lang, theme: mediaPosts.theme, cta: mediaPosts.cta, industry: mediaPosts.industry, country: mediaPosts.country, imageUrl: mediaPosts.imageUrl, sourceUrl: mediaPosts.sourceUrl, sourceTitle: mediaPosts.sourceTitle, publishedAt: mediaPosts.publishedAt })
     .from(mediaPosts)
     .where(and(eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "posted"), isNotNull(mediaPosts.publishedAt), lte(mediaPosts.publishedAt, now)))
     .orderBy(desc(mediaPosts.publishedAt))
     .limit(limit);
 }
 
+/**
+ * Company-wide posts may stand on the mother site's home (Javad 2026-12-13: industry × country content belongs on its hub).
+ * Our own story ("build") is company-wide even when the week's focus trade is attached; news and pain posts about one
+ * trade are not.
+ */
+export function companyWide(p: { theme: string | null; industry: string | null }) {
+  return p.theme === "build" || !p.industry;
+}
+
 /** One published post for its own page on the site (Insights card → article). Unknown, unpublished or future posts: null. */
 export async function publicMediaPost(db: Db, id: string, now = new Date()) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [row] = await db
-    .select({ id: mediaPosts.id, title: mediaPosts.title, body: mediaPosts.body, lang: mediaPosts.lang, theme: mediaPosts.theme, cta: mediaPosts.cta, industry: mediaPosts.industry, imageUrl: mediaPosts.imageUrl, sourceUrl: mediaPosts.sourceUrl, sourceTitle: mediaPosts.sourceTitle, publishedAt: mediaPosts.publishedAt })
+    .select({ id: mediaPosts.id, title: mediaPosts.title, body: mediaPosts.body, lang: mediaPosts.lang, theme: mediaPosts.theme, cta: mediaPosts.cta, industry: mediaPosts.industry, country: mediaPosts.country, imageUrl: mediaPosts.imageUrl, sourceUrl: mediaPosts.sourceUrl, sourceTitle: mediaPosts.sourceTitle, publishedAt: mediaPosts.publishedAt })
     .from(mediaPosts)
     .where(and(eq(mediaPosts.id, id), eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "posted"), isNotNull(mediaPosts.publishedAt), lte(mediaPosts.publishedAt, now)))
     .limit(1);
