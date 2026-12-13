@@ -327,6 +327,7 @@
       ]
     }
   ],
+  "processes": {"quote": {"en": "Quotes for installations", "it": "Preventivi per gli impianti", "de": "Angebote für Anlagen", "fa": "پیش‌فاکتور نصب تأسیسات"}, "plan": {"en": "Planning jobs and technicians", "it": "Pianificare interventi e tecnici", "de": "Einsätze und Techniker planen", "fa": "برنامه‌ریزی کارها و تکنسین‌ها"}, "deliver": {"en": "Job reports and declarations of conformity", "it": "Rapportini e dichiarazioni di conformità", "de": "Arbeitsberichte und Konformitätserklärungen", "fa": "گزارش کار و گواهی انطباق"}, "costs": {"en": "Costs and incentive files (Conto Termico, bonuses)", "it": "Costi e pratiche incentivi (Conto Termico, bonus)", "de": "Kosten und Förderanträge (Conto Termico, Boni)", "fa": "هزینه‌ها و پرونده‌های مشوق (Conto Termico، بونوس‌ها)"}, "comply": {"en": "F-gas register, certificates and deadlines", "it": "Registro F-gas, certificazioni e scadenze", "de": "F-Gas-Register, Nachweise und Fristen", "fa": "دفتر F-gas، گواهی‌ها و مهلت‌ها"}},
   "leaks": [
     {
       "id": "missed-calls",

@@ -84,16 +84,16 @@ export default async function SiteLayout({ children, params }: { children: React
                   <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
                 </div>
               </Drop>
-              {/* Transformation (Javad 2026-12-12): Digital & AI transformation + Technology Scouting & Integration */}
+              {/* Two service groups (Javad 2026-12-13): AI transformation = the path L0–L5 (with Technology Scouting and Persona, L5) · Solutions = single results */}
               <Drop className="lp-drop tf-drop" summary={<>{transformationCopy(locale).nav} ▾</>}>
                 <div className="panel">
                   <Link href={`${home}/transformation`}><span>{transformationCopy(locale).meta.title}</span></Link>
+                  <Link href={`${home}/transformation#path`}><span>{s.nav.packages}</span><span className="st">L0–L5</span></Link>
                   <Link href={`${home}/technology-scouting`}><span>{scoutingCopy(locale).meta.title}</span></Link>
+                  <Link href={`${home}/persona`}><span>{s.nav.persona}</span><span className="st">L5</span></Link>
                 </div>
               </Drop>
               <Link href={`${home}/market`}>{s.nav.solutions}</Link>
-              <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-              <Link href={`${home}/packages`}>{s.nav.packages}</Link>
               <Link href={`${home}/media`}>{s.nav.insights}</Link>
             </nav>
             <div className="right">
@@ -113,9 +113,8 @@ export default async function SiteLayout({ children, params }: { children: React
                 <span className="grp">{siteName}</span>
                 <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
                 <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).nav}</Link>
+                <Link href={`${home}/persona`}>{s.nav.persona} · L5</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
-                <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-                <Link href={`${home}/packages`}>{s.nav.packages}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
                 <span className="grp">{s.nav.login}</span>
                 <Link href="/portal">{c.nav.login}</Link>
@@ -153,7 +152,6 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).meta.title}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-                <Link href={`${home}/packages`}>{s.nav.packages}</Link>
                 <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>
                 <Link href={`${home}/tools`}>{c.nav.tools}</Link>
                 <Link href={`${home}/services`}>{servicesCopy(locale).nav}</Link>

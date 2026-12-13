@@ -13,11 +13,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // "Persona" in the main menu (Javad 2026-12-10), rewritten 2026-12-12 as a full, deliverable service: why now (sourced),
 // the two sides (inside: knows; outside: represents), what it brings, how it starts, its rules, the Marketplace (live).
+// 2026-12-13 (Javad): Persona is level 5 and paid, never free; the free entry is the check-up + company file.
 export default async function PersonaPage({ params }: Props) {
   const { locale } = await params;
   const s = structureCopy(locale);
   const p = s.persona;
-  const start = `/${locale}/persona/start`;
+  // Persona is the paid fifth level (Javad 2026-12-13): the request starts with the check-up, tagged so the team sees it
+  const start = `/${locale}/checkup?from=persona`;
   const market = `/${locale}/persona/marketplace`;
   return (
     <main>

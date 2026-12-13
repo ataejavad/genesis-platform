@@ -2,7 +2,7 @@
 // words against option labels and synonyms, yes/no. Pure, so the browser and the tests use the same rules.
 
 export type ChatOption = { id: string; label: string; words?: string[] };
-export type ChatQuestion = { id: string; multi: boolean; label: string; options: ChatOption[] };
+export type ChatQuestion = { id: string; multi: boolean; label: string; options: ChatOption[]; /** false: always asked, never guessed from a free sentence */ prefill?: boolean };
 
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 export function normalize(text: string) {
@@ -83,7 +83,7 @@ export function matchAnswer(q: ChatQuestion, text: string): string | string[] | 
 export function prefill(questions: ChatQuestion[], text: string, answered: Record<string, unknown>) {
   const found: Record<string, string | string[]> = {};
   for (const q of questions) {
-    if (answered[q.id] !== undefined) continue;
+    if (answered[q.id] !== undefined || q.prefill === false) continue;
     const words = byWords(q, text);
     if (q.multi && words.length) found[q.id] = words;
     else if (!q.multi && words.length === 1 && q.options.every((o) => range(o.label) === null)) found[q.id] = words[0];

@@ -85,7 +85,7 @@
 /* level staircase (picture of the Persona) */
 .lp-stairs { background: linear-gradient(180deg, var(--ink-2), #15171d); border: 1px solid var(--ink-3); border-radius: 20px; padding: 26px; }
 .lp-stairs .t { font-size: 14px; color: var(--ink-muted); margin-bottom: 18px; font-weight: 600; }
-.lp-stairs .lp-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; height: 250px; }
+.lp-stairs .lp-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 250px; }
 .lp-stairs .lp-step { border-radius: 10px 10px 4px 4px; background: var(--ink-3); padding: 12px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
 .lp-stairs .lp-step .n { font: 800 14px "Archivo", sans-serif; color: var(--ink-muted); }
 .lp-stairs .lp-step b { font-size: 14px; color: #fff; line-height: 1.25; }
@@ -145,7 +145,7 @@
 .paper .lp-group li > a { background: var(--bg); }
 
 /* levels */
-.lp-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--ink-3); border-radius: 18px; overflow: hidden; }
+.lp-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--ink-3); border-radius: 18px; overflow: hidden; }
 .lp-level { padding: 26px 22px; border-inline-start: 1px solid var(--ink-3); display: flex; flex-direction: column; gap: 10px; background: var(--ink-2); }
 .lp-level:first-child { border-inline-start: 0; }
 .lp-level .n { font: 800 40px "Archivo", sans-serif; color: var(--ink-3); line-height: 1; }

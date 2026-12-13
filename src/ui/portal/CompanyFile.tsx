@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import type { PersonaCopy } from "@/config/persona-copy";
-import { askModule, claimFile, decideFact, decideWork, feedPersona, keepAllFacts, publishMine, setPublic, withdrawMine } from "./actions";
+import { askModule, askPersonaMine, claimFile, decideFact, decideWork, feedPersona, keepAllFacts, publishMine, setPublic, withdrawMine } from "./actions";
 
 /** "Yes, this is us" under a file we seeded from public information. */
 export function ClaimButton({ c }: { c: PersonaCopy }) {
@@ -101,6 +101,19 @@ export function PublicToggle({ id, on, c }: { id: string; on: boolean; c: Person
     <button className="btn sm ghost" style={{ padding: "0 6px" }} disabled={pending} aria-pressed={v} title={v ? c.suggest.public : c.suggest.private} onClick={() => start(async () => { if ((await setPublic(id, !v)).ok) setV(!v); })}>
       {v ? "🌐" : "🔒"}
     </button>
+  );
+}
+
+/** Persona is the paid level 5 (Javad 2026-12-13): without the plan the company asks for it instead of publishing. */
+export function AskPersona({ c, asked }: { c: PersonaCopy; asked: boolean }) {
+  const [done, setDone] = useState(asked);
+  const [pending, start] = useTransition();
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="small">{c.outside.paid}</div>
+      {done ? <div className="small" role="status">{c.outside.asked}</div>
+        : <div><button className="btn sm primary" disabled={pending} onClick={() => start(async () => { if ((await askPersonaMine()).ok) setDone(true); })}>{c.outside.ask}</button></div>}
+    </div>
   );
 }
 

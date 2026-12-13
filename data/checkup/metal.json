@@ -413,6 +413,7 @@
       ]
     }
   ],
+  "processes": {"quote": {"en": "Quotes from drawings", "it": "Preventivi da disegno", "de": "Angebote nach Zeichnung", "fa": "قیمت‌دهی از روی نقشه"}, "plan": {"en": "Production planning", "it": "Pianificazione della produzione", "de": "Produktionsplanung", "fa": "برنامه‌ریزی تولید"}, "deliver": {"en": "Production records and delivery documents", "it": "Registrazioni di produzione e documenti di consegna", "de": "Fertigungsnachweise und Lieferpapiere", "fa": "سوابق تولید و اسناد تحویل"}, "comply": {"en": "DoP, CE marking and CBAM", "it": "DoP, marcatura CE e CBAM", "de": "DoP, CE-Kennzeichnung und CBAM", "fa": "DoP، نشان CE و CBAM"}},
   "leaks": [
     {
       "id": "quoting-time",

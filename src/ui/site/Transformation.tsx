@@ -4,8 +4,7 @@ import { scoutingCopy } from "@/config/scouting-copy";
 import "./transformation.css";
 
 /*
- * Digital & AI transformation blocks used outside its own page (Javad 2026-12-12): a band on the home and packages
- * pages, a one-line note under the Persona levels, and a block on every industry × country site whose content comes
+ * Digital & AI transformation blocks used outside its own page (Javad 2026-12-12): a band on the home page and a block on every industry × country site whose content comes
  * from that site's research row (pains, official AI-use figure, the trade's first solutions).
  */
 
@@ -24,11 +23,6 @@ export function TransformationBand({ locale }: { locale: string }) {
       </div>
     </div>
   );
-}
-
-export function TransformationPathNote({ locale }: { locale: string }) {
-  const t = transformationCopy(locale);
-  return <p className="tf-note">{t.band.pathNote} <Link href={`/${locale}/transformation#path`}>{t.band.cta} →</Link></p>;
 }
 
 type HubProps = {
@@ -63,7 +57,7 @@ export function TransformationHub({ locale, trade, aiUse, pains, steps, checkup 
         <div>
           <h3>{t.hub.steps}</h3>
           <ol>
-            <li><span className="n">L1</span><div><b>{t.hub.step1}</b></div></li>
+            <li><span className="n">L0</span><div><b>{t.hub.step1}</b></div></li>
             {steps.slice(0, 3).map((x, i) => <li key={x.title}><span className="n">0{i + 2}</span><div><b>{x.title}</b><small>{x.outcome}</small></div></li>)}
           </ol>
           <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>

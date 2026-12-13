@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SiteCopy } from "@/config/site-copy";
 import { pick, products } from "@/mock/site";
 import type { LockedReport, Report } from "@/server/checkup";
+import { pathCopy } from "@/config/path";
 
 const euro = (n: number, lang: string) => new Intl.NumberFormat(lang, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 const num = (n: number, lang: string) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
@@ -42,6 +43,7 @@ export function CheckupReport({ report, c, locale, compact, only }: { report: Lo
         </div>
         <p className="muted small">{c.basis}</p>
       </div>
+      {report.automation && <Automation a={report.automation} locale={locale} />}
       {report.deadlines.length > 0 && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>⏰ {c.deadlines}</h3>
@@ -81,6 +83,28 @@ export function CheckupReport({ report, c, locale, compact, only }: { report: Lo
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Automation score of the AI transformation path (Javad 2026-12-13): today's level, the next one and where to start. */
+function Automation({ a, locale }: { a: NonNullable<Report["automation"]>; locale: string }) {
+  const p = pathCopy(locale);
+  return (
+    <div className="card">
+      <div className="row" style={{ alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+        <h3 style={{ margin: 0 }}>{p.scoreTitle}</h3>
+        <span className="spacer" />
+        <b className="num" style={{ fontSize: 30 }}>{a.score}%</b>
+      </div>
+      <p className="muted small" style={{ margin: "4px 0 10px" }}>{p.scoreSub}</p>
+      <div className="lp-bar" style={{ height: 8, background: "var(--line)" }}><i style={{ width: `${Math.max(a.score, 2)}%` }} /></div>
+      <p style={{ margin: "12px 0 0" }}>
+        <b>{p.scoreLevel}:</b> {a.level} · {a.levelName}
+        {a.next && <span className="muted"> · {(a.next.more > 0 ? p.scoreNext : p.scoreNextOnly).replace("{level}", `${a.next.level} ${a.next.name}`).replace("{n}", String(a.next.more))}</span>}
+      </p>
+      {a.start.length > 0 && <p className="small" style={{ margin: "8px 0 0" }}><b>{p.scoreTop}:</b> {a.start.join(" · ")}</p>}
+      <p className="muted small" style={{ margin: "8px 0 0" }}>{p.scoreBasis} <Link href={`/${locale}/transformation#path`}>{p.title.split(":")[0]} →</Link></p>
     </div>
   );
 }

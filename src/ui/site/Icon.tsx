@@ -8,6 +8,7 @@ const PATHS: Record<string, string> = {
   "field-reports": "M9 4h6v3H9z M7 5H5v16h14V5h-2 M8 12h8 M8 16h5",
   "incentive-docs": "M7 3h8l4 4v14H7z M15 3v4h4 M10 12h6 M10 16h6",
   "compliance-pack": "M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z M9 12l2 2 4-4",
+  "buy-sell": "M4 17l6-6 4 4 6-6 M15 9h5v5",
 };
 const DOT = "M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0";
 

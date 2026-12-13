@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LEVELS } from "@/config/site-structure";
+import { pick } from "@/mock/site";
 import { LOCALES } from "@/config/locales";
 import { personaPublicCopy } from "@/config/persona-public-copy";
 import { structureCopy } from "@/config/structure-copy";
@@ -19,7 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: c.title, description: c.sub, alternates: { canonical: `/${locale}/persona/start` } };
 }
 
-// "Start your Persona, free" (2026-12-12): self-serve, no call needed; the invite email opens the dashboard.
+// "Open your free company file" (2026-12-12; renamed 2026-12-13: Persona is the paid level 5, so this free start is
+// level 1, never called Persona): self-serve, no call needed; the invite email opens the dashboard.
 export default async function StartPage({ params }: Props) {
   const { locale } = await params;
   const c = personaPublicCopy(locale).start;
@@ -33,12 +36,12 @@ export default async function StartPage({ params }: Props) {
       <section className="lp-sec dark lp-mk-hero">
         <div className="lp-wrap lp-mk-join">
           <div>
-            <Link className="lp-link back" href={`/${locale}/persona`}>{dir === "rtl" ? "→" : "←"} {s.persona.title}</Link>
-            <span className="lp-eyebrow">{s.nav.persona}</span>
+            <Link className="lp-link back" href={`/${locale}/transformation#path`}>{dir === "rtl" ? "→" : "←"} {s.nav.packages}</Link>
+            <span className="lp-eyebrow">{LEVELS[0].level} · {pick(LEVELS[0].name, locale)}</span>
             <h1>{c.title}</h1>
             <p className="lede">{c.sub}</p>
             <ul className="lp-net-steps" style={{ marginTop: 24 }}>
-              {s.persona.start.steps.map((x, i) => <li key={x.t}><span className="n">0{i + 1}</span><div><h3>{x.t}</h3><p>{x.d}</p></div></li>)}
+              {s.home.how.steps.map((x, i) => <li key={x.t}><span className="n">0{i + 1}</span><div><h3>{x.t}</h3><p>{x.d}</p></div></li>)}
             </ul>
           </div>
           <div className="lp-net-join">

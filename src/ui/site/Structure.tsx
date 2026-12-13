@@ -5,23 +5,24 @@ import type { StructureCopy } from "@/config/structure-copy";
 import { pick, products } from "@/mock/site";
 import { SolutionIcon } from "./Icon";
 import { MediaFrame } from "./Media";
+import { PathStrip } from "./Path";
 
 // Shared blocks of the public site template (mother site + industry sites): same look everywhere, only content changes.
 
-/** The Persona's levels as a staircase: the picture of "how far your company runs on its own". */
+/** The levels as a staircase, free check-up (L0) to Persona (L5): the picture of "how far your company runs on its own". */
 export function Stairs({ s, locale }: { s: StructureCopy; locale: string }) {
   return (
     <div className="lp-stairs" aria-label={s.home.stairs}>
       <div className="t">{s.home.stairs}</div>
       <div className="lp-steps">
         {LEVELS.map((l, i) => (
-          <div key={l.id} className={`lp-step ${l.free ? "free" : ""} ${l.later ? "later" : ""}`} style={{ height: `${30 + i * 17.5}%` }}>
+          <div key={l.id} className={`lp-step ${l.free ? "free" : ""} ${l.later ? "later" : ""}`} style={{ height: `${25 + i * 15}%` }}>
             <span className="n">{l.level}</span>
-            <b>{pick(l.name, locale)}</b>
+            <b>{pick(l.short ?? l.name, locale)}</b>
           </div>
         ))}
       </div>
-      <div className="cap"><span>{s.levels.free}</span><span>{LEVELS.at(-1) && pick(LEVELS.at(-1)!.name, locale)} · {s.levels.later}</span></div>
+      <div className="cap"><span>{s.levels.free}</span><span>{LEVELS.at(-1) && pick(LEVELS.at(-1)!.name, locale)}</span></div>
     </div>
   );
 }
@@ -39,7 +40,7 @@ export function ResultReport({ s }: { s: StructureCopy }) {
         {r.kpis.map((k, i) => <div key={k.l} className={i === 0 ? "o" : ""}><b className="num">{k.v}</b><span>{k.l}</span></div>)}
       </div>
       <ul>{r.rows.map((x) => <li key={x.t}><span>{x.t}</span><em>{x.s}</em></li>)}</ul>
-      <div className="lv">{r.level}{LEVELS.map((l, i) => <i key={l.id} className={i < 2 ? "on" : ""} />)}<span>L2</span></div>
+      <div className="lv">{r.level}{LEVELS.map((l, i) => <i key={l.id} className={i <= 2 ? "on" : ""} />)}<span>L2</span></div>
       <p className="note">{r.note}</p>
     </div>
   );
@@ -78,24 +79,9 @@ export function HowItWorks({ s, locale, media }: { s: StructureCopy; locale: str
   );
 }
 
-/** Packages = autonomy levels, no prices (Javad 2026-12-10). */
-export function Levels({ s, locale }: { s: StructureCopy; locale: string }) {
-  const checkup = `/${locale}/checkup`;
-  return (
-    <div className="lp-levels">
-      {LEVELS.map((l, i) => (
-        <div key={l.id} className={`lp-level ${l.free ? "free" : ""} ${l.later ? "later" : ""}`}>
-          <span className="n">{l.level}</span>
-          <div className="lp-bar"><i style={{ width: `${(i + 1) * 20}%` }} /></div>
-          <h3>{pick(l.name, locale)}</h3>
-          <p>{pick(l.desc, locale)}</p>
-          {l.free ? <Link className="lp-btn dark sm" href={checkup}>{s.nav.cta}</Link>
-            : l.later ? <span className="tag">{s.levels.later}</span>
-            : <Link className="lp-btn ghost sm" href={`${checkup}?level=${l.id}`}>{s.levels.talk}</Link>}
-        </div>
-      ))}
-    </div>
-  );
+/** The AI transformation path, compact (L0 free check-up … L5 Persona, paid; Javad 2026-12-13). Full table: PathTable. */
+export function Levels({ locale }: { s?: StructureCopy; locale: string }) {
+  return <PathStrip locale={locale} />;
 }
 
 /** Five outcome groups. With `only`, a group lists just the solutions of one industry × country site. */
@@ -112,6 +98,10 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
             <ul>
               {list.map((p) => (
                 <li key={p.slug}><Link href={`/${locale}/market/${p.slug}${query}`}><span className="ic"><SolutionIcon slug={p.slug} /></span>{pick(p.kind, locale)}</Link></li>
+              ))}
+              {/* live services with their own page; an industry site lists only its own catalogue products */}
+              {!only && (g.links ?? []).map((x) => (
+                <li key={x.path}><Link href={`/${locale}/${x.path}`}><span className="ic"><SolutionIcon slug={x.icon} /></span>{pick(x.name, locale)}</Link></li>
               ))}
             </ul>
             {/* planned results: one quiet line, not a row of "coming" boxes (design audit 2026-12-10) */}
