@@ -24,6 +24,8 @@ import { AppError } from "@/server/errors";
 import { type Card, materialFile, materialTurn, replyFor, scriptedReply } from "@/server/portal-chat";
 import { ourCompanyBrief, ownFile, workspaceFileReply } from "@/server/workspace";
 import { workspaceCopy } from "@/config/workspace-copy";
+import { roomCopy } from "@/config/room-copy";
+import { wantsMission } from "@/server/rooms";
 
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
 
@@ -38,6 +40,13 @@ export async function sendMessage(threadId: string | null, text: string) {
   const lastBot = past.filter((m) => m.role === "assistant").at(-1)?.text;
   // "Build your Persona" (guided questions) first, then project material: an answer to "please write X here"
   const building = viewingAs ? null : await buildTurn(db, actorOf(user.id), org.id, lang, "portal", msg, lastBot);
+  // "Find me a supplier …": the mission card (need prefilled, limits as chips, the customer presses Start)
+  if (!building && !viewingAs && wantsMission(msg)) {
+    const rc = roomCopy(lang);
+    const card: Card = { type: "mission", data: { need: msg.trim().toLowerCase() === rc.mission.ask.toLowerCase() ? "" : msg } };
+    const saved = await saveTurn(db, org.id, user.id, threadId, msg, { text: rc.mission.intro, cards: [card] });
+    return { threadId: saved.threadId, text: rc.mission.intro, cards: [card] };
+  }
   let reply: { text: string; cards: Card[] } | null = building ?? (viewingAs ? null : await materialTurn(db, actorOf(user.id), org.id, lang, msg, lastBot));
   let aiFacts: LearnFact[] = [];
   const ai = reply ? null : await chatAi(db, { demo: org.demo });

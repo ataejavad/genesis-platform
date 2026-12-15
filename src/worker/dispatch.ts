@@ -9,6 +9,7 @@ import { offerJob } from "@/server/partners";
 import { afterDelivery } from "@/server/projects";
 import { checkOrderVat } from "@/server/vies";
 import { pushBrainUpdate } from "@/server/brain";
+import { openProjectRoom, roomEvent } from "@/server/rooms";
 import { type AdminChat, sendAlert, sendApprovalRequest } from "@/server/admin-chat";
 
 export const MAX_ATTEMPTS = 10;
@@ -92,6 +93,20 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
         ? `📦 ${p.partner} delivered "${p.title}" (v${p.version}): review it`
         : `${p.reviewRequest ? "⚖️ Human review requested" : p.flagged ? "🚩 Contact details hidden" : "💬"} ${p.partner}: ${String(p.text ?? "").slice(0, 200)}`;
     await sendAlert(deps.adminChat, [line], "/cockpit/partners");
+  }
+  // Missions and rooms: a supplier taking a customer's project job opens the project room; work events become lines in it.
+  if (event.type === "job.assigned") await openProjectRoom(db, event.subjectId!);
+  if (["milestone.ready", "milestone.accepted", "delivery.reviewed", "project.closed"].includes(event.type)) await roomEvent(db, event.type, event.subjectId, event.payload as Record<string, unknown>);
+  // The filter held a message (promise: our team decides within 4 working hours); a mission started; a customer chose.
+  if (deps.adminChat && ["room.held", "mission.started", "room.offer_chosen"].includes(event.type)) {
+    const p = event.payload as { title?: string; side?: string; risk?: string[]; text?: string; priceEur?: number; basis?: string };
+    const line =
+      event.type === "room.held"
+        ? `🛡️ Held in "${p.title}" (${p.side}: ${(p.risk ?? []).join(", ")}): "${String(p.text ?? "").slice(0, 200)}". Release or stop within 4 working hours`
+        : event.type === "mission.started"
+          ? `🎯 New mission: "${p.title}". Suppliers that fit were invited; if none, invite by hand within 1 working day`
+          : `🤝 Customer chose an offer in "${p.title}": €${p.priceEur} (${p.basis}). Write the order + contract in the new room`;
+    await sendAlert(deps.adminChat, [line], "/cockpit/rooms");
   }
   // Step 7: the QA judge looks at every delivery; low-risk work from trusted partners can pass on its own.
   if (event.type === "delivery.submitted") await afterDelivery(db, event.subjectId!);

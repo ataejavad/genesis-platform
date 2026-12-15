@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
+import { missions, roomMessages, rooms } from "@/db/schema";
 import { apiKeys, brainConnections, account, contacts, customerRequests, leads, memberships, notifications, portalMessages, portalThreads, projectInputs, prospects, session, user, workspaceFiles } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
@@ -34,6 +35,10 @@ export async function eraseCustomer(db: Db, actor: Actor, orgId: string, request
     // the Brain's connected apps: tokens and what they brought in go; the company's own API keys stop working
     await tx.delete(brainConnections).where(eq(brainConnections.orgId, orgId));
     await tx.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)));
+    // missions and rooms: what the company's people wrote goes; the supplier keeps its own side of the record
+    const theirRooms = (await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.orgId, orgId))).map((r) => r.id);
+    if (theirRooms.length) await tx.update(roomMessages).set({ body: "[erased]", shown: "[erased]", parts: [], authorName: null }).where(and(inArray(roomMessages.roomId, theirRooms), eq(roomMessages.side, "customer")));
+    await tx.update(missions).set({ need: "[erased]" }).where(eq(missions.orgId, orgId));
     keys.push(...shared.map((r) => r.k));
     await tx.update(customerRequests).set({ text: "[erased]" }).where(and(eq(customerRequests.orgId, orgId)));
     if (emails.length) {

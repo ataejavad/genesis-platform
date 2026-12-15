@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState, useTransition } from "reac
 import type { PartnerCopy } from "@/config/partner-copy";
 import type { PortalCopy } from "@/config/portal-copy";
 import { brainCopy } from "@/config/brain-copy";
+import { roomCopy } from "@/config/room-copy";
 import { greeting, workspaceCopy } from "@/config/workspace-copy";
 import type { PersonaPanel } from "@/server/brain";
 import type { PartnerCard } from "@/server/partner-chat";
@@ -17,7 +18,8 @@ import { Rich } from "./WorkspaceCards";
 type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
 type Thread = { id: string; title: string };
-type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string } };
+type RoomLink = { id: string; title: string; kind: string; unread: number };
+type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string }; rooms?: RoomLink[]; roomsHref?: string };
 type Props = ({ kind: "portal"; t: PortalCopy; prefill?: string } | { kind: "partner"; t: PartnerCopy }) & Common;
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
@@ -87,7 +89,7 @@ export function PortalChat(props: Props) {
   // a link from an email ("new file from us") opens the conversation with that question asked
   useEffect(() => {
     const tile = props.autoAsk ? w.tiles[side].find((x) => x.ask && props.autoAsk === "files" && x.icon === "📁") : null;
-    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : null);
+    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : props.autoAsk === "mission" && side === "portal" ? roomCopy(lang).mission.ask : null);
     if (ask && !asked.current) {
       asked.current = true;
       send(ask);
@@ -186,6 +188,17 @@ export function PortalChat(props: Props) {
             <button key={x.title} className="ws-link" onClick={() => { fresh(); send(x.ask); }} disabled={pending}><span aria-hidden>{x.icon}</span> {x.title}</button>
           ))}
         </div>
+        {(props.roomsHref && (side === "portal" || (props.rooms?.length ?? 0) > 0)) && (
+          <>
+            <div className="ws-label">{roomCopy(lang).tabs.rooms}</div>
+            <nav>
+              {side === "portal" && <button className="ws-link" onClick={() => { fresh(); send(roomCopy(lang).mission.ask); }} disabled={pending}><span aria-hidden>🎯</span> {roomCopy(lang).mission.tile}</button>}
+              {(props.rooms ?? []).slice(0, 6).map((r) => (
+                <a key={r.id} className="ws-link" href={`${props.roomsHref}/${r.id}`} title={r.title}><span aria-hidden>{r.kind === "request" ? "⚖️" : r.kind === "project" ? "📁" : "🤝"}</span> {r.title}{r.unread > 0 && <span className="badge ok" style={{ marginInlineStart: "auto" }}>{r.unread}</span>}</a>
+              ))}
+            </nav>
+          </>
+        )}
         {threads.length > 0 && <div className="ws-label">{w.recent}</div>}
         <nav>
           {threads.map((th) => (
