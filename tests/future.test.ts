@@ -9,7 +9,9 @@ import { futureDrafts, futureResults, listFuture, nextAxis } from "@/server/futu
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
-const now = new Date("2026-12-14T10:00:00Z");
+// drafts are stored with the real time (created_at default), so the run clock must not lie in the past: a fixed
+// date here made the "every 14 days" step fail once the calendar passed it
+const now = new Date();
 
 const piece = (axis: FutureInput["axis"], slug = `${axis}-2030-test`): FuturePiece => ({
   slug,
