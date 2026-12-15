@@ -1,3 +1,6 @@
+-- An unmerged draft of this step (0036_project-rooms) may already have created empty room tables in a preview database.
+DROP TABLE IF EXISTS "room_messages", "room_members", "rooms" CASCADE;
+--> statement-breakpoint
 CREATE TABLE "missions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"org_id" uuid NOT NULL,
