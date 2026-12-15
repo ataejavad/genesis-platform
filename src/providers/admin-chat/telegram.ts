@@ -89,6 +89,10 @@ export function telegramChat(cfg: TelegramConfig, fetchImpl: typeof fetch = fetc
       return String(msg.message_id);
     },
     async askDecision(a) {
+      // texts to paste elsewhere: one message each, in a <pre> block (one tap copies the whole block in Telegram)
+      for (const c of a.copy ?? []) {
+        await call("sendMessage", { chat_id: cfg.adminChatId, text: `${escapeHtml(c.label)}\n<pre>${escapeHtml(c.text.slice(0, 3800))}</pre>`, parse_mode: "HTML", disable_web_page_preview: true });
+      }
       // cut before escaping, so a cut never splits an HTML entity
       const text = `🟡 <b>${escapeHtml(a.title.slice(0, 200))}</b>\n\n${escapeHtml(clip(a.lines.filter(Boolean).join("\n\n")))}`;
       const rows: { text: string; callback_data?: string; url?: string }[][] = [

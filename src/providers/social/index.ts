@@ -1,5 +1,6 @@
 import type { Env } from "../registry";
 import { chosen } from "../registry";
+import { agentPublisher } from "./agent";
 import { manualPublisher } from "./manual";
 
 /*
@@ -34,6 +35,8 @@ export function socialFromEnv(env: Env = process.env): SocialPublisher {
   switch (chosen("social", env)) {
     case "mock":
       return mockPublisher();
+    case "agent":
+      return agentPublisher();
     default:
       return manualPublisher();
   }

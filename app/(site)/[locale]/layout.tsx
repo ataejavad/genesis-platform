@@ -27,7 +27,7 @@ import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { currentVisitor } from "@/ui/site/visitor";
-import { ForYouStrip } from "@/ui/site/ForYou";
+import { ForYouStrip, GeneralStrip } from "@/ui/site/ForYou";
 import { ChatNudge, VisitorCapture } from "@/ui/site/Visitor";
 import "../../ui.css";
 import "../../site.css";
@@ -55,6 +55,10 @@ export default async function SiteLayout({ children, params }: { children: React
   // the personalised site (Javad 2026-12-11): who this visitor is, what we show them, and the ways out
   const v = await currentVisitor(locale);
   const fc = forYouCopy(locale);
+  // the visitor's own hub: the one labelled place where their industry shows outside the hubs (Javad 2026-12-13)
+  const ind = v.profile.industry ?? mine?.slug;
+  const theirs = sites.filter((x) => x.industry === ind).sort((a, b) => Number(b.live) - Number(a.live) || Number(b.country === v.profile.country) - Number(a.country === v.profile.country));
+  const myHub = theirs[0];
   const soon = v.fy?.cards.filter((x) => x.kind === "deadline" && x.daysLeft !== null && x.daysLeft <= 90).length ?? 0;
   return (
     <html lang={lang} dir={dir}>
@@ -132,11 +136,13 @@ export default async function SiteLayout({ children, params }: { children: React
               </div>
             </Drop>
           </div>
-          {v.fy && v.who ? (
-            <ForYouStrip p={v.profile} who={v.who} soon={soon} locale={locale} fc={fc} pathAll={`${home}?all=1`} />
+          {v.general && v.who && v.profile.industry ? (
+            <GeneralStrip who={v.who} locale={locale} fc={fc} />
+          ) : v.fy && v.who ? (
+            <ForYouStrip p={v.profile} who={v.who} soon={soon} locale={locale} fc={fc} hubHref={myHub?.href} />
           ) : mine && (
             <div className="lp-wrap small mine-bar" style={{ color: "var(--ink-muted)", paddingBottom: 6 }}>
-              ✦ {c.nav.myIndustry}: <b>{mine.icon} {pick(mine.name, locale)}</b> · <Link href={`${home}/explore`}>{c.nav.change}</Link>
+              ✦ {c.nav.myIndustry}: <b>{mine.icon} {pick(mine.name, locale)}</b>{myHub && <> · <Link href={myHub.href}>{c.hubs.open} →</Link></>} · <Link href={`${home}/explore`}>{c.nav.change}</Link>
             </div>
           )}
         </header>
@@ -188,7 +194,7 @@ export default async function SiteLayout({ children, params }: { children: React
             </div>
           </div>
         </footer>
-        <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close} nudge={v.fy && v.who ? <ChatNudge text={fillIn(fc.nudge, { who: v.who, n: Math.min(v.fy.cards.length, 3) }, locale)} /> : undefined}>
+        <CornerChat label={s.quick.corner} title={s.quick.cornerTitle} close={s.quick.close} nudge={v.fy && v.who && !v.general ? <ChatNudge text={fillIn(fc.nudge, { who: v.who, n: Math.min(v.fy.cards.length, 3) }, locale)} /> : undefined}>
           <Concierge locale={locale} c={c} brand={siteName} checkups={await checkupDefsFor(locale)} visitorIndustry={v.profile.industry ?? mine?.slug} llm={chatEnabled()} industries={liveOf(await getCatalog()).map((i) => ({ slug: i.slug, icon: i.icon, name: i.name, keywords: i.keywords }))} />
         </CornerChat>
         <CookieBanner c={c} />

@@ -1548,6 +1548,8 @@ export const mediaPosts = pgTable(
     publisher: text("publisher"),
     publishedRef: text("published_ref"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    // the post on Javad's profile (the company-page post is published_ref), reported by our posting agent
+    publishedProfileRef: text("published_profile_ref"),
     recipients: integer("recipients").notNull().default(0),
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),

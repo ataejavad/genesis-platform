@@ -8,7 +8,7 @@ import type { InsightKind } from "@/config/site-media";
 import { getDb } from "@/db";
 import { listPublished } from "@/server/content";
 import { listIndustrySites } from "@/server/industry-sites";
-import { publicMedia } from "@/server/media";
+import { companyWide, publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
 import { futureInsight, hubInsight, pageInsight, postInsight, postKind } from "@/ui/site/insight-items";
 import { futureCopy } from "@/config/future";
@@ -42,7 +42,12 @@ export default async function Media({ params, searchParams }: { params: Promise<
   ]);
   const fc = futureCopy(locale);
   const all = [
-    ...posts.map((p) => ({ ...postInsight(p, locale, c), k: postKind(p.theme) })),
+    // a post about one trade carries its hub's name, so the mother site never presents it as company-wide (Javad 2026-12-13)
+    ...posts.map((p) => {
+      const it = postInsight(p, locale, c);
+      const hub = companyWide(p) ? null : sites.find((x) => x.industry === p.industry && x.country === p.country);
+      return { ...it, meta: [hub?.label, it.meta].filter(Boolean).join(" · "), k: postKind(p.theme) };
+    }),
     ...pages.filter((p) => p.type !== "industry-hub" && p.type !== "future").map((p) => ({ ...pageInsight(p, locale, c), k: "guide" as InsightKind })),
     ...future.map((f) => ({ ...futureInsight(f, locale, c), k: "future" as InsightKind })),
   ].sort((a, b) => b.at - a.at);

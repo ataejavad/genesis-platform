@@ -2,10 +2,10 @@ import { MEDIA, THEME_LABEL } from "@/config/media";
 import { getDb } from "@/db";
 import { providerStatus } from "@/providers/registry";
 import { agentStatus } from "@/server/agents";
-import { ctaLink, hookIssues, mediaKpi, mediaList, personalFallback } from "@/server/media";
+import { ctaLink, hookIssues, linkedinPostingOn, mediaKpi, mediaList, personalFallback } from "@/server/media";
 import { PageHead } from "@/ui/Shell";
 import { AgentControls, RunJob } from "../agents/Forms";
-import { approve, edit, posted, recordReach, reject } from "./actions";
+import { approve, edit, linkedinPosting, posted, recordReach, reject } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +16,14 @@ const ICON: Record<string, string> = { linkedin: "💼", youtube: "🎬", newsle
 // Media engine (doc 11): the week's pieces, what waits for Javad, and what the media brings against the 6-month goal.
 export default async function Media() {
   const db = getDb();
-  const [k, rows, agent] = await Promise.all([mediaKpi(db), mediaList(db), agentStatus(db, "media-writer")]);
+  const [k, rows, agent, linkedinOn] = await Promise.all([mediaKpi(db), mediaList(db), agentStatus(db, "media-writer"), linkedinPostingOn(db)]);
   const social = providerStatus("social");
   const email = providerStatus("email");
   const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / b) * 100))}%`;
   const last = k.reach[0];
-  const reachDue = k.reach.every((r) => r.week !== k.reachWeekDue || !r.page);
+  // weeks before the first recorded week (before the page existed) are not missing
+  const firstWeek = k.reach.at(-1)?.week;
+  const reachDue = Boolean(firstWeek && k.reachWeekDue >= firstWeek) && k.reach.every((r) => r.week !== k.reachWeekDue || !r.page);
   const plus = (n: number | null | undefined) => (n == null ? "" : n >= 0 ? ` (+${n})` : ` (${n})`);
   return (
     <main>
@@ -36,6 +38,15 @@ export default async function Media() {
         <div className="card stat"><div className="label">Check-ups from media, this month</div><div className="value">{k.checkupsFromMedia} <span className="muted small">/ {k.checkupsGoal}</span></div></div>
         <div className="card stat"><div className="label">Published this month</div><div className="value">{k.publishedMonth}</div><div className="muted small">{k.lastIssue ? `last issue to ${k.lastIssue.recipients} people` : "no issue sent yet"}</div></div>
         <div className="card stat"><div className="label">Waiting for you</div><div className="value">{k.drafts + k.handed}</div><div className="muted small">{k.drafts} to approve · {k.handed} to post · {k.approved} scheduled</div></div>
+      </section>
+      <section className="card" style={{ marginBottom: 18 }}>
+        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <div className="small">
+            <b>LinkedIn posting</b> · {linkedinOn ? <span className="badge ok">on</span> : <span className="badge warn">paused</span>} · by <b>{social.label}</b>
+            <div className="muted small">{linkedinOn ? "Approved posts go out at their slot." : "Approved posts wait; nothing reaches LinkedIn or your phone. Posts older than 4 days step aside when you switch it on."}</div>
+          </div>
+          <form action={linkedinPosting}><input type="hidden" name="on" value={linkedinOn ? "0" : "1"} /><button className={`btn sm ${linkedinOn ? "" : "ok"}`}>{linkedinOn ? "⏸ Pause LinkedIn posting" : "▶ Start LinkedIn posting"}</button></form>
+        </div>
       </section>
       <section id="reach" className="card" style={{ marginBottom: 18 }}>
         <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -136,8 +147,8 @@ export default async function Media() {
                 )}
                 {p.status === "handed" && (
                   <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                    {p.publishedRef?.startsWith("https://") && <a className="btn sm primary" href={`/api/media/${p.id}/share`} target="_blank" rel="noreferrer">📲 Your profile: open LinkedIn with the post</a>}
-                    {p.channel === "linkedin" && <a className="btn sm" href={MEDIA.linkedinPageComposer} target="_blank" rel="noreferrer">🏢 Company page composer (paste the text)</a>}
+                    {p.channel === "linkedin" && <a className="btn sm primary" href={MEDIA.linkedinPageComposer} target="_blank" rel="noreferrer">🏢 Company page: open composer, paste the text above</a>}
+                    {p.channel === "linkedin" && <a className="btn sm" href={MEDIA.linkedinProfileComposer} target="_blank" rel="noreferrer">👤 Your profile: open composer, paste the 👤 text</a>}
                     <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="posted" /><button className="btn sm ok">✅ Posted{p.channel === "linkedin" ? " (both)" : ""}</button></form>
                     <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="skip" /><button className="btn sm">⏭ Skip</button></form>
                   </div>

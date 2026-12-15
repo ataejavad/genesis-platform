@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { customerOrgFor } from "@/server/portal";
 import { forYou, resolveVisitor, type VisitorProfile } from "@/server/visitor";
 import { allResearch } from "@/server/hubs";
+import { VIEW_COOKIE } from "@/ui/site/view";
 
 type Search = { k?: string; q?: string; utm_term?: string; all?: string; as?: string };
 
@@ -30,5 +31,7 @@ export async function currentVisitor(locale: string, sp: Search = {}) {
   const research = all.find((r) => r.country === profile.country) ?? all[0];
   const lang = locale.slice(0, 2) as "en";
   const trade = research ? (research.site?.label?.[lang] ?? research.site?.label?.en ?? research.name[lang] ?? research.name.en) : null;
-  return { profile, fy: fy && fy.cards.length ? fy : null, trade, who: profile.company?.name ?? trade };
+  // the visitor chose the general mother site (Javad 2026-12-13): the home stays general until they switch back
+  const general = jar.get(VIEW_COOKIE)?.value === "general";
+  return { profile, fy: fy && fy.cards.length ? fy : null, trade, who: profile.company?.name ?? trade, general };
 }

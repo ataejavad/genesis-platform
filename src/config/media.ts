@@ -17,7 +17,9 @@ export const MEDIA = {
   /** our LinkedIn company page (created 2026-11-24); the site's media page links to it */
   linkedinPage: "https://www.linkedin.com/company/legendpartner",
   /** where Javad posts as the page: LinkedIn opens the page's own composer (the feed composer posts as his profile) */
-  linkedinPageComposer: "https://www.linkedin.com/company/legendpartner/admin/page-posts/published/?share=true",
+  linkedinPageComposer: "https://www.linkedin.com/company/147026950/admin/page-posts/published/?share=true",
+  /** LinkedIn's composer for Javad's own profile (opens empty: LinkedIn stopped filling it from a link in 2026) */
+  linkedinProfileComposer: "https://www.linkedin.com/feed/?shareActive=true",
   /** 3–5 posts a week, each on the company page AND Javad's profile (doc 11 §5), English only (Javad 2026-11-24 / 11-28) */
   linkedin: [
     { theme: "news", lang: "en", cta: "checkup", slot: { weekday: 2, at: "08:30" } },
@@ -37,6 +39,11 @@ export const MEDIA = {
   goals: { subscribers: 500, checkupsPerMonth: 5, openRate: 40, by: "2027-05-21" },
   /** a post handed to Javad and not confirmed as posted after this many hours shows up in ops-watch */
   handedHours: 48,
+  /** a handed-over post nobody posted after this many days is stale news: it steps aside so the queue never piles up */
+  handedExpireDays: 4,
+  /** Javad's switch for posting on LinkedIn (Cockpit › Media). Off = approved posts wait; nothing reaches LinkedIn or the phone.
+   *  Off since 2026-12-15 (Javad: "post nothing for now, the content is not consistent yet; I'll tell you when"). */
+  linkedinSwitch: "media:linkedin",
   /** drafts not decided after this many hours: ops-watch reminds (the week's posts lose their slot) */
   draftHours: 72,
 };

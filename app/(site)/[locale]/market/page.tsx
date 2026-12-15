@@ -14,9 +14,9 @@ export default async function Market({ params, searchParams }: { params: Promise
   const { locale } = await params;
   const { industry, country } = await searchParams;
   const c = copyFor(locale);
-  // Defaults: the visitor's saved industry, or the only live one.
+  // The visitor's own pick or saved industry; nobody gets a default industry (Javad 2026-12-13: the mother site stays generic).
   const liveIndustries = liveOf(await getCatalog());
-  const current = liveIndustries.find((i) => i.slug === industry) ?? (await visitorIndustry()) ?? (liveIndustries.length === 1 ? liveIndustries[0] : undefined);
+  const current = liveIndustries.find((i) => i.slug === industry) ?? (await visitorIndustry());
   const wanted = country ? [country.toUpperCase()] : await visitorCountries(locale);
   const facts = current && factsFor(current, wanted.find((cc) => current.countries.some((f) => f.country === cc)));
   const list = current && facts ? productsFor(current.slug, facts.country) : [];
