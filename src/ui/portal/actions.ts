@@ -2,7 +2,8 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { advisorEnabled, advisorTurn } from "@/agents/portal-advisor";
+import { advisorTurn } from "@/agents/portal-advisor";
+import { chatAi, hideDetails, peopleNames, unhide } from "@/server/chat-model";
 import { PORTAL_LANGS, portalCopy } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { LANG_COOKIE, requireCustomer } from "@/lib/portal-auth";
@@ -35,11 +36,17 @@ export async function sendMessage(threadId: string | null, text: string) {
   const lastBot = past.filter((m) => m.role === "assistant").at(-1)?.text;
   // project material first: an answer to "please write X here" is saved for the team, identity removed
   let reply: { text: string; cards: Card[] } | null = viewingAs ? null : await materialTurn(db, actorOf(user.id), org.id, lang, msg, lastBot);
-  if (!reply && advisorEnabled()) {
+  const ai = reply ? null : await chatAi(db, { demo: org.demo });
+  if (!reply && ai) {
     try {
       const r = await results(db, org.id);
       const context = { ourCompany: await ourCompanyBrief(db, lang), persona: await personaSnapshot(db, org.id, lang), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
-      const t = await runAgent(db, "portal-advisor", "chat", () => advisorTurn({ lang, company: org.name, context, transcript: [...past, { role: "user", text: msg }] }), { orgId: org.id });
+      // free tier: names, emails, phones, IBANs … replaced before anything leaves (src/server/chat-model.ts)
+      const known = { company: [org.name], people: [user.name, ...(await peopleNames(db, org.id))].filter(Boolean) };
+      const hidden = (t: string) => hideDetails(ai.hide, t, known);
+      const sent = { context: ai.hide ? JSON.parse(hidden(JSON.stringify(context))) : context, transcript: [...past, { role: "user" as const, text: msg }].map((m) => ({ ...m, text: hidden(m.text) })) };
+      const t = await runAgent(db, "portal-advisor", "chat", () => advisorTurn({ lang, company: ai.hide ? "[CUSTOMER]" : org.name, ...sent, hidden: ai.hide }, ai.llm), { orgId: org.id, provider: ai.provider, hidden: ai.hide });
+      if (ai.hide) t.reply = unhide(t.reply, org.name);
       const built = await replyFor(db, org.id, lang, t.intent, t.request ?? msg);
       // Claude's sentence, the server's cards (a request card only when Claude extracted a clear request)
       reply = { text: t.reply, cards: (t.intent === "problem" || t.intent === "support") && !t.request ? [] : built.cards };

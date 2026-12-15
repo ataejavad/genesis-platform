@@ -1,5 +1,6 @@
 import type { Db } from "@/db";
-import { partnerAdvisorEnabled, partnerAdvisorTurn } from "@/agents/partner-advisor";
+import { partnerAdvisorTurn } from "@/agents/partner-advisor";
+import { chatAi, hideDetails, unhide } from "./chat-model";
 import { runAgent } from "./agents";
 import { partnerCopy } from "@/config/partner-copy";
 import { fmtEur } from "@/config/portal-copy";
@@ -199,10 +200,17 @@ export async function partnerReply(db: Db, partnerId: string, lang: string, text
     const d = parseServiceDraft(text);
     if (d) return { intent: "service", text: workspaceCopy(lang).partner.serviceCheck, cards: [{ type: "service", data: d }] };
   }
-  if (partnerAdvisorEnabled()) {
+  const me = await getPartner(db, partnerId);
+  const ai = await chatAi(db, { demo: me.demo });
+  if (ai) {
     try {
       const ctx = { ...(await context(db, partnerId)), ourCompany: await ourCompanyBrief(db, lang) };
-      const turn = await runAgent(db, "partner-advisor", "chat", () => partnerAdvisorTurn({ lang, context: ctx, transcript: [...transcript, { role: "user", text }] }), { partnerId });
+      // free tier: the partner's name, emails, phones, IBAN … replaced before anything leaves (src/server/chat-model.ts)
+      const known = { company: [me.name], people: [] };
+      const hidden = (t: string) => hideDetails(ai.hide, t, known);
+      const sent = { context: ai.hide ? JSON.parse(hidden(JSON.stringify(ctx))) : ctx, transcript: [...transcript, { role: "user" as const, text }].map((m) => ({ ...m, text: hidden(m.text) })) };
+      const turn = await runAgent(db, "partner-advisor", "chat", () => partnerAdvisorTurn({ lang, ...sent, hidden: ai.hide }, ai.llm), { partnerId, provider: ai.provider, hidden: ai.hide });
+      if (ai.hide) turn.reply = unhide(turn.reply, me.name);
       const base = await answer(db, partnerId, lang, turn.intent, turn.request ?? text);
       // a service the partner described in words becomes a card they confirm (nothing is saved without the button)
       if (turn.intent === "service" && turn.service) return { intent: "service", text: turn.reply, cards: [{ type: "service", data: turn.service }] };

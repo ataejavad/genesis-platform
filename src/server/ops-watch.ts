@@ -16,6 +16,7 @@ import { usageWatch } from "./usage-watch";
 import { EVAL_MIN, lastEvals } from "./evals";
 import { networkBoard } from "./persona-network";
 import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
+import { realPeopleOnFreeModel } from "./chat-model";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
 
 /*
@@ -86,6 +87,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const r of reqs) items.push({ key: `request:${r.id}`, kind: "request", text: r.kind === "solution" || r.kind === "change" ? `We promised a price in 24h, now ${age(now, r.at)}h: ${r.kind === "change" ? "extra change" : "new problem"} not quoted. To do: send the price in Cockpit › Customers` : `Customer request (${r.kind}) unanswered for ${age(now, r.at)}h. To do: answer it in Cockpit › Customers`, link: "/cockpit/customers" });
 
   // Chat workspace: a file a customer or partner sent us that nobody opened within a working day.
+  // the chat runs on a free model (prompts may train it): real customers/partners get no AI until a paid one is set
+  const free = await realPeopleOnFreeModel(db);
+  if (free && free.customers + free.partners > 0) items.push({ key: `chat_model_free:${free.customers}:${free.partners}`, kind: "supply", text: `${free.customers} real customer(s) and ${free.partners} active partner(s) chat without AI: the chat model is a free tier (${free.model.label}). To do: set a paid model (GEMINI_PAID_TIER=1 or Claude key) and pick it in Cockpit › API & connections`, link: "/cockpit/api#chat-model" });
   for (const f of await unseenInbound(db, now, WATCH.workspaceFileHours)) items.push({ key: `workspace_file:${f.id}`, kind: "request", text: `A ${f.partnerId ? "partner" : "customer"} sent "${f.name}" ${age(now, f.createdAt)}h ago and nobody opened it. To do: open it in Cockpit › Workspace files and answer`, link: "/cockpit/files" });
   // complaint steps past their deadline (free fix 3 days, new partner 7 days, Javad 1 working day)
   // Site chat "talk to a person": flagged after a working day, for two days (no "answered" mark on leads yet).

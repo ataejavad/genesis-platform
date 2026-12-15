@@ -43,7 +43,9 @@ export function redact(text: string, known: { company: string[]; people: string[
   let clean = text;
   const removed = new Set<string>();
   for (const r of RULES)
-    clean = clean.replace(r.re, () => {
+    clean = clean.replace(r.re, (m) => {
+      // dates and times ("2026-12-15", "2026-12-15T09:30:00.000Z") look like phone numbers but identify no one
+      if (r.kind === "phone" && /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+Z?)?$/.test(m)) return m;
       removed.add(r.kind);
       return r.to;
     });
