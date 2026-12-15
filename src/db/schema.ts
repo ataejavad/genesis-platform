@@ -2115,32 +2115,60 @@ export const customRequests = pgTable(
   (t) => [index("custom_requests_status_idx").on(t.status, t.createdAt), index("custom_requests_pattern_idx").on(t.pattern), index("custom_requests_who_idx").on(t.who, t.createdAt)],
 );
 
-/* ───────────── Project rooms (Javad 2026-12-15) ───────────── */
-// One room per project and supplier: the customer, the supplier and we talk in it, with our filter in the middle.
-// Each side sees only "Legend Partner": the customer never sees the supplier's name or contacts, the supplier sees
-// the customer's code. Members can be people, a company's Persona or an agent, so Personas can later talk here too.
-// Messages are shaped like agent-to-agent messages (role + parts: text, file, data) for that reason.
+/* ───────────── Missions and rooms: one place where companies work together (Javad 2026-12-15) ───────────── */
+// One platform, three modes: a MISSION (the company's Persona and our team look for suppliers and compare offers),
+// a group REQUEST room (one customer, several anonymous suppliers) and 1:1 rooms (DIRECT after a choice, PROJECT
+// after an order). Our filter sits in the middle of every room: contacts hidden, prices, dates, complaints and
+// attempts to go around us wait for our team, and accepting, signing and paying is always a person's own button.
+// Members can be people, a company's Persona or an outside agent; messages are shaped like agent-to-agent (A2A)
+// messages (parts: text, data) and missions carry A2A task states, so Personas can later talk here too.
+
+export const missions = pgTable(
+  "missions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    // what the company needs, in its own words (suppliers see it without the company's name)
+    need: text("need").notNull(),
+    // the authority limits the company set: offers above them still come, marked, and never bind anyone
+    maxPriceEur: integer("max_price_eur"),
+    byDate: timestamp("by_date", { withTimezone: true }),
+    // A2A task state: submitted → working (looking) → input-required (offers wait for the company) → completed | canceled
+    status: text("status").notNull().default("submitted"),
+    roomId: uuid("room_id"),
+    // the 1:1 room opened with the supplier the company chose
+    chosenRoomId: uuid("chosen_room_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("missions_org_idx").on(t.orgId, t.status)],
+);
 
 export const rooms = pgTable(
   "rooms",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    // request (1 customer, n suppliers) | direct (1:1 after a choice) | project (1:1 after an order)
+    kind: text("kind").notNull(),
     // the customer company
     orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
-    // the work that opened the room (first assigned job)
+    missionId: uuid("mission_id").references(() => missions.id, { onDelete: "set null" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    // the supplier of a 1:1 room
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
     jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
     title: text("title").notNull(),
-    // what the supplier sees instead of the customer's name ("C-1042 · installers · IT")
+    // what suppliers see instead of the customer's name ("C-1A2B · installers · IT")
     customerCode: text("customer_code").notNull(),
-    // open → closed (project closed or cancelled; read-only)
+    // open → closed (read-only)
     status: text("status").notNull().default("open"),
     lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("rooms_project_partner_idx").on(t.projectId, t.partnerId), index("rooms_org_idx").on(t.orgId, t.status), index("rooms_partner_idx").on(t.partnerId, t.status)],
+  (t) => [uniqueIndex("rooms_project_partner_idx").on(t.projectId, t.partnerId), index("rooms_org_idx").on(t.orgId, t.status), index("rooms_partner_idx").on(t.partnerId)],
 );
 
 export const roomMembers = pgTable(
@@ -2150,16 +2178,20 @@ export const roomMembers = pgTable(
     roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
     // customer | partner | us
     side: text("side").notNull(),
-    // person | persona | agent
+    // person | persona | agent (the last two are AI: their messages are labelled, EU AI Act)
     kind: text("kind").notNull().default("person"),
-    // user id, org id (a Persona) or api key id (an agent)
-    ref: text("ref").notNull(),
-    // the member's own name: only its own side and our team see it
-    name: text("name").notNull(),
+    // the company (customer org) or the supplier behind this member
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // what the other side calls this member ("Supplier A"); the real name stays with its own side and our team
+    alias: text("alias").notNull(),
+    // an AI member's authority: highest price it may quote, whether it may commit to a date (never to sign or pay)
+    limits: jsonb("limits").$type<{ maxPriceEur?: number; mayCommit?: boolean }>().notNull().default({}),
+    // invited | active | left (a supplier not chosen in a request room)
+    status: text("status").notNull().default("active"),
     lastReadAt: timestamp("last_read_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("room_members_ref_idx").on(t.roomId, t.side, t.ref)],
+  (t) => [index("room_members_room_idx").on(t.roomId), index("room_members_partner_idx").on(t.partnerId)],
 );
 
 export const roomMessages = pgTable(
@@ -2167,20 +2199,26 @@ export const roomMessages = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    // the member who wrote it (null = the system)
+    memberId: uuid("member_id").references(() => roomMembers.id, { onDelete: "set null" }),
     // customer | partner | us | system
     side: text("side").notNull(),
     // person | persona | agent | system
     authorKind: text("author_kind").notNull().default("person"),
-    authorRef: text("author_ref"),
+    authorName: text("author_name"),
+    // in a request room: a message for one supplier only (null = everyone the sender may reach)
+    toMemberId: uuid("to_member_id"),
     // what the author wrote (the author's side and our team see it)
     body: text("body").notNull(),
     // what the other side reads: contacts and names hidden, or our edited version
     shown: text("shown").notNull(),
-    // agent-to-agent shaped content: [{ kind: "text", text }, { kind: "data", data: { event, … } }, { kind: "file", … }]
+    // A2A-shaped content: [{ kind: "text", text }, { kind: "data", data: { offer | event … } }]
     parts: jsonb("parts").$type<Record<string, unknown>[]>().notNull().default([]),
+    // system lines: who reads them (all | customer | partner | us)
+    audience: text("audience").notNull().default("all"),
     // delivered | held (waits for our team) | rejected (never reached the other side)
     status: text("status").notNull().default("delivered"),
-    // why the filter held it: contact, price, commitment, complaint, bypass
+    // why the filter held it: contact, price, commitment, complaint, bypass, limit
     risk: text("risk").array().notNull().default(sql`'{}'::text[]`),
     // our note to the author when we did not pass it on
     note: text("note"),
@@ -2189,4 +2227,26 @@ export const roomMessages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("room_messages_room_idx").on(t.roomId, t.createdAt), index("room_messages_status_idx").on(t.status, t.createdAt)],
+);
+
+// A supplier's offer in a request room: compared side by side without names; only the customer's button chooses.
+export const roomOffers = pgTable(
+  "room_offers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").notNull().references(() => roomMembers.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => roomMessages.id, { onDelete: "set null" }),
+    // the supplier's price to the customer (our margin is agreed with the supplier, not added here)
+    priceEur: integer("price_eur").notNull(),
+    // firm | estimate (shared terms: a firm price binds the supplier, an estimate does not)
+    basis: text("basis").notNull(),
+    days: integer("days").notNull(),
+    scope: text("scope").notNull(),
+    // check (our team looks first) → open (the customer sees it) → chosen | declined | withdrawn
+    status: text("status").notNull().default("check"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("room_offers_room_idx").on(t.roomId, t.status)],
 );

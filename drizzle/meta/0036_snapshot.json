@@ -1,5 +1,5 @@
 {
-  "id": "65a7248a-92f7-4be3-a6a3-2185af536f30",
+  "id": "adeabe43-e9e6-4074-8baa-1a20b3bb13d0",
   "prevId": "5f0020da-0dca-4fc3-b4d5-db4ae6723a69",
   "version": "7",
   "dialect": "postgresql",
@@ -5809,6 +5809,131 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.missions": {
+      "name": "missions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "need": {
+          "name": "need",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_price_eur": {
+          "name": "max_price_eur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "by_date": {
+          "name": "by_date",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'submitted'"
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chosen_room_id": {
+          "name": "chosen_room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "missions_org_idx": {
+          "name": "missions_org_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "missions_org_id_organizations_id_fk": {
+          "name": "missions_org_id_organizations_id_fk",
+          "tableFrom": "missions",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.notifications": {
       "name": "notifications",
       "schema": "",
@@ -9610,17 +9735,31 @@
           "notNull": true,
           "default": "'person'"
         },
-        "ref": {
-          "name": "ref",
+        "partner_id": {
+          "name": "partner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alias": {
+          "name": "alias",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
+        "limits": {
+          "name": "limits",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "status": {
+          "name": "status",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'active'"
         },
         "last_read_at": {
           "name": "last_read_at",
@@ -9637,29 +9776,32 @@
         }
       },
       "indexes": {
-        "room_members_ref_idx": {
-          "name": "room_members_ref_idx",
+        "room_members_room_idx": {
+          "name": "room_members_room_idx",
           "columns": [
             {
               "expression": "room_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
-            },
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "room_members_partner_idx": {
+          "name": "room_members_partner_idx",
+          "columns": [
             {
-              "expression": "side",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "ref",
+              "expression": "partner_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9672,6 +9814,19 @@
           "tableTo": "rooms",
           "columnsFrom": [
             "room_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "room_members_partner_id_partners_id_fk": {
+          "name": "room_members_partner_id_partners_id_fk",
+          "tableFrom": "room_members",
+          "tableTo": "partners",
+          "columnsFrom": [
+            "partner_id"
           ],
           "columnsTo": [
             "id"
@@ -9703,6 +9858,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "side": {
           "name": "side",
           "type": "text",
@@ -9716,9 +9877,15 @@
           "notNull": true,
           "default": "'person'"
         },
-        "author_ref": {
-          "name": "author_ref",
+        "author_name": {
+          "name": "author_name",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_member_id": {
+          "name": "to_member_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -9740,6 +9907,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'all'"
         },
         "status": {
           "name": "status",
@@ -9838,6 +10012,176 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "room_messages_member_id_room_members_id_fk": {
+          "name": "room_messages_member_id_room_members_id_fk",
+          "tableFrom": "room_messages",
+          "tableTo": "room_members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.room_offers": {
+      "name": "room_offers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price_eur": {
+          "name": "price_eur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "basis": {
+          "name": "basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "days": {
+          "name": "days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'check'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "room_offers_room_idx": {
+          "name": "room_offers_room_idx",
+          "columns": [
+            {
+              "expression": "room_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "room_offers_room_id_rooms_id_fk": {
+          "name": "room_offers_room_id_rooms_id_fk",
+          "tableFrom": "room_offers",
+          "tableTo": "rooms",
+          "columnsFrom": [
+            "room_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "room_offers_member_id_room_members_id_fk": {
+          "name": "room_offers_member_id_room_members_id_fk",
+          "tableFrom": "room_offers",
+          "tableTo": "room_members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "room_offers_partner_id_partners_id_fk": {
+          "name": "room_offers_partner_id_partners_id_fk",
+          "tableFrom": "room_offers",
+          "tableTo": "partners",
+          "columnsFrom": [
+            "partner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "room_offers_message_id_room_messages_id_fk": {
+          "name": "room_offers_message_id_room_messages_id_fk",
+          "tableFrom": "room_offers",
+          "tableTo": "room_messages",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9857,9 +10201,9 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
+        "kind": {
+          "name": "kind",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -9869,11 +10213,23 @@
           "primaryKey": false,
           "notNull": true
         },
+        "mission_id": {
+          "name": "mission_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "partner_id": {
           "name": "partner_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "job_id": {
           "name": "job_id",
@@ -9971,12 +10327,6 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
             }
           ],
           "isUnique": false,
@@ -9986,12 +10336,12 @@
         }
       },
       "foreignKeys": {
-        "rooms_project_id_projects_id_fk": {
-          "name": "rooms_project_id_projects_id_fk",
+        "rooms_org_id_organizations_id_fk": {
+          "name": "rooms_org_id_organizations_id_fk",
           "tableFrom": "rooms",
-          "tableTo": "projects",
+          "tableTo": "organizations",
           "columnsFrom": [
-            "project_id"
+            "org_id"
           ],
           "columnsTo": [
             "id"
@@ -9999,12 +10349,25 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "rooms_org_id_organizations_id_fk": {
-          "name": "rooms_org_id_organizations_id_fk",
+        "rooms_mission_id_missions_id_fk": {
+          "name": "rooms_mission_id_missions_id_fk",
           "tableFrom": "rooms",
-          "tableTo": "organizations",
+          "tableTo": "missions",
           "columnsFrom": [
-            "org_id"
+            "mission_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "rooms_project_id_projects_id_fk": {
+          "name": "rooms_project_id_projects_id_fk",
+          "tableFrom": "rooms",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
           ],
           "columnsTo": [
             "id"

@@ -1,3 +1,4 @@
+import { choicesWithoutOrder, quietMissions, staleHeld } from "./rooms";
 import { unseenInbound } from "./workspace";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
@@ -87,6 +88,10 @@ export async function opsWatch(db: Db, now = new Date()) {
   const reqs = await db.select({ id: customerRequests.id, kind: customerRequests.kind, at: customerRequests.createdAt }).from(customerRequests).where(and(eq(customerRequests.status, "open"), lt(customerRequests.createdAt, before(WATCH.requestHours)), realOrg(customerRequests.orgId)));
   for (const r of reqs) items.push({ key: `request:${r.id}`, kind: "request", text: r.kind === "solution" || r.kind === "change" ? `We promised a price in 24h, now ${age(now, r.at)}h: ${r.kind === "change" ? "extra change" : "new problem"} not quoted. To do: send the price in Cockpit › Customers` : `Customer request (${r.kind}) unanswered for ${age(now, r.at)}h. To do: answer it in Cockpit › Customers`, link: "/cockpit/customers" });
 
+  // Missions and rooms: the filter's held messages (promise: 4 working hours) and missions with no supplier or no offer.
+  for (const m of await staleHeld(db, 4, now)) items.push({ key: `room_held:${m.id}`, kind: "request", text: `A message in "${m.title}" waits for our check for ${age(now, m.at)}h (customer and supplier wait). To do: release or stop it in Cockpit › Missions & rooms`, link: "/cockpit/rooms" });
+  for (const m of await quietMissions(db, now)) items.push({ key: `mission_quiet:${m.id}`, kind: "supply", text: `Mission "${m.title}" has ${m.roomId ? "no offer two days after the invitations" : "no supplier yet"}. To do: invite other suppliers (or recruit one) in Cockpit › Missions & rooms`, link: "/cockpit/rooms" });
+  for (const r of await choicesWithoutOrder(db, now)) items.push({ key: `room_order:${r.id}`, kind: "request", text: `A customer chose a supplier in "${r.title}" ${age(now, r.at)}h ago and we have not written yet. To do: write the order + contract and tell them in the room`, link: `/cockpit/rooms/${r.id}` });
   // Chat workspace: a file a customer or partner sent us that nobody opened within a working day.
   for (const c of await brokenConnections(db)) items.push({ key: `brain_conn:${c.id}`, kind: "request", text: `${c.name}'s ${c.connector === "mailbox" ? "mailbox" : c.connector === "team_chat" ? "Slack" : c.connector} connection to its Persona stopped working (${c.lastError ?? "error"}). To do: ask them in their chat to connect it again`, link: "/cockpit/personas" });
   // the chat runs on a free model (prompts may train it): real customers/partners get no AI until a paid one is set

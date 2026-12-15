@@ -8,6 +8,8 @@ import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
+import { rooms } from "@/db/schema";
+import { shouldNotify } from "./rooms";
 import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
@@ -223,6 +225,24 @@ export async function notifyEvent(db: Db, e: Event) {
       return;
     }
     // chat workspace: the team sent a file; the customer's people or the partner get the link to their chat
+    // Missions and rooms: one email per quiet spell (not per message), and a supplier's invitation to a request.
+    case "room.message": {
+      const [room] = await db.select({ title: rooms.title, orgId: rooms.orgId }).from(rooms).where(eq(rooms.id, String(p.roomId)));
+      if (!room) return;
+      for (const m of await shouldNotify(db, String(id))) {
+        if (m.side === "customer") for (const r of await customerPeople(db, room.orgId)) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/portal/rooms/${p.roomId}` }, e.id);
+        if (m.side === "partner" && m.partnerId) {
+          const r = await partnerPerson(db, m.partnerId);
+          if (r) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/partner/rooms/${p.roomId}` }, e.id);
+        }
+      }
+      return;
+    }
+    case "room.invited": {
+      const r = await partnerPerson(db, String(p.partnerId));
+      if (r) await queue(db, r, "roomInvite", { room: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${id}` }, e.id);
+      return;
+    }
     case "workspace.file_sent": {
       const note = p.note ? `\n\n${String(p.note).slice(0, 500)}` : "";
       if (p.partnerId) {

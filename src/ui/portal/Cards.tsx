@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BrainCardView } from "./BrainCards";
+import { MissionCard } from "../rooms/MissionCard";
 import { useState, useTransition } from "react";
 import { cancelNow, complainNow, confirmBrief, decide, orderPackage, sendRequest, teachFromFile } from "./actions";
 import { journeyCopy } from "@/config/journey-copy";
@@ -304,6 +305,7 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "invoices": return <InvoicesCard data={card.data} lang={lang} />;
     case "link": return <Link className="btn sm" href={card.href}>{card.label} →</Link>;
+    case "mission": return <MissionCard need={card.data.need} lang={lang} />;
     case "choices":
     case "learned":
     case "fresh":

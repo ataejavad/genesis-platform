@@ -3,6 +3,8 @@ import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
 import { BRAND } from "@/mock/data";
 import { listRequests, pendingApprovals } from "@/server/portal";
+import { roomCopy } from "@/config/room-copy";
+import { unreadRooms } from "@/server/rooms";
 import { setLanguage } from "@/ui/portal/actions";
 import { AppShell } from "@/ui/portal/AppShell";
 
@@ -13,9 +15,10 @@ export default async function PortalLayout({ children }: { children: React.React
   const { user, org, lang, viewingAs } = await requireCustomer();
   const db = getDb();
   const t = portalCopy(lang);
-  const [waiting, requests] = await Promise.all([pendingApprovals(db, org.id), listRequests(db, org.id)]);
+  const [waiting, requests, rooms] = await Promise.all([pendingApprovals(db, org.id), listRequests(db, org.id), unreadRooms(db, { side: "customer", orgId: org.id, name: user.name })]);
   const nav = [
     { href: "/portal", label: t.nav.home, icon: "💬", count: waiting.length },
+    { href: "/portal/rooms", label: roomCopy(lang).nav, icon: "🤝", count: rooms },
     { href: "/portal/company", label: t.nav.company, icon: "🧠" },
     { href: "/portal/results", label: t.nav.results, icon: "📈" },
     { href: "/portal/services", label: t.nav.services, icon: "✅" },

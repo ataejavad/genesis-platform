@@ -52,6 +52,7 @@ export type Card =
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "invoices"; data: InvoiceCardData[] }
   | { type: "link"; href: string; label: string }
+  | { type: "mission"; data: { need: string } }
   | BrainCard;
 
 export type Reply = { text: string; cards: Card[] };

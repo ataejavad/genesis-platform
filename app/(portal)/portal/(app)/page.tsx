@@ -5,6 +5,7 @@ import { requireCustomer } from "@/lib/portal-auth";
 import { contractsFor } from "@/server/contracts";
 import { invoicesFor } from "@/server/finance";
 import { personaPanel } from "@/server/brain";
+import { roomsFor } from "@/server/rooms";
 import { listThreads } from "@/server/portal";
 import { approvalCards } from "@/server/portal-chat";
 import { ApprovalsCard } from "@/ui/portal/Cards";
@@ -20,6 +21,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const db = getDb();
   const t = portalCopy(lang);
   const [waiting, threads, contracts, invoices, panel] = await Promise.all([approvalCards(db, org.id), listThreads(db, org.id, user.id), contractsFor(db, { orgId: org.id }), invoicesFor(db, org.id), personaPanel(db, org.id, lang)]);
+  const rooms = (await roomsFor(db, { side: "customer", orgId: org.id, name: user.name })).filter((r) => r.status === "open");
   const m = moneyCopy(lang);
   // contract to sign and money to pay come first: nothing starts without them (step 8)
   const todo = [
@@ -34,7 +36,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   ) : null;
   return (
     <main className="ws-page">
-      <PortalChat key={lang} kind="portal" t={t} lang={lang} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} prefill={say} waiting={pending} autoAsk={sp.ask} panel={{ ...panel, href: "/portal/company" }} />
+      <PortalChat key={lang} kind="portal" t={t} lang={lang} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} prefill={say} waiting={pending} autoAsk={sp.ask} panel={{ ...panel, href: "/portal/company" }} rooms={rooms.map((r) => ({ id: r.id, title: r.title, kind: r.kind, unread: r.unread }))} roomsHref="/portal/rooms" />
     </main>
   );
 }

@@ -13,6 +13,8 @@ import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
+  missions,
+  roomMessages,
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobs, leads, lessons, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
@@ -106,6 +108,12 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   personas: async ({ db }) => {
     const k = await personaKpi(db);
     return `${k.personas} company brains, ${k.claimed} claimed by the customer, ${k.facts} facts`;
+  },
+  missions: async ({ db, month }) => {
+    const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));
+    const [c] = await db.select({ n: count() }).from(missions).where(and(eq(missions.status, "completed"), gte(missions.updatedAt, month), realOrg(missions.orgId)));
+    const [h] = await db.select({ n: count() }).from(roomMessages).where(eq(roomMessages.status, "held"));
+    return `${m?.n ?? 0} missions this month, ${c?.n ?? 0} with a supplier chosen · ${h?.n ?? 0} messages held for us`;
   },
   personaModules: async ({ db }) => {
     const m = await moduleBoard(db);
