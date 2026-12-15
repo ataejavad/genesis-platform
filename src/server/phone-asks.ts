@@ -176,23 +176,27 @@ const CHANNEL_FA: Record<string, string> = { linkedin: "💼 لینکدین", yo
 const THEME_FA: Record<string, string> = { news: "خبر + تحلیل ما", pain: "درد صنف", build: "ساختن شرکت با ایجنت‌ها", solution: "راه‌حل تازه از رادار", digest: "شماره هفتگی" };
 const romeTime = (d: Date | null) => (d ? new Intl.DateTimeFormat("fa-IR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(d) : "—");
 type MediaRow = typeof mediaPosts.$inferSelect;
-const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed:${hash([p.publishedRef])}` : hash(p.bodyPersonal ? [p.title, p.body, p.bodyPersonal] : [p.title, p.body]));
+const mediaPrint = (p: MediaRow) => (p.status === "handed" ? `handed2:${p.id}` : hash(p.bodyPersonal ? [p.title, p.body, p.bodyPersonal] : [p.title, p.body]));
 
 function mediaAsk(p: MediaRow): Omit<DecisionAsk, "ref"> {
   if (p.status === "handed" && p.channel === "linkedin") {
-    // one post, two accounts (Javad 2026-11-28): his profile through the one-tap link, the company page by paste
+    // one post, two accounts (Javad 2026-11-28). LinkedIn no longer fills its composer from a link (2026-12-15), so both
+    // texts come as tap-to-copy blocks right above this card, and the buttons open the two composers.
     return {
-      title: `⏰ وقت پست لینکدین (پروفایل خودت + صفحه شرکت): ${p.title}`,
+      title: `⏰ وقت پست لینکدین (صفحه شرکت + پروفایل خودت): ${p.title}`,
       lines: [
-        "۱) پروفایل خودت: «📲 باز کردن لینکدین» را بزن؛ متن اول‌شخص آماده است، عکس را اضافه کن و Post بزن.",
-        `۲) صفحه شرکت: این لینک را باز کن و متن پایین را بچسبان:\n${MEDIA.linkedinPageComposer}\n\n${cut(p.body, 1500)}\n\n👉 ${ctaLink(p)}`,
-        "۳) بعد اینجا «✅ هر دو را پست کردم» را بزن.",
-        `اگر لینکدین متن پروفایل را پر نکرد، این را کپی کن:\n\n${cut(p.bodyPersonal ?? personalFallback(p.body), 1500)}\n\n👉 ${ctaLink(p)}`,
+        "۱) صفحه شرکت: متن «🏢» بالا را با یک ضربه کپی کن، «🏢 باز کردن صفحه شرکت» را بزن، بچسبان، عکس را اضافه کن و Post بزن.",
+        `۲) پروفایل خودت: متن «👤» را کپی کن، در لینکدین «Start a post» را بزن و بچسبان: ${MEDIA.linkedinProfileComposer}`,
+        "۳) بعد اینجا «✅ هر دو را پست کردم» را بزن. اگر تا چند روز پست نشود، خودش کنار می‌رود تا صف شلوغ نشود.",
+      ],
+      copy: [
+        { label: "🏢 متن صفحه شرکت (یک ضربه = کپی):", text: `${p.body}\n\n👉 ${ctaLink(p)}` },
+        { label: "👤 متن پروفایل خودت (یک ضربه = کپی):", text: `${p.bodyPersonal ?? personalFallback(p.body)}\n\n👉 ${ctaLink(p)}` },
       ],
       approveLabel: "✅ هر دو را پست کردم",
       rejectLabel: "⏭ این یکی را نمی‌گذارم",
-      link: p.publishedRef?.startsWith("https://") ? `/api/media/${p.id}/share` : `/cockpit/media#${p.id}`,
-      linkLabel: "📲 باز کردن لینکدین",
+      link: `/api/media/${p.id}/share`,
+      linkLabel: "🏢 باز کردن صفحه شرکت",
     };
   }
   if (p.status === "handed") {

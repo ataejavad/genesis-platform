@@ -13,7 +13,17 @@ export type ApprovalAsk = { id: string; title: string; summary?: string | null; 
  * Any other yes/no decision for the founder (outbound first message, partner application, finished test). `ref` is
  * our own ask id; the press comes back with it. `link` opens the item in the cockpit (edit before deciding).
  */
-export type DecisionAsk = { ref: string; title: string; lines: string[]; approveLabel: string; rejectLabel: string; link?: string; linkLabel?: string };
+export type DecisionAsk = {
+  ref: string;
+  title: string;
+  lines: string[];
+  approveLabel: string;
+  rejectLabel: string;
+  link?: string;
+  linkLabel?: string;
+  /** texts the founder pastes elsewhere (e.g. a LinkedIn post): each goes out as its own tap-to-copy message before the card */
+  copy?: { label: string; text: string }[];
+};
 
 /**
  * A button press read from the provider's webhook. `target` says which kind of ask it answers: a content approval
