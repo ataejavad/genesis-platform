@@ -302,9 +302,15 @@ export async function todayPost(db: Db, now = new Date(), opts: { manual?: boole
 /** The next time this piece may go out: its slot, or (slot passed) soon in working hours, never too close to another post. */
 export async function nextFree(db: DbOrTx, p: Post, now: Date) {
   let at = p.scheduledFor && p.scheduledFor > now ? p.scheduledFor : new Date(now.getTime() + 10 * 60e3);
+  // working hours, and for LinkedIn working days: weekend posts reach nobody (radar posts used to land on Sat/Sun)
   const workday = (d: Date) => {
     const h = romeHour(d);
-    return h < 8 || h >= 19 ? romeInstant(addDays(romeDay(new Date(d.getTime() + (h >= 19 ? 12 * HOUR : 0))), 0), "08:30") : d;
+    let at = h < 8 || h >= 19 ? romeInstant(addDays(romeDay(new Date(d.getTime() + (h >= 19 ? 12 * HOUR : 0))), 0), "08:30") : d;
+    if (p.channel === "linkedin") {
+      const dow = isoDow(romeDay(at));
+      if (dow > 5) at = romeInstant(addDays(romeDay(at), 8 - dow), "08:30");
+    }
+    return at;
   };
   at = workday(at);
   if (p.channel !== "linkedin") return at;
@@ -405,8 +411,17 @@ async function sendIssue(tx: DbOrTx, p: Post) {
 /** Every 10 minutes (outward, held by the emergency stop): approved pieces whose time has come go out. */
 export async function publishDue(db: Db, publisher: SocialPublisher, now = new Date()) {
   const due = await db.select().from(mediaPosts).where(and(eq(mediaPosts.status, "approved"), lte(mediaPosts.scheduledFor, now))).orderBy(asc(mediaPosts.scheduledFor)).limit(10);
-  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, errors: [] as string[] };
+  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, expired: 0, errors: [] as string[] };
   const actor: Actor = { type: "system", id: "media-publish" };
+  // a LinkedIn post handed over and not posted for days is stale news: it steps aside, so the phone never holds a pile
+  // of old posts (2026-12-15: 11 waited, none reached LinkedIn) and the newest one is the one to post
+  const stale = await db
+    .update(mediaPosts)
+    .set({ status: "skipped", note: `not posted within ${MEDIA.handedExpireDays} days of its slot (stale)` })
+    .where(and(eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "handed"), lt(mediaPosts.scheduledFor, new Date(now.getTime() - MEDIA.handedExpireDays * DAY))))
+    .returning({ id: mediaPosts.id });
+  for (const s of stale) await audit(db, actor, "media.skipped", { type: "media_post", id: s.id }, { status: "handed" }, { status: "skipped", reason: "stale" });
+  out.expired = stale.length;
   for (const p of due) {
     try {
       if (p.channel === "newsletter") {
@@ -445,8 +460,12 @@ export async function publishDue(db: Db, publisher: SocialPublisher, now = new D
 /** The one-tap link for a handed-over LinkedIn post (public redirect; the text is about to be public anyway). */
 export async function shareUrlOf(db: Db, id: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
-  const [p] = await db.select({ ref: mediaPosts.publishedRef, status: mediaPosts.status }).from(mediaPosts).where(eq(mediaPosts.id, id));
-  return p && ["handed", "posted"].includes(p.status) && p.ref?.startsWith("https://") ? p.ref : null;
+  const [p] = await db.select({ ref: mediaPosts.publishedRef, status: mediaPosts.status, channel: mediaPosts.channel }).from(mediaPosts).where(eq(mediaPosts.id, id));
+  if (!p || !["handed", "posted"].includes(p.status)) return null;
+  // LinkedIn stopped filling its composer from a link (2026-12-15): every LinkedIn post opens the company page composer,
+  // also posts handed over before the fix (their stored link opens an empty personal composer)
+  if (p.channel === "linkedin") return MEDIA.linkedinPageComposer;
+  return p.ref?.startsWith("https://") ? p.ref : null;
 }
 
 /* ───────────── what the media brings (Cockpit › Media, Systems, agent KPI) ───────────── */

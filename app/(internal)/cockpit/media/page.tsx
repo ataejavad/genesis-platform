@@ -138,8 +138,8 @@ export default async function Media() {
                 )}
                 {p.status === "handed" && (
                   <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                    {p.publishedRef?.startsWith("https://") && <a className="btn sm primary" href={`/api/media/${p.id}/share`} target="_blank" rel="noreferrer">📲 Your profile: open LinkedIn with the post</a>}
-                    {p.channel === "linkedin" && <a className="btn sm" href={MEDIA.linkedinPageComposer} target="_blank" rel="noreferrer">🏢 Company page composer (paste the text)</a>}
+                    {p.channel === "linkedin" && <a className="btn sm primary" href={MEDIA.linkedinPageComposer} target="_blank" rel="noreferrer">🏢 Company page: open composer, paste the text above</a>}
+                    {p.channel === "linkedin" && <a className="btn sm" href={MEDIA.linkedinProfileComposer} target="_blank" rel="noreferrer">👤 Your profile: open composer, paste the 👤 text</a>}
                     <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="posted" /><button className="btn sm ok">✅ Posted{p.channel === "linkedin" ? " (both)" : ""}</button></form>
                     <form action={posted}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="op" value="skip" /><button className="btn sm">⏭ Skip</button></form>
                   </div>

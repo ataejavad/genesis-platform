@@ -6,7 +6,7 @@ import { agentRuns, events, leads, mediaPosts, notifications, radarItems, social
 import { type ApprovalPress, mockAdminChat } from "@/providers/admin-chat";
 import { mockPublisher } from "@/providers/social";
 import { handlePress, sendWaitingAsks } from "@/server/admin-chat";
-import { confirmMediaPosted, decideMedia, editMedia, hookIssues, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
+import { confirmMediaPosted, decideMedia, editMedia, hookIssues, nextFree, shareUrlOf, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -196,7 +196,7 @@ describe("media engine", () => {
     expect(k).toMatchObject({ subscribers: 2, publishedMonth: MEDIA.newsletter.langs.length });
   });
 
-  it("every LinkedIn post has a company version and a founder-profile version; the one-tap link carries the personal one", async () => {
+  it("every LinkedIn post has a company version and a founder-profile version; the hand-over gives both as tap-to-copy texts", async () => {
     const out = week();
     out.linkedin[0].textPersonal = `I saw this today. ${text(0)}`;
     await weeklyDrafts(db, monday, { write: writer(out).write });
@@ -223,7 +223,9 @@ describe("media engine", () => {
     const chat2 = mockAdminChat();
     await sendWaitingAsks(db, chat2, 20);
     const handed = chat2.decisions.find((d) => d.title.includes("وقت پست لینکدین"))!;
-    expect(handed.lines.join("\n")).toContain(MEDIA.linkedinPageComposer);
+    expect(handed.copy?.map((c) => c.text)).toEqual([expect.stringMatching(/^Post number 0/), expect.stringMatching(/^My own words/)]);
+    expect(handed.link).toBe(`/api/media/${first.id}/share`);
+    expect(await shareUrlOf(db, first.id)).toBe(MEDIA.linkedinPageComposer); // LinkedIn no longer fills a composer from a link
     expect(handed.approveLabel).toContain("هر دو");
   });
 
@@ -248,5 +250,20 @@ describe("media engine", () => {
     expect(k.reach[1]).toMatchObject({ week: "2026-11-23", page: { impressions: 75, posts: 4 } });
     expect(k.reachWeekDue).toBe("2026-11-23");
     expect((await db.select().from(events)).filter((e) => e.type === "media.reach_recorded")).toHaveLength(4);
+  });
+
+  it("a handed post nobody posts for days steps aside; LinkedIn slots never fall on a weekend", async () => {
+    await weeklyDrafts(db, monday, { write: writer().write });
+    const post = (await all()).find((p) => p.channel === "linkedin" && p.position === 0)!;
+    await decideMedia(db, javad, post.id, true, undefined, monday);
+    const at = new Date(post.scheduledFor!.getTime() + 60e3);
+    expect((await publishDue(db, mockPublisher(), at)).handed).toBe(1);
+    expect((await publishDue(db, mockPublisher(), new Date(at.getTime() + 2 * 24 * HOUR))).expired).toBe(0);
+    expect((await publishDue(db, mockPublisher(), new Date(at.getTime() + (MEDIA.handedExpireDays + 1) * 24 * HOUR))).expired).toBe(1);
+    expect((await db.select().from(mediaPosts).where(eq(mediaPosts.id, post.id)))[0]).toMatchObject({ status: "skipped" });
+    // a post whose slot falls on Saturday moves to Monday 08:30 Rome
+    const sat = new Date("2026-11-28T09:00:00Z");
+    const next = await nextFree(db, { ...post, id: "00000000-0000-0000-0000-000000000000", status: "draft", scheduledFor: sat, position: 300 }, new Date("2026-11-27T10:00:00Z"));
+    expect(next.toISOString()).toBe("2026-11-30T07:30:00.000Z");
   });
 });
