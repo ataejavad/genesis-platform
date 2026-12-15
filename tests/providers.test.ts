@@ -17,7 +17,7 @@ import { MODULES } from "@/config/modules";
  * stay inside src/providers.
  */
 const VENDOR_PACKAGES = ["@anthropic-ai/sdk", "openai", "stripe", "twilio", "@sendgrid/", "@aws-sdk/", "nodemailer", "@mistralai/", "@google/generative-ai", "@slack/"];
-const VENDOR_HOSTS = ["api.anthropic.com", "api.brevo.com", "api.vapi.ai", "api.telegram.org", "graph.facebook.com", "api.apify.com", "api.apollo.io", "api.openai.com", "api.stripe.com", "api.twilio.com", "api.mistral.ai", "www.producthunt.com", "hnrss.org"];
+const VENDOR_HOSTS = ["api.anthropic.com", "api.brevo.com", "api.vapi.ai", "api.telegram.org", "graph.facebook.com", "api.apify.com", "api.apollo.io", "api.openai.com", "api.stripe.com", "api.twilio.com", "api.mistral.ai", "www.producthunt.com", "hnrss.org", "slack.com/api", "gmail.googleapis.com"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

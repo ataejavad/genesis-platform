@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics" | "embeddings";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat";
 
 export type ProviderOption = {
   id: string;
@@ -190,6 +190,28 @@ export const KINDS: KindDef[] = [
       { id: "gemini", label: "Google Gemini embeddings (free tier)", keys: ["GEMINI_API_KEY"], state: "ready", note: "Only public catalogue text is embedded (no personal data), so the free tier is fine." },
       { id: "openai-compatible", label: "OpenAI-compatible embeddings (Mistral, a local model …)", keys: [], state: "planned" },
       { id: "local", label: "Local word vectors (free, no key; matches words, not meaning)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "mailbox",
+    label: "Company mailbox (Brain connector)",
+    why: "a customer or partner connects its own mailbox: senders and subjects (never bodies) teach its Brain who it works with",
+    env: "MAILBOX_PROVIDER",
+    options: [
+      { id: "gmail", label: "Gmail (Google sign-in, headers only)", keys: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], state: "ready", note: "Free. Unverified Google apps allow 100 test users; more needs Google's app verification." },
+      { id: "outlook", label: "Outlook / Microsoft 365", keys: [], state: "planned" },
+      { id: "mock", label: "Not connected (companies are told our team switches it on)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "team_chat",
+    label: "Company team chat (Brain connector)",
+    why: "a customer or partner connects Slack: one channel feeds its Brain, and the Brain posts what it learned and what waits",
+    env: "TEAM_CHAT_PROVIDER",
+    options: [
+      { id: "slack", label: "Slack (Add to Slack, one channel)", keys: ["SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET"], state: "ready", note: "Free Slack app; each company picks the channel." },
+      { id: "teams", label: "Microsoft Teams", keys: [], state: "planned" },
+      { id: "mock", label: "Not connected (companies are told our team switches it on)", keys: [], state: "ready", fallback: true },
     ],
   },
 ];

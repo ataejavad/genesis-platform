@@ -260,6 +260,8 @@ export const apiKeys = pgTable("api_keys", {
   scopes: text("scopes").array().notNull(),
   // agent keys can be limited to one market
   marketId: uuid("market_id").references(() => markets.id),
+  // a customer's or partner's own key (Persona › Operations › Connections): works only on that company's Persona
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -1727,6 +1729,58 @@ export const personaIntakes = pgTable(
 );
 
 // The customer's own people (and agents working for them): who does what, who reports to whom.
+// The Brain's links to the company's other apps (Javad 2026-12-15: "it must connect to Slack, Gmail and other software,
+// both ways"). One row per connected app: mailbox (Gmail …), team chat (Slack …), a webhook out, or the Persona API.
+// Tokens are sealed (src/server/secret-box.ts), never stored in plain text.
+export const brainConnections = pgTable(
+  "brain_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // mailbox | team_chat | webhook | api
+    connector: text("connector").notNull(),
+    // vendor behind it (gmail, slack …) or "ours" for webhook/api
+    provider: text("provider").notNull(),
+    // in (the app feeds the Brain) | out (the Brain tells the app) | both
+    direction: text("direction").notNull().default("both"),
+    // pending (sign-in not finished) | connected | error | off
+    status: text("status").notNull().default("pending"),
+    // what the company sees: mailbox address, Slack workspace, webhook host, key prefix
+    label: text("label").notNull().default(""),
+    secret: text("secret"),
+    config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("brain_connections_org_idx").on(t.orgId)],
+);
+
+// What a connected app brought in (an email's sender + subject, a Slack message, a record pushed through the API):
+// linked, not copied in full. The Brain lists them and turns patterns into suggested facts.
+export const brainItems = pgTable(
+  "brain_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    connectionId: uuid("connection_id").notNull().references(() => brainConnections.id, { onDelete: "cascade" }),
+    // email | message | record
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    // who it is from: an email domain or a channel, never a full address
+    who: text("who"),
+    // link back to the original in its own app
+    ref: text("ref"),
+    extId: text("ext_id").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("brain_items_ext_idx").on(t.connectionId, t.extId), index("brain_items_org_idx").on(t.orgId, t.at)],
+);
+
 export const personaPeople = pgTable(
   "persona_people",
   {

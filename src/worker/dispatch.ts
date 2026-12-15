@@ -8,6 +8,7 @@ import { notifyEvent } from "@/server/notify";
 import { offerJob } from "@/server/partners";
 import { afterDelivery } from "@/server/projects";
 import { checkOrderVat } from "@/server/vies";
+import { pushBrainUpdate } from "@/server/brain";
 import { type AdminChat, sendAlert, sendApprovalRequest } from "@/server/admin-chat";
 
 export const MAX_ATTEMPTS = 10;
@@ -75,6 +76,8 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const line = event.type === "customer_request.created" ? `📨 ${p.company} (${p.kind}): ${String(p.text ?? "").slice(0, 200)}` : `${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`;
     await sendAlert(deps.adminChat, [line], "/cockpit/customers");
   }
+  // The Brain tells the company's own apps what it learned (Slack channel, webhook): never managers-only facts.
+  if (event.type === "persona.updated") await pushBrainUpdate(db, event.payload as Parameters<typeof pushBrainUpdate>[1], fetchImpl);
   // Chat workspace: a customer or partner sent us a file; promise = an answer within one working day.
   if (deps.adminChat && event.type === "workspace.file_received") {
     const p = event.payload as { company?: string; partnerId?: string | null; name?: string; note?: string | null };

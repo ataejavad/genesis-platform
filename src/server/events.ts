@@ -111,6 +111,8 @@ export type EventType =
   | "persona.published"
   | "persona.asked"
   | "persona.started"
+  | "brain.connected"
+  | "brain.disconnected"
   | "visitor.recognized"
   | "industry.saved"
   | "industry_site.saved"

@@ -1,3 +1,4 @@
+import type { BrainCard } from "./brain";
 import type { Db } from "@/db";
 import { fmtEur, portalCopy } from "@/config/portal-copy";
 import { normalize } from "@/lib/chat-match";
@@ -50,7 +51,8 @@ export type Card =
   | { type: "teach"; data: { fileId: string; name: string } }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "invoices"; data: InvoiceCardData[] }
-  | { type: "link"; href: string; label: string };
+  | { type: "link"; href: string; label: string }
+  | BrainCard;
 
 export type Reply = { text: string; cards: Card[] };
 export type ContractCardData = { id: string; title: string; status: string; signedAt: string | null; href: string };

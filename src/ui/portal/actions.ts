@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { advisorTurn } from "@/agents/portal-advisor";
 import { chatAi, hideDetails, peopleNames, unhide } from "@/server/chat-model";
+import { type BrainResult, buildTurn, createPersonaKey, disconnect, factsFromText, learn, type LearnFact, revokePersonaKey, saveWebhook, VISIBILITIES, type Visibility, visibleLevels } from "@/server/brain";
 import { PORTAL_LANGS, portalCopy } from "@/config/portal-copy";
+import { brainCopy } from "@/config/brain-copy";
 import { getDb } from "@/db";
 import { LANG_COOKIE, requireCustomer } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
@@ -15,7 +17,7 @@ import { journeyCopy } from "@/config/journey-copy";
 import { draftBrief } from "@/server/brief";
 import { complain } from "@/server/complaints";
 import { cancelSubscription } from "@/server/service";
-import { askForModule, claimPersona, decideTask, personaSnapshot, type TaskDecision } from "@/server/persona";
+import { askForModule, claimPersona, decideTask, personaSnapshot, removeFact, type TaskDecision } from "@/server/persona";
 import { decideSuggestion, ingest, keepAllSuggestions, setFactVisibility, type IntakeResult } from "@/server/persona-intake";
 import { askForPersona, publishPersona, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { AppError } from "@/server/errors";
@@ -27,26 +29,29 @@ const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
 
 /** One turn of the home conversation: answer, cards from the customer's data, saved to their history. */
 export async function sendMessage(threadId: string | null, text: string) {
-  const { user, org, lang, viewingAs } = await requireCustomer();
+  const { user, org, lang, viewingAs, role } = await requireCustomer();
   const db = getDb();
   const msg = text.trim().slice(0, 2000);
   if (!msg) return null;
   const history = threadId ? await threadMessages(db, org.id, user.id, threadId) : null;
   const past = (history?.messages ?? []).map((m) => ({ role: m.role as "user" | "assistant", text: m.text }));
   const lastBot = past.filter((m) => m.role === "assistant").at(-1)?.text;
-  // project material first: an answer to "please write X here" is saved for the team, identity removed
-  let reply: { text: string; cards: Card[] } | null = viewingAs ? null : await materialTurn(db, actorOf(user.id), org.id, lang, msg, lastBot);
+  // "Build your Persona" (guided questions) first, then project material: an answer to "please write X here"
+  const building = viewingAs ? null : await buildTurn(db, actorOf(user.id), org.id, lang, "portal", msg, lastBot);
+  let reply: { text: string; cards: Card[] } | null = building ?? (viewingAs ? null : await materialTurn(db, actorOf(user.id), org.id, lang, msg, lastBot));
+  let aiFacts: LearnFact[] = [];
   const ai = reply ? null : await chatAi(db, { demo: org.demo });
   if (!reply && ai) {
     try {
       const r = await results(db, org.id);
-      const context = { ourCompany: await ourCompanyBrief(db, lang), persona: await personaSnapshot(db, org.id, lang), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
+      const context = { ourCompany: await ourCompanyBrief(db, lang), persona: await personaSnapshot(db, org.id, lang, 40, visibleLevels(role === "owner" ? "manager" : "member")), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
       // free tier: names, emails, phones, IBANs … replaced before anything leaves (src/server/chat-model.ts)
       const known = { company: [org.name], people: [user.name, ...(await peopleNames(db, org.id))].filter(Boolean) };
       const hidden = (t: string) => hideDetails(ai.hide, t, known);
       const sent = { context: ai.hide ? JSON.parse(hidden(JSON.stringify(context))) : context, transcript: [...past, { role: "user" as const, text: msg }].map((m) => ({ ...m, text: hidden(m.text) })) };
       const t = await runAgent(db, "portal-advisor", "chat", () => advisorTurn({ lang, company: ai.hide ? "[CUSTOMER]" : org.name, ...sent, hidden: ai.hide }, ai.llm), { orgId: org.id, provider: ai.provider, hidden: ai.hide });
       if (ai.hide) t.reply = unhide(t.reply, org.name);
+      aiFacts = t.facts.filter((f) => !f.title.includes("["));
       const built = await replyFor(db, org.id, lang, t.intent, t.request ?? msg);
       // Claude's sentence, the server's cards (a request card only when Claude extracted a clear request)
       reply = { text: t.reply, cards: (t.intent === "problem" || t.intent === "support") && !t.request ? [] : built.cards };
@@ -55,6 +60,14 @@ export async function sendMessage(threadId: string | null, text: string) {
     }
   }
   reply ??= await scriptedReply(db, org.id, lang, msg, lastBot);
+  // what the customer just said about their company grows the Persona by risk (private + undo, or a suggestion)
+  if (!building && !viewingAs) {
+    const l = await learn(db, actorOf(user.id), org.id, [...factsFromText(msg, lang), ...aiFacts], "chat").catch(() => null);
+    // a sentence that only told us facts gets "noted" instead of the generic menu
+    const plain = reply.text === portalCopy(lang).r.fallback;
+    if (l?.added.length) reply = { text: plain ? brainCopy(lang).learned.title : reply.text, cards: [...(plain ? [] : reply.cards), { type: "learned", data: l.added }] };
+    if (l?.suggested.length) reply = { ...reply, cards: [...reply.cards, { type: "fresh", data: l.suggested.map((x) => ({ ...x, area: "" })) }] };
+  }
   const saved = await saveTurn(db, org.id, user.id, threadId, msg, { text: reply.text, cards: reply.cards });
   revalidatePath("/portal");
   return { threadId: saved.threadId, text: reply.text, cards: reply.cards };
@@ -309,4 +322,69 @@ export async function teachFromFile(fileId: string) {
     if (err instanceof AppError) return { ok: false, text: w.none };
     throw err;
   }
+}
+
+/* ───────────── Persona (Brain) from the chat and the Persona page ───────────── */
+
+/** "Undo" on a fact the chat just added. */
+export async function undoFact(factId: string) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return false;
+  await removeFact(getDb(), actorOf(user.id), org.id, factId);
+  revalidatePath("/portal/company");
+  return true;
+}
+
+/** Keep or drop a suggestion shown in the chat. */
+export async function decideFresh(factId: string, keep: boolean) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return false;
+  await decideSuggestion(getDb(), actorOf(user.id), org.id, factId, keep ? "keep" : "drop");
+  revalidatePath("/portal/company");
+  return true;
+}
+
+/** Who sees a fact: managers only, the company, company + our team, public (the Face). */
+export async function setVisibility(factId: string, level: string) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs || !(VISIBILITIES as readonly string[]).includes(level)) return false;
+  await setFactVisibility(getDb(), actorOf(user.id), org.id, factId, level as Visibility);
+  revalidatePath("/portal/company");
+  return true;
+}
+
+export async function connectWebhook(_prev: BrainResult, form: FormData): Promise<BrainResult> {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return null;
+  try {
+    const r = await saveWebhook(getDb(), actorOf(user.id), org.id, String(form.get("url") ?? ""));
+    revalidatePath("/portal/company");
+    return { ok: true, secret: r.signing };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "failed" };
+  }
+}
+
+export async function newPersonaKey(): Promise<BrainResult> {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return null;
+  const k = await createPersonaKey(getDb(), actorOf(user.id), org.id);
+  revalidatePath("/portal/company");
+  return { ok: true, secret: k.key };
+}
+
+export async function dropConnection(id: string) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return false;
+  await disconnect(getDb(), actorOf(user.id), org.id, id);
+  revalidatePath("/portal/company");
+  return true;
+}
+
+export async function dropKey(id: string) {
+  const { user, org, viewingAs } = await requireCustomer();
+  if (viewingAs) return false;
+  await revokePersonaKey(getDb(), actorOf(user.id), org.id, id);
+  revalidatePath("/portal/company");
+  return true;
 }

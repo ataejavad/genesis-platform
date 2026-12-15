@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
-import { account, contacts, customerRequests, leads, memberships, notifications, portalMessages, portalThreads, projectInputs, prospects, session, user, workspaceFiles } from "@/db/schema";
+import { apiKeys, brainConnections, account, contacts, customerRequests, leads, memberships, notifications, portalMessages, portalThreads, projectInputs, prospects, session, user, workspaceFiles } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -31,6 +31,9 @@ export async function eraseCustomer(db: Db, actor: Actor, orgId: string, request
     const files = await tx.update(projectInputs).set({ text: null, cleanText: null, fileKey: null, status: "withheld" }).where(eq(projectInputs.orgId, orgId)).returning({ id: projectInputs.id });
     // files sent through the chat workspace (either way) go with the rest of the conversation
     const shared = await tx.delete(workspaceFiles).where(eq(workspaceFiles.orgId, orgId)).returning({ k: workspaceFiles.fileKey });
+    // the Brain's connected apps: tokens and what they brought in go; the company's own API keys stop working
+    await tx.delete(brainConnections).where(eq(brainConnections.orgId, orgId));
+    await tx.update(apiKeys).set({ revokedAt: new Date() }).where(and(eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)));
     keys.push(...shared.map((r) => r.k));
     await tx.update(customerRequests).set({ text: "[erased]" }).where(and(eq(customerRequests.orgId, orgId)));
     if (emails.length) {

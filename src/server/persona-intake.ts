@@ -79,7 +79,7 @@ export function normalizeUrl(raw: string) {
 type Resolver = (host: string) => Promise<string[]>;
 const dnsResolve: Resolver = async (host) => (await lookup(host, { all: true })).map((a) => a.address);
 
-async function assertPublic(u: URL, resolve: Resolver) {
+export async function assertPublic(u: URL, resolve: Resolver = dnsResolve) {
   const host = u.hostname.replace(/^\[|\]$/g, "");
   const ips = isIP(host) ? [host] : await resolve(host).catch(() => []);
   if (!ips.length || !ips.every(isPublicAddress)) throw new AppError(400, "invalid", "not a public website");
@@ -326,7 +326,7 @@ export async function keepAllSuggestions(db: Db, actor: Actor, orgId: string) {
 }
 
 /** What the Persona may say to anyone (public) or only inside the company (private). Only active facts. */
-export async function setFactVisibility(db: Db, actor: Actor, orgId: string, factId: string, visibility: "public" | "private") {
+export async function setFactVisibility(db: Db, actor: Actor, orgId: string, factId: string, visibility: "owner" | "company" | "private" | "public") {
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(personaFacts).where(and(eq(personaFacts.id, factId), eq(personaFacts.orgId, orgId), inArray(personaFacts.status, ["active", "suggested"])));
     if (!before) throw notFound("fact");
