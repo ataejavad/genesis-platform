@@ -1,70 +1,125 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
 import type { PortalCopy } from "@/config/portal-copy";
+import { greeting, workspaceCopy } from "@/config/workspace-copy";
 import type { PartnerCard } from "@/server/partner-chat";
 import type { Card } from "@/server/portal-chat";
 import { PartnerCardView } from "../partner/PartnerCards";
 import * as partnerActions from "../partner/actions";
 import * as portalActions from "./actions";
 import { CardView } from "./Cards";
+import { Rich } from "./WorkspaceCards";
 
 type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
-type Props =
-  | { kind: "portal"; t: PortalCopy; lang: string; name: string; threads: Thread[]; prefill?: string }
-  | { kind: "partner"; t: PartnerCopy; lang: string; name: string; threads: Thread[] };
 type Thread = { id: string; title: string };
+type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string };
+type Props = ({ kind: "portal"; t: PortalCopy; prefill?: string } | { kind: "partner"; t: PartnerCopy }) & Common;
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
+const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.md,.docx,.xlsx";
 
 /**
- * Home of the outside doors (Javad 2026-10-25): a conversation like Claude's. Earlier conversations on the side,
- * the answer in the middle with live cards from the user's own data. Customer dashboard and partner portal
- * share it; each brings its own actions and cards.
+ * The chat workspace (Javad 2026-10-25, redesigned 2026-12-15 "like Claude or ChatGPT"): one conversation where
+ * customers and partners ask anything, send and receive files, see their contract and payments. A greeting with
+ * suggestion tiles while it is empty, earlier conversations on the side, the answer with live cards from their own
+ * data, a composer that takes text, voice and files (also dropped anywhere on the conversation).
  */
 export function PortalChat(props: Props) {
-  const { t, lang, name, threads: initialThreads } = props;
-  const { sendMessage, loadThread } = props.kind === "portal" ? portalActions : partnerActions;
-  const hello: Msg = { role: "assistant", text: t.hello.replace("{name}", name) };
+  const { t, lang, name, threads: initialThreads, waiting } = props;
+  const w = workspaceCopy(lang);
+  const side = props.kind;
+  const { sendMessage, loadThread } = side === "portal" ? portalActions : partnerActions;
+  const sendFileAction = side === "portal" ? portalActions.sendFile : partnerActions.sendFile;
   const [threads, setThreads] = useState(initialThreads);
   const [threadId, setThreadId] = useState<string | null>(null);
-  const [msgs, setMsgs] = useState<Msg[]>([hello]);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState(props.kind === "portal" ? (props.prefill ?? "") : "");
+  const [file, setFile] = useState<File | null>(null);
   const [listening, setListening] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [sideOpen, setSideOpen] = useState(false);
   const [pending, start] = useTransition();
   const log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const asked = useRef(false);
+  const empty = msgs.length === 0;
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
   }, [msgs, pending]);
 
+  // the composer grows with the text, up to a limit
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(220, el.scrollHeight)}px`;
+  }, [input, empty]);
+
+  const remember = (id: string, title: string) => {
+    if (!threadId) setThreads((ts) => [{ id, title: title.slice(0, 80) }, ...ts]);
+    setThreadId(id);
+  };
+
   const send = (text: string) => {
     const q = text.trim();
-    if (!q || pending) return;
+    if (pending) return;
+    if (file) return sendFile(file, q);
+    if (!q) return;
     setInput("");
     setMsgs((m) => [...m, { role: "user", text: q }]);
     start(async () => {
       const r = await sendMessage(threadId, q);
       if (!r) return;
       setMsgs((m) => [...m, { role: "assistant", text: r.text, cards: r.cards }]);
-      if (!threadId) setThreads((ts) => [{ id: r.threadId, title: q.slice(0, 80) }, ...ts]);
-      setThreadId(r.threadId);
+      remember(r.threadId, q);
     });
   };
+
+  // a link from an email ("new file from us") opens the conversation with that question asked
+  useEffect(() => {
+    const tile = props.autoAsk ? w.tiles[side].find((x) => x.ask && props.autoAsk === "files" && x.icon === "📁") : null;
+    if (tile && !asked.current) {
+      asked.current = true;
+      send(tile.ask);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function sendFile(f: File, note: string) {
+    setFile(null);
+    setInput("");
+    setMsgs((m) => [...m, { role: "user", text: note ? `📎 ${f.name}\n${note}` : `📎 ${f.name}` }]);
+    const form = new FormData();
+    form.set("file", f);
+    if (note) form.set("note", note);
+    start(async () => {
+      const r = await sendFileAction(threadId, form);
+      if (picker.current) picker.current.value = "";
+      if (!r) return;
+      setMsgs((m) => [...m, { role: "assistant", text: r.text, cards: r.cards }]);
+      remember(r.threadId, `📎 ${f.name}`);
+    });
+  }
 
   const open = (id: string) =>
     start(async () => {
       const m = await loadThread(id);
       if (!m) return;
       setThreadId(id);
-      setMsgs([hello, ...m]);
+      setMsgs(m);
+      setSideOpen(false);
     });
 
   const fresh = () => {
     setThreadId(null);
-    setMsgs([hello]);
+    setMsgs([]);
+    setFile(null);
+    setSideOpen(false);
   };
 
   function listen() {
@@ -82,73 +137,109 @@ export function PortalChat(props: Props) {
 
   const note = (text: string) => setMsgs((m) => [...m, { role: "assistant", text }]);
 
-  // project material: a file answers the open question in the conversation (customer side only)
-  const fileInput = useRef<HTMLInputElement>(null);
-  const attach = (file: File | undefined) => {
-    if (!file || pending || props.kind !== "portal") return;
-    setMsgs((m) => [...m, { role: "user", text: `📎 ${file.name}` }]);
-    const form = new FormData();
-    form.set("file", file);
-    start(async () => {
-      const r = await portalActions.sendFile(threadId, form);
-      if (fileInput.current) fileInput.current.value = "";
-      if (!r) return;
-      setMsgs((m) => [...m, { role: "assistant", text: r.text, cards: r.cards }]);
-      if (!threadId) setThreads((ts) => [{ id: r.threadId, title: `📎 ${file.name}` }, ...ts]);
-      setThreadId(r.threadId);
-    });
-  };
+  const composer = (
+    <form className="wcomposer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+      {file && (
+        <div className="wattached">
+          <span className="wfile-ico" aria-hidden>{(file.name.split(".").pop() ?? "").slice(0, 4).toUpperCase()}</span>
+          <span className="grow">{file.name}</span>
+          <button type="button" className="wicon" aria-label="×" onClick={() => setFile(null)}>×</button>
+        </div>
+      )}
+      <label className="sr-only" htmlFor="ws-input">{w.placeholder[side]}</label>
+      <textarea
+        id="ws-input"
+        ref={box}
+        rows={1}
+        value={input}
+        placeholder={w.placeholder[side]}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+        onPaste={(e) => { const f = e.clipboardData.files?.[0]; if (f) { e.preventDefault(); setFile(f); } }}
+      />
+      <div className="wtools">
+        <input ref={picker} type="file" hidden accept={ACCEPT} onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile(f); }} />
+        <button type="button" className="wicon" onClick={() => picker.current?.click()} aria-label={w.attach} title={w.attach} disabled={pending}>＋</button>
+        <span className="spacer" />
+        <button type="button" className={`wicon${listening ? " on" : ""}`} onClick={listen} aria-label={t.speak} title={t.speak} aria-pressed={listening}>🎤</button>
+        <button className="wsend" disabled={pending || (!input.trim() && !file)} aria-label={t.send} title={t.send}>↑</button>
+      </div>
+    </form>
+  );
 
   return (
-    <div className="pchat">
-      <aside className="pthreads" aria-label={t.history}>
-        <button className="btn sm primary" onClick={fresh}>＋ {t.newChat}</button>
-        {threads.length > 0 && <div className="muted small" style={{ marginTop: 12 }}>{t.history}</div>}
+    <div
+      className={`ws${sideOpen ? " side-open" : ""}`}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
+    >
+      <aside className="ws-side" aria-label={t.history}>
+        <button className="ws-new" onClick={fresh}><span aria-hidden>✎</span> {w.newChat}</button>
+        <div className="ws-quick">
+          {w.tiles[side].slice(2).map((x) => (
+            <button key={x.title} className="ws-link" onClick={() => { fresh(); send(x.ask); }} disabled={pending}><span aria-hidden>{x.icon}</span> {x.title}</button>
+          ))}
+        </div>
+        {threads.length > 0 && <div className="ws-label">{w.recent}</div>}
         <nav>
           {threads.map((th) => (
-            <button key={th.id} className={`pthread${th.id === threadId ? " on" : ""}`} onClick={() => open(th.id)} title={th.title}>{th.title}</button>
+            <button key={th.id} className={`ws-link${th.id === threadId ? " on" : ""}`} onClick={() => open(th.id)} title={th.title}>{th.title}</button>
           ))}
         </nav>
       </aside>
-      <section className="pconv">
-        <div className="plog" ref={log} aria-live="polite">
-          {msgs.map((m, i) => (
-            <div key={i} className={`pturn ${m.role} fade-in`}>
-              <div className={`msg ${m.role === "user" ? "me" : "them"}`}>{m.text}</div>
-              {m.cards?.map((c, j) => (
-                <div key={j} className="pcardwrap">
-                  {props.kind === "portal" ? <CardView card={c as Card} t={props.t} lang={lang} onDone={note} onSend={send} /> : <PartnerCardView card={c as PartnerCard} t={props.t} lang={lang} onDone={note} />}
-                </div>
+      <button className="ws-sidetoggle" onClick={() => setSideOpen((o) => !o)} aria-expanded={sideOpen} aria-label={t.history}>☰</button>
+
+      <section className="ws-main">
+        {empty ? (
+          <div className="ws-empty">
+            <img src="/brand/symbol.svg" alt="" width={40} height={40} className="ws-mark" />
+            <h1>{greeting(lang, name)}</h1>
+            <p className="muted">{w.sub[side]}</p>
+            {composer}
+            <div className="ws-tiles">
+              {w.tiles[side].map((x) => (
+                <button key={x.title} className="ws-tile" onClick={() => send(x.ask)} disabled={pending}><span aria-hidden>{x.icon}</span>{x.title}</button>
               ))}
             </div>
-          ))}
-          {pending && <div className="pturn assistant"><div className="msg them muted">{t.thinking}</div></div>}
-        </div>
-        <div className="row chips" style={{ flexWrap: "wrap", gap: 6, margin: "8px 0" }}>
-          {t.chips.map((c) => <button key={c} className="chip" onClick={() => send(c)} disabled={pending}>{c}</button>)}
-        </div>
-        <form className="pinput" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-          <label className="sr-only" htmlFor="portal-input">{t.placeholder}</label>
-          <textarea
-            id="portal-input"
-            rows={2}
-            value={input}
-            placeholder={t.placeholder}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-          />
-          <div className="row" style={{ gap: 6 }}>
-            {props.kind === "portal" && (
-              <>
-                <input ref={fileInput} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.md,.docx,.xlsx" onChange={(e) => attach(e.target.files?.[0])} />
-                <button type="button" className="btn" onClick={() => fileInput.current?.click()} aria-label={props.t.attach} title={props.t.attach} disabled={pending}>📎</button>
-              </>
-            )}
-            <button type="button" className="btn" onClick={listen} aria-label={t.speak} title={t.speak} aria-pressed={listening}>🎤</button>
-            <button className="btn primary" disabled={pending}>{t.send}</button>
+            {waiting && <div className="ws-waiting"><div className="ws-label">{w.waiting}</div>{waiting}</div>}
+            <div className="ws-disclosure muted">✦ {w.disclosure[side]}</div>
           </div>
-        </form>
-        <div className="muted small" style={{ marginTop: 6 }}>✦ {t.disclosure}</div>
+        ) : (
+          <>
+            <div className="ws-log" ref={log} aria-live="polite">
+              {msgs.map((m, i) => (
+                <div key={i} className={`ws-turn ${m.role} fade-in`}>
+                  {m.role === "user" ? (
+                    <div className="ws-you">{m.text}</div>
+                  ) : (
+                    <div className="ws-ai">
+                      <img src="/brand/symbol.svg" alt="" width={24} height={24} className="ws-avatar" />
+                      <div className="ws-body">
+                        <div className="ws-text"><Rich text={m.text} /></div>
+                        {m.cards?.map((c, j) => (
+                          <div key={j} className="pcardwrap">
+                            {props.kind === "portal" ? <CardView card={c as Card} t={props.t} lang={lang} onDone={note} onSend={send} /> : <PartnerCardView card={c as PartnerCard} t={props.t} lang={lang} onDone={note} onSend={send} />}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {pending && (
+                <div className="ws-turn assistant">
+                  <div className="ws-ai"><img src="/brand/symbol.svg" alt="" width={24} height={24} className="ws-avatar" /><div className="ws-typing" aria-label={t.thinking}><span /><span /><span /></div></div>
+                </div>
+              )}
+            </div>
+            <div className="ws-dock">
+              {composer}
+              <div className="ws-disclosure muted">✦ {w.disclosure[side]}</div>
+            </div>
+          </>
+        )}
+        {dragging && <div className="ws-drop" aria-hidden><div>📎 {w.drop}</div></div>}
       </section>
     </div>
   );

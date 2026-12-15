@@ -222,6 +222,15 @@ export async function notifyEvent(db: Db, e: Event) {
       else if (r.reply) await queue(db, to, "customReply", { problem, reply: r.reply }, e.id);
       return;
     }
+    // chat workspace: the team sent a file; the customer's people or the partner get the link to their chat
+    case "workspace.file_sent": {
+      const note = p.note ? `\n\n${String(p.note).slice(0, 500)}` : "";
+      if (p.partnerId) {
+        const r = await partnerPerson(db, String(p.partnerId));
+        if (r) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/partner?ask=files` }, e.id);
+      } else for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/portal?ask=files` }, e.id);
+      return;
+    }
     case "lead.captured": {
       const [l] = await db.select().from(leads).where(eq(leads.id, id!));
       // a dedicated-solution request gets its own transactional email (custom_request.created), no newsletter opt-in

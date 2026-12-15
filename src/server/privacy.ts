@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
-import { account, contacts, customerRequests, leads, memberships, notifications, portalMessages, portalThreads, projectInputs, prospects, session, user } from "@/db/schema";
+import { account, contacts, customerRequests, leads, memberships, notifications, portalMessages, portalThreads, projectInputs, prospects, session, user, workspaceFiles } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -29,6 +29,9 @@ export async function eraseCustomer(db: Db, actor: Actor, orgId: string, request
     await tx.delete(portalThreads).where(eq(portalThreads.orgId, orgId));
     const keys = (await tx.select({ k: projectInputs.fileKey }).from(projectInputs).where(eq(projectInputs.orgId, orgId))).map((r) => r.k).filter((k): k is string => Boolean(k));
     const files = await tx.update(projectInputs).set({ text: null, cleanText: null, fileKey: null, status: "withheld" }).where(eq(projectInputs.orgId, orgId)).returning({ id: projectInputs.id });
+    // files sent through the chat workspace (either way) go with the rest of the conversation
+    const shared = await tx.delete(workspaceFiles).where(eq(workspaceFiles.orgId, orgId)).returning({ k: workspaceFiles.fileKey });
+    keys.push(...shared.map((r) => r.k));
     await tx.update(customerRequests).set({ text: "[erased]" }).where(and(eq(customerRequests.orgId, orgId)));
     if (emails.length) {
       await tx.delete(contacts).where(inArray(contacts.email, emails));
@@ -42,7 +45,7 @@ export async function eraseCustomer(db: Db, actor: Actor, orgId: string, request
     // the company brain keeps business facts (costs, contracts, suppliers); its people and the work about them go
     const personaPeople = await erasePersonaPeople(tx, orgId);
     if (requestId) await tx.update(customerRequests).set({ status: "done", reply: "Your personal data was erased. Contracts and invoices are kept as the law requires (10 years)." }).where(eq(customerRequests.id, requestId));
-    const facts = { people: ids.length, materials: files.length, personaPeople };
+    const facts = { people: ids.length, materials: files.length + shared.length, personaPeople };
     await emit(tx, actor, "data.erased", { type: "organization", id: orgId }, facts);
     await audit(tx, actor, "data.erased", { type: "organization", id: orgId }, null, facts);
     return { ...facts, keys };

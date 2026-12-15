@@ -13,6 +13,12 @@ import { openComplaintFor, type Step } from "./complaints";
 import { NOTICE_DAYS } from "./service";
 import { personaCopy } from "@/config/persona-copy";
 import { companyFile } from "./persona";
+import { contractsFor } from "./contracts";
+import { getCompany, invoicesFor, qrSvg } from "./finance";
+import { paymentsFromEnv } from "@/providers/payments";
+import { workspaceCopy } from "@/config/workspace-copy";
+import { BRAND } from "@/mock/data";
+import { filesFor, type WorkspaceFile } from "./workspace";
 
 const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
@@ -24,7 +30,7 @@ const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-
  * comes from the multilingual word rules below; with a key Claude picks the intent and cards (portal-advisor.ts).
  */
 
-export const INTENTS = ["complaint", "cancel", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
+export const INTENTS = ["complaint", "cancel", "files", "contract", "about", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export type Card =
@@ -40,24 +46,35 @@ export type Card =
   | { type: "next"; data: NonNullable<Awaited<ReturnType<typeof nextStep>>> }
   | { type: "requests"; data: { id: string; kind: string; text: string; status: string; reply: string | null; createdAt: string; priceBy?: string | null }[] }
   | { type: "confirm"; kind: RequestKind; text: string }
+  | { type: "files"; data: WorkspaceFile[] }
+  | { type: "teach"; data: { fileId: string; name: string } }
+  | { type: "contracts"; data: ContractCardData[] }
+  | { type: "invoices"; data: InvoiceCardData[] }
   | { type: "link"; href: string; label: string };
 
 export type Reply = { text: string; cards: Card[] };
+export type ContractCardData = { id: string; title: string; status: string; signedAt: string | null; href: string };
+export type InvoiceCardData = { id: string; kind: string; title: string; totalEur: number; status: string; dueAt: string; paidAt: string | null; number: string | null; reference: string; holder: string | null; iban: string | null; bic: string | null; qr: string | null };
 
 // Order matters: the first rule that matches wins.
 const RULES: [Intent, RegExp][] = [
   ["complaint", /non (sono|siamo) soddisf|insoddisf|delus|not (happy|satisfied)|unhappy|disappointed|dissatisf|nicht zufrieden|unzufrieden|enttausch|راضی نیستم|راضی نیستیم|ناراضی/],
   // leaving: the reason is asked on the card (complaints first: "not satisfied" goes to the fix ladder)
   ["cancel", /disdi(re|co|ciamo)|disdett|annullare (l.?)?abbonament|cancel(l?ing)? (my |our |the )?(subscription|service|plan|contract)|(end|stop) (my |our |the )?(subscription|service)|kundig|abo beenden|vertrag beenden|abonnement beenden|لغو (اشتراک|سرویس|قرارداد)|اشتراک.{0,20}لغو|(می.?خواهم|میخوام) لغو/],
+  // the chat workspace (2026-12-15): files both ways, the contract, payments, questions about us
+  ["files", /\bfiles\b|\bi file\b|file condivis|dateien|فایل.?ها/],
+  ["about", /chi siete|cosa fate|cosa potete fare|who are you|what (do|can) you do|what does your company|wer sind sie|was (machen|konnen) sie|شما کی هستید|شما چه|چه کاری می.?توانید|چه کار می.?کنید/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
   // the Persona (customer name since 2026-12-10; old words still match): before "materials", which also matches "file"
   ["company", /(my|our|company'?s?) persona|persona (of|della|ihres|unseres|meines)|(la (mia|nostra|vostra)|meine|unsere|ihre) persona|gemello digitale|digital(er)? (twin|zwilling)|fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|پرسونا|همزاد|مغز|پرونده|مشخصات شرکت/],
+  // after "company": "add to my file: gas contract…" is a Persona fact, not our contract
+  ["contract", /contratt|contract|vertrag|قرارداد/],
   ["approvals", /approv|conferm|aspett|in attesa|waiting|pending|sign.?off|freigab|bestatig|wartet|تا\u0654?یید|منتظر/],
   ["materials", /material|document|allegat|allego|file|cosa vi serve|cosa serve|what do you need|send you|unterlagen|dokument|was brauchen sie|مدارک|فایل|سند|چه چیزی لازم|چی لازم/],
   ["goals", /obiettiv|traguard|goal|target|ziel|هدف/],
   ["projects", /progett|a che punto|avanzament|project|progress|how far|projekt|fortschritt|wie weit|پروژه|پیشرفت|کجای کار/],
   ["next", /prossim|dopo|cosa conviene|next|what should|grow|crescere|nachst|als nachstes|wachsen|قدم بعد|بعدی|رشد|ارتقا|upgrade/],
-  ["billing", /fattur|pagament|canone|bolletta|invoice|payment|billing|fee|rechnung|zahlung|gebuhr|فاکتور|پرداخت|هزینه|قرارداد|contratt|contract|vertrag/],
+  ["billing", /fattur|pagament|pagare|canone|bolletta|invoice|payment|\bpay\b|billing|fee|rechnung|zahlung|zahle|gebuhr|فاکتور|پرداخت|هزینه/],
   ["data", /\bdati\b|gdpr|privacy|esport|cancell|\bdata\b|export|delete|datenschutz|daten|losch|داده|حذف|حریم/],
   ["requests", /richiest|ticket|request|anfrage|درخواست/],
   ["services", /serviz|abbonament|service|subscription|leistung|dienst|خدمات|سرویس/],
@@ -87,11 +104,46 @@ export async function approvalCards(db: Db, orgId: string) {
   });
 }
 
+/** Contracts for the chat: open ones first, cancelled ones left out. */
+export async function contractCards(db: Db, who: { orgId?: string; partnerId?: string }): Promise<ContractCardData[]> {
+  const base = who.partnerId ? "/partner/contract" : "/portal/contract";
+  return (await contractsFor(db, who))
+    .filter((c) => c.status !== "cancelled")
+    .sort((a, b) => Number(b.status === "sent") - Number(a.status === "sent"))
+    .slice(0, 5)
+    .map((c) => ({ id: c.id, title: c.title, status: c.status, signedAt: c.signedAt?.toISOString() ?? null, href: `${base}/${c.id}` }));
+}
+
+/** Payments for the chat: what is open (with bank details and the QR code for banking apps), then the last paid ones. */
+export async function invoiceCards(db: Db, orgId: string): Promise<InvoiceCardData[]> {
+  const [all, co] = await Promise.all([invoicesFor(db, orgId), getCompany(db)]);
+  const open = all.filter((i) => i.status === "requested");
+  const done = all.filter((i) => i.status === "paid" || i.status === "issued").slice(0, 3);
+  const pay = paymentsFromEnv();
+  return Promise.all(
+    [...open, ...done].map(async (i) => {
+      const payload = i.status === "requested" && co ? (await pay.howToPay(co, i)).qrPayload : null;
+      return { id: i.id, kind: i.kind, title: i.title, totalEur: i.totalEur, status: i.status, dueAt: i.dueAt.toISOString(), paidAt: i.paidAt?.toISOString() ?? null, number: i.number, reference: i.reference, holder: co?.legalName ?? null, iban: co?.iban ?? null, bic: co?.bic ?? null, qr: payload ? await qrSvg(payload) : null };
+    }),
+  );
+}
+
 export async function replyFor(db: Db, orgId: string, lang: string, intent: Intent, userText: string): Promise<Reply> {
   const c = portalCopy(lang).r;
   const j = journeyCopy(lang);
   const p = portalCopy(lang);
+  const w = workspaceCopy(lang);
   switch (intent) {
+    case "files": {
+      const f = await filesFor(db, { orgId });
+      return { text: f.length ? w.filesReply : w.filesNone, cards: f.length ? [{ type: "files", data: f }] : [] };
+    }
+    case "contract": {
+      const k = await contractCards(db, { orgId });
+      return { text: k.length ? w.contracts.reply : w.contracts.none, cards: k.length ? [{ type: "contracts", data: k }] : [] };
+    }
+    case "about":
+      return { text: w.about.replace("{name}", BRAND), cards: [] };
     case "results": {
       const r = await results(db, orgId);
       return { text: r.month.eur ? c.results.replace("{eur}", fmtEur(r.month.eur, lang)).replace("{fee}", fmtEur(r.feeEur, lang)) : c.resultsNone, cards: [{ type: "results", data: r }] };
@@ -149,8 +201,11 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
     case "support":
       return { text: c.confirmSupport, cards: [{ type: "confirm", kind: "support", text: userText }] };
     case "billing": {
+      // payments in the conversation (2026-12-15): what is open with bank details and QR, the last paid ones
+      const inv = await invoiceCards(db, orgId);
+      if (inv.length) return { text: w.invoices.reply, cards: [{ type: "invoices", data: inv }] };
       const r = await results(db, orgId);
-      return { text: c.billing.replace("{fee}", fmtEur(r.feeEur, lang)), cards: [{ type: "link", href: "/portal/billing", label: p.nav.billing }] };
+      return { text: r.feeEur ? `${c.billing.replace("{fee}", fmtEur(r.feeEur, lang))} ${w.invoices.none}` : w.invoices.none, cards: [{ type: "link", href: "/portal/billing", label: p.nav.billing }] };
     }
     case "data":
       return { text: c.data, cards: [{ type: "link", href: "/portal/data", label: p.nav.data }] };
@@ -217,13 +272,14 @@ export async function materialTurn(db: Db, actor: Actor, orgId: string, lang: st
   return { text: await nextAsk(db, orgId, lang, c.gotInput), cards: [] };
 }
 
-/** A file from the chat's 📎: it answers the open question, else the first thing we still need. */
-export async function materialFile(db: Db, actor: Actor, orgId: string, lang: string, file: { name: string; type: string; bytes: Uint8Array }, lastBotText?: string): Promise<Reply> {
+/** A file from the chat's 📎 right after we asked for a project input: it answers that question. */
+export async function materialFile(db: Db, actor: Actor, orgId: string, lang: string, file: { name: string; type: string; bytes: Uint8Array }, lastBotText?: string): Promise<Reply | null> {
   const c = portalCopy(lang).r;
   const asked = askedLabel(lastBotText, lang);
-  const first = (await customerNeeds(db, orgId, lang))[0]?.needs[0]?.text ?? null;
-  const need = await findNeed(db, orgId, lang, asked ?? first);
-  if (!need) return { text: c.noProject, cards: [] };
+  // only an answer to "please send «…»" is project material; any other file goes to the team (workspace.ts)
+  if (!asked) return null;
+  const need = await findNeed(db, orgId, lang, asked);
+  if (!need) return null;
   const row = await addInput(db, actor, { projectId: need.projectId, label: need.label, source: "file", file }, orgId);
   return { text: await nextAsk(db, orgId, lang, row.status === "check" ? c.fileCheck : c.gotInput), cards: [] };
 }

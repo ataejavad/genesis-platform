@@ -12,6 +12,8 @@ import { AppError } from "@/server/errors";
 import { type PartnerCard, partnerReply } from "@/server/partner-chat";
 import { addDocument, addService, deliver, removeService, respondOffer, sendPartnerMessage, setCapacity, setPartnerIban, setPartnerLocale } from "@/server/partners";
 import { saveTurn, threadMessages } from "@/server/portal";
+import { workspaceFileReply } from "@/server/workspace";
+import { workspaceCopy } from "@/config/workspace-copy";
 
 // Partner portal actions. The partner id always comes from the session, never from the browser.
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
@@ -114,4 +116,36 @@ export async function savePayoutAccount(_: string | null, f: FormData): Promise<
   }
   refresh();
   return "saved";
+}
+
+/** A file dropped into the partner's chat: kept for the team, answered in the conversation (workspace 2026-12-15). */
+export async function sendFile(threadId: string | null, form: FormData) {
+  const { user, partner, lang, viewingAs } = await requirePartner();
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0 || viewingAs || !partner.orgId) return null;
+  const db = getDb();
+  let reply: { text: string; cards: PartnerCard[] };
+  try {
+    const r = await workspaceFileReply(db, actorOf(user.id), { orgId: partner.orgId, partnerId: partner.id }, lang, { name: file.name.slice(0, 200), type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }, String(form.get("note") ?? "").trim().slice(0, 1000) || null, threadId);
+    // partners have no Persona card yet: only the files between us
+    reply = { text: r.text, cards: r.cards.filter((c): c is Extract<PartnerCard, { type: "files" }> => c.type === "files") };
+  } catch {
+    reply = { text: workspaceCopy(lang).fileBad, cards: [] };
+  }
+  const saved = await saveTurn(db, partner.orgId, user.id, threadId, `📎 ${file.name}`, reply);
+  return { threadId: saved.threadId, text: reply.text, cards: reply.cards };
+}
+
+/** The partner pressed "Add service" on a service card from the chat. */
+export async function addServiceFromChat(d: { title: string; priceModel: string; priceEur: number; deliveryDays: number }) {
+  const { user, partner, lang, viewingAs } = await requirePartner();
+  if (viewingAs) return { ok: false, text: "" };
+  try {
+    await addService(getDb(), actorOf(user.id), partner.id, { title: d.title, skills: [], priceModel: d.priceModel as "fixed", priceEur: Math.round(d.priceEur), deliveryDays: Math.round(d.deliveryDays) });
+  } catch (err) {
+    if (err instanceof Error && err.name === "ZodError") return { ok: false, text: workspaceCopy(lang).partner.serviceAsk };
+    throw err;
+  }
+  refresh();
+  return { ok: true, text: workspaceCopy(lang).partner.service.added };
 }

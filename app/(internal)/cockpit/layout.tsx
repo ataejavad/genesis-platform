@@ -32,6 +32,7 @@ export default async function CockpitLayout({ children }: { children: React.Reac
       { href: "/cockpit/radar", label: "Solutions radar", icon: "📡", count: count("radar") },
       { href: "/cockpit/crm", label: "CRM", icon: "📇" },
       { href: "/cockpit/customers", label: "Customers", icon: "🏢" },
+      { href: "/cockpit/files", label: "Workspace files", icon: "📎", count: count("files") },
       { href: "/cockpit/personas", label: "Company brains", icon: "🧠" },
       { href: "/cockpit/catalog", label: "Marketplace catalogue", icon: "🛒" },
     ] },

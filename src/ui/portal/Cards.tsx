@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { cancelNow, complainNow, confirmBrief, decide, orderPackage, sendRequest } from "./actions";
+import { cancelNow, complainNow, confirmBrief, decide, orderPackage, sendRequest, teachFromFile } from "./actions";
 import { journeyCopy } from "@/config/journey-copy";
 import { fmtEur, fmtNum, NUM_LOCALE, type PortalCopy } from "@/config/portal-copy";
 import { metricHow, metricLabel } from "@/server/portal-metrics";
 import type { Card } from "@/server/portal-chat";
+import { ContractsCard, FilesCard, InvoicesCard, TeachCard } from "./WorkspaceCards";
 
 type P = { t: PortalCopy; lang: string };
 const num = fmtNum;
@@ -297,6 +298,10 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "brief": return <BriefCard data={card.data} t={t} lang={lang} onDone={onDone} />;
     case "complaint": return <ComplaintCard data={card.data} t={t} lang={lang} onDone={onDone} />;
     case "cancel": return <CancelCard data={card.data} t={t} lang={lang} onDone={onDone} />;
+    case "files": return <FilesCard data={card.data} lang={lang} />;
+    case "teach": return <TeachCard data={card.data} lang={lang} onTeach={teachFromFile} onDone={onDone} />;
+    case "contracts": return <ContractsCard data={card.data} lang={lang} />;
+    case "invoices": return <InvoicesCard data={card.data} lang={lang} />;
     case "link": return <Link className="btn sm" href={card.href}>{card.label} →</Link>;
   }
 }

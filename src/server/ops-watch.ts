@@ -1,3 +1,4 @@
+import { unseenInbound } from "./workspace";
 import { and, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, leads, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
@@ -34,6 +35,7 @@ export const WATCH = {
   approvalHours: 48, // change requests and other customer approvals (milestones have their own reminder)
   orderHours: 24, // a new order becomes a project within a day
   inputHours: 24, // a customer file waiting for our check blocks the partners
+  workspaceFileHours: 24, // a file sent into the chat workspace is opened and answered within a working day
   contractHours: 72, // a contract sent and not signed: nothing starts until it is (call them)
   payoutLeadHours: 24, // payout due tomorrow or overdue
   documentDays: 14, // partner document expires soon
@@ -83,6 +85,8 @@ export async function opsWatch(db: Db, now = new Date()) {
   const reqs = await db.select({ id: customerRequests.id, kind: customerRequests.kind, at: customerRequests.createdAt }).from(customerRequests).where(and(eq(customerRequests.status, "open"), lt(customerRequests.createdAt, before(WATCH.requestHours)), realOrg(customerRequests.orgId)));
   for (const r of reqs) items.push({ key: `request:${r.id}`, kind: "request", text: r.kind === "solution" || r.kind === "change" ? `We promised a price in 24h, now ${age(now, r.at)}h: ${r.kind === "change" ? "extra change" : "new problem"} not quoted. To do: send the price in Cockpit › Customers` : `Customer request (${r.kind}) unanswered for ${age(now, r.at)}h. To do: answer it in Cockpit › Customers`, link: "/cockpit/customers" });
 
+  // Chat workspace: a file a customer or partner sent us that nobody opened within a working day.
+  for (const f of await unseenInbound(db, now, WATCH.workspaceFileHours)) items.push({ key: `workspace_file:${f.id}`, kind: "request", text: `A ${f.partnerId ? "partner" : "customer"} sent "${f.name}" ${age(now, f.createdAt)}h ago and nobody opened it. To do: open it in Cockpit › Workspace files and answer`, link: "/cockpit/files" });
   // complaint steps past their deadline (free fix 3 days, new partner 7 days, Javad 1 working day)
   // Site chat "talk to a person": flagged after a working day, for two days (no "answered" mark on leads yet).
   const asked = await db.select({ id: leads.id, industry: leads.industry, country: leads.country, at: leads.createdAt }).from(leads).where(and(eq(leads.hook, "chat-human"), lt(leads.createdAt, before(WATCH.chatHumanHours)), gte(leads.createdAt, before(WATCH.chatHumanHours * 3)), isNull(leads.unsubscribedAt)));

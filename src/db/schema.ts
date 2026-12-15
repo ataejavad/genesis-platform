@@ -855,6 +855,31 @@ export const partnerMessages = pgTable(
   (t) => [index("partner_messages_partner_idx").on(t.partnerId, t.createdAt)],
 );
 
+// Files exchanged in the chat workspace (Javad 2026-12-15: every give-and-take of files goes through the chat).
+// One row per file, in either direction, for a customer company or a partner (org_id = the partner's own org).
+export const workspaceFiles = pgTable(
+  "workspace_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // in = they sent it to us, out = we sent it to them
+    direction: text("direction").notNull(),
+    name: text("name").notNull(),
+    type: text("type").notNull(),
+    size: integer("size").notNull(),
+    fileKey: text("file_key").notNull(),
+    note: text("note"),
+    threadId: uuid("thread_id"),
+    createdBy: text("created_by").notNull(),
+    // in: when someone of the team opened it; out: when they opened it
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("workspace_files_org_idx").on(t.orgId, t.createdAt)],
+);
+
 /* ───────────── Delivery: protocols, packages, orders, projects (step 7, doc 15 §6د, §6د2) ───────────── */
 
 // One acceptance criterion: outcome, not method (freelancers decide how). Checked by a rule, the QA judge or a person.
