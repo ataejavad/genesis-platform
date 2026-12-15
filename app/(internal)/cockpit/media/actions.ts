@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { AppError } from "@/server/errors";
-import { confirmMediaPosted, decideMedia, editMedia, recordSocialStats } from "@/server/media";
+import { confirmMediaPosted, decideMedia, editMedia, recordSocialStats, setLinkedinPosting } from "@/server/media";
 
 // Cockpit actions for the media engine: the same module functions the phone buttons call, audited there.
 async function run(fn: (actor: { type: "user"; id: string }) => Promise<unknown>) {
@@ -31,6 +31,9 @@ export async function edit(f: FormData) {
 }
 export async function posted(f: FormData) {
   await run((a) => confirmMediaPosted(getDb(), a, str(f, "id"), str(f, "op") === "posted"));
+}
+export async function linkedinPosting(f: FormData) {
+  await run((a) => setLinkedinPosting(getDb(), a, str(f, "on") === "1"));
 }
 export async function recordReach(f: FormData) {
   await run(async (a) => {

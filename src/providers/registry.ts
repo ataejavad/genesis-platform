@@ -144,7 +144,8 @@ export const KINDS: KindDef[] = [
     why: "approved LinkedIn posts and video scripts reach the network",
     env: "SOCIAL_PROVIDER",
     options: [
-      { id: "manual", label: "One-tap hand-over: the phone gets a link that opens LinkedIn with the post written; you press Post", keys: [], state: "ready", fallback: true },
+      { id: "manual", label: "Hand-over: the phone gets the text to copy and a button to the company page composer; you paste and press Post", keys: [], state: "ready", fallback: true },
+      { id: "agent", label: "Our posting agent: Claude posts on the company page and your profile in your Chrome, then confirms with the post links", keys: [], state: "ready", fallback: true, note: "Free; needs Chrome with the Claude extension on at posting time. Set SOCIAL_PROVIDER=agent." },
       { id: "linkedin", label: "LinkedIn API (Share on LinkedIn, personal profile)", keys: ["LINKEDIN_ACCESS_TOKEN", "LINKEDIN_PERSON_URN"], state: "planned", note: "Needs a LinkedIn developer app linked to a company page; the token expires every 60 days." },
       { id: "mock", label: "Mock (tests)", keys: [], state: "ready", fallback: true },
     ],

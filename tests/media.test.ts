@@ -4,9 +4,9 @@ import type { WriterInput, WriterOut } from "@/agents/media-writer";
 import { MEDIA } from "@/config/media";
 import { agentRuns, events, leads, mediaPosts, notifications, radarItems, socialStats } from "@/db/schema";
 import { type ApprovalPress, mockAdminChat } from "@/providers/admin-chat";
-import { mockPublisher } from "@/providers/social";
+import { mockPublisher, socialFromEnv } from "@/providers/social";
 import { handlePress, sendWaitingAsks } from "@/server/admin-chat";
-import { confirmMediaPosted, decideMedia, editMedia, hookIssues, nextFree, shareUrlOf, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
+import { agentPosted, agentQueue, confirmMediaPosted, decideMedia, editMedia, hookIssues, linkedinPostingOn, nextFree, setLinkedinPosting, shareUrlOf, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -265,5 +265,46 @@ describe("media engine", () => {
     const sat = new Date("2026-11-28T09:00:00Z");
     const next = await nextFree(db, { ...post, id: "00000000-0000-0000-0000-000000000000", status: "draft", scheduledFor: sat, position: 300 }, new Date("2026-11-27T10:00:00Z"));
     expect(next.toISOString()).toBe("2026-11-30T07:30:00.000Z");
+  });
+
+  it("Javad's LinkedIn switch holds every post; our posting agent posts only with proof links and no phone card", async () => {
+    await weeklyDrafts(db, monday, { write: writer().write });
+    const post = (await all()).find((p) => p.channel === "linkedin" && p.position === 0)!;
+    await decideMedia(db, javad, post.id, true, undefined, monday);
+    const at = new Date(post.scheduledFor!.getTime() + 60e3);
+    const agent = socialFromEnv({ SOCIAL_PROVIDER: "agent" });
+    expect(agent.provider).toBe("agent");
+    // paused: nothing is handed out, the agent gets nothing
+    await setLinkedinPosting(db, javad, false);
+    expect(await linkedinPostingOn(db)).toBe(false);
+    expect(await publishDue(db, agent, at)).toMatchObject({ handed: 0, paused: true });
+    expect(await agentQueue(db, at)).toEqual({ paused: true, posts: [] });
+    // on: handed to the agent, no card on the phone
+    await setLinkedinPosting(db, javad, true);
+    expect((await publishDue(db, agent, at)).handed).toBe(1);
+    const q = await agentQueue(db, at);
+    expect(q.posts.map((p) => p.id)).toEqual([post.id]);
+    expect(q.posts[0].pageText).toContain(`from=media-${post.id.slice(0, 8)}`);
+    const chat = mockAdminChat();
+    await sendWaitingAsks(db, chat, 20);
+    expect(chat.decisions.some((d) => d.title.includes("وقت پست لینکدین"))).toBe(false);
+    // the agent must prove the post is live
+    const bot = { type: "agent", id: "linkedin-poster", apiKeyId: "k1" } as const;
+    await expect(agentPosted(db, bot, post.id, { pageUrl: "https://example.com/x" })).rejects.toThrow(/LinkedIn post URLs/);
+    const page = "https://www.linkedin.com/feed/update/urn:li:activity:1/";
+    const r = await agentPosted(db, bot, post.id, { pageUrl: page, profileUrl: "https://www.linkedin.com/feed/update/urn:li:activity:2/" }, at);
+    expect(r).toMatchObject({ status: "posted", publishedRef: page });
+    await expect(agentPosted(db, bot, post.id, { pageUrl: page }, at)).rejects.toThrow(/nothing waiting/);
+    expect((await db.select().from(events)).filter((e) => e.type === "media.published")).toHaveLength(1);
+  });
+
+  it("approved posts that waited out a pause step aside instead of flooding LinkedIn", async () => {
+    await weeklyDrafts(db, monday, { write: writer().write });
+    const post = (await all()).find((p) => p.channel === "linkedin" && p.position === 0)!;
+    await decideMedia(db, javad, post.id, true, undefined, monday);
+    await setLinkedinPosting(db, javad, false);
+    const later = new Date(post.scheduledFor!.getTime() + (MEDIA.handedExpireDays + 1) * 24 * HOUR);
+    await setLinkedinPosting(db, javad, true);
+    expect(await publishDue(db, mockPublisher(), later)).toMatchObject({ expired: 1, handed: 0 });
   });
 });

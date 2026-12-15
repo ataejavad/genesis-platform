@@ -41,6 +41,9 @@ export const MEDIA = {
   handedHours: 48,
   /** a handed-over post nobody posted after this many days is stale news: it steps aside so the queue never piles up */
   handedExpireDays: 4,
+  /** Javad's switch for posting on LinkedIn (Cockpit › Media). Off = approved posts wait; nothing reaches LinkedIn or the phone.
+   *  Off since 2026-12-15 (Javad: "post nothing for now, the content is not consistent yet; I'll tell you when"). */
+  linkedinSwitch: "media:linkedin",
   /** drafts not decided after this many hours: ops-watch reminds (the week's posts lose their slot) */
   draftHours: 72,
 };

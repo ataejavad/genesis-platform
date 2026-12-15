@@ -232,7 +232,9 @@ function mediaAsk(p: MediaRow): Omit<DecisionAsk, "ref"> {
 
 const mediaKind: Kind = {
   async pending(db) {
-    const rows = await db.select().from(mediaPosts).where(inArray(mediaPosts.status, ["draft", "handed"])).orderBy(asc(mediaPosts.scheduledFor), asc(mediaPosts.createdAt));
+    const rows = (await db.select().from(mediaPosts).where(inArray(mediaPosts.status, ["draft", "handed"])).orderBy(asc(mediaPosts.scheduledFor), asc(mediaPosts.createdAt)))
+      // a post our posting agent publishes needs nothing from Javad's phone
+      .filter((p) => !(p.status === "handed" && p.publisher === "agent"));
     return rows.map((p) => ({ subjectId: p.id, fingerprint: mediaPrint(p), ask: mediaAsk(p) }));
   },
   async current(db, id) {

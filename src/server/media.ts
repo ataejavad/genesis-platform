@@ -14,6 +14,7 @@ import { audit, emit } from "./events";
 import { type HubResearch, allResearch } from "./hubs";
 import { leadUnsubscribeUrl, queue } from "./notify";
 import { romeDay, romeInstant } from "./orchestrator";
+import { getSwitch, setSwitch } from "./switches";
 
 /*
  * Media engine (doc 11; Javad "turn it on" 2026-11-21).
@@ -368,6 +369,44 @@ export async function editMedia(db: Db, actor: Actor, id: string, v: { title?: s
   });
 }
 
+/* ───────────── our posting agent (SOCIAL_PROVIDER=agent; steps in agents/linkedin-poster.md) ───────────── */
+
+/** What the posting agent must post now: handed LinkedIn pieces, both texts with the link, the image, oldest first. */
+export async function agentQueue(db: Db, now = new Date()) {
+  if (!(await linkedinPostingOn(db))) return { paused: true, posts: [] };
+  const rows = await db.select().from(mediaPosts).where(and(eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "handed"), lte(mediaPosts.scheduledFor, now))).orderBy(asc(mediaPosts.scheduledFor)).limit(5);
+  return {
+    paused: false,
+    pageComposer: MEDIA.linkedinPageComposer,
+    profileComposer: MEDIA.linkedinProfileComposer,
+    posts: rows.map((p) => ({
+      id: p.id,
+      title: p.title,
+      pageText: `${p.body}\n\n👉 ${ctaLink(p)}`,
+      profileText: `${p.bodyPersonal ?? personalFallback(p.body)}\n\n👉 ${ctaLink(p)}`,
+      imageUrl: p.imageUrl ? (p.imageUrl.startsWith("http") ? p.imageUrl : `${planEnv().appUrl}${p.imageUrl}`) : null,
+      scheduledFor: p.scheduledFor,
+    })),
+  };
+}
+
+const LINKEDIN_POST = /^https:\/\/(www\.)?linkedin\.com\/(feed\/update|posts)\//;
+
+/** The agent reports a piece as live, with the links that prove it: the company-page post (required) and the profile post. */
+export async function agentPosted(db: Db, actor: Actor, id: string, v: { pageUrl?: unknown; profileUrl?: unknown }, now = new Date()) {
+  const pageUrl = String(v.pageUrl ?? "");
+  const profileUrl = v.profileUrl ? String(v.profileUrl) : null;
+  if (!LINKEDIN_POST.test(pageUrl) || (profileUrl && !LINKEDIN_POST.test(profileUrl))) throw new AppError(400, "invalid", "post links must be LinkedIn post URLs");
+  if (!(await linkedinPostingOn(db))) throw new AppError(423, "paused", "LinkedIn posting is paused");
+  return db.transaction(async (tx) => {
+    const [p] = await tx.update(mediaPosts).set({ status: "posted", publishedAt: now, publishedRef: pageUrl, publishedProfileRef: profileUrl }).where(and(eq(mediaPosts.id, id), eq(mediaPosts.status, "handed"), eq(mediaPosts.channel, "linkedin"))).returning();
+    if (!p) throw conflict("nothing waiting to be posted");
+    await emit(tx, actor, "media.published", { type: "media_post", id }, { channel: "linkedin", lang: p.lang, theme: p.theme, via: "agent", pageUrl, profileUrl });
+    await audit(tx, actor, "media.posted", { type: "media_post", id }, { status: "handed" }, { status: "posted", pageUrl, profileUrl });
+    return p;
+  });
+}
+
 /** Javad confirms he posted a handed-over piece (or skips it). */
 export async function confirmMediaPosted(db: Db, actor: Actor, id: string, posted: boolean, now = new Date()) {
   return db.transaction(async (tx) => {
@@ -408,19 +447,29 @@ async function sendIssue(tx: DbOrTx, p: Post) {
   return n;
 }
 
+/** Javad's LinkedIn switch (Cockpit › Media): a missing row means on; off holds every LinkedIn post (nothing is handed out). */
+export const linkedinPostingOn = async (db: DbOrTx) => (await getSwitch(db, MEDIA.linkedinSwitch))?.enabled !== false;
+export async function setLinkedinPosting(db: Db, actor: Actor, on: boolean, note?: string) {
+  await setSwitch(db, actor, MEDIA.linkedinSwitch, on, note ?? (on ? "LinkedIn posting on" : "LinkedIn posting paused"));
+}
+
 /** Every 10 minutes (outward, held by the emergency stop): approved pieces whose time has come go out. */
 export async function publishDue(db: Db, publisher: SocialPublisher, now = new Date()) {
-  const due = await db.select().from(mediaPosts).where(and(eq(mediaPosts.status, "approved"), lte(mediaPosts.scheduledFor, now))).orderBy(asc(mediaPosts.scheduledFor)).limit(10);
-  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, expired: 0, errors: [] as string[] };
   const actor: Actor = { type: "system", id: "media-publish" };
   // a LinkedIn post handed over and not posted for days is stale news: it steps aside, so the phone never holds a pile
   // of old posts (2026-12-15: 11 waited, none reached LinkedIn) and the newest one is the one to post
   const stale = await db
     .update(mediaPosts)
     .set({ status: "skipped", note: `not posted within ${MEDIA.handedExpireDays} days of its slot (stale)` })
-    .where(and(eq(mediaPosts.channel, "linkedin"), eq(mediaPosts.status, "handed"), lt(mediaPosts.scheduledFor, new Date(now.getTime() - MEDIA.handedExpireDays * DAY))))
+    // approved posts that waited out a pause are stale too: resuming never floods LinkedIn with old news
+    .where(and(eq(mediaPosts.channel, "linkedin"), inArray(mediaPosts.status, ["handed", "approved"]), lt(mediaPosts.scheduledFor, new Date(now.getTime() - MEDIA.handedExpireDays * DAY))))
     .returning({ id: mediaPosts.id });
-  for (const s of stale) await audit(db, actor, "media.skipped", { type: "media_post", id: s.id }, { status: "handed" }, { status: "skipped", reason: "stale" });
+  for (const s of stale) await audit(db, actor, "media.skipped", { type: "media_post", id: s.id }, null, { status: "skipped", reason: "stale" });
+  const linkedinOn = await linkedinPostingOn(db);
+  const due = (await db.select().from(mediaPosts).where(and(eq(mediaPosts.status, "approved"), lte(mediaPosts.scheduledFor, now))).orderBy(asc(mediaPosts.scheduledFor)).limit(20))
+    .filter((p) => linkedinOn || p.channel === "newsletter")
+    .slice(0, 10);
+  const out = { posted: 0, handed: 0, sent: 0, recipients: 0, expired: 0, paused: !linkedinOn, errors: [] as string[] };
   out.expired = stale.length;
   for (const p of due) {
     try {

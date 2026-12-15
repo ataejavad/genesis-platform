@@ -232,6 +232,13 @@
       "when": 1797148604847,
       "tag": "0032_future-research-starter",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797329323519,
+      "tag": "0033_media-linkedin-agent",
+      "breakpoints": true
     }
   ]
 }
