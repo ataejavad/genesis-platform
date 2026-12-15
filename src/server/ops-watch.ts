@@ -17,6 +17,7 @@ import { EVAL_MIN, lastEvals } from "./evals";
 import { networkBoard } from "./persona-network";
 import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
 import { realPeopleOnFreeModel } from "./chat-model";
+import { brokenConnections } from "./brain";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
 
 /*
@@ -87,6 +88,7 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const r of reqs) items.push({ key: `request:${r.id}`, kind: "request", text: r.kind === "solution" || r.kind === "change" ? `We promised a price in 24h, now ${age(now, r.at)}h: ${r.kind === "change" ? "extra change" : "new problem"} not quoted. To do: send the price in Cockpit › Customers` : `Customer request (${r.kind}) unanswered for ${age(now, r.at)}h. To do: answer it in Cockpit › Customers`, link: "/cockpit/customers" });
 
   // Chat workspace: a file a customer or partner sent us that nobody opened within a working day.
+  for (const c of await brokenConnections(db)) items.push({ key: `brain_conn:${c.id}`, kind: "request", text: `${c.name}'s ${c.connector === "mailbox" ? "mailbox" : c.connector === "team_chat" ? "Slack" : c.connector} connection to its Persona stopped working (${c.lastError ?? "error"}). To do: ask them in their chat to connect it again`, link: "/cockpit/personas" });
   // the chat runs on a free model (prompts may train it): real customers/partners get no AI until a paid one is set
   const free = await realPeopleOnFreeModel(db);
   if (free && free.customers + free.partners > 0) items.push({ key: `chat_model_free:${free.customers}:${free.partners}`, kind: "supply", text: `${free.customers} real customer(s) and ${free.partners} active partner(s) chat without AI: the chat model is a free tier (${free.model.label}). To do: set a paid model (GEMINI_PAID_TIER=1 or Claude key) and pick it in Cockpit › API & connections`, link: "/cockpit/api#chat-model" });

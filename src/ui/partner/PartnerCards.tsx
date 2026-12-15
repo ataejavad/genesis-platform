@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrainCardView } from "../portal/BrainCards";
 import { useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
 import { fmtEur, fmtNum } from "@/config/portal-copy";
@@ -152,6 +153,10 @@ export function PartnerCardView({ card, t, lang, onDone, onSend }: P & { card: P
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "profile": return <ProfileCard data={card.data} lang={lang} onSend={onSend} />;
     case "service": return <ServiceCard data={card.data} lang={lang} onAdd={addServiceFromChat} onDone={onDone} />;
+    case "choices":
+    case "learned":
+    case "fresh":
+    case "persona": return <BrainCardView card={card} lang={lang} side="partner" onSend={onSend} onDone={onDone} />;
   }
 }
 

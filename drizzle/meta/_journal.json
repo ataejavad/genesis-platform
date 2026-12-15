@@ -246,6 +246,13 @@
       "when": 1797330737839,
       "tag": "0034_workspace-files",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797336639545,
+      "tag": "0035_brain-connections",
+      "breakpoints": true
     }
   ]
 }

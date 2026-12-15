@@ -2,7 +2,7 @@
 // Words describe results, never tools (Javad 2026-10-23).
 
 const en = {
-  nav: { home: "Home", company: "Company file", results: "Results", services: "My services", requests: "Requests & help", billing: "Contract & billing", data: "My data", settings: "Settings & team" },
+  nav: { home: "Home", company: "Persona", results: "Results", services: "My services", requests: "Requests & help", billing: "Contract & billing", data: "My data", settings: "Settings & team" },
   door: "Customer dashboard",
   viewingAs: "You are viewing the dashboard as {company} (admin view).",
   newChat: "New conversation",
@@ -63,7 +63,7 @@ const en = {
 export type PortalCopy = typeof en;
 
 const it: PortalCopy = {
-  nav: { home: "Home", company: "Fascicolo", results: "Risultati", services: "I miei servizi", requests: "Richieste e aiuto", billing: "Contratto e fatture", data: "I miei dati", settings: "Impostazioni e team" },
+  nav: { home: "Home", company: "Persona", results: "Risultati", services: "I miei servizi", requests: "Richieste e aiuto", billing: "Contratto e fatture", data: "I miei dati", settings: "Impostazioni e team" },
   door: "Area clienti",
   viewingAs: "Stai vedendo l'area clienti come {company} (vista admin).",
   newChat: "Nuova conversazione",
@@ -122,7 +122,7 @@ const it: PortalCopy = {
 };
 
 const de: PortalCopy = {
-  nav: { home: "Start", company: "Firmenakte", results: "Ergebnisse", services: "Meine Leistungen", requests: "Anfragen & Hilfe", billing: "Vertrag & Rechnungen", data: "Meine Daten", settings: "Einstellungen & Team" },
+  nav: { home: "Start", company: "Persona", results: "Ergebnisse", services: "Meine Leistungen", requests: "Anfragen & Hilfe", billing: "Vertrag & Rechnungen", data: "Meine Daten", settings: "Einstellungen & Team" },
   door: "Kundenbereich",
   viewingAs: "Sie sehen den Kundenbereich als {company} (Admin-Ansicht).",
   newChat: "Neues Gespräch",
@@ -181,7 +181,7 @@ const de: PortalCopy = {
 };
 
 const fa: PortalCopy = {
-  nav: { home: "خانه", company: "پرونده‌ی شرکت", results: "نتیجه‌ها", services: "خدمات من", requests: "درخواست و پشتیبانی", billing: "قرارداد و فاکتور", data: "داده من", settings: "تنظیمات و تیم" },
+  nav: { home: "خانه", company: "پرسونا", results: "نتیجه‌ها", services: "خدمات من", requests: "درخواست و پشتیبانی", billing: "قرارداد و فاکتور", data: "داده من", settings: "تنظیمات و تیم" },
   door: "داشبورد مشتری",
   viewingAs: "داشبورد را به‌جای {company} می‌بینید (نمای مدیر).",
   newChat: "گفتگوی تازه",

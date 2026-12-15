@@ -1,3 +1,4 @@
+import type { BrainCard } from "./brain";
 import type { Db } from "@/db";
 import { partnerAdvisorTurn } from "@/agents/partner-advisor";
 import { chatAi, hideDetails, unhide } from "./chat-model";
@@ -38,7 +39,8 @@ export type PartnerCard =
   | { type: "files"; data: WorkspaceFile[] }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "profile"; data: ProfileCardData }
-  | { type: "service"; data: ServiceDraft };
+  | { type: "service"; data: ServiceDraft }
+  | BrainCard;
 
 export type ProfileCardData = { skills: string[]; services: { title: string; priceEur: number; priceModel: string }[]; capacity: number; contract: "signed" | "sent" | "none"; contractHref: string | null; iban: boolean; docs: { kind: string; status: string }[]; missing: ("contract" | "iban" | "services" | "docs")[] };
 export type ServiceDraft = { title: string; priceModel: "fixed" | "hourly" | "monthly"; priceEur: number; deliveryDays: number };

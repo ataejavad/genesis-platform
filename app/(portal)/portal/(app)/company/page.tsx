@@ -6,8 +6,11 @@ import { requireCustomer } from "@/lib/portal-auth";
 import { companyFile } from "@/server/persona";
 import { intakesOf, suggestionsOf } from "@/server/persona-intake";
 import { publicSide } from "@/server/persona-public";
-import { AskPersona, ClaimButton, FeedBox, KeepAll, ModuleAsk, PublicToggle, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
+import { AskPersona, ClaimButton, FeedBox, KeepAll, ModuleAsk, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
 import { PageHead } from "@/ui/Shell";
+import { brainCopy } from "@/config/brain-copy";
+import { canSee, connectionsOf, factsFor, linkedRecords, workPatterns } from "@/server/brain";
+import { ConnectionsPanel, VisibilitySelect } from "@/ui/portal/BrainPanels";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +22,16 @@ const BADGE: Record<string, string> = { active: "ok", interested: "warn", open: 
  * opens the home chat with the area named; the team or an agent turns it into facts. The outward Persona (public page,
  * Marketplace) is the paid level 5 (Javad 2026-12-13): without the plan the company asks for it.
  */
-export default async function CompanyFilePage() {
-  const { user, org, lang } = await requireCustomer();
+export default async function CompanyFilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { user, org, lang, role } = await requireCustomer();
+  const tab = (await searchParams).tab === "face" ? "face" : "ops";
   const c = personaCopy(lang);
+  const b = brainCopy(lang);
   const db = getDb();
   const f = await companyFile(db, { type: "user", id: user.id }, org.id, lang);
-  const [suggestions, intakes, outside] = await Promise.all([suggestionsOf(db, org.id), intakesOf(db, org.id, 5), publicSide(db, org.id)]);
+  const [suggestions, intakes, outside, linked, work, conns, publicFacts] = await Promise.all([suggestionsOf(db, org.id), intakesOf(db, org.id, 5), publicSide(db, org.id), linkedRecords(db, { orgId: org.id }), workPatterns(db, { orgId: org.id }), connectionsOf(db, org.id), factsFor(db, org.id, "outside")]);
+  // managers see "managers only" facts; everyone else in the company does not (4 visibility levels)
+  const viewer = role === "owner" ? "manager" : "member";
   const brand = process.env.SITE_NAME ?? "Legend Partner";
   const locale = { it: "it-it", de: "de-de", fa: "fa-ir" }[lang] ?? "en-gb";
   const day = (d: Date) => new Intl.DateTimeFormat(NUM_LOCALE[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" }).format(d);
@@ -33,8 +40,39 @@ export default async function CompanyFilePage() {
   const people = new Map(f.people.map((p) => [p.id, p]));
   return (
     <main className="stack" style={{ maxWidth: 960 }}>
-      <PageHead title={`🗂️ ${c.title}`} sub={c.sub} />
+      <PageHead title={`🧠 Persona`} sub={tab === "ops" ? b.tabs.opsSub : b.tabs.faceSub} />
+      <nav className="ptabs" aria-label="Persona">
+        <a href="/portal/company?tab=ops" className={tab === "ops" ? "on" : ""} aria-current={tab === "ops" ? "page" : undefined}>⚙️ {b.tabs.ops}</a>
+        <a href="/portal/company?tab=face" className={tab === "face" ? "on" : ""} aria-current={tab === "face" ? "page" : undefined}>🌐 {b.tabs.face}</a>
+      </nav>
 
+      {tab === "face" && (
+        <>
+      <h2>🌐 {c.outside.title}</h2>
+      <div className="card stack" style={{ gap: 8 }}>
+        <p className="small muted" style={{ margin: 0 }}>{c.outside.sub}</p>
+        <div className="row small" style={{ gap: 12, flexWrap: "wrap" }}>
+          <span>{c.outside.publicCount.replace("{n}", String(outside.publicFacts)).replace("{o}", String(outside.publicOffers))}</span>
+          {outside.listing && <span className={`badge ${outside.listing.status === "live" ? "ok" : outside.listing.status === "pending" ? "warn" : "gray"}`}>{c.outside.status[outside.listing.status] ?? outside.listing.status}</span>}
+          {outside.listing?.status === "live" && <a className="btn sm" href={`/${locale}/persona/marketplace/${outside.listing.slug}`} target="_blank" rel="noopener">{c.outside.open} ↗</a>}
+          {outside.listing && <span className="muted">{c.outside.requests.replace("{n}", String(outside.requests))}</span>}
+        </div>
+        {outside.canShow
+          ? <PublishBox c={c} brand={brand} email0={user.email ?? ""} status={outside.listing?.status ?? null} canPublish={outside.publicOffers > 0} />
+          : <AskPersona c={c} asked={outside.asked} />}
+      </div>
+
+          <h2>🪞 {b.face.title}</h2>
+          <div className="card list">
+            <p className="small muted" style={{ margin: 0 }}>{b.face.sub}</p>
+            {publicFacts.length ? publicFacts.map((x) => (
+              <div className="item small" key={x.id}><span>{areaDef(x.area)?.icon ?? "•"}</span><span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}</span><VisibilitySelect id={x.id} value={x.visibility} lang={lang} side="portal" /></div>
+            )) : <div className="small muted">{b.face.none}</div>}
+          </div>
+        </>
+      )}
+
+      {tab === "ops" && (<>
       <div className="card stack">
         <div className="row" style={{ gap: 16 }}>
           <div className="ring" style={{ ["--p" as string]: f.completeness, width: 84, height: 84 }}><div style={{ width: 64, height: 64, fontSize: 18 }} className="num">{f.completeness}%</div></div>
@@ -87,20 +125,6 @@ export default async function CompanyFilePage() {
         </>
       )}
 
-      <h2>🌐 {c.outside.title}</h2>
-      <div className="card stack" style={{ gap: 8 }}>
-        <p className="small muted" style={{ margin: 0 }}>{c.outside.sub}</p>
-        <div className="row small" style={{ gap: 12, flexWrap: "wrap" }}>
-          <span>{c.outside.publicCount.replace("{n}", String(outside.publicFacts)).replace("{o}", String(outside.publicOffers))}</span>
-          {outside.listing && <span className={`badge ${outside.listing.status === "live" ? "ok" : outside.listing.status === "pending" ? "warn" : "gray"}`}>{c.outside.status[outside.listing.status] ?? outside.listing.status}</span>}
-          {outside.listing?.status === "live" && <a className="btn sm" href={`/${locale}/persona/marketplace/${outside.listing.slug}`} target="_blank" rel="noopener">{c.outside.open} ↗</a>}
-          {outside.listing && <span className="muted">{c.outside.requests.replace("{n}", String(outside.requests))}</span>}
-        </div>
-        {outside.canShow
-          ? <PublishBox c={c} brand={brand} email0={user.email ?? ""} status={outside.listing?.status ?? null} canPublish={outside.publicOffers > 0} />
-          : <AskPersona c={c} asked={outside.asked} />}
-      </div>
-
       <h2>⏰ {c.renewals}</h2>
       <div className="card list">
         {f.renewals.length ? f.renewals.map((r) => (
@@ -135,11 +159,11 @@ export default async function CompanyFilePage() {
             <div className="row"><b>{a.icon} {a.name}</b><span className="spacer" /><a className="btn sm" href={tell(a.name)}>✍️ {c.tell}</a></div>
             {a.facts.length ? (
               <div className="list">
-                {a.facts.slice(0, 8).map((x) => (
+                {a.facts.filter((x) => canSee(viewer, x.visibility)).slice(0, 8).map((x) => (
                   <div className="item small" key={x.id} title={c.from.replace("{source}", src(x.source))}>
                     <span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}{x.dueAt ? <span className="muted"> · {day(x.dueAt)}</span> : null}{typeof x.data?.sourceUrl === "string" ? <> · <a className="muted" href={x.data.sourceUrl} rel="nofollow noopener" target="_blank">{String(x.data.sourceName ?? "")}</a></> : null}</span>
                     {x.amountEur ? <span className="num">{fmtEur(x.amountEur, lang)}</span> : null}
-                    <PublicToggle id={x.id} on={x.visibility === "public"} c={c} />
+                    <VisibilitySelect id={x.id} value={x.visibility} lang={lang} side="portal" />
                   </div>
                 ))}
               </div>
@@ -161,6 +185,27 @@ export default async function CompanyFilePage() {
         <div style={{ paddingTop: 6 }}><a className="btn sm" href={tell(c.people)}>✍️ {c.tell}</a></div>
       </div>
 
+      <h2>📈 {b.work.title}</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>{b.work.sub}</p>
+      <div className="grid g4">
+        {work.map((w) => <div className="tile" key={w.key}><span className="small muted">{b.work[w.key as keyof typeof b.work]}</span><b className="num">{w.value}</b></div>)}
+      </div>
+
+      <h2>🔗 {b.linked.title}</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>{b.linked.sub}</p>
+      <div className="linkgroups">
+        {linked.map((g) => (
+          <div className="card stack" key={g.key} style={{ gap: 4 }}>
+            <div className="row"><b>{g.icon} {b.linked[g.key as keyof typeof b.linked]}</b><span className="spacer" /><span className="badge gray">{g.n}</span></div>
+            {g.items.length ? g.items.map((it, i) => <div className="small" key={i}>{it.href ? <a href={it.href}>{it.title}</a> : it.title}{it.at ? <span className="muted"> · {it.at}</span> : null}</div>) : <div className="small muted">{b.linked.none}</div>}
+          </div>
+        ))}
+      </div>
+
+      <h2 id="apps">🔌 {b.conn.title}</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>{b.conn.sub}</p>
+      <ConnectionsPanel data={conns} lang={lang} side="portal" />
+
       <h2>🧩 {c.modules}</h2>
       <p className="small muted" style={{ marginTop: -6 }}>{c.modulesNote}</p>
       <div className="grid g3">
@@ -174,6 +219,8 @@ export default async function CompanyFilePage() {
           </div>
         ))}
       </div>
+
+      </>)}
 
       <p className="small muted">🔒 {c.privacy}</p>
     </main>

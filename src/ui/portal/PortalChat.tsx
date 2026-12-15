@@ -3,7 +3,9 @@
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
 import type { PortalCopy } from "@/config/portal-copy";
+import { brainCopy } from "@/config/brain-copy";
 import { greeting, workspaceCopy } from "@/config/workspace-copy";
+import type { PersonaPanel } from "@/server/brain";
 import type { PartnerCard } from "@/server/partner-chat";
 import type { Card } from "@/server/portal-chat";
 import { PartnerCardView } from "../partner/PartnerCards";
@@ -15,7 +17,7 @@ import { Rich } from "./WorkspaceCards";
 type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
 type Thread = { id: string; title: string };
-type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string };
+type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string } };
 type Props = ({ kind: "portal"; t: PortalCopy; prefill?: string } | { kind: "partner"; t: PartnerCopy }) & Common;
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
@@ -30,6 +32,8 @@ const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.md,.docx,.xlsx";
 export function PortalChat(props: Props) {
   const { t, lang, name, threads: initialThreads, waiting } = props;
   const w = workspaceCopy(lang);
+  const b = brainCopy(lang);
+  const panel = props.panel;
   const side = props.kind;
   const { sendMessage, loadThread } = side === "portal" ? portalActions : partnerActions;
   const sendFileAction = side === "portal" ? portalActions.sendFile : partnerActions.sendFile;
@@ -83,9 +87,10 @@ export function PortalChat(props: Props) {
   // a link from an email ("new file from us") opens the conversation with that question asked
   useEffect(() => {
     const tile = props.autoAsk ? w.tiles[side].find((x) => x.ask && props.autoAsk === "files" && x.icon === "📁") : null;
-    if (tile && !asked.current) {
+    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : null);
+    if (ask && !asked.current) {
       asked.current = true;
-      send(tile.ask);
+      send(ask);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -169,7 +174,7 @@ export function PortalChat(props: Props) {
 
   return (
     <div
-      className={`ws${sideOpen ? " side-open" : ""}`}
+      className={`ws${sideOpen ? " side-open" : ""}${panel ? " has-panel" : ""}`}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
@@ -197,6 +202,7 @@ export function PortalChat(props: Props) {
             <h1>{greeting(lang, name)}</h1>
             <p className="muted">{w.sub[side]}</p>
             {composer}
+            {panel && <button className="ws-build" onClick={() => send(b.build.ask)} disabled={pending}><span aria-hidden>✦</span><span><b>{b.build.tile}</b><small>{panel.completeness}% {b.panel.complete}{panel.fresh ? ` · ${b.panel.fresh.replace("{n}", String(panel.fresh))}` : ""}</small></span><span aria-hidden className="ws-build-go">→</span></button>}
             <div className="ws-tiles">
               {w.tiles[side].map((x) => (
                 <button key={x.title} className="ws-tile" onClick={() => send(x.ask)} disabled={pending}><span aria-hidden>{x.icon}</span>{x.title}</button>
@@ -241,6 +247,19 @@ export function PortalChat(props: Props) {
         )}
         {dragging && <div className="ws-drop" aria-hidden><div>📎 {w.drop}</div></div>}
       </section>
+      {panel && (
+        <aside className="ws-panel" aria-label={b.panel.title}>
+          <div className="ws-label">{b.panel.title}</div>
+          <div className="ws-panel-meter"><span className="num">{panel.completeness}%</span> <span className="muted small">{b.panel.complete}</span></div>
+          <div className="wmeter" aria-hidden><span style={{ width: `${panel.completeness}%` }} /></div>
+          <ul className="wchapters">
+            {panel.chapters.map((ch) => <li key={ch.id}><span>{ch.icon} {ch.name}</span><em>{ch.n ? (ch.from ?? "") : "—"}</em></li>)}
+          </ul>
+          {panel.fresh > 0 && <a className="ws-panel-fresh small" href={panel.href}>🧠 {b.panel.fresh.replace("{n}", String(panel.fresh))}</a>}
+          <button className="btn ws-panel-build" onClick={() => send(b.build.ask)} disabled={pending}>{b.panel.build}</button>
+          <a className="btn sm ghost" href={panel.href}>{b.panel.open} →</a>
+        </aside>
+      )}
     </div>
   );
 }

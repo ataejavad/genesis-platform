@@ -20,6 +20,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
     { href: "/partner/work", label: t.nav.work, icon: "🛠️", count: work.filter((w) => w.job.status === "assigned").length },
     { href: "/partner/earnings", label: t.nav.earnings, icon: "💶" },
     { href: "/partner/level", label: t.nav.level, icon: "🏅" },
+    { href: "/partner/persona", label: lang === "fa" ? "پرسونا" : "Persona", icon: "🧠" },
     { href: "/partner/services", label: t.nav.services, icon: "🧰" },
     { href: "/partner/profile", label: t.nav.profile, icon: "🗂️" },
     { href: "/partner/messages", label: t.nav.messages, icon: "✉️" },

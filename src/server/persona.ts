@@ -380,13 +380,13 @@ export type CompanyFile = Awaited<ReturnType<typeof companyFile>>;
  * What the customer's advisor chat may use from the Persona (2026-12-12: the dashboard chat answers from the Persona):
  * summary and the kept facts, compact, newest first, capped so the prompt stays small.
  */
-export async function personaSnapshot(db: DbOrTx, orgId: string, lang: string, max = 40) {
+export async function personaSnapshot(db: DbOrTx, orgId: string, lang: string, max = 40, levels?: string[]) {
   const [p] = await db.select({ summary: personas.summary, version: personas.version }).from(personas).where(eq(personas.orgId, orgId));
   if (!p) return null;
   const facts = await db
     .select({ area: personaFacts.area, kind: personaFacts.kind, title: personaFacts.title, detail: personaFacts.detail, amountEur: personaFacts.amountEur, dueAt: personaFacts.dueAt, visibility: personaFacts.visibility })
     .from(personaFacts)
-    .where(and(eq(personaFacts.orgId, orgId), eq(personaFacts.status, "active")))
+    .where(and(eq(personaFacts.orgId, orgId), eq(personaFacts.status, "active"), ...(levels ? [inArray(personaFacts.visibility, levels)] : [])))
     .orderBy(desc(personaFacts.createdAt))
     .limit(max);
   const people = await db.select({ name: personaPeople.name, role: personaPeople.role }).from(personaPeople).where(and(eq(personaPeople.orgId, orgId), eq(personaPeople.active, true))).limit(20);

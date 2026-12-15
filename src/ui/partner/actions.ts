@@ -10,6 +10,9 @@ import { LANG_COOKIE } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { AppError } from "@/server/errors";
 import { type PartnerCard, partnerReply } from "@/server/partner-chat";
+import { type BrainResult, buildTurn, createPersonaKey, disconnect, factsFromText, learn, revokePersonaKey, saveWebhook, VISIBILITIES, type Visibility } from "@/server/brain";
+import { removeFact } from "@/server/persona";
+import { decideSuggestion, setFactVisibility } from "@/server/persona-intake";
 import { addDocument, addService, deliver, removeService, respondOffer, sendPartnerMessage, setCapacity, setPartnerIban, setPartnerLocale } from "@/server/partners";
 import { saveTurn, threadMessages } from "@/server/portal";
 import { workspaceFileReply } from "@/server/workspace";
@@ -27,7 +30,13 @@ export async function sendMessage(threadId: string | null, text: string) {
   const history = threadId ? await threadMessages(db, partner.orgId, user.id, threadId) : null;
   const lastBot = history?.messages.filter((m) => m.role === "assistant").at(-1)?.text;
   const transcript = (history?.messages ?? []).map((m) => ({ role: m.role as "user" | "assistant", text: m.text }));
-  const reply = await partnerReply(db, partner.id, lang, msg, lastBot, transcript);
+  // "Build your Persona" (free for partners) first; what the partner says about its company grows its Persona
+  const building = await buildTurn(db, actorOf(user.id), partner.orgId, lang, "partner", msg, lastBot);
+  let reply: { text: string; cards: PartnerCard[] } = building ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
+  if (!building) {
+    const l = await learn(db, actorOf(user.id), partner.orgId, factsFromText(msg, lang), "chat").catch(() => null);
+    if (l?.added.length) reply = { ...reply, cards: [...reply.cards, { type: "learned", data: l.added }] };
+  }
   const saved = await saveTurn(db, partner.orgId, user.id, threadId, msg, { text: reply.text, cards: reply.cards });
   return { threadId: saved.threadId, text: reply.text, cards: reply.cards as PartnerCard[] };
 }
@@ -148,4 +157,72 @@ export async function addServiceFromChat(d: { title: string; priceModel: string;
   }
   refresh();
   return { ok: true, text: workspaceCopy(lang).partner.service.added };
+}
+
+/* ───────────── The partner's Persona (free; lives on the partner's own organization) ───────────── */
+
+async function me() {
+  const { user, partner, viewingAs } = await requirePartner();
+  if (viewingAs || !partner.orgId) return null;
+  return { actor: actorOf(user.id), orgId: partner.orgId };
+}
+
+export async function undoFact(factId: string) {
+  const m = await me();
+  if (!m) return false;
+  await removeFact(getDb(), m.actor, m.orgId, factId);
+  revalidatePath("/partner/persona");
+  return true;
+}
+
+export async function decideFresh(factId: string, keep: boolean) {
+  const m = await me();
+  if (!m) return false;
+  await decideSuggestion(getDb(), m.actor, m.orgId, factId, keep ? "keep" : "drop");
+  revalidatePath("/partner/persona");
+  return true;
+}
+
+export async function setVisibility(factId: string, level: string) {
+  const m = await me();
+  if (!m || !(VISIBILITIES as readonly string[]).includes(level)) return false;
+  await setFactVisibility(getDb(), m.actor, m.orgId, factId, level as Visibility);
+  revalidatePath("/partner/persona");
+  return true;
+}
+
+export async function connectWebhook(_prev: BrainResult, form: FormData): Promise<BrainResult> {
+  const m = await me();
+  if (!m) return null;
+  try {
+    const r = await saveWebhook(getDb(), m.actor, m.orgId, String(form.get("url") ?? ""));
+    revalidatePath("/partner/persona");
+    return { ok: true, secret: r.signing };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "failed" };
+  }
+}
+
+export async function newPersonaKey(): Promise<BrainResult> {
+  const m = await me();
+  if (!m) return null;
+  const k = await createPersonaKey(getDb(), m.actor, m.orgId);
+  revalidatePath("/partner/persona");
+  return { ok: true, secret: k.key };
+}
+
+export async function dropConnection(id: string) {
+  const m = await me();
+  if (!m) return false;
+  await disconnect(getDb(), m.actor, m.orgId, id);
+  revalidatePath("/partner/persona");
+  return true;
+}
+
+export async function dropKey(id: string) {
+  const m = await me();
+  if (!m) return false;
+  await revokePersonaKey(getDb(), m.actor, m.orgId, id);
+  revalidatePath("/partner/persona");
+  return true;
 }

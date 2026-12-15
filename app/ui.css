@@ -429,3 +429,46 @@ a.tile:hover { border-color: var(--brand); text-decoration: none; }
   .ws-log { padding: 56px 14px 10px; }
   .ws-dock { padding: 6px 10px 10px; }
 }
+
+/* Persona panel + build button (2026-12-15: Brain and Persona in the chat) */
+.ws.has-panel { grid-template-columns: 248px minmax(0, 1fr) 268px; }
+.ws-panel { border-inline-start: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 55%, var(--bg)); padding: 14px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.ws-panel .ws-label { padding: 0 0 2px; }
+.ws-panel-meter .num { font-size: 26px; font-weight: 800; }
+.wmeter { height: 7px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.wmeter span { display: block; height: 100%; background: var(--brand); border-radius: 9px; }
+.wchapters { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 0; }
+.wchapters li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.wchapters em { font-style: normal; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.ws-panel-fresh { display: block; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: var(--fg); text-decoration: none; }
+.ws-panel-build { width: 100%; justify-content: center; font-weight: 700; }
+.ws-build { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 720px; margin: 14px auto 4px; padding: 14px 18px; border-radius: 14px; border: 0; background: var(--brand); color: #fff; font: inherit; text-align: start; cursor: pointer; box-shadow: var(--shadow); }
+.ws-build > span:first-child { font-size: 22px; }
+.ws-build b { display: block; font-size: 17px; }
+.ws-build small { display: block; opacity: .9; font-size: 13px; }
+.ws-build .ws-build-go { margin-inline-start: auto; font-size: 20px; }
+[dir="rtl"] .ws-build .ws-build-go { transform: scaleX(-1); }
+.ws-build:hover { filter: brightness(1.05); }
+.wchoices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.wlearned { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--line)); background: color-mix(in srgb, var(--brand) 10%, var(--panel)); }
+.pchip .linklike { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); cursor: pointer; text-decoration: underline; }
+.ptabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 4px 0 10px; }
+.ptabs a { padding: 9px 16px; border-bottom: 3px solid transparent; text-decoration: none; color: var(--muted); font-weight: 600; }
+.ptabs a.on { color: var(--fg); border-bottom-color: var(--brand); }
+.conn-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.linkgroups { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.keybox { font-family: ui-monospace, monospace; font-size: 12.5px; padding: 8px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--line); word-break: break-all; }
+@media (max-width: 1200px) {
+  .ws.has-panel { grid-template-columns: 248px minmax(0, 1fr); }
+  .ws-panel { display: none; }
+}
+@media (max-width: 900px) {
+  .ws.has-panel { grid-template-columns: 1fr; }
+}
+.wcard-head { display: flex; align-items: center; gap: 8px; }
+.wcard-head .num { font-weight: 800; }
+.wlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wlist li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+select.vis { flex: 0 0 auto; width: 190px; max-width: 48%; font-size: 12px; padding: 3px 6px; }
+.item .grow { min-width: 0; flex: 1 1 auto; }
