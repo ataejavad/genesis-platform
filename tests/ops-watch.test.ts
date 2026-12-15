@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { events, jobOffers, jobs, payouts } from "@/db/schema";
+import { events, jobOffers, jobs, payouts, socialStats } from "@/db/schema";
 import { buildBrief } from "@/server/daily-report";
 import { opsWatch } from "@/server/ops-watch";
 import { addDocument, applyPartner, checkDocument, decideApplication, offersFor, respondOffer } from "@/server/partners";
@@ -78,5 +78,16 @@ describe("ops watchdog", () => {
     expect(orders[0].text).toContain("To do:");
     const brief = await buildBrief(db, new Date(Date.now() + 25 * HOUR));
     expect(brief.decisions.find((d) => d.text.includes("send the contract"))?.text).toMatch(/^1 order/);
+  });
+
+  it("asks for last week's LinkedIn numbers, but never for weeks before the first recorded week", async () => {
+    const reach = async (now: Date) => (await opsWatch(db, now)).items.filter((i) => i.key.startsWith("media_reach:")).map((i) => i.key);
+    await db.delete(socialStats); // migration 0024 seeds the first real week
+    expect(await reach(new Date("2026-11-28T10:00:00Z"))).toEqual([]); // nothing recorded yet: no page, nothing to ask
+    await db.insert(socialStats).values({ week: "2026-11-23", account: "linkedin-page", impressions: 75 });
+    expect(await reach(new Date("2026-11-28T10:00:00Z"))).toEqual([]); // week of 16 Nov is before the page existed
+    expect(await reach(new Date("2026-11-30T10:00:00Z"))).toEqual([]); // Monday: the day to record, no reminder yet
+    expect(await reach(new Date("2026-12-01T10:00:00Z"))).toEqual([]); // week of 23 Nov is recorded
+    expect(await reach(new Date("2026-12-08T10:00:00Z"))).toEqual(["media_reach:2026-11-30"]);
   });
 });
