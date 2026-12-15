@@ -7,7 +7,8 @@ import { requirePartner } from "@/lib/partner-auth";
 import { requireCustomer } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { AppError } from "@/server/errors";
-import { cancelMission, chooseOffer, decideHeld, inviteSuppliers, markRead, postMessage, roomView, sendOffer, startMission, type Viewer } from "@/server/rooms";
+import { draftReply } from "@/server/room-draft";
+import { cancelMission, chooseOffer, decideHeld, inviteSuppliers, markRead, placeOrder, postFile, postMessage, roomForReader, roomView, sendOffer, startMission, translateRoomFile, type Viewer } from "@/server/rooms";
 
 type Side = "customer" | "partner" | "us";
 type Who = { viewer: Viewer; actor: Actor; readOnly: boolean };
@@ -27,31 +28,82 @@ async function who(side: Side): Promise<Who> {
 
 const fail = (e: unknown) => ({ error: e instanceof AppError ? e.message : "failed" });
 
-export async function loadRoom(side: Side, roomId: string) {
+const code = (e: unknown) => (e instanceof AppError ? e.code : "failed");
+
+export async function loadRoom(side: Side, roomId: string, lang: string) {
   const w = await who(side);
   if (!w.readOnly) await markRead(getDb(), roomId, w.viewer);
-  return roomView(getDb(), roomId, w.viewer);
+  return roomForReader(getDb(), roomId, w.viewer, lang);
 }
 
-export async function sendInRoom(side: Side, roomId: string, text: string, toMemberId?: string | null) {
+export async function sendInRoom(side: Side, roomId: string, text: string, toMemberId: string | null, lang: string, drafted = false) {
   try {
     const w = await who(side);
     if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
-    await postMessage(getDb(), w.actor, roomId, w.viewer, { text, toMemberId: toMemberId || null });
-    return { view: await roomView(getDb(), roomId, w.viewer) };
+    await postMessage(getDb(), w.actor, roomId, w.viewer, { text, toMemberId: toMemberId || null }, { lang, drafted });
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function offerInRoom(roomId: string, input: { priceEur: number; basis: "firm" | "estimate"; days: number; scope: string }) {
+export async function offerInRoom(roomId: string, input: { priceEur: number; basis: "firm" | "estimate"; days: number; scope: string }, lang: string) {
   try {
     const w = await who("partner");
     if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
-    await sendOffer(getDb(), w.actor, roomId, w.viewer, input);
-    return { view: await roomView(getDb(), roomId, w.viewer) };
+    await sendOffer(getDb(), w.actor, roomId, w.viewer, input, "person", lang);
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
   } catch (e) {
     return fail(e);
+  }
+}
+
+/** A file into the room (held for our check unless our team sends it). */
+export async function fileInRoom(side: Side, roomId: string, form: FormData, lang: string) {
+  try {
+    const w = await who(side);
+    if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
+    const f = form.get("file");
+    if (!(f instanceof File)) throw new AppError(400, "no_file", "no file");
+    const to = String(form.get("to") ?? "") || null;
+    await postFile(getDb(), w.actor, roomId, w.viewer, { name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) }, { lang, toMemberId: to });
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
+  } catch (e) {
+    return { error: code(e) };
+  }
+}
+
+/** A translated copy of a file in the reader's language. */
+export async function translateFileIn(side: Side, roomId: string, messageId: string, lang: string) {
+  try {
+    const w = await who(side);
+    await translateRoomFile(getDb(), w.actor, messageId, w.viewer, lang);
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
+  } catch (e) {
+    return { error: code(e) };
+  }
+}
+
+/** The Persona's draft for the composer: never sent by itself. */
+export async function draftInRoom(side: Side, roomId: string, lang: string) {
+  try {
+    const w = await who(side);
+    if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
+    return await draftReply(getDb(), roomId, w.viewer, lang);
+  } catch (e) {
+    return { error: code(e) };
+  }
+}
+
+/** "Place the order": only the customer's own click. */
+export async function orderInRoom(roomId: string, lang: string) {
+  try {
+    const w = await who("customer");
+    if (w.readOnly || w.viewer.side !== "customer") throw new AppError(403, "read_only", "admin view is read-only");
+    await placeOrder(getDb(), w.actor, w.viewer.orgId, roomId);
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
+  } catch (e) {
+    return { error: code(e) };
   }
 }
 

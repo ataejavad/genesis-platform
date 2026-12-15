@@ -13,10 +13,10 @@ import { maskContacts } from "./partner-rules";
  * Names the author's own side would rather not show (company and people) are replaced, never held.
  */
 
-export type Risk = "contact" | "price" | "commitment" | "complaint" | "bypass" | "limit";
-export const RISKS: Risk[] = ["contact", "price", "commitment", "complaint", "bypass", "limit"];
+export type Risk = "contact" | "price" | "commitment" | "complaint" | "bypass" | "limit" | "file";
+export const RISKS: Risk[] = ["contact", "price", "commitment", "complaint", "bypass", "limit", "file"];
 
-const RULES: Record<Exclude<Risk, "contact" | "limit">, RegExp[]> = {
+const RULES: Record<Exclude<Risk, "contact" | "limit" | "file">, RegExp[]> = {
   price: [
     /€\s?\d|\d\s?€|\b\d[\d.,]*\s?(eur|euro|k€)\b|\$\s?\d/i,
     /\b(price|pricing|cost|quote|discount|rate|fee|budget|cheaper|prezz\w*|cost[oi]|preventiv\w*|scont\w*|tariff\w*|preis\w*|kosten|angebot\w*|rabatt|honorar)\b/i,

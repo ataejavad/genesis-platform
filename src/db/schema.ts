@@ -983,6 +983,13 @@ export const orders = pgTable(
     depositEur: integer("deposit_eur"),
     // why it was rejected (LOSS_REASONS)
     lostReason: text("lost_reason"),
+    // an order from a room offer (one click, Javad 2026-12-15): its own price, days and scope instead of the package's,
+    // and the supplier the customer chose (their job goes to them only)
+    priceEur: integer("price_eur"),
+    days: integer("days"),
+    scope: text("scope"),
+    partnerId: uuid("partner_id"),
+    roomId: uuid("room_id"),
     // demo/test order: left out of alerts, reports and KPIs
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
@@ -2188,6 +2195,8 @@ export const roomMembers = pgTable(
     limits: jsonb("limits").$type<{ maxPriceEur?: number; mayCommit?: boolean }>().notNull().default({}),
     // invited | active | left (a supplier not chosen in a request room)
     status: text("status").notNull().default("active"),
+    // the language this member reads and writes (customer: the company's language, supplier: their portal language)
+    lang: text("lang"),
     lastReadAt: timestamp("last_read_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -2222,6 +2231,9 @@ export const roomMessages = pgTable(
     risk: text("risk").array().notNull().default(sql`'{}'::text[]`),
     // our note to the author when we did not pass it on
     note: text("note"),
+    // the language it was written in, and its translations: "shown:it" / "body:en" → text (+ "!" key prefix = check)
+    lang: text("lang"),
+    translations: jsonb("translations").$type<Record<string, string>>().notNull().default({}),
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -2244,8 +2256,10 @@ export const roomOffers = pgTable(
     basis: text("basis").notNull(),
     days: integer("days").notNull(),
     scope: text("scope").notNull(),
-    // check (our team looks first) → open (the customer sees it) → chosen | declined | withdrawn
+    // check (our team looks first) → open (the customer sees it) → chosen | declined | withdrawn → ordered
     status: text("status").notNull().default("check"),
+    // the customer's one-click order from a chosen offer
+    orderId: uuid("order_id"),
     createdAt: createdAt(),
   },
   (t) => [index("room_offers_room_idx").on(t.roomId, t.status)],

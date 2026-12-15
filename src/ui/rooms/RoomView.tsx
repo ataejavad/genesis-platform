@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { fmtEur } from "@/config/portal-copy";
 import { roomCopy } from "@/config/room-copy";
-import type { RoomView as View } from "@/server/rooms";
-import { chooseInRoom, loadRoom, offerInRoom, sendInRoom } from "./actions";
+import type { ReaderView as View } from "@/server/rooms";
+import { chooseInRoom, draftInRoom, fileInRoom, loadRoom, offerInRoom, orderInRoom, sendInRoom, translateFileIn } from "./actions";
 
 type Side = "customer" | "partner" | "us";
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -25,25 +25,65 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
   const [text, setText] = useState("");
   const [to, setTo] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [drafted, setDrafted] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [orig, setOrig] = useState<Record<string, boolean>>({});
   const [pending, start] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const langName = (l: string | null) => (l ? t.langNames[l] ?? l : "");
   const end = useRef<HTMLDivElement>(null);
   const tokens = (s: string) => s.replaceAll("⟦contact⟧", t.contact).replaceAll("⟦name⟧", t.name);
   const date = (s: string) => new Date(s).toLocaleString(lang === "fa" ? "fa-IR" : lang, { dateStyle: "medium", timeStyle: "short" });
 
   // a room is live: new messages arrive without a reload
   useEffect(() => {
-    const id = setInterval(() => loadRoom(side, v.room.id).then(setV).catch(() => {}), 12000);
+    const id = setInterval(() => loadRoom(side, v.room.id, lang).then(setV).catch(() => {}), 12000);
     return () => clearInterval(id);
-  }, [side, v.room.id]);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [v.messages.length]);
+  }, [side, v.room.id, lang]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [v.messages.length]);
 
   const send = () => {
     if (!text.trim()) return;
     setErr(null);
     start(async () => {
-      const r = await sendInRoom(side, v.room.id, text, to || null);
+      const r = await sendInRoom(side, v.room.id, text, to || null, lang, drafted);
       if ("error" in r) setErr(t.failed);
-      else { setV(r.view!); setText(""); }
+      else { setV(r.view!); setText(""); setDrafted(false); }
+    });
+  };
+  const attach = (file: File) => {
+    setErr(null);
+    if (file.size > 8 * 1024 * 1024) return setErr(t.fileErr.too_large);
+    const fd = new FormData();
+    fd.set("file", file);
+    if (to) fd.set("to", to);
+    start(async () => {
+      const r = await fileInRoom(side, v.room.id, fd, lang);
+      if ("error" in r) setErr(t.fileErr[r.error as string] ?? t.failed);
+      else setV(r.view!);
+      if (fileRef.current) fileRef.current.value = "";
+    });
+  };
+  const draft = () => {
+    setErr(null);
+    setBusy("draft");
+    start(async () => {
+      const r = await draftInRoom(side, v.room.id, lang);
+      setBusy(null);
+      if ("error" in r) setErr(t.draftErr[r.error as string] ?? t.failed);
+      else { setText(r.text); setDrafted(true); }
+    });
+  };
+  const copyFile = (id: string) => {
+    setErr(null);
+    setBusy(id);
+    start(async () => {
+      const r = await translateFileIn(side, v.room.id, id, lang);
+      setBusy(null);
+      if ("error" in r) setErr(t.fileErr[r.error as string] ?? t.failed);
+      else setV(r.view!);
     });
   };
   const open = v.room.status === "open";
@@ -99,6 +139,22 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
             <OfferBox v={v} lang={lang} onDone={setV} />
           )}
 
+          {v.deal && side !== "us" && (
+            <div className="card room-deal">
+              <h3>🤝 {side === "customer" ? t.dealTitle : t.dealTitlePartner}</h3>
+              <p><b>{fmtEur(v.deal.priceEur, lang)}</b> · {t.basis[v.deal.basis]} · {fill(t.days, { n: v.deal.days })}</p>
+              <p className="small">{tokens(v.deal.scope)}</p>
+              {v.deal.status === "chosen" ? (
+                side === "customer" ? (
+                  <>
+                    <button className="btn primary" disabled={pending || !open} onClick={() => start(async () => { const r = await orderInRoom(v.room.id, lang); if ("error" in r) setErr(t.failed); else setV(r.view!); })}>{t.placeOrder}</button>
+                    <p className="muted small">{t.orderNote}</p>
+                  </>
+                ) : <p className="muted small">⏱ {t.partnerWait}</p>
+              ) : <p className="badge ok">✓ {side === "customer" ? t.ordered : t.partnerOrdered}</p>}
+            </div>
+          )}
+
           <div className="room-msgs" aria-live="polite">
             {v.messages.map((m) =>
               m.side === "system" ? (
@@ -118,7 +174,28 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
                   {m.data?.offer ? (
                     <div className="room-offer-line">💶 {fmtEur(Number((m.data.offer as { priceEur: number }).priceEur), lang)} · {t.basis[String((m.data.offer as { basis: string }).basis)]} · {fill(t.days, { n: Number((m.data.offer as { days: number }).days) })}</div>
                   ) : null}
-                  <div className="room-text">{tokens(m.text)}</div>
+                  {m.file ? (
+                    <div className="room-file">
+                      <span className="room-file-name">📄 {tokens(m.text)}</span>
+                      <span className="muted small">{Math.max(1, Math.round(m.file.size / 1024))} KB</span>
+                      <a className="btn sm" href={m.file.url} target="_blank" rel="noopener">{t.download}</a>
+                      {m.status === "delivered" && !m.own && m.from && (m.file.copies.includes(lang) ? (
+                        <a className="btn sm primary" href={`${m.file.url}?lang=${lang}`} target="_blank" rel="noopener">🌐 {fill(t.copy, { lang: langName(lang) })}</a>
+                      ) : (
+                        <button className="btn sm" disabled={pending} onClick={() => copyFile(m.id)}>{busy === m.id ? t.copying : `🌐 ${fill(t.makeCopy, { lang: langName(lang) })}`}</button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="room-text">{tokens(orig[m.id] && m.original ? m.original : m.text)}</div>
+                  )}
+                  {!m.file && m.original && (
+                    <div className="room-tr small muted">
+                      🌐 {fill(t.trFrom, { lang: langName(m.from) })} · <button className="linklike" onClick={() => setOrig((o) => ({ ...o, [m.id]: !o[m.id] }))}>{orig[m.id] ? t.showTranslation : t.showOriginal}</button>
+                      {m.check && <span className="badge warn"> {t.trCheck}</span>}
+                    </div>
+                  )}
+                  {!m.file && m.pending && v.translate === "on" && <div className="room-tr small muted">🌐 {t.trPending}</div>}
+                  {m.drafted && <div className="small muted">✨ {t.drafted}</div>}
                   {m.shownOther && <div className="room-shown small">→ {tokens(m.shownOther)}</div>}
                   {m.status === "held" && <div className="room-held small">⏳ {fill(t.held, { reasons: m.risk.map((r) => t.risks[r] ?? r).join(", ") })}</div>}
                   {m.status === "rejected" && <div className="room-rej small">✋ {t.rejected}{m.note ? ` ${m.note}` : ""}</div>}
@@ -127,6 +204,7 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
             )}
             <div ref={end} />
           </div>
+          {side !== "us" && <p className="room-trnote small muted">🌐 {v.translate === "on" ? fill(t.trOn, { lang: langName(lang) }) : v.translate === "paid" ? t.trPaid : t.trOff}</p>}
 
           {open ? (
             <div className="room-compose">
@@ -136,8 +214,14 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
                   {v.suppliers.map((s) => <option key={s.id} value={s.id}>{fill(t.toOne, { x: label(s.label, t) })}</option>)}
                 </select>
               )}
-              <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} rows={2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+              <textarea value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setDrafted(false); }} placeholder={t.placeholder} rows={drafted ? 4 : 2} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
               <button className="btn primary" disabled={pending || !text.trim()} onClick={send}>{t.send}</button>
+              <div className="room-tools">
+                <input ref={fileRef} type="file" hidden accept=".pdf,.docx,.odt,.txt,.csv,.md,.html,.xml,.json,.xlsx,.pptx,.png,.jpg,.jpeg,.zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(f); }} />
+                <button className="btn sm ghost" disabled={pending} onClick={() => fileRef.current?.click()} title={t.fileHint}>📎 {t.attach}</button>
+                {side !== "us" && <button className="btn sm ghost" disabled={pending} onClick={draft}>✨ {busy === "draft" ? t.drafting : t.draft}</button>}
+                {drafted && <span className="small muted">{t.draftNote}</span>}
+              </div>
             </div>
           ) : <p className="muted">{t.closed}</p>}
           {err && <p className="badge bad">{err}</p>}
@@ -184,7 +268,7 @@ function OfferBox({ v, lang, onDone }: { v: View; lang: string; onDone: (x: View
       <h3>💶 {t.offerTitle}</h3>
       {mine && <p className="small"><b>{fmtEur(mine.priceEur, lang)}</b> · {t.basis[mine.basis]} · {fill(t.days, { n: mine.days })} · <span className="badge">{t.ostatus[mine.status]}</span></p>}
       {live && (!mine || ["check", "open"].includes(mine.status)) && (
-        <form className="offer-form" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await offerInRoom(v.room.id, { priceEur: Number(price), basis, days: Number(days), scope }); if ("error" in r) setMsg(t.failed); else { onDone(r.view!); setMsg(t.offerSent); setScope(""); } }); }}>
+        <form className="offer-form" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await offerInRoom(v.room.id, { priceEur: Number(price), basis, days: Number(days), scope }, lang); if ("error" in r) setMsg(t.failed); else { onDone(r.view!); setMsg(t.offerSent); setScope(""); } }); }}>
           <label>{t.priceLabel}<input type="number" min={1} required value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label>{t.basisLabel}<select value={basis} onChange={(e) => setBasis(e.target.value as "firm" | "estimate")}><option value="firm">{t.basis.firm}</option><option value="estimate">{t.basis.estimate}</option></select></label>
           <label>{t.daysLabel}<input type="number" min={1} required value={days} onChange={(e) => setDays(e.target.value)} /></label>

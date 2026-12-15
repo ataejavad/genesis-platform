@@ -530,3 +530,14 @@ select.vis { flex: 0 0 auto; width: 190px; max-width: 48%; font-size: 12px; padd
 .mission-card textarea { width: 100%; }
 @media (max-width: 900px) { .room-grid { grid-template-columns: minmax(0, 1fr); } .room-side { position: static; } .room-msg { max-width: 92%; } .offer-form { grid-template-columns: minmax(0, 1fr); } }
 .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* rooms: translation, files, drafts, the deal */
+.room-tr { margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.linklike { background: none; border: 0; padding: 0; color: var(--brand); cursor: pointer; font: inherit; text-decoration: underline; }
+.room-trnote { margin: 2px 4px 0; }
+.room-file { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0; }
+.room-file-name { font-weight: 600; overflow-wrap: anywhere; }
+.room-compose { flex-wrap: wrap; }
+.room-tools { flex-basis: 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.room-deal { border-inline-start: 4px solid var(--brand); }
+.room-deal h3 { margin: 0 0 6px; }

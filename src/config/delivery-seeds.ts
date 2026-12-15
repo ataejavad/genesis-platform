@@ -73,9 +73,24 @@ export const PROTOCOL_SEEDS: Seed[] = [
   },
 ];
 
-type PackageSeed = { slug: string; title: string; titles: Record<string, string>; setupEur: number; monthlyEur: number; tasks: TaskTemplate[]; milestones: MilestoneTemplate[]; monthly: MonthlyPlan };
+type PackageSeed = { slug: string; title: string; titles: Record<string, string>; setupEur: number; monthlyEur: number; tasks: TaskTemplate[]; milestones: MilestoneTemplate[]; monthly: MonthlyPlan; active?: boolean };
+
+/**
+ * Work agreed in a room (Javad 2026-12-15, one-click order): not sold in the catalogue (inactive); the order brings its
+ * own price, days, scope and supplier. One milestone, no monthly fee.
+ */
+export const ROOM_PACKAGE = "room-work";
+/** Our share of a room order's price; the supplier's job pays the rest. Javad to confirm (2026-12-15). */
+export const ROOM_FEE_PCT = Number(process.env.ROOM_FEE_PCT ?? 20);
 
 export const PACKAGE_SEEDS: PackageSeed[] = [
+  {
+    slug: ROOM_PACKAGE, title: "Agreed work", titles: { en: "Agreed work", it: "Lavoro concordato", de: "Vereinbarte Arbeit", fa: "کار توافق‌شده" },
+    setupEur: 0, monthlyEur: 0, active: false,
+    milestones: [{ title: "Agreed work delivered", titles: { it: "Lavoro concordato consegnato", de: "Vereinbarte Arbeit geliefert", fa: "کار توافق‌شده تحویل شد" }, sharePct: 100 }],
+    tasks: [],
+    monthly: { tasks: [], costs: [] },
+  },
   {
     slug: "phone-agent", title: "AI phone assistant", titles: { en: "AI phone assistant", it: "Assistente telefonico AI", de: "KI-Telefonassistent", fa: "دستیار تلفنی هوشمند" },
     setupEur: 490, monthlyEur: 390,

@@ -34,6 +34,7 @@ export default async function CockpitRooms() {
               <span>{m.risk.map((r) => <span key={r} className={`badge ${RISK_TONE[r] ?? ""}`} style={{ marginInlineStart: 4 }}>{r}</span>)} <span className="muted small">{m.createdAt.toISOString().slice(0, 16).replace("T", " ")}</span></span>
             </div>
             {offer && <div><b>Offer €{offer.priceEur}</b> · {offer.basis} · {offer.days} days</div>}
+            {m.parts.some((p) => p.kind === "file") && <div>📄 <a href={`/api/rooms/files/${m.id}`} target="_blank" rel="noopener">Open the file</a> <span className="muted small">(check it for contacts and names before releasing; the reader can ask for a translated copy)</span></div>}
             <div className="small"><span className="muted">Original:</span> {m.body}</div>
             <label className="small">What the other side will read (edit if needed)
               <textarea name="shown" rows={2} defaultValue={m.shown.replaceAll("⟦contact⟧", "[contact hidden]").replaceAll("⟦name⟧", "[name hidden]")} />
