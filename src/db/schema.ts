@@ -2114,3 +2114,79 @@ export const customRequests = pgTable(
   },
   (t) => [index("custom_requests_status_idx").on(t.status, t.createdAt), index("custom_requests_pattern_idx").on(t.pattern), index("custom_requests_who_idx").on(t.who, t.createdAt)],
 );
+
+/* ───────────── Project rooms (Javad 2026-12-15) ───────────── */
+// One room per project and supplier: the customer, the supplier and we talk in it, with our filter in the middle.
+// Each side sees only "Legend Partner": the customer never sees the supplier's name or contacts, the supplier sees
+// the customer's code. Members can be people, a company's Persona or an agent, so Personas can later talk here too.
+// Messages are shaped like agent-to-agent messages (role + parts: text, file, data) for that reason.
+
+export const rooms = pgTable(
+  "rooms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    // the customer company
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    // the work that opened the room (first assigned job)
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    // what the supplier sees instead of the customer's name ("C-1042 · installers · IT")
+    customerCode: text("customer_code").notNull(),
+    // open → closed (project closed or cancelled; read-only)
+    status: text("status").notNull().default("open"),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("rooms_project_partner_idx").on(t.projectId, t.partnerId), index("rooms_org_idx").on(t.orgId, t.status), index("rooms_partner_idx").on(t.partnerId, t.status)],
+);
+
+export const roomMembers = pgTable(
+  "room_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    // customer | partner | us
+    side: text("side").notNull(),
+    // person | persona | agent
+    kind: text("kind").notNull().default("person"),
+    // user id, org id (a Persona) or api key id (an agent)
+    ref: text("ref").notNull(),
+    // the member's own name: only its own side and our team see it
+    name: text("name").notNull(),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("room_members_ref_idx").on(t.roomId, t.side, t.ref)],
+);
+
+export const roomMessages = pgTable(
+  "room_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    // customer | partner | us | system
+    side: text("side").notNull(),
+    // person | persona | agent | system
+    authorKind: text("author_kind").notNull().default("person"),
+    authorRef: text("author_ref"),
+    // what the author wrote (the author's side and our team see it)
+    body: text("body").notNull(),
+    // what the other side reads: contacts and names hidden, or our edited version
+    shown: text("shown").notNull(),
+    // agent-to-agent shaped content: [{ kind: "text", text }, { kind: "data", data: { event, … } }, { kind: "file", … }]
+    parts: jsonb("parts").$type<Record<string, unknown>[]>().notNull().default([]),
+    // delivered | held (waits for our team) | rejected (never reached the other side)
+    status: text("status").notNull().default("delivered"),
+    // why the filter held it: contact, price, commitment, complaint, bypass
+    risk: text("risk").array().notNull().default(sql`'{}'::text[]`),
+    // our note to the author when we did not pass it on
+    note: text("note"),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("room_messages_room_idx").on(t.roomId, t.createdAt), index("room_messages_status_idx").on(t.status, t.createdAt)],
+);
