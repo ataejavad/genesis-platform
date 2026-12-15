@@ -6,7 +6,8 @@ import type { PartnerCopy } from "@/config/partner-copy";
 import { fmtEur, fmtNum } from "@/config/portal-copy";
 import type { JobCardData, OfferCardData, PartnerCard } from "@/server/partner-chat";
 import type { TodayItem } from "@/server/partners";
-import { messageTeam, respond } from "./actions";
+import { addServiceFromChat, messageTeam, respond } from "./actions";
+import { ContractsCard, FilesCard, ProfileCard, ServiceCard } from "../portal/WorkspaceCards";
 
 type P = { t: PartnerCopy; lang: string };
 
@@ -135,7 +136,7 @@ function ConfirmCard({ text, t, onDone }: P & { text: string; onDone?: (text: st
   );
 }
 
-export function PartnerCardView({ card, t, lang, onDone }: P & { card: PartnerCard; onDone?: (text: string) => void }) {
+export function PartnerCardView({ card, t, lang, onDone, onSend }: P & { card: PartnerCard; onDone?: (text: string) => void; onSend?: (text: string) => void }) {
   switch (card.type) {
     case "offers": return <div className="stack">{card.data.map((o) => <OfferCard key={o.id} o={o} t={t} lang={lang} onDone={onDone} />)}</div>;
     case "next": return <Link className="tile" href="/partner/work"><b>{card.data.title}</b><span className="small">{t.card.due}: {card.data.dueAt} · {t.status[card.data.status] ?? card.data.status}</span></Link>;
@@ -147,6 +148,10 @@ export function PartnerCardView({ card, t, lang, onDone }: P & { card: PartnerCa
     case "docs": return <div className="card pcard"><ul className="plist">{card.data.map((d, i) => <li key={i}><span>{t.page.profile.kinds[d.kind] ?? d.kind}</span><span className="spacer" />{d.expiring && <span className="badge warn">{t.page.profile.expiring}</span>}<span className="muted small">{t.page.profile.docStatus[d.status] ?? d.status}{d.expiresAt ? ` · ${d.expiresAt}` : ""}</span></li>)}</ul></div>;
     case "rules": return <div className="card pcard"><ul>{card.data.map((r) => <li key={r} className="small">{r}</li>)}</ul></div>;
     case "confirm": return <ConfirmCard text={card.text} t={t} lang={lang} onDone={onDone} />;
+    case "files": return <FilesCard data={card.data} lang={lang} />;
+    case "contracts": return <ContractsCard data={card.data} lang={lang} />;
+    case "profile": return <ProfileCard data={card.data} lang={lang} onSend={onSend} />;
+    case "service": return <ServiceCard data={card.data} lang={lang} onAdd={addServiceFromChat} onDone={onDone} />;
   }
 }
 

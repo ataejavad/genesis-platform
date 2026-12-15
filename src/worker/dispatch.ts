@@ -75,6 +75,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const line = event.type === "customer_request.created" ? `📨 ${p.company} (${p.kind}): ${String(p.text ?? "").slice(0, 200)}` : `${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`;
     await sendAlert(deps.adminChat, [line], "/cockpit/customers");
   }
+  // Chat workspace: a customer or partner sent us a file; promise = an answer within one working day.
+  if (deps.adminChat && event.type === "workspace.file_received") {
+    const p = event.payload as { company?: string; partnerId?: string | null; name?: string; note?: string | null };
+    await sendAlert(deps.adminChat, [`📎 ${p.company}${p.partnerId ? " (partner)" : ""} sent "${p.name}"${p.note ? `: ${String(p.note).slice(0, 150)}` : ""}. Open it and answer within 1 working day`], "/cockpit/files");
+  }
   // Partner portal: work to review and messages (review requests and hidden contacts first). New applications come
   // as approve/reject buttons instead (src/server/phone-asks.ts).
   if (deps.adminChat && ["delivery.submitted", "partner.message"].includes(event.type)) {

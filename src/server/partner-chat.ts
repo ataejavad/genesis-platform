@@ -4,7 +4,10 @@ import { runAgent } from "./agents";
 import { partnerCopy } from "@/config/partner-copy";
 import { fmtEur } from "@/config/portal-copy";
 import { normalize } from "@/lib/chat-match";
-import { documentsFor, earnings, getPartner, levelFor, messagesFor, offersFor, type TodayItem, todayFor, workFor } from "./partners";
+import { contractCards, type ContractCardData } from "./portal-chat";
+import { filesFor, ourCompanyBrief, type WorkspaceFile } from "./workspace";
+import { workspaceCopy } from "@/config/workspace-copy";
+import { documentsFor, servicesFor, earnings, getPartner, levelFor, messagesFor, offersFor, type TodayItem, todayFor, workFor } from "./partners";
 
 /*
  * Partner home is a conversation, on the same pattern as the customer dashboard: text plus fixed card types
@@ -13,7 +16,7 @@ import { documentsFor, earnings, getPartner, levelFor, messagesFor, offersFor, t
  * checklist, offers, pay, documents, messages from us) without hunting through the pages.
  */
 
-export const PARTNER_INTENTS = ["today", "job", "offers", "earnings", "level", "messages", "docs", "rules", "help", "fallback"] as const;
+export const PARTNER_INTENTS = ["today", "job", "offers", "earnings", "level", "messages", "docs", "rules", "help", "collaborate", "files", "contract", "service", "fallback"] as const;
 export type PartnerIntent = (typeof PARTNER_INTENTS)[number];
 
 export type OfferCardData = { id: string; title: string; brief: string; kind: string; customerCode: string | null; payEur: number; dueAt: string; fit: number; why: { factor: string; points: number; max: number }[]; checklist: string[] };
@@ -29,10 +32,22 @@ export type PartnerCard =
   | { type: "messages"; data: { at: string; text: string }[] }
   | { type: "docs"; data: { kind: string; status: string; expiresAt: string | null; expiring: boolean }[] }
   | { type: "rules"; data: string[] }
-  | { type: "confirm"; text: string };
+  | { type: "confirm"; text: string }
+  // the chat workspace (2026-12-15)
+  | { type: "files"; data: WorkspaceFile[] }
+  | { type: "contracts"; data: ContractCardData[] }
+  | { type: "profile"; data: ProfileCardData }
+  | { type: "service"; data: ServiceDraft };
+
+export type ProfileCardData = { skills: string[]; services: { title: string; priceEur: number; priceModel: string }[]; capacity: number; contract: "signed" | "sent" | "none"; contractHref: string | null; iban: boolean; docs: { kind: string; status: string }[]; missing: ("contract" | "iban" | "services" | "docs")[] };
+export type ServiceDraft = { title: string; priceModel: "fixed" | "hourly" | "monthly"; priceEur: number; deliveryDays: number };
 
 // Order matters: the first rule that matches wins.
 const RULES: [PartnerIntent, RegExp][] = [
+  ["files", /\bfiles\b|\bi file\b|file condivis|dateien|فایل.?ها/],
+  ["collaborate", /collabor|lavorare insieme|lavoriamo insieme|work (together|with you)|cooperat|zusammenarbeit|zusammen ?arbeiten|همکاری|با هم کار/],
+  ["service", /aggiungere un servizio|nuovo servizio|add (a )?service|service i offer|leistung hinzufugen|neue leistung|اضافه کردن خدمت|خدمتی.*اضافه|خدمت.*اضافه/],
+  ["contract", /contratt|contract|vertrag|قرارداد/],
   ["help", /aiuto|problema|parlare con|revision|help|problem|review|human|hilfe|mensch|prufung|کمک|مشکل|بازبینی|انسان/],
   ["offers", /offert|propost|offer|new job|angebot|neue jobs|پیشنهاد/],
   ["earnings", /guadagn|pagament|pagat|soldi|fattur|earn|paid|pay|money|invoice|verdien|zahlung|geld|rechnung|درآمد|پرداخت|پول|فاکتور/],
@@ -67,9 +82,23 @@ export async function jobCard(db: Db, partnerId: string, text: string): Promise<
 
 type Reply = { intent: PartnerIntent; text: string; cards: PartnerCard[] };
 
+/** What we know about the partner and what is still missing before offers and payouts run smoothly. */
+export async function profileCard(db: Db, partnerId: string): Promise<ProfileCardData> {
+  const [p, services, docs, contracts] = await Promise.all([getPartner(db, partnerId), servicesFor(db, partnerId), documentsFor(db, partnerId), contractCards(db, { partnerId })]);
+  const framework = contracts[0];
+  const contract = framework?.status === "signed" ? "signed" : framework ? "sent" : "none";
+  const missing: ProfileCardData["missing"] = [];
+  if (contract !== "signed") missing.push("contract");
+  if (!p.iban) missing.push("iban");
+  if (!services.length) missing.push("services");
+  if (!docs.some((d) => d.status !== "rejected")) missing.push("docs");
+  return { skills: p.skills, services: services.map((s) => ({ title: s.title, priceEur: s.priceEur, priceModel: s.priceModel })), capacity: p.capacity, contract, contractHref: framework?.href ?? null, iban: Boolean(p.iban), docs: docs.map((d) => ({ kind: d.kind, status: d.status })), missing };
+}
+
 /** Cards and a scripted sentence for one intent, always from the partner's own data. */
 async function answer(db: Db, partnerId: string, lang: string, intent: PartnerIntent, text: string): Promise<Reply> {
   const t = partnerCopy(lang);
+  const w = workspaceCopy(lang);
   switch (intent) {
     case "today": {
       const items = await todayFor(db, partnerId);
@@ -105,6 +134,21 @@ async function answer(db: Db, partnerId: string, lang: string, intent: PartnerIn
     }
     case "rules":
       return { intent, text: t.today.rules, cards: [{ type: "rules", data: t.apply.why }] };
+    case "collaborate": {
+      const pr = await profileCard(db, partnerId);
+      return { intent, text: w.partner.collaborate, cards: [{ type: "rules", data: t.apply.why }, { type: "profile", data: pr }] };
+    }
+    case "files": {
+      const p = await getPartner(db, partnerId);
+      const f = p.orgId ? await filesFor(db, { orgId: p.orgId, partnerId }) : [];
+      return { intent, text: f.length ? w.filesReply : w.filesNone, cards: f.length ? [{ type: "files", data: f }] : [] };
+    }
+    case "contract": {
+      const k = await contractCards(db, { partnerId });
+      return { intent, text: k.length ? w.contracts.reply : w.contracts.none, cards: k.length ? [{ type: "contracts", data: k }] : [] };
+    }
+    case "service":
+      return { intent, text: w.partner.serviceAsk, cards: [] };
     case "help":
       return text.trim().split(/\s+/).length >= 6 ? { intent, text: t.r.confirmHelp, cards: [{ type: "confirm", text }] } : { intent, text: t.r.help, cards: [] };
     default:
@@ -125,19 +169,44 @@ async function context(db: Db, partnerId: string) {
     messagesFromTeam: msgs.filter((m) => m.author === "us").slice(-5).map((m) => ({ at: m.createdAt.toISOString().slice(0, 10), text: m.shown })),
     documents: docs.map((d) => ({ kind: d.kind, status: d.status, expires: d.expiresAt?.toISOString().slice(0, 10) ?? null })),
     howItWorks: partnerCopy("en").apply.why,
+    profile: await profileCard(db, partnerId),
   };
+}
+
+/**
+ * A service in the partner's own words, without the AI model: "Contact form to CRM, fixed €300, 5 days".
+ * Null when the price or the days are missing (the assistant asks again).
+ */
+export function parseServiceDraft(text: string): ServiceDraft | null {
+  const t = text.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  const price = t.match(/(?:€|eur(?:o)?s?\s*)\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:€|eur|euro|یورو)/i);
+  const days = t.match(/(\d+)\s*(?:days?|giorni|giorno|tage?n?|روز)/i);
+  if (!price || !days) return null;
+  const priceEur = Math.round(Number((price[1] ?? price[2]).replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")));
+  const lower = t.toLowerCase();
+  const priceModel = /per hour|\/\s*h\b|hourly|all.?ora|orari|stunde|stündlich|ساعتی|در ساعت/.test(lower) ? "hourly" : /per month|monthly|al mese|mensil|monat|ماهانه|در ماه/.test(lower) ? "monthly" : "fixed";
+  const title = t.split(/[,;،]/)[0].trim().replace(/^["«„]|["»“]$/g, "").slice(0, 200);
+  if (title.length < 3 || !(priceEur >= 1) || !(Number(days[1]) >= 1)) return null;
+  return { title, priceModel, priceEur, deliveryDays: Math.min(365, Number(days[1])) };
 }
 
 export async function partnerReply(db: Db, partnerId: string, lang: string, text: string, lastBotText?: string, transcript: { role: "user" | "assistant"; text: string }[] = []): Promise<Reply> {
   const t = partnerCopy(lang);
   // after "tell me what you need", the next message is the request itself
   if (lastBotText === t.r.help && text.trim().length > 3) return { intent: "help", text: t.r.confirmHelp, cards: [{ type: "confirm", text }] };
+  // after "tell me the service in one sentence", the next message is the service itself
+  if (lastBotText === workspaceCopy(lang).partner.serviceAsk) {
+    const d = parseServiceDraft(text);
+    if (d) return { intent: "service", text: workspaceCopy(lang).partner.serviceCheck, cards: [{ type: "service", data: d }] };
+  }
   if (partnerAdvisorEnabled()) {
     try {
-      const ctx = await context(db, partnerId);
+      const ctx = { ...(await context(db, partnerId)), ourCompany: await ourCompanyBrief(db, lang) };
       const turn = await runAgent(db, "partner-advisor", "chat", () => partnerAdvisorTurn({ lang, context: ctx, transcript: [...transcript, { role: "user", text }] }), { partnerId });
       const base = await answer(db, partnerId, lang, turn.intent, turn.request ?? text);
-      return { ...base, text: turn.reply, cards: turn.intent === "help" && turn.request ? [{ type: "confirm", text: turn.request }] : base.cards };
+      // a service the partner described in words becomes a card they confirm (nothing is saved without the button)
+      if (turn.intent === "service" && turn.service) return { intent: "service", text: turn.reply, cards: [{ type: "service", data: turn.service }] };
+      return { ...base, text: turn.reply, cards: turn.intent === "help" && turn.request ? [{ type: "confirm", text: turn.request }] : turn.intent === "service" ? [] : base.cards };
     } catch (err) {
       console.error("partner advisor failed; using word rules", err);
     }

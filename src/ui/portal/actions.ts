@@ -19,6 +19,8 @@ import { decideSuggestion, ingest, keepAllSuggestions, setFactVisibility, type I
 import { askForPersona, publishPersona, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { AppError } from "@/server/errors";
 import { type Card, materialFile, materialTurn, replyFor, scriptedReply } from "@/server/portal-chat";
+import { ourCompanyBrief, ownFile, workspaceFileReply } from "@/server/workspace";
+import { workspaceCopy } from "@/config/workspace-copy";
 
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
 
@@ -36,7 +38,7 @@ export async function sendMessage(threadId: string | null, text: string) {
   if (!reply && advisorEnabled()) {
     try {
       const r = await results(db, org.id);
-      const context = { persona: await personaSnapshot(db, org.id, lang), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
+      const context = { ourCompany: await ourCompanyBrief(db, lang), persona: await personaSnapshot(db, org.id, lang), company: org.name, monthEur: r.month.eur, lastMonthEur: r.lastMonth.eur, feeEur: r.feeEur, baselineEur: r.baselineEur, sinceStartEur: r.sinceStart.eur, goals: await listGoals(db, org.id, lang), waitingForYou: (await pendingApprovals(db, org.id)).map((a) => a.title), next: await nextStep(db, org.id, lang) };
       const t = await runAgent(db, "portal-advisor", "chat", () => advisorTurn({ lang, company: org.name, context, transcript: [...past, { role: "user", text: msg }] }), { orgId: org.id });
       const built = await replyFor(db, org.id, lang, t.intent, t.request ?? msg);
       // Claude's sentence, the server's cards (a request card only when Claude extracted a clear request)
@@ -60,8 +62,11 @@ export async function sendFile(threadId: string | null, form: FormData) {
   const history = threadId ? await threadMessages(db, org.id, user.id, threadId) : null;
   const lastBot = history?.messages.filter((m) => m.role === "assistant").at(-1)?.text;
   let reply: { text: string; cards: Card[] };
+  const incoming = { name: file.name.slice(0, 200), type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) };
+  const note = String(form.get("note") ?? "").trim().slice(0, 1000) || null;
   try {
-    reply = await materialFile(db, actorOf(user.id), org.id, lang, { name: file.name.slice(0, 200), type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }, lastBot);
+    // project material when a project asked for it, otherwise a file for the team in the workspace
+    reply = (await materialFile(db, actorOf(user.id), org.id, lang, incoming, lastBot)) ?? (await workspaceFileReply(db, actorOf(user.id), { orgId: org.id }, lang, incoming, note, threadId));
   } catch {
     reply = { text: portalCopy(lang).r.fileBad, cards: [] };
   }
@@ -275,4 +280,26 @@ export async function withdrawMine() {
   await withdrawPersona(getDb(), actorOf(user.id), org.id).catch(() => null);
   revalidatePath("/portal/company");
   return { ok: true };
+}
+
+/**
+ * "Read it for my Persona" on a file dropped into the chat: the Persona reader suggests facts for the company file;
+ * nothing is kept until the customer keeps it there (the chat is how the Persona learns, Javad 2026-12-15).
+ */
+export async function teachFromFile(fileId: string) {
+  const { user, org, lang, viewingAs } = await requireCustomer();
+  const w = workspaceCopy(lang).teach;
+  if (viewingAs) return { ok: false, text: "" };
+  const db = getDb();
+  const f = await ownFile(db, org.id, fileId);
+  if (!f) return { ok: false, text: w.none };
+  try {
+    const r = await ingest(db, actorOf(user.id), org.id, user.id, { kind: "file", name: f.name, type: f.type, bytes: new Uint8Array(f.bytes) }, { lang });
+    revalidatePath("/portal/company");
+    if (r.status === "team") return { ok: true, text: w.team };
+    return { ok: true, text: r.suggested ? w.done.replace("{n}", String(r.suggested)) : w.none, link: r.suggested ? "/portal/company" : null };
+  } catch (err) {
+    if (err instanceof AppError) return { ok: false, text: w.none };
+    throw err;
+  }
 }

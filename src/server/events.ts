@@ -117,7 +117,9 @@ export type EventType =
   | "site.researched"
   | "content.auto_published"
   | "content.reverted"
-  | "approval.spot_checked";
+  | "approval.spot_checked"
+  | "workspace.file_received"
+  | "workspace.file_sent";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

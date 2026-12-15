@@ -65,7 +65,7 @@ describe("customer material → partners", () => {
 
     // a PDF waits for a person; a text file is cleaned and shared at once
     const pdf = await materialFile(db, sys, p.orgId!, "it", { name: "crm.pdf", type: "application/pdf", bytes: new TextEncoder().encode("%PDF-1.4") }, got!.text);
-    expect(pdf.text).toContain("Lo controlliamo");
+    expect(pdf!.text).toContain("Lo controlliamo");
     expect(await partnerMaterials(db, p.id)).toHaveLength(1);
     const txt = await addInput(db, javad, { projectId: p.id, label: "Other", source: "file", file: { name: "note.txt", type: "text/plain", bytes: new TextEncoder().encode("Call with Rossi Impianti: they use Pipedrive.") } });
     expect(txt).toMatchObject({ status: "shared", cleanText: "Call with [CUSTOMER]: they use Pipedrive." });
