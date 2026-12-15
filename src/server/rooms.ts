@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
-import { jobs, milestones, missions, organizations, partnerServices, partners, projects, roomMembers, roomMessages, roomOffers, rooms } from "@/db/schema";
+import { ROOM_PACKAGE } from "@/config/delivery-seeds";
+import { jobs, milestones, missions, orders, organizations, partnerServices, partners, projects, roomMembers, roomMessages, roomOffers, rooms } from "@/db/schema";
 import type { Actor } from "./actor";
 import { actorRef } from "./actor";
 import { customerCode as codeFor } from "./delivery-rules";
@@ -9,6 +10,8 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { realOrg } from "./demo";
 import { filterMessage, overLimit, type Risk } from "./room-filter";
+import { getFile, putFile } from "./files";
+import { ensureTranslations, roomAi, tKey, translateFile } from "./room-translate";
 
 /*
  * Missions and rooms: ONE place where companies work together (Javad 2026-12-15, "one platform, three modes").
@@ -62,7 +65,8 @@ export const missionInput = z.object({
 });
 
 const titleOf = (need: string) => {
-  const first = need.split(/[.\n!?]/)[0].trim();
+  // a sentence ends at . ! ? followed by a space or the end ("5.000 boxes" stays whole)
+  const first = need.split(/[.!?](?=\s|$)|\n/)[0].trim();
   return (first.length > 70 ? `${first.slice(0, 67).trimEnd()}…` : first) || need.slice(0, 70);
 };
 
@@ -249,6 +253,19 @@ export function canSee(m: Msg, v: Viewer, me: Member) {
   return true;
 }
 
+/** The language each member reads: what they last wrote in, else their company's or their portal's language. */
+async function langsOf(db: DbOrTx, room: typeof rooms.$inferSelect, members: Member[]) {
+  const [org] = await db.select({ locale: organizations.locale }).from(organizations).where(eq(organizations.id, room.orgId));
+  const pids = members.flatMap((m) => (m.partnerId ? [m.partnerId] : []));
+  const ps = pids.length ? await db.select({ id: partners.id, locale: partners.locale }).from(partners).where(inArray(partners.id, pids)) : [];
+  const out: Record<string, string> = {};
+  for (const m of members) out[m.id] = (m.lang ?? (m.side === "customer" ? org?.locale : m.side === "partner" ? ps.find((p) => p.id === m.partnerId)?.locale : "en") ?? "en").slice(0, 2);
+  return out;
+}
+
+export const LANGS = ["en", "it", "de", "fa"] as const;
+const langOk = (l: string | null | undefined) => (l && (LANGS as readonly string[]).includes(l) ? l : null);
+
 /* ───────────── Writing in a room ───────────── */
 
 export const messageInput = z.object({ text: z.string().trim().min(1).max(4000), toMemberId: z.string().uuid().nullable().optional() });
@@ -269,7 +286,7 @@ async function hideFor(tx: DbOrTx, room: typeof rooms.$inferSelect, v: Viewer, m
  * A member writes. Our team's messages go straight through; everyone else's pass the filter: ordinary work is
  * delivered at once, risky messages wait for our team (Telegram + Needs you), AI members stay within their limits.
  */
-export async function postMessage(db: Db, actor: Actor, roomId: string, v: Viewer, input: z.input<typeof messageInput>, opts: { authorKind?: "person" | "persona" | "agent"; offer?: { priceEur: number } } = {}) {
+export async function postMessage(db: Db, actor: Actor, roomId: string, v: Viewer, input: z.input<typeof messageInput>, opts: { authorKind?: "person" | "persona" | "agent"; offer?: { priceEur: number }; lang?: string; drafted?: boolean } = {}) {
   const val = messageInput.parse(input);
   return db.transaction(async (tx) => {
     const { room, members, me } = await memberOf(tx, roomId, v);
@@ -280,12 +297,15 @@ export async function postMessage(db: Db, actor: Actor, roomId: string, v: Viewe
     if (ai && overLimit(me.limits, opts.offer ?? null, f.risk)) f.risk.push("limit");
     const held = v.side !== "us" && f.risk.length > 0;
     const parts: Record<string, unknown>[] = [{ kind: "text", text: val.text }];
+    // a draft the Persona wrote and the person sent stays marked, so the other side knows AI helped
+    if (opts.drafted) parts.push({ kind: "data", data: { drafted: true } });
+    const lang = langOk(opts.lang) ?? (await langsOf(tx, room, [me]))[me.id];
     const [row] = await tx
       .insert(roomMessages)
-      .values({ roomId, memberId: me.id, side: v.side, authorKind: opts.authorKind ?? "person", authorName: v.name, toMemberId: val.toMemberId ?? null, body: val.text, shown: f.shown, parts, status: held ? "held" : "delivered", risk: f.risk })
+      .values({ roomId, memberId: me.id, side: v.side, authorKind: opts.authorKind ?? "person", authorName: v.name, toMemberId: val.toMemberId ?? null, body: val.text, shown: f.shown, parts, status: held ? "held" : "delivered", risk: f.risk, lang })
       .returning();
     if (me.status === "invited") await tx.update(roomMembers).set({ status: "active" }).where(eq(roomMembers.id, me.id));
-    await tx.update(roomMembers).set({ lastReadAt: new Date() }).where(eq(roomMembers.id, me.id));
+    await tx.update(roomMembers).set({ lastReadAt: new Date(), ...(langOk(opts.lang) ? { lang: opts.lang } : {}) }).where(eq(roomMembers.id, me.id));
     await tx.update(rooms).set({ lastMessageAt: new Date() }).where(eq(rooms.id, roomId));
     if (held) await emit(tx, actor, "room.held", { type: "room_message", id: row.id }, { roomId, side: v.side, risk: f.risk, text: f.shown.slice(0, 300), title: room.title });
     else await emit(tx, actor, "room.message", { type: "room_message", id: row.id }, { roomId, side: v.side, title: room.title });
@@ -302,7 +322,7 @@ export const offerInput = z.object({
 });
 
 /** A supplier's offer in a request room. A price always passes our team before the customer sees it. */
-export async function sendOffer(db: Db, actor: Actor, roomId: string, v: Viewer, input: z.input<typeof offerInput>, authorKind: "person" | "persona" | "agent" = "person") {
+export async function sendOffer(db: Db, actor: Actor, roomId: string, v: Viewer, input: z.input<typeof offerInput>, authorKind: "person" | "persona" | "agent" = "person", lang?: string) {
   if (v.side !== "partner") throw new AppError(403, "forbidden", "only a supplier sends offers");
   const o = offerInput.parse(input);
   return db.transaction(async (tx) => {
@@ -315,7 +335,7 @@ export async function sendOffer(db: Db, actor: Actor, roomId: string, v: Viewer,
     const data = { offer: { priceEur: o.priceEur, basis: o.basis, days: o.days, scope: f.shown } };
     const [msg] = await tx
       .insert(roomMessages)
-      .values({ roomId, memberId: me.id, side: "partner", authorKind, authorName: v.name, body: o.scope, shown: f.shown, parts: [{ kind: "text", text: o.scope }, { kind: "data", data }], status: "held", risk })
+      .values({ roomId, memberId: me.id, side: "partner", authorKind, authorName: v.name, body: o.scope, shown: f.shown, parts: [{ kind: "text", text: o.scope }, { kind: "data", data }], status: "held", risk, lang: langOk(lang) ?? (await langsOf(tx, room, [me]))[me.id] })
       .returning();
     const [offer] = await tx.insert(roomOffers).values({ roomId, memberId: me.id, partnerId: v.partnerId, messageId: msg.id, priceEur: o.priceEur, basis: o.basis, days: o.days, scope: f.shown }).returning();
     if (me.status === "invited") await tx.update(roomMembers).set({ status: "active" }).where(eq(roomMembers.id, me.id));
@@ -430,7 +450,7 @@ export async function roomsFor(db: DbOrTx, v: Viewer) {
 export type RoomView = Awaited<ReturnType<typeof roomView>>;
 
 /** Everything a member may see in one room, named from the viewer's side. */
-export async function roomView(db: DbOrTx, roomId: string, v: Viewer) {
+export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: string) {
   const { room, members, me } = await memberOf(db, roomId, v);
   const msgs = await db.select().from(roomMessages).where(eq(roomMessages.roomId, roomId)).orderBy(asc(roomMessages.createdAt));
   const offers = await db.select().from(roomOffers).where(eq(roomOffers.roomId, roomId)).orderBy(asc(roomOffers.priceEur));
@@ -445,10 +465,23 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer) {
     return { label: room.kind === "request" ? `supplier:${m.alias}` : "team", key: "partner" };
   };
   const visible = msgs.filter((m) => canSee(m, v, me));
+  const reader = langOk(lang);
+  // the need and the title are the company's words: other readers get them in their language (stored on the opening line)
+  const isOpening = (m: Msg) => m.side === "system" && (m.parts[0] as { data?: { event?: string } })?.data?.event === "mission_opened";
+  // a direct room carries on the mission: its need and title translations live on the request room's opening line
+  const opening = msgs.find(isOpening) ?? (mission?.roomId && mission.roomId !== room.id ? (await db.select().from(roomMessages).where(eq(roomMessages.roomId, mission.roomId))).find(isOpening) : undefined);
+  const needTr = reader && v.side !== "customer" && opening ? opening.translations[tKey("shown", reader)] : undefined;
+  const titleTr = reader && v.side !== "customer" && opening ? opening.translations[`title:${reader}`] : undefined;
   const out = visible.map((m) => {
     const mem = members.find((x) => x.id === m.memberId);
     const own = m.side === v.side && (v.side !== "partner" || m.memberId === me.id);
     const to = m.toMemberId ? members.find((x) => x.id === m.toMemberId) : null;
+    const field: "shown" | "body" = own || v.side === "us" ? "body" : "shown";
+    const original = field === "body" ? m.body : m.shown;
+    // the reader's language: the stored translation, or a note that it is coming (own words are never translated)
+    const foreign = Boolean(reader && m.lang && m.lang !== reader && !own && m.side !== "system");
+    const tr = foreign ? m.translations[tKey(field, reader!)] : undefined;
+    const filePart = m.parts.find((p) => p.kind === "file") as { file?: { name: string; type: string; size: number; copies?: Record<string, string> } } | undefined;
     return {
       id: m.id,
       side: m.side,
@@ -456,9 +489,15 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer) {
       // a person's own name reaches only their own side and our team
       authorName: own || v.side === "us" ? m.authorName : null,
       ai: m.authorKind === "persona" || m.authorKind === "agent",
-      text: own || v.side === "us" ? m.body : m.shown,
+      text: tr ?? original,
+      original: tr ? original : null,
+      from: foreign ? m.lang : null,
+      check: Boolean(tr && m.translations[`!${tKey(field, reader!)}`]),
+      untranslated: foreign && tr === undefined ? { field, text: original, translations: m.translations } : null,
+      drafted: m.parts.some((p) => p.kind === "data" && (p as { data?: { drafted?: boolean } }).data?.drafted),
+      file: filePart?.file ? { name: filePart.file.name, type: filePart.file.type, size: filePart.file.size, url: `/api/rooms/files/${m.id}`, copies: Object.keys(filePart.file.copies ?? {}) } : null,
       shownOther: v.side === "us" && m.shown !== m.body ? m.shown : null,
-      data: (m.parts.find((p) => p.kind === "data") as { data?: Record<string, unknown> } | undefined)?.data ?? null,
+      data: ((d) => (d && m === opening && needTr ? { ...d, need: needTr } : d))((m.parts.find((p) => p.kind === "data") as { data?: Record<string, unknown> } | undefined)?.data ?? null),
       status: m.status,
       risk: m.risk,
       note: own || v.side === "us" ? m.note : null,
@@ -471,17 +510,33 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer) {
     v.side === "customer" ? offers.filter((o) => ["open", "chosen", "declined"].includes(o.status)) : v.side === "partner" ? offers.filter((o) => o.memberId === me.id) : offers;
   const supplierMembers = members.filter((m) => m.side === "partner");
   return {
-    room: { id: room.id, kind: room.kind, title: room.title, status: room.status, customerCode: room.customerCode, projectId: room.projectId, createdAt: room.createdAt.toISOString() },
+    room: { id: room.id, kind: room.kind, title: titleTr ?? room.title, status: room.status, customerCode: room.customerCode, projectId: room.projectId, createdAt: room.createdAt.toISOString() },
     me: { id: me.id, side: me.side },
     // a supplier sees the need and the date, never the company's price limit or how the comparison stands
-    mission: mission ? { id: mission.id, need: mission.need, status: v.side === "partner" ? null : mission.status, maxPriceEur: v.side === "partner" ? null : mission.maxPriceEur, byDate: mission.byDate?.toISOString() ?? null, chosenRoomId: v.side === "partner" ? null : mission.chosenRoomId } : null,
+    mission: mission ? { id: mission.id, need: needTr ?? mission.need, status: v.side === "partner" ? null : mission.status, maxPriceEur: v.side === "partner" ? null : mission.maxPriceEur, byDate: mission.byDate?.toISOString() ?? null, chosenRoomId: v.side === "partner" ? null : mission.chosenRoomId } : null,
     members: members
       .filter((m) => v.side !== "partner" || m.side !== "partner" || m.id === me.id)
       .map((m) => ({ id: m.id, side: m.side, kind: m.kind, status: m.status, label: who(m).label })),
     suppliers: v.side === "partner" ? [] : supplierMembers.map((m) => ({ id: m.id, label: who(m).label, status: m.status })),
-    offers: offersFor.map((o) => ({ id: o.id, label: who(members.find((m) => m.id === o.memberId)).label, priceEur: o.priceEur, basis: o.basis, days: o.days, scope: o.scope, status: o.status, overBudget: mission?.maxPriceEur != null && o.priceEur > mission.maxPriceEur })),
+    offers: offersFor.map((o) => {
+      const m = msgs.find((x) => x.id === o.messageId);
+      const tr = reader && m?.lang && m.lang !== reader && v.side !== "partner" ? m.translations[tKey("shown", reader)] : undefined;
+      return { id: o.id, label: who(members.find((x) => x.id === o.memberId)).label, priceEur: o.priceEur, basis: o.basis, days: o.days, scope: tr ?? o.scope, status: o.status, overBudget: mission?.maxPriceEur != null && o.priceEur > mission.maxPriceEur };
+    }),
+    deal: await (async () => {
+      const d = room.kind === "direct" ? await dealOf(db, room) : null;
+      if (!d) return null;
+      const tr = reader && d.lang && d.lang !== reader && v.side === "customer" ? d.translations[tKey("shown", reader)] : undefined;
+      return { offerId: d.offerId, priceEur: d.priceEur, basis: d.basis, days: d.days, scope: tr ?? d.scope, status: d.status, ordered: Boolean(d.orderId) };
+    })(),
     messages: out,
-    waiting: waitingFor(room, mission, offers, me, v),
+    waiting: await (async () => {
+      const w = waitingFor(room, mission, offers, me, v);
+      if (room.kind !== "direct" || w.key === "closed") return w;
+      const d = await dealOf(db, room);
+      if (!d) return w;
+      return { key: d.status === "ordered" ? "contractNext" : v.side === "partner" ? "orderByCompany" : "orderReady" };
+    })(),
   };
 }
 
@@ -537,7 +592,11 @@ export async function quietMissions(db: DbOrTx, now = new Date()) {
 
 /** Chosen suppliers whose direct room still has no word from our team after a working day (the order is ours to write). */
 export async function choicesWithoutOrder(db: DbOrTx, now = new Date()) {
-  return db.select({ id: rooms.id, title: rooms.title, at: rooms.createdAt }).from(rooms).where(and(eq(rooms.kind, "direct"), eq(rooms.status, "open"), lt(rooms.createdAt, new Date(now.getTime() - DAY)), realOrg(rooms.orgId), sql`not exists (select 1 from room_messages x where x.room_id = ${rooms.id} and x.side = 'us')`));
+  // the offer is chosen but no order after 2 days: our team asks in the room what is still missing
+  return db
+    .select({ id: rooms.id, title: rooms.title, at: rooms.createdAt })
+    .from(rooms)
+    .where(and(eq(rooms.kind, "direct"), eq(rooms.status, "open"), lt(rooms.createdAt, new Date(now.getTime() - 2 * DAY)), realOrg(rooms.orgId), sql`exists (select 1 from room_offers o join rooms q on q.id = o.room_id where q.mission_id = ${rooms.missionId} and o.partner_id = ${rooms.partnerId} and o.status = 'chosen')`, sql`not exists (select 1 from room_messages x where x.room_id = ${rooms.id} and x.side = 'us' and x.created_at > now() - interval '2 days')`));
 }
 
 /** For the email: the other side gets one note per quiet spell, not one per message. */
@@ -560,3 +619,180 @@ export async function shouldNotify(db: DbOrTx, messageId: string) {
 export async function projectSteps(db: DbOrTx, projectId: string) {
   return db.select({ title: milestones.title, status: milestones.status, dueAt: milestones.dueAt }).from(milestones).where(eq(milestones.projectId, projectId)).orderBy(asc(milestones.seq));
 }
+
+/* ───────────── Files in a room ───────────── */
+
+export const ROOM_FILE_MAX = 8 * 1024 * 1024;
+
+/**
+ * A member shares a file. Our filter cannot edit a file, so every file from a customer or a supplier waits for our
+ * team (contacts and names inside it) before the other side gets it; the reader can then ask for a translated copy.
+ */
+export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, file: { name: string; type: string; bytes: Uint8Array }, opts: { lang?: string; toMemberId?: string | null } = {}) {
+  if (!file.bytes.byteLength) throw new AppError(400, "empty", "empty file");
+  if (file.bytes.byteLength > ROOM_FILE_MAX) throw new AppError(413, "too_large", "file over 8 MB");
+  const fileName = file.name.replace(/[\\/\r\n"]/g, "_").slice(0, 160) || "file";
+  const key = await putFile(file.bytes);
+  return db.transaction(async (tx) => {
+    const { room, members, me } = await memberOf(tx, roomId, v);
+    if (room.status !== "open") throw new AppError(409, "room_closed", "this room is closed");
+    if (opts.toMemberId && !(v.side !== "partner" && members.some((m) => m.id === opts.toMemberId && m.side === "partner"))) throw new AppError(400, "bad_recipient", "unknown recipient");
+    const f = v.side === "us" ? { shown: fileName, risk: [] as Risk[] } : filterMessage(fileName, { hide: await hideFor(tx, room, v, me), labels: { contact: CONTACT_TOKEN, name: NAME_TOKEN } });
+    const risk: Risk[] = v.side === "us" ? [] : [...new Set<Risk>(["file", ...f.risk])];
+    const held = risk.length > 0;
+    const lang = langOk(opts.lang) ?? (await langsOf(tx, room, [me]))[me.id];
+    const [row] = await tx
+      .insert(roomMessages)
+      .values({ roomId, memberId: me.id, side: v.side, authorName: v.name, toMemberId: opts.toMemberId ?? null, body: fileName, shown: f.shown, parts: [{ kind: "file", file: { key, name: fileName, type: file.type || "application/octet-stream", size: file.bytes.byteLength, copies: {} } }], status: held ? "held" : "delivered", risk, lang })
+      .returning();
+    await tx.update(roomMembers).set({ lastReadAt: new Date(), ...(me.status === "invited" ? { status: "active" } : {}) }).where(eq(roomMembers.id, me.id));
+    await tx.update(rooms).set({ lastMessageAt: new Date() }).where(eq(rooms.id, roomId));
+    if (held) await emit(tx, actor, "room.held", { type: "room_message", id: row.id }, { roomId, side: v.side, risk, text: `File: ${fileName}`, title: room.title });
+    else await emit(tx, actor, "room.message", { type: "room_message", id: row.id }, { roomId, side: v.side, title: room.title, file: true });
+    await audit(tx, actor, "room.file", { type: "room_message", id: row.id }, null, { roomId, name: fileName, size: file.bytes.byteLength, status: row.status });
+    return row;
+  });
+}
+
+type FilePart = { kind: "file"; file: { key: string; name: string; type: string; size: number; copies?: Record<string, string> } };
+const filePartOf = (m: Msg) => m.parts.find((p) => p.kind === "file") as FilePart | undefined;
+
+/** A file the viewer may open: the original, or (with `lang`) its translated copy when one was made. */
+export async function roomFile(db: DbOrTx, messageId: string, v: Viewer, lang?: string | null) {
+  const [m] = await db.select().from(roomMessages).where(eq(roomMessages.id, messageId));
+  const part = m && filePartOf(m);
+  if (!m || !part) throw notFound("file");
+  const { me } = await memberOf(db, m.roomId, v);
+  if (!canSee(m, v, me)) throw notFound("file");
+  const copy = lang ? part.file.copies?.[lang] : undefined;
+  if (lang && !copy) throw notFound("file");
+  const base = part.file.name.replace(/\.[^.]+$/, "");
+  return copy
+    ? { key: copy, name: `${base} (${lang!.toUpperCase()}).txt`, type: "text/plain; charset=utf-8" }
+    : { key: part.file.key, name: part.file.name, type: part.file.type };
+}
+
+/** Makes the translated copy of a file for the reader's language (once; later readers get the same copy). */
+export async function translateRoomFile(db: Db, actor: Actor, messageId: string, v: Viewer, lang: string) {
+  const to = langOk(lang);
+  if (!to) throw new AppError(400, "bad_lang", "unknown language");
+  const [m] = await db.select().from(roomMessages).where(eq(roomMessages.id, messageId));
+  const part = m && filePartOf(m);
+  if (!m || !part) throw notFound("file");
+  const { room, me } = await memberOf(db, m.roomId, v);
+  if (!canSee(m, v, me)) throw notFound("file");
+  if (part.file.copies?.[to]) return { ok: true as const, lang: to };
+  const from = m.lang ?? "en";
+  if (from === to) throw new AppError(409, "same_lang", "the file is already in this language");
+  const { ai, state } = await roomAi(db, room.orgId);
+  if (!ai) throw new AppError(409, state === "paid" ? "needs_paid_model" : "translation_off", "translation is not switched on for this company");
+  const bytes = await getFile(part.file.key);
+  const r = await translateFile(ai.llm, { bytes, name: part.file.name, type: part.file.type, from, to, mask: m.side !== v.side && v.side !== "us" });
+  if (!r) throw new AppError(415, "unreadable", "no readable text in this file (scan or picture)");
+  const head = fileCopyHead(to, part.file.name, r.cut, r.check);
+  const key = await putFile(new TextEncoder().encode(`${head}\n\n${r.text}\n`));
+  await db.transaction(async (tx) => {
+    const [cur] = await tx.select().from(roomMessages).where(eq(roomMessages.id, messageId)).for("update");
+    const parts = cur.parts.map((p) => (p.kind === "file" ? { ...p, file: { ...(p as FilePart).file, copies: { ...((p as FilePart).file.copies ?? {}), [to]: key } } } : p));
+    await tx.update(roomMessages).set({ parts }).where(eq(roomMessages.id, messageId));
+    await audit(tx, actor, "room.file_translated", { type: "room_message", id: messageId }, null, { from, to, cut: r.cut, check: r.check });
+  });
+  return { ok: true as const, lang: to };
+}
+
+const COPY_HEAD: Record<string, { head: string; cut: string; check: string }> = {
+  en: { head: 'Translation into English of "{name}". The original file stays the reference for prices, dates and commitments.', cut: "Only the first part of a long document is translated.", check: "Some numbers may differ from the original: please check them there." },
+  it: { head: 'Traduzione in italiano di "{name}". Per prezzi, date e impegni fa fede il file originale.', cut: "Di un documento lungo è tradotta solo la prima parte.", check: "Alcuni numeri potrebbero differire dall'originale: verificateli lì." },
+  de: { head: 'Übersetzung ins Deutsche von „{name}“. Für Preise, Termine und Zusagen gilt die Originaldatei.', cut: "Bei einem langen Dokument ist nur der erste Teil übersetzt.", check: "Einige Zahlen könnten vom Original abweichen: bitte dort prüfen." },
+  fa: { head: "ترجمه‌ی فارسی «{name}». برای قیمت، تاریخ و تعهدها فایل اصلی ملاک است.", cut: "از یک سند طولانی فقط بخش اول ترجمه شده است.", check: "ممکن است برخی اعداد با فایل اصلی فرق داشته باشد؛ لطفاً آنجا بررسی کنید." },
+};
+function fileCopyHead(lang: string, fileName: string, cut: boolean, check: boolean) {
+  const c = COPY_HEAD[lang] ?? COPY_HEAD.en;
+  return [c.head.replace("{name}", fileName), cut ? c.cut : "", check ? c.check : ""].filter(Boolean).join("\n");
+}
+
+/* ───────────── Reading in one's own language ───────────── */
+
+/**
+ * The room as the reader sees it in `lang`: missing translations are made now (a few per load; the 12-second refresh
+ * brings the rest), plus the state for the note under the messages ("on", "paid" = needs the paid model, "off").
+ */
+export async function roomForReader(db: Db, roomId: string, v: Viewer, lang: string) {
+  let view = await roomView(db, roomId, v, lang);
+  const items = view.messages.flatMap((m) => (m.untranslated ? [{ id: m.id, field: m.untranslated.field, text: m.untranslated.text, from: m.from, translations: m.untranslated.translations }] : []));
+  // offers in the comparison card are read in the reader's language too
+  const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId));
+  const r = await ensureTranslations(db, room.orgId, items, lang);
+  if (Object.keys(r.done).length) view = await roomView(db, roomId, v, lang);
+  const offerItems = v.side === "partner" ? [] : await offerScopesToTranslate(db, room);
+  if (v.side !== "customer" && room.missionId) offerItems.push(...(await needToTranslate(db, room)));
+  if (offerItems.length) {
+    const o = await ensureTranslations(db, room.orgId, offerItems, lang);
+    if (Object.keys(o.done).length) view = await roomView(db, roomId, v, lang);
+  }
+  return { ...view, messages: view.messages.map(({ untranslated, ...m }) => ({ ...m, pending: Boolean(untranslated) })), translate: r.state };
+}
+
+/** The mission's need and the room's title, in the company's language, for suppliers and our team. */
+async function needToTranslate(db: DbOrTx, room: typeof rooms.$inferSelect) {
+  const [mission] = await db.select().from(missions).where(eq(missions.id, room.missionId!));
+  const [opening] = await db.select().from(roomMessages).where(and(eq(roomMessages.roomId, mission?.roomId ?? room.id), eq(roomMessages.side, "system"), sql`${roomMessages.parts}->0->'data'->>'event' = 'mission_opened'`)).limit(1);
+  const members = await db.select().from(roomMembers).where(and(eq(roomMembers.roomId, room.id), eq(roomMembers.side, "customer")));
+  if (!mission || !opening || !members[0]) return [];
+  const from = (await langsOf(db, room, members))[members[0].id];
+  return [
+    { id: opening.id, field: "shown", text: mission.need, from, translations: opening.translations },
+    { id: opening.id, field: "title", text: room.title, from, translations: opening.translations },
+  ];
+}
+
+async function offerScopesToTranslate(db: DbOrTx, room: typeof rooms.$inferSelect) {
+  if (room.kind === "direct") {
+    const d = await dealOf(db, room);
+    return d?.messageId ? [{ id: d.messageId, field: "shown", text: d.scope, from: d.lang, translations: d.translations }] : [];
+  }
+  const rows = await db.select({ m: roomMessages }).from(roomOffers).innerJoin(roomMessages, eq(roomMessages.id, roomOffers.messageId)).where(and(eq(roomOffers.roomId, room.id), inArray(roomOffers.status, ["open", "chosen", "ordered"])));
+  return rows.map(({ m }) => ({ id: m.id, field: "shown", text: m.shown, from: m.lang, translations: m.translations }));
+}
+
+/* ───────────── The deal: from a chosen offer to an order (one click) ───────────── */
+
+/** In a direct room: the offer the customer chose, and whether it is already an order. */
+async function dealOf(db: DbOrTx, room: typeof rooms.$inferSelect) {
+  if (!room.missionId || !room.partnerId) return null;
+  const [o] = await db
+    .select({ o: roomOffers, m: roomMessages })
+    .from(roomOffers)
+    .innerJoin(rooms, eq(rooms.id, roomOffers.roomId))
+    .leftJoin(roomMessages, eq(roomMessages.id, roomOffers.messageId))
+    .where(and(eq(rooms.missionId, room.missionId), eq(roomOffers.partnerId, room.partnerId), inArray(roomOffers.status, ["chosen", "ordered"])))
+    .limit(1);
+  if (!o) return null;
+  return { offerId: o.o.id, priceEur: o.o.priceEur, basis: o.o.basis, days: o.o.days, scope: o.o.scope, status: o.o.status as "chosen" | "ordered", orderId: o.o.orderId, messageId: o.m?.id ?? null, lang: o.m?.lang ?? null, translations: o.m?.translations ?? {} };
+}
+
+/**
+ * "Place the order": the customer's own click turns the chosen offer into an order with its price, days, scope and
+ * supplier. Our team sends the contract (Cockpit › Orders); after signing and the deposit the project starts and the
+ * job is offered to that supplier only, who confirms it with their own button.
+ */
+export async function placeOrder(db: Db, actor: Actor, orgId: string, roomId: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(rooms).where(eq(rooms.id, roomId)).for("update");
+    if (!room || room.orgId !== orgId || room.kind !== "direct") throw notFound("room");
+    const deal = await dealOf(tx, room);
+    if (!deal) throw new AppError(409, "no_offer", "no chosen offer in this room");
+    if (deal.status === "ordered") throw new AppError(409, "already_ordered", "this offer is already an order");
+    const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
+    const [row] = await tx
+      .insert(orders)
+      .values({ orgId, packageSlug: ROOM_PACKAGE, source: "room", company: org.name, country: org.country, industry: org.industry, locale: org.locale ?? "en", note: `From the room "${room.title}" (${deal.basis} price, ${deal.days} days)`, priceEur: deal.priceEur, days: deal.days, scope: deal.scope, partnerId: room.partnerId, roomId, demo: org.demo })
+      .returning();
+    await tx.update(roomOffers).set({ status: "ordered", orderId: row.id }).where(eq(roomOffers.id, deal.offerId));
+    await systemLine(tx, roomId, { event: "ordered", priceEur: deal.priceEur, basis: deal.basis, days: deal.days });
+    await emit(tx, actor, "order.created", { type: "order", id: row.id }, { package: `Agreed work: ${room.title}`, source: "room", company: org.name, orgId, setupEur: deal.priceEur, monthlyEur: 0, roomId });
+    await audit(tx, actor, "room.ordered", { type: "order", id: row.id }, { offer: "chosen" }, { offer: "ordered", priceEur: deal.priceEur, roomId });
+    return row;
+  });
+}
+export type ReaderView = Awaited<ReturnType<typeof roomForReader>>;

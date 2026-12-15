@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { judge, qaJudgeEnabled, verdictOf } from "@/agents/qa-judge";
-import { ASSEMBLY_CHECKS, FIXED_RULES, inputText, PACKAGE_SEEDS, PROTOCOL_SEEDS } from "@/config/delivery-seeds";
+import { ASSEMBLY_CHECKS, FIXED_RULES, inputText, PACKAGE_SEEDS, PROTOCOL_SEEDS, ROOM_FEE_PCT } from "@/config/delivery-seeds";
 import type { Db, DbOrTx, Tx } from "@/db";
 import {
   changeRequests,
@@ -204,7 +204,9 @@ export async function convertOrder(db: Db, actor: Actor, orderId: string, now = 
       orgId = c.org.id;
       password = c.password;
     }
-    const p = await insertProject(tx, actor, { orgId, packageSlug: o.packageSlug, orderId, now });
+    // an order from a room keeps its own price, days and scope, and its job goes to the supplier the customer chose
+    const agreed = o.priceEur != null && o.partnerId ? { priceEur: o.priceEur, days: o.days ?? 14, scope: o.scope ?? "", partnerId: o.partnerId } : undefined;
+    const p = await insertProject(tx, actor, { orgId, packageSlug: o.packageSlug, orderId, now, agreed });
     await tx.update(orders).set({ status: "converted", projectId: p.id, orgId }).where(eq(orders.id, orderId));
     await audit(tx, actor, "order.converted", { type: "order", id: orderId }, { status: "signed" }, { status: "converted", projectId: p.id });
     return { projectId: p.id, password };
@@ -235,7 +237,12 @@ export async function createProject(db: Db, actor: Actor, input: z.input<typeof 
   return p;
 }
 
-async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; packageSlug: string; orderId?: string; sensitiveData?: boolean; language?: string; now: Date }) {
+type Agreed = { priceEur: number; days: number; scope: string; partnerId: string };
+
+/** What the chosen supplier is paid for agreed room work: the price less our share. */
+export const supplierPay = (priceEur: number) => Math.round((priceEur * (100 - ROOM_FEE_PCT)) / 100);
+
+async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; packageSlug: string; orderId?: string; sensitiveData?: boolean; language?: string; now: Date; agreed?: Agreed }) {
   const [pkg] = await tx.select().from(servicePackages).where(eq(servicePackages.slug, v.packageSlug));
   if (!pkg) throw notFound("package");
   const org = v.orgId ? (await tx.select().from(organizations).where(eq(organizations.id, v.orgId)))[0] : null;
@@ -248,23 +255,25 @@ async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; pa
     if (!a) throw new AppError(409, "no_protocol", `no approved protocol ${t.protocol}`);
     versions.set(t.protocol, a);
   }
-  const risk = riskOf({ priceEur: pkg.setupEur, fromPackage: true, sensitiveData: v.sensitiveData });
+  const setupEur = v.agreed?.priceEur ?? pkg.setupEur;
+  const risk = riskOf({ priceEur: setupEur, fromPackage: !v.agreed, sensitiveData: v.sensitiveData });
   const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(projects);
   // tasks of later milestones start after earlier ones end
-  let day = 0;
+  let day = v.agreed?.days ?? 0;
   const due = pkg.tasks.map((t) => (day += t.days));
+  const title = v.agreed ? firstLine(v.agreed.scope) || (pkg.titles[lang] ?? pkg.title) : (pkg.titles[lang] ?? pkg.title);
   const [project] = await tx
     .insert(projects)
     .values({
-      code: `P-${1001 + n}`, orgId: v.orgId, title: pkg.titles[lang] ?? pkg.title, packageSlug: pkg.slug, kind: v.orgId ? "customer" : "internal", risk: risk.level, riskWhy: risk.why,
-      priceEur: pkg.setupEur, monthlyEur: pkg.monthlyEur, budgetEur: pkg.tasks.reduce((s, t) => s + t.payEur, 0), language: lang, country: org?.country ?? null, orderId: v.orderId ?? null,
+      code: `P-${1001 + n}`, orgId: v.orgId, title, packageSlug: pkg.slug, kind: v.orgId ? "customer" : "internal", risk: risk.level, riskWhy: risk.why,
+      priceEur: setupEur, monthlyEur: pkg.monthlyEur, budgetEur: v.agreed ? supplierPay(v.agreed.priceEur) : pkg.tasks.reduce((s, t) => s + t.payEur, 0), language: lang, country: org?.country ?? null, orderId: v.orderId ?? null,
       startedAt: v.now, dueAt: new Date(v.now.getTime() + day * DAY), createdBy: by(actor),
     })
     .returning();
-  let left = pkg.setupEur;
+  let left = setupEur;
   const ms = [];
   for (const [seq, m] of pkg.milestones.entries()) {
-    const amount = seq === pkg.milestones.length - 1 ? left : Math.round((pkg.setupEur * m.sharePct) / 100);
+    const amount = seq === pkg.milestones.length - 1 ? left : Math.round((setupEur * m.sharePct) / 100);
     left -= amount;
     // the customer's countdown: the last task of this milestone; later milestones wait for their payment
     const days = Math.max(0, ...pkg.tasks.map((t, i) => ((t.milestone ?? 0) === seq ? due[i] : 0))) || day;
@@ -281,10 +290,27 @@ async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; pa
       projectId: project.id, milestoneId: ms[t.milestone]?.id ?? ms[0].id, protocolVersionId: pv.id, createdBy: by(actor),
     });
   }
+  if (v.agreed) {
+    // one job, offered only to the chosen supplier: they confirm it with their own button (job.offered → accept)
+    const [job] = await tx
+      .insert(jobs)
+      .values({
+        title, brief: v.agreed.scope, kind: "customer", customerOrgId: v.orgId, customerCode: org ? customerCode(org.id, org.industry, org.country) : null, skills: [], language: lang, country: org?.country ?? null,
+        personalData: pkg.personalData, payEur: supplierPay(v.agreed.priceEur), dueAt: new Date(v.now.getTime() + v.agreed.days * DAY), checklist: [], status: "offered", projectId: project.id, milestoneId: ms[0]?.id ?? null, createdBy: by(actor),
+      })
+      .returning();
+    const [offer] = await tx.insert(jobOffers).values({ jobId: job.id, partnerId: v.agreed.partnerId, fit: 100, why: [{ factor: "chosen by the customer", points: 100, max: 100 }] }).returning();
+    await emit(tx, actor, "job.offered", { type: "job_offer", id: offer.id }, { jobId: job.id, partnerId: v.agreed.partnerId, title, fit: 100 });
+  }
   await emit(tx, actor, "project.created", { type: "project", id: project.id }, { code: project.code, title: project.title, orgId: v.orgId, risk: risk.level, priceEur: project.priceEur });
   await audit(tx, actor, "project.created", { type: "project", id: project.id }, null, { package: pkg.slug, orgId: v.orgId, risk });
   return project;
 }
+
+const firstLine = (s: string) => {
+  const l = s.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "";
+  return l.length > 90 ? `${l.slice(0, 89)}…` : l;
+};
 
 /** Open tasks (the milestones already paid) go to the best-matching partners (the assignment agent's job). */
 async function offerTasks(db: Db, actor: Actor, projectId: string) {
