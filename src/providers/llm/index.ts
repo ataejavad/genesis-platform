@@ -19,6 +19,8 @@ let override: Llm | null = null;
 export function setLlmForTests(l: Llm | null) {
   override = l;
 }
+/** The test adapter, when one is set. */
+export const llmTestOverride = () => override;
 
 function byId(id: string, env: Env): Llm {
   switch (id) {
@@ -76,6 +78,25 @@ export function llm(env: Env = process.env): Llm {
   const id = chosen("llm", env);
   const primary = byId(id, env);
   return id === "mock" ? primary : withFallback(primary, fallbackLlm(env), env);
+}
+
+/**
+ * One named provider + model, ignoring LLM_PROVIDER (Cockpit › API & connections › Chat AI model picks it per use).
+ * `model` empty = that provider's default (LLM_MODEL when LLM_PROVIDER is the same provider).
+ */
+export function llmFor(id: string, model: string | null | undefined, env: Env = process.env): Llm {
+  if (override) return override;
+  const m = model?.trim() || (env.LLM_PROVIDER === id || id === "openai-compatible" ? env.LLM_MODEL : undefined);
+  const primary = byId(id, { ...env, LLM_PROVIDER: id, LLM_MODEL: m });
+  return id === "mock" ? primary : withFallback(primary, fallbackLlm({ ...env, LLM_PROVIDER: id }), env);
+}
+
+/** Keys missing for a provider, and whether its terms allow personal data (false = a free tier that may train on prompts). */
+export function llmProviderInfo(id: string, env: Env = process.env) {
+  const opt = KINDS.find((k) => k.kind === "llm")!.options.find((o) => o.id === id);
+  if (!opt || opt.fallback) return { known: Boolean(opt), connected: false, missing: [] as string[], personalDataOk: false, label: opt?.label ?? id };
+  const missing = opt.keys.filter((k) => !env[k]);
+  return { known: true, connected: missing.length === 0, missing, personalDataOk: !opt.personalData || env[opt.personalData] === "1", label: opt.label };
 }
 
 /** True when a real model is connected (and, if asked, it can search the web). The mock never counts. */

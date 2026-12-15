@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { type Result, sendAsksNow, testAdminChat, testCompanySearch, testEmail, testPeopleSearch } from "./actions";
+import { type Result, saveChatModel, sendAsksNow, testAdminChat, testCompanySearch, testEmail, testPeopleSearch } from "./actions";
 
 function TestButton({ label, run, input }: { label: string; run: (prev: Result, form: FormData) => Promise<Result>; input?: { name: string; placeholder: string } }) {
   const [state, action, pending] = useActionState<Result, FormData>(run, null);
@@ -31,4 +31,17 @@ export function TestConnections() {
 
 export function SendAsksNow() {
   return <TestButton label="Send waiting approvals to my phone now" run={sendAsksNow} />;
+}
+
+export function ChatModelForm({ on, provider, model, providers }: { on: boolean; provider: string; model: string | null; providers: { id: string; label: string }[] }) {
+  const [state, action, pending] = useActionState<Result, FormData>(saveChatModel, null);
+  return (
+    <form action={action} className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <label className="row small" style={{ gap: 4 }}><input type="checkbox" name="on" defaultChecked={on} /> AI on</label>
+      <select name="provider" defaultValue={provider} aria-label="Provider">{providers.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+      <input name="model" defaultValue={model ?? ""} placeholder="model (empty = provider default)" className="ltr" style={{ maxWidth: 260 }} aria-label="Model" />
+      <button className="btn sm" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+      {state && <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span>}
+    </form>
+  );
 }

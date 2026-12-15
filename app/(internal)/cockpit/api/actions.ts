@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { setChatModel } from "@/server/chat-model";
 import { telegramRecentChats } from "@/providers/admin-chat";
 import { getDb } from "@/db";
 import { adminChatFromEnv, sendWaitingAsks } from "@/server/admin-chat";
@@ -96,6 +98,18 @@ export async function testPeopleSearch(_prev: Result, form: FormData): Promise<R
     return found.length
       ? { ok: true, message: `${people.provider} at ${domain}: ${found.map((p) => `${p.name ?? "?"} – ${p.role ?? "?"}${p.email ? " (email)" : ""}${p.linkedinUrl ? " (LinkedIn)" : ""}`).join(" · ")}` }
       : { ok: true, message: `${people.provider} connected, but no one with those roles at ${domain}` };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Chat AI model (customer + partner chat): on/off, provider, model. Takes effect on the next message, no redeploy. */
+export async function saveChatModel(_prev: Result, form: FormData): Promise<Result> {
+  const user = await requireAdmin();
+  try {
+    await setChatModel(getDb(), { type: "user", id: user.id }, { on: form.get("on") === "on", provider: String(form.get("provider") ?? ""), model: String(form.get("model") ?? "") });
+    revalidatePath("/cockpit/api");
+    return { ok: true, message: "Saved: the next chat message uses it" };
   } catch (err) {
     return fail(err);
   }
