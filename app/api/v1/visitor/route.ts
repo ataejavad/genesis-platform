@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { errorResponse } from "@/server/http";
 import { customerOrgFor } from "@/server/portal";
+import { VIEW_COOKIE } from "@/ui/site/view";
 import { CONSENT_COOKIE, captureVisitor, exportVisitor, forgetVisitor, ME_COOKIE, readMe, VID_COOKIE, WHO_COOKIE } from "@/server/visitor";
 
 // Public: the site's personalisation signals (src/server/visitor.ts decides what may be kept under the visitor's consent).
@@ -41,7 +42,7 @@ export async function DELETE() {
   try {
     const jar = await cookies();
     const res = await forgetVisitor(getDb(), jar.get(VID_COOKIE)?.value);
-    for (const name of [VID_COOKIE, WHO_COOKIE, ME_COOKIE, "industry", "country"]) jar.delete(name);
+    for (const name of [VID_COOKIE, WHO_COOKIE, ME_COOKIE, VIEW_COOKIE, "industry", "country"]) jar.delete(name);
     return Response.json(res);
   } catch (err) {
     return errorResponse(err);

@@ -17,7 +17,7 @@ import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } fro
 import { currentVisitor } from "@/ui/site/visitor";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { ForYouCards } from "@/ui/site/ForYou";
-import { publicMedia } from "@/server/media";
+import { companyWide, publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
 import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from "@/ui/site/insight-items";
 import { listFuture } from "@/server/future";
@@ -56,19 +56,21 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   // future research (2026-12-13): the newest piece joins the cards with its research area's picture
   const future = (await listFuture(getDb(), locale).catch(() => [])).slice(0, 1);
   // Insights: the newest posts and guides as picture cards, topped up with the live industry hubs' news (Javad 2026-12-11).
-  const posts = await publicMedia(getDb(), new Date(), 3).catch(() => []);
+  // the general home shows company-wide posts only; a trade's posts belong to its hub (Javad 2026-12-13)
+  const posts = (await publicMedia(getDb(), new Date(), 12).catch(() => [])).filter(companyWide).slice(0, 3);
   const latest = [...posts.map((p) => postInsight(p, locale, c)), ...pages.map((p) => pageInsight(p, locale, c)), ...future.map((f) => futureInsight(f, locale, c))].sort((a, b) => b.at - a.at).slice(0, 3);
   const insights = [...latest, ...live.slice(0, Math.max(0, 3 - latest.length)).map((x) => hubInsight(x, locale, c))];
 
   // Personalised home (Javad 2026-12-11): once we know the visitor's trade, every section shows only what fits them.
   const v = await currentVisitor(locale, sp);
-  if (v.fy && v.trade && v.who && v.profile.industry) {
+  // "View the general site" (Javad 2026-12-13): the visitor can always switch to the general home and back (header strip).
+  if (!v.general && v.fy && v.trade && v.who && v.profile.industry) {
     return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={await visitorCountries(locale)} hero={await heroVariant()} />;
   }
 
   return (
     <main>
-      {myHub && (
+      {myHub && !v.general && (
         <div className="lp-sample" style={{ background: "var(--brand-soft)" }}>
           ✦ {as === "glas-becker" && <>{c.personal.welcome}, Thomas · </>}{c.personal.yourHub}: <b>{myHub.icon} {pick(myHub.name, locale)} {myHub.flag}</b> · <Link href={myHub.href}>{c.hubs.open} →</Link>
         </div>
@@ -80,7 +82,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             <span className="lp-eyebrow">{s.home.kicker}</span>
             <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
             <p className="lead">{s.home.lead}</p>
-            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} variant={await heroVariant()} />
+            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} variant={await heroVariant()} />
           </div>
           <ResultReport s={s} />
         </div>
