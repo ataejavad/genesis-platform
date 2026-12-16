@@ -223,6 +223,14 @@
 .lp-foot .col b { color: #fff; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
 .lp-foot .brand { display: flex; align-items: center; gap: 10px; color: #fff; font: 800 18px "Archivo", sans-serif; margin-bottom: 10px; }
 .lp-foot .brand .logo { background-image: url(/brand/symbol-reversed.svg); }
+.lp-foot .lp-slogan { display: flex; align-items: center; gap: 24px 40px; flex-wrap: wrap; border-bottom: 1px solid var(--ink-3); padding-bottom: 40px; margin-bottom: 40px; }
+.lp-foot .lp-slogan .line { margin: 0 0 8px; color: #fff; font: 800 clamp(26px, 3.6vw, 40px)/1.15 "Archivo", "Vazirmatn", sans-serif; letter-spacing: -.01em; }
+.lp-foot .lp-slogan .desc { margin: 0; color: var(--ink-fg); font-size: 17px; }
+.lp-foot .lp-slogan .act { margin-inline-start: auto; display: flex; gap: 12px; flex-wrap: wrap; }
+.lp-foot .lp-slogan .lp-btn { background: var(--or); border-color: var(--or); color: var(--ink) !important; font-weight: 700; }
+.lp-foot .lp-slogan .nw { white-space: nowrap; }
+@media (max-width: 640px) { .lp-foot .lp-slogan .act { margin-inline-start: 0; } }
+.lp-foot .lp-slogan .lp-btn:hover { filter: brightness(1.06); }
 .lp-foot .news { border-bottom: 1px solid var(--ink-3); padding-bottom: 36px; margin-bottom: 40px; }
 .lp-foot .news .card { background: var(--ink-2); border-color: var(--ink-3); color: var(--ink-fg); }
 .lp-foot .news .card h3, .lp-foot .news .card b { color: #fff; }
