@@ -2,11 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { WriterInput, WriterOut } from "@/agents/media-writer";
 import { MEDIA } from "@/config/media";
+import { sloganFor } from "@/config/brand";
 import { agentRuns, events, leads, mediaPosts, notifications, radarItems, socialStats } from "@/db/schema";
 import { type ApprovalPress, mockAdminChat } from "@/providers/admin-chat";
 import { mockPublisher, socialFromEnv } from "@/providers/social";
 import { handlePress, sendWaitingAsks } from "@/server/admin-chat";
-import { agentPosted, agentQueue, confirmMediaPosted, decideMedia, editMedia, hookIssues, linkedinPostingOn, nextFree, setLinkedinPosting, shareUrlOf, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts } from "@/server/media";
+import { agentPosted, agentQueue, confirmMediaPosted, decideMedia, editMedia, hookIssues, linkedinPostingOn, nextFree, setLinkedinPosting, shareUrlOf, isoWeek, mediaKpi, personalFallback, publicMedia, publicMediaPost, publishDue, recordSocialStats, sameTopic, todayPost, weeklyDrafts, withSlogan } from "@/server/media";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -218,7 +219,10 @@ describe("media engine", () => {
     const publisher = mockPublisher();
     await publishDue(db, publisher, new Date(monday.getTime() + 3 * 24 * HOUR));
     const sent = publisher.published.find((x) => x.id === first.id)!;
-    expect(sent.text).toBe(first.body.trim());
+    // company posts end with the company slogan (Javad 2026-12-16), once
+    expect(sent.text).toBe(withSlogan(first.body.trim(), first.lang));
+    expect(sent.text.endsWith(sloganFor(first.lang).line)).toBe(true);
+    expect(withSlogan(sent.text, first.lang)).toBe(sent.text);
     expect(sent.personalText).toMatch(/^My own words/);
     const chat2 = mockAdminChat();
     await sendWaitingAsks(db, chat2, 20);

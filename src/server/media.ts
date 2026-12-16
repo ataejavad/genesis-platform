@@ -3,6 +3,7 @@ import { type WriterInput, type WriterOut, writeWeek, writerEnabled } from "@/ag
 import { liveOf } from "@/lib/catalog";
 import { getCatalog } from "./catalog";
 import { type Cta, HOOK_CHARS, MEDIA, type MediaChannel, type MediaTheme, mediaFocus, type Slot } from "@/config/media";
+import { sloganFor } from "@/config/brand";
 import type { Db, DbOrTx } from "@/db";
 import { agentRuns, checkups, leads, mediaPosts, partners, prospects, radarItems, socialStats, touches } from "@/db/schema";
 import type { SocialPublisher } from "@/providers/social";
@@ -51,6 +52,15 @@ const slotOf = (monday: string, s: Slot) => romeInstant(addDays(monday, s.weekda
 const romeHour = (d: Date) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(d));
 
 /** Where the piece sends people, tagged so the check-up and the sign-up know it came from this piece. */
+/** Company-page posts end with the company slogan (Javad 2026-12-16), above the hashtags; never twice. */
+export function withSlogan(text: string, lang: string) {
+  const { line } = sloganFor(lang);
+  if (text.includes(line)) return text;
+  const hashtags = text.match(/(\n+(#\w+\s*)+)$/)?.[0] ?? "";
+  const main = hashtags ? text.slice(0, -hashtags.length).trimEnd() : text;
+  return `${main}\n\n${line}${hashtags ? `\n\n${hashtags.trim()}` : ""}`;
+}
+
 export function ctaLink(p: Pick<Post, "id" | "cta" | "lang" | "industry">, appUrl = planEnv().appUrl) {
   const locale = LOCALE[p.lang] ?? "en-gb";
   const from = `media-${p.id.slice(0, 8)}`;
@@ -382,7 +392,7 @@ export async function agentQueue(db: Db, now = new Date()) {
     posts: rows.map((p) => ({
       id: p.id,
       title: p.title,
-      pageText: `${p.body}\n\n👉 ${ctaLink(p)}`,
+      pageText: `${withSlogan(p.body, p.lang)}\n\n👉 ${ctaLink(p)}`,
       profileText: `${p.bodyPersonal ?? personalFallback(p.body)}\n\n👉 ${ctaLink(p)}`,
       imageUrl: p.imageUrl ? (p.imageUrl.startsWith("http") ? p.imageUrl : `${planEnv().appUrl}${p.imageUrl}`) : null,
       scheduledFor: p.scheduledFor,
@@ -486,7 +496,7 @@ export async function publishDue(db: Db, publisher: SocialPublisher, now = new D
         });
         continue;
       }
-      const r = await publisher.publish({ id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.body, personalText: p.channel === "linkedin" ? (p.bodyPersonal ?? personalFallback(p.body)) : null, link: ctaLink(p) });
+      const r = await publisher.publish({ id: p.id, channel: p.channel as "linkedin" | "youtube", text: p.channel === "linkedin" ? withSlogan(p.body, p.lang) : p.body, personalText: p.channel === "linkedin" ? (p.bodyPersonal ?? personalFallback(p.body)) : null, link: ctaLink(p) });
       await db.transaction(async (tx) => {
         if (r.mode === "posted") {
           await tx.update(mediaPosts).set({ status: "posted", publishedAt: now, publisher: publisher.provider, publishedRef: r.url ?? r.ref }).where(eq(mediaPosts.id, p.id));

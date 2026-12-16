@@ -29,6 +29,9 @@ import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { currentVisitor } from "@/ui/site/visitor";
 import { ForYouStrip, GeneralStrip } from "@/ui/site/ForYou";
 import { ChatNudge, VisitorCapture } from "@/ui/site/Visitor";
+import { TalkButtons } from "@/ui/site/QuickCheck";
+import { siteContact } from "@/config/site-media";
+import { sloganFor } from "@/config/brand";
 import "../../ui.css";
 import "../../site.css";
 import "@/ui/site/transformation.css";
@@ -50,6 +53,8 @@ export default async function SiteLayout({ children, params }: { children: React
   const home = `/${locale}`;
   const mine = await visitorIndustry();
   const s = structureCopy(locale);
+  const slogan = sloganFor(locale);
+  const contact = siteContact();
   const sites = (await listIndustrySites(getDb(), locale).catch(() => [])).map((x) => ({ ...x, href: siteHref(locale, x), name: x.label }));
   const year = new Date().getFullYear();
   // the personalised site (Javad 2026-12-11): who this visitor is, what we show them, and the ways out
@@ -148,6 +153,14 @@ export default async function SiteLayout({ children, params }: { children: React
         </header>
         <div id="main" className="lp">{children}</div>
         <footer className="lp-foot">
+          {/* company slogan as the endline of every page, with its descriptor; never under the logo (Javad 2026-12-16) */}
+          <div className="lp-wrap lp-slogan">
+            <div>
+              <p className="line">{slogan.line.split(/(Legend Partner|لجند پارتنر)/).map((part, i) => (i % 2 ? <span key={i} className="nw">{part}</span> : part))}</p>
+              <p className="desc">{slogan.descriptor}</p>
+            </div>
+            <div className="act"><TalkButtons q={s.quick} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} /></div>
+          </div>
           <div className="lp-wrap">
             <div className="news"><Newsletter c={c} locale={locale} brand={siteName} /><RememberFrom /></div>
             <div className="cols">

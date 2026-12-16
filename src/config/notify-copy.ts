@@ -3,6 +3,8 @@
  * {placeholders} are filled by src/server/notify.ts. Short, plain, one action per message; outcomes, not technology.
  */
 
+import { sloganFor } from "./brand";
+
 export type Template =
   | "invite"
   | "contract"
@@ -38,7 +40,8 @@ export type Template =
 
 type T = Record<Template, { subject: string; body: string }>;
 
-const sign = "\n\n— {company}";
+// sign-off of every message: our name, then the company slogan + descriptor in the reader's language (src/config/brand.ts)
+const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
@@ -187,6 +190,8 @@ export const CODE_WHAT: Record<string, { sign: string; clauses: string }> = {
 
 export function render(template: Template, lang: string, vars: Record<string, string | number | null | undefined>) {
   const t = (ALL[lang.slice(0, 2)] ?? en)[template];
+  const s = sloganFor(lang);
+  vars = { slogan: `${s.line}\n${s.descriptor}`, ...vars };
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] === undefined || vars[k] === null ? "" : String(vars[k])));
   return { subject: fill(t.subject), body: fill(t.body) };
 }
