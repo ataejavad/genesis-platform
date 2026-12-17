@@ -20,6 +20,8 @@ import { paymentsFromEnv } from "@/providers/payments";
 import { workspaceCopy } from "@/config/workspace-copy";
 import { BRAND } from "@/mock/data";
 import { filesFor, type WorkspaceFile } from "./workspace";
+import { APPS_RULE, appsForOrg, type AppView } from "./custom-apps";
+import { appsCopy } from "@/config/apps-copy";
 
 const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
@@ -31,7 +33,7 @@ const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-
  * comes from the multilingual word rules below; with a key Claude picks the intent and cards (portal-advisor.ts).
  */
 
-export const INTENTS = ["complaint", "cancel", "files", "contract", "about", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
+export const INTENTS = ["complaint", "cancel", "files", "apps", "contract", "about", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export type Card =
@@ -48,6 +50,7 @@ export type Card =
   | { type: "requests"; data: { id: string; kind: string; text: string; status: string; reply: string | null; createdAt: string; priceBy?: string | null }[] }
   | { type: "confirm"; kind: RequestKind; text: string }
   | { type: "files"; data: WorkspaceFile[] }
+  | { type: "apps"; data: AppView[] }
   | { type: "teach"; data: { fileId: string; name: string } }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "invoices"; data: InvoiceCardData[] }
@@ -68,6 +71,8 @@ const RULES: [Intent, RegExp][] = [
   ["files", /\bfiles\b|\bi file\b|file condivis|dateien|فایل.?ها/],
   ["about", /chi siete|cosa fate|cosa potete fare|who are you|what (do|can) you do|what does your company|wer sind sie|was (machen|konnen) sie|شما کی هستید|شما چه|چه کاری می.?توانید|چه کار می.?کنید/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
+  // My apps (2026-12-17): dashboards, forms and tools built for this company ("the dashboard does not work" stays support)
+  ["apps", APPS_RULE],
   // the Persona (customer name since 2026-12-10; old words still match): before "materials", which also matches "file"
   ["company", /(my|our|company'?s?) persona|persona (of|della|ihres|unseres|meines)|(la (mia|nostra|vostra)|meine|unsere|ihre) persona|gemello digitale|digital(er)? (twin|zwilling)|fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|پرسونا|همزاد|مغز|پرونده|مشخصات شرکت/],
   // after "company": "add to my file: gas contract…" is a Persona fact, not our contract
@@ -137,6 +142,10 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
   const p = portalCopy(lang);
   const w = workspaceCopy(lang);
   switch (intent) {
+    case "apps": {
+      const a = await appsForOrg(db, orgId);
+      return { text: a.length ? appsCopy(lang).reply : appsCopy(lang).replyNone, cards: a.length ? [{ type: "apps", data: a }] : [] };
+    }
     case "files": {
       const f = await filesFor(db, { orgId });
       return { text: f.length ? w.filesReply : w.filesNone, cards: f.length ? [{ type: "files", data: f }] : [] };
