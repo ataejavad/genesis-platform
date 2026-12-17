@@ -73,6 +73,7 @@ export type EventType =
   | "invoice.reminded"
   | "lead.confirmed"
   | "data.erased"
+  | "data.exported"
   | "agent.paused"
   | "experiment.ready"
   | "experiment.decided"

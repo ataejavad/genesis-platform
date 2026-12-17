@@ -71,6 +71,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { to?: string; via?: string; from?: string | null; own?: boolean };
     await sendAlert(deps.adminChat, [`⇄ New request to ${p.to}${p.from ? ` from ${p.from}` : ""} (${p.via === "mcp" ? "AI assistant" : p.via}): ${p.own ? "answer it" : "pass it on"} within 1 working day`], "/cockpit/marketplace");
   }
+  // A company downloaded all its data: its right, and sometimes a sign it is moving on. Worth a check-in call.
+  if (deps.adminChat && event.type === "data.exported") {
+    const p = event.payload as { company?: string; part?: number; parts?: number };
+    if ((p.part ?? 1) === 1) await sendAlert(deps.adminChat, [`🗂️ ${p.company} downloaded all its data (Persona + records). Worth a check-in call`], "/cockpit/customers");
+  }
   // Customer dashboard: a customer asked for something or answered an approval (target: reply within a working day).
   if (deps.adminChat && (event.type === "customer_request.created" || event.type === "customer_approval.decided")) {
     const p = event.payload as { company?: string; kind?: string; text?: string; title?: string; decision?: string; note?: string | null };
