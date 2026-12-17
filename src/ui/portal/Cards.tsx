@@ -311,6 +311,7 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "choices":
     case "learned":
     case "fresh":
+    case "offerings":
     case "persona": return <BrainCardView card={card} lang={lang} side="portal" onSend={onSend} onDone={onDone} />;
   }
 }

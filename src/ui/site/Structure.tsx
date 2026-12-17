@@ -2,7 +2,7 @@ import Link from "next/link";
 import { mediaFor, siteContact, type Media } from "@/config/site-media";
 import { LEVELS, SOLUTION_GROUPS, siteHref, type SiteRow } from "@/config/site-structure";
 import type { StructureCopy } from "@/config/structure-copy";
-import { pick, products } from "@/mock/site";
+import { type L, pick, products } from "@/mock/site";
 import { SolutionIcon } from "./Icon";
 import { MediaFrame } from "./Media";
 import { PathStrip } from "./Path";
@@ -85,7 +85,7 @@ export function Levels({ locale }: { s?: StructureCopy; locale: string }) {
 }
 
 /** Five outcome groups. With `only`, a group lists just the solutions of one industry × country site. */
-export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; locale: string; only?: string[]; query?: string }) {
+export function Groups({ s, locale, only, query = "", extra = [] }: { s: StructureCopy; locale: string; only?: string[]; query?: string; extra?: { slug: string; group: string; name: L }[] }) {
   return (
     <div className="lp-groups">
       {SOLUTION_GROUPS.map((g, i) => {
@@ -98,6 +98,10 @@ export function Groups({ s, locale, only, query = "" }: { s: StructureCopy; loca
             <ul>
               {list.map((p) => (
                 <li key={p.slug}><Link href={`/${locale}/market/${p.slug}${query}`}><span className="ic"><SolutionIcon slug={p.slug} /></span>{pick(p.kind, locale)}</Link></li>
+              ))}
+              {/* suppliers' packages we sell under our name (white-label, after our check) */}
+              {!only && extra.filter((x) => x.group === g.id).map((x) => (
+                <li key={x.slug}><Link href={`/${locale}/market/${x.slug}${query}`}><span className="ic"><SolutionIcon slug={x.slug} /></span>{pick(x.name, locale)}</Link></li>
               ))}
               {/* live services with their own page; an industry site lists only its own catalogue products */}
               {!only && (g.links ?? []).map((x) => (

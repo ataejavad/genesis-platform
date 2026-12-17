@@ -52,7 +52,7 @@ export function OrderBox({ locale, plans, pkg, industry, country }: { locale: st
         <h3>{t.plans}</h3>
         {plans.map((p) => (
           <div key={p.name} className="choice" style={{ alignItems: "flex-start" }}>
-            <div><b>{p.name} · €{p.price}</b> <span className="muted small">{p.per}</span>{pkg && <div className="muted small">+ €{pkg.setupEur} {t.setup}</div>}<ul className="small" style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></div>
+            <div><b>{p.name} · €{p.price}</b> <span className="muted small">{p.per}</span>{pkg && pkg.setupEur > 0 && <div className="muted small">+ €{pkg.setupEur} {t.setup}</div>}<ul className="small" style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>{p.features.map((f) => <li key={f}>{f}</li>)}</ul></div>
           </div>
         ))}
         {pkg ? <button className="btn primary lg" onClick={() => { setMsgs([{ role: "assistant", text: t.hello }]); setStep("company"); }}>{t.order}</button> : <p className="muted small" style={{ margin: 0 }}>{t.notYet}</p>}

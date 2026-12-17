@@ -10,16 +10,20 @@ import { getDb } from "@/db";
 import { listPackages } from "@/server/projects";
 import { visitorCountries } from "@/ui/site/country";
 import { OrderBox } from "@/ui/site/OrderBox";
+import { offeringsCopy } from "@/config/offerings-copy";
+import { type WhiteLabelProduct, whiteLabelProducts } from "@/ui/site/white-label";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const p = products.find((x) => x.slug === slug);
+  const p = products.find((x) => x.slug === slug) ?? (await whiteLabelProducts()).find((x) => x.slug === slug);
   return p ? { title: pick(p.name, locale), description: pick(p.outcome, locale), alternates: { canonical: `/${locale}/market/${slug}` } } : {};
 }
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ locale: string; slug: string }>; searchParams: Promise<{ industry?: string; country?: string }> }) {
   const { locale, slug } = await params;
   const { industry, country } = await searchParams;
+  const wl = slug.startsWith("wl-") ? (await whiteLabelProducts()).find((x) => x.slug === slug) : undefined;
+  if (wl) return <WhiteLabelPage locale={locale} p={wl} industry={industry} country={country} />;
   const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
   const c = copyFor(locale);
@@ -52,6 +56,35 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           {p.faq.length > 0 && <div className="card"><h3>{t("پرسش‌های رایج", "FAQ")}</h3>{p.faq.map((f) => <details key={f.q.en} style={{ marginBottom: 8 }}><summary><b>{pick(f.q, locale)}</b></summary><p className="muted">{pick(f.a, locale)}</p></details>)}</div>}
         </div>
         <OrderBox locale={locale} pkg={pkg ? { slug: pkg.slug, setupEur: pkg.setupEur, monthlyEur: pkg.monthlyEur } : null} industry={ind.slug} country={cc} plans={p.plans.map((pl) => ({ name: pl.name, price: pl.price, per: pick(pl.per, locale), features: pl.features.map((f) => pick(f, locale)) }))} />
+      </div>
+    </main>
+  );
+}
+
+/**
+ * A supplier's package we sell under our own name (white-label, 2026-12-17): only what the package card says (no
+ * invented reviews, ratings or demo video); ordering goes to the one supplier behind it, at our price.
+ */
+async function WhiteLabelPage({ locale, p, industry, country }: { locale: string; p: WhiteLabelProduct; industry?: string; country?: string }) {
+  const c = copyFor(locale);
+  const w = offeringsCopy(locale).site;
+  const { industries } = await getCatalog();
+  const ind = industries.find((x) => x.slug === industry && p.industries.includes(x.slug)) ?? industries.find((x) => p.industries.includes(x.slug));
+  if (!ind || !ind.countries.length) notFound();
+  const mine = (await visitorCountries(locale)).find((cc) => ind.countries.some((x) => x.country === cc) && (!p.countries || p.countries.includes(cc)));
+  const cc = factsFor(ind, country ?? mine ?? p.countries?.[0]).country.toLowerCase();
+  return (
+    <main className="wrap-site section">
+      <div className="crumbs"><Link href={`/${locale}/market?industry=${ind.slug}&country=${cc}`}>{c.nav.market} › {pick(ind.name, locale)}</Link></div>
+      <div className="grid g-2-1" style={{ alignItems: "start" }}>
+        <div className="stack" style={{ gap: 18 }}>
+          <div className="row"><span className="ico tile" style={{ padding: 0, width: 56, height: 56, fontSize: 30, placeItems: "center" }}>{p.icon}</span><div><h1 style={{ margin: 0 }}>{pick(p.name, locale)}</h1><div className="muted">{pick(p.kind, locale)}</div></div></div>
+          {pick(p.outcome, locale) && <div className="callout ai"><b>{w.outcome}</b> {pick(p.outcome, locale)}</div>}
+          {p.how.length > 0 && <div className="card"><h3>{w.includes}</h3><ul>{p.how.map((s, i) => <li key={i}>{pick(s, locale)}</li>)}</ul>
+            <div className="row small"><span className="badge gray">⏱ {w.delivery}: {pick(p.setup, locale)}</span><span className="badge ok">✓ {w.ours}</span></div>
+          </div>}
+        </div>
+        <OrderBox locale={locale} pkg={{ slug: p.slug, setupEur: p.monthlyEur ? p.priceEur : 0, monthlyEur: p.monthlyEur }} industry={ind.slug} country={cc} plans={p.plans.map((pl) => ({ name: pl.name, price: pl.price, per: pick(pl.per, locale), features: pl.features.map((f) => pick(f, locale)) }))} />
       </div>
     </main>
   );
