@@ -15,6 +15,7 @@ export type OfferingsCopy = {
   model: Record<"fixed" | "monthly" | "hourly" | "quote", string>;
   status: Record<"draft" | "confirmed" | "review" | "live" | "rejected" | "hidden", string>;
   site: { outcome: string; includes: string; delivery: string; ours: string };
+  pub: { on: string; off: string; hint: string; badge: string };
   section: { title: string; supplier: string; customer: string; make: string; chat: string; empty: string; note: string; made: string; nothing: string };
 };
 
@@ -39,10 +40,11 @@ const en: OfferingsCopy = {
   model: { fixed: "one-off", monthly: "per month", hourly: "per hour", quote: "on quote" },
   status: { draft: "Draft", confirmed: "Confirmed", review: "In our check", live: "Offered to our customers", rejected: "Not listed", hidden: "Paused" },
   site: { outcome: "Outcome:", includes: "What is included", delivery: "Delivery", ours: "Delivered and checked under our responsibility" },
+  pub: { on: "Show to AI assistants", off: "Hide from AI assistants", hint: "Outside AI assistants looking for this service can find this package with your company name; requests reach you through us.", badge: "Visible to AI assistants" },
   section: {
     title: "Your packages",
     supplier: "Each service you offer as one clear package. Confirmed packages are offered to our customers under our name (white-label: your name, brand and contacts are never shown), after our check.",
-    customer: "What your company offers, as clear packages. Only you and our team see them; they help us find where your processes can improve.",
+    customer: "What your company offers, as clear packages. Only you and our team see them, unless you show one to AI assistants; they help us find where your processes can improve.",
     make: "Make packages from my Persona",
     chat: "Complete them in the chat",
     empty: "No packages yet.",
@@ -73,10 +75,11 @@ const it: OfferingsCopy = {
   model: { fixed: "una tantum", monthly: "al mese", hourly: "all'ora", quote: "su preventivo" },
   status: { draft: "Bozza", confirmed: "Confermato", review: "In verifica da noi", live: "Offerto ai nostri clienti", rejected: "Non pubblicato", hidden: "In pausa" },
   site: { outcome: "Risultato:", includes: "Cosa è incluso", delivery: "Consegna", ours: "Consegnato e controllato sotto la nostra responsabilità" },
+  pub: { on: "Mostra agli assistenti AI", off: "Nascondi agli assistenti AI", hint: "Gli assistenti AI esterni che cercano questo servizio possono trovare il pacchetto con il nome della vostra azienda; le richieste vi arrivano tramite noi.", badge: "Visibile agli assistenti AI" },
   section: {
     title: "I vostri pacchetti",
     supplier: "Ogni servizio che offrite come un pacchetto chiaro. I pacchetti confermati vengono offerti ai nostri clienti con il nostro nome (white-label: il vostro nome, marchio e contatti non compaiono mai), dopo la nostra verifica.",
-    customer: "Cosa offre la vostra azienda, in pacchetti chiari. Li vedete solo voi e il nostro team; ci aiutano a capire dove i vostri processi possono migliorare.",
+    customer: "Cosa offre la vostra azienda, in pacchetti chiari. Li vedete solo voi e il nostro team, salvo quelli che mostrate agli assistenti AI; ci aiutano a capire dove i vostri processi possono migliorare.",
     make: "Crea pacchetti dalla mia Persona",
     chat: "Completali in chat",
     empty: "Nessun pacchetto per ora.",
@@ -107,10 +110,11 @@ const de: OfferingsCopy = {
   model: { fixed: "einmalig", monthly: "pro Monat", hourly: "pro Stunde", quote: "auf Angebot" },
   status: { draft: "Entwurf", confirmed: "Bestätigt", review: "In unserer Prüfung", live: "Unseren Kunden angeboten", rejected: "Nicht gelistet", hidden: "Pausiert" },
   site: { outcome: "Ergebnis:", includes: "Was enthalten ist", delivery: "Lieferung", ours: "Geliefert und geprüft in unserer Verantwortung" },
+  pub: { on: "Für KI-Assistenten sichtbar machen", off: "Vor KI-Assistenten verbergen", hint: "Externe KI-Assistenten, die diese Leistung suchen, finden das Paket mit Ihrem Firmennamen; Anfragen erreichen Sie über uns.", badge: "Für KI-Assistenten sichtbar" },
   section: {
     title: "Ihre Pakete",
     supplier: "Jede Leistung als ein klares Paket. Bestätigte Pakete bieten wir unseren Kunden unter unserem Namen an (White-Label: Ihr Name, Ihre Marke und Kontakte erscheinen nie), nach unserer Prüfung.",
-    customer: "Was Ihre Firma anbietet, als klare Pakete. Nur Sie und unser Team sehen sie; sie helfen uns zu erkennen, wo Ihre Abläufe besser werden können.",
+    customer: "Was Ihre Firma anbietet, als klare Pakete. Nur Sie und unser Team sehen sie, außer Sie zeigen eines KI-Assistenten; sie helfen uns zu erkennen, wo Ihre Abläufe besser werden können.",
     make: "Pakete aus meiner Persona erstellen",
     chat: "Im Chat vervollständigen",
     empty: "Noch keine Pakete.",
@@ -141,10 +145,11 @@ const fa: OfferingsCopy = {
   model: { fixed: "یک‌باره", monthly: "ماهانه", hourly: "ساعتی", quote: "با استعلام" },
   status: { draft: "پیش‌نویس", confirmed: "تأیید شد", review: "در بررسی ما", live: "به مشتری‌های ما عرضه می‌شود", rejected: "منتشر نشد", hidden: "متوقف" },
   site: { outcome: "نتیجه:", includes: "چه چیزهایی شامل است", delivery: "تحویل", ours: "تحویل و کنترل کیفیت با مسئولیت ما" },
+  pub: { on: "نمایش به دستیارهای هوش مصنوعی", off: "پنهان از دستیارهای هوش مصنوعی", hint: "دستیارهای هوش مصنوعی بیرونی که دنبال این خدمت هستند، این بسته را با نام شرکت شما پیدا می‌کنند؛ درخواست‌ها از طریق ما به شما می‌رسد.", badge: "قابل دیدن برای دستیارهای هوش مصنوعی" },
   section: {
     title: "بسته‌های شما",
     supplier: "هر خدمت شما به شکل یک بسته‌ی روشن. بسته‌های تأییدشده بعد از بررسی ما با نام خودمان به مشتری‌هایمان عرضه می‌شوند (وایت‌لیبل: نام، برند و راه تماس شما هرگز نشان داده نمی‌شود).",
-    customer: "آنچه شرکت شما ارائه می‌دهد، به شکل بسته‌های روشن. فقط شما و تیم ما آن‌ها را می‌بینیم؛ به ما کمک می‌کنند ببینیم کجای فرآیندهایتان را می‌شود بهتر کرد.",
+    customer: "آنچه شرکت شما ارائه می‌دهد، به شکل بسته‌های روشن. فقط شما و تیم ما آن‌ها را می‌بینیم، مگر بسته‌ای را برای دستیارهای هوش مصنوعی نمایش دهید؛ به ما کمک می‌کنند ببینیم کجای فرآیندهایتان را می‌شود بهتر کرد.",
     make: "از پرسونای من بسته بساز",
     chat: "در چت کاملشان کن",
     empty: "هنوز بسته‌ای نیست.",

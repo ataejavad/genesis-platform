@@ -2302,6 +2302,9 @@ export const offerings = pgTable(
     status: text("status").notNull().default("draft"),
     partnerServiceId: uuid("partner_service_id"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // customer's own choice (Javad 2026-12-17): outside AI assistants may find this package (catalogue API, MCP list_packages)
+    public: boolean("public").notNull().default(false),
+    publicAt: timestamp("public_at", { withTimezone: true }),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

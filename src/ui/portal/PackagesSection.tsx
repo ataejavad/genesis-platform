@@ -11,7 +11,7 @@ import * as portalActions from "./actions";
  * (one button) or written here, completed in the chat or in the card, and confirmed one by one by the company itself.
  */
 type Side = "portal" | "partner";
-type Row = Pick<OfferingView, "id" | "title" | "includes" | "outcome" | "forWhom" | "priceModel" | "priceEur" | "deliveryDays" | "status" | "missing"> & { item: { status: string; note: string | null } | null };
+type Row = Pick<OfferingView, "id" | "title" | "includes" | "outcome" | "forWhom" | "priceModel" | "priceEur" | "deliveryDays" | "status" | "missing"> & { public?: boolean } & { item: { status: string; note: string | null } | null };
 
 export function PackagesSection({ rows, lang, side, supplier }: { rows: Row[]; lang: string; side: Side; supplier: boolean }) {
   const c = offeringsCopy(lang);
@@ -40,6 +40,7 @@ export function PackagesSection({ rows, lang, side, supplier }: { rows: Row[]; l
             <summary className="row" style={{ gap: 8, cursor: "pointer" }}>
               <b className="grow">{r.title}</b>
               {r.priceEur ? <span className="badge gray">€{r.priceEur} {c.model[r.priceModel as keyof typeof c.model] ?? ""}{r.deliveryDays ? ` · ${r.deliveryDays}d` : ""}</span> : null}
+              {!supplier && r.public && <span className="badge ok">🤖 {c.pub.badge}</span>}
               <span className={`badge ${st === "draft" ? "gray" : st === "rejected" || st === "hidden" ? "warn" : "ok"}`}>{c.status[st as keyof typeof c.status] ?? st}</span>
             </summary>
             {r.item?.note && st !== "live" && <div className="callout small">{c.section.note}: {r.item.note}</div>}
@@ -48,6 +49,12 @@ export function PackagesSection({ rows, lang, side, supplier }: { rows: Row[]; l
               <div className="row" style={{ gap: 6, marginTop: 8 }}>
                 <button className="btn sm" disabled={pending || r.missing.some((m) => m !== "forWhom")} onClick={() => start(async () => { await a.confirmPackage(r.id); })}>{c.card.confirm}</button>
                 {r.missing.length > 0 && <span className="small muted">{c.card.missing.replace("{x}", r.missing.map((m) => c.field[m]).join(", "))}</span>}
+              </div>
+            )}
+            {!supplier && side === "portal" && r.status === "confirmed" && (
+              <div className="row" style={{ gap: 6, marginTop: 8, alignItems: "center" }}>
+                <button className="btn sm ghost" disabled={pending} onClick={() => start(async () => { await portalActions.setPackagePublic(r.id, !r.public); })}>{r.public ? c.pub.off : c.pub.on}</button>
+                <span className="small muted">{c.pub.hint}</span>
               </div>
             )}
             <button className="linklike small" disabled={pending} onClick={() => start(async () => { await a.removePackage(r.id); })}>{c.card.remove}</button>

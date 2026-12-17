@@ -12,6 +12,7 @@ export type EventType =
   | "site_chat.need"
   | "marketplace.listing_submitted"
   | "offering.confirmed"
+  | "offering.visibility"
   | "white_label.drafted"
   | "white_label.published"
   | "white_label.withdrawn"

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { advisorTurn } from "@/agents/portal-advisor";
 import { chatAi, hideDetails, peopleNames, unhide } from "@/server/chat-model";
-import { addOffering, confirmOffering, draftFromPersona, packTurn, PRICE_MODELS, removeOffering, splitItems, updateOffering } from "@/server/offerings";
+import { addOffering, confirmOffering, draftFromPersona, packTurn, PRICE_MODELS, removeOffering, setOfferingPublic, splitItems, updateOffering } from "@/server/offerings";
 import { type BrainResult, buildTurn, createPersonaKey, disconnect, factsFromText, learn, type LearnFact, revokePersonaKey, saveWebhook, VISIBILITIES, type Visibility, visibleLevels } from "@/server/brain";
 import { PORTAL_LANGS, portalCopy } from "@/config/portal-copy";
 import { brainCopy } from "@/config/brain-copy";
@@ -443,6 +443,19 @@ export async function removePackage(id: string) {
   const m = await owner();
   if (!m) return false;
   await removeOffering(getDb(), m.actor, m.orgId, id);
+  done();
+  return true;
+}
+
+export async function setPackagePublic(id: string, on: boolean) {
+  const m = await owner();
+  if (!m) return false;
+  try {
+    await setOfferingPublic(getDb(), m.actor, m.orgId, id, on);
+  } catch (err) {
+    if (err instanceof AppError) return false;
+    throw err;
+  }
   done();
   return true;
 }

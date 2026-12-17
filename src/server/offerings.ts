@@ -5,7 +5,7 @@ import { ROOM_FEE_PCT } from "@/config/delivery-seeds";
 import { offeringsCopy } from "@/config/offerings-copy";
 import { SOLUTION_GROUPS } from "@/config/site-structure";
 import type { Db, DbOrTx } from "@/db";
-import { offerings, organizations, partners, partnerServices, personaFacts, whiteLabelItems } from "@/db/schema";
+import { marketplaceListings, offerings, organizations, partners, partnerServices, personaFacts, whiteLabelItems } from "@/db/schema";
 import type { L, Product } from "@/mock/site";
 import { llm, llmEnabled } from "@/providers/llm";
 import { type Actor, actorRef } from "./actor";
@@ -240,8 +240,26 @@ export async function updateOffering(db: Db, actor: Actor, orgId: string, id: st
     const [old] = await tx.select().from(offerings).where(and(eq(offerings.id, id), eq(offerings.orgId, orgId), ne(offerings.status, "removed")));
     if (!old) throw notFound("offering");
     const process = v.title || v.includes || v.outcome ? guessProcess(`${v.title ?? old.title} ${(v.includes ?? old.includes).join(" ")} ${v.outcome ?? old.outcome ?? ""}`) ?? old.process : old.process;
-    const [row] = await tx.update(offerings).set({ ...v, process, status: "draft", updatedAt: new Date() }).where(eq(offerings.id, id)).returning();
+    // a changed card is private again until the company confirms and shows it again
+    const [row] = await tx.update(offerings).set({ ...v, process, status: "draft", public: false, publicAt: null, updatedAt: new Date() }).where(eq(offerings.id, id)).returning();
     await audit(tx, actor, "offering.updated", { type: "offering", id }, { status: old.status }, v);
+    return row;
+  });
+}
+
+/**
+ * The customer shows (or hides) one confirmed package to outside AI assistants (Javad 2026-12-17): it then appears in
+ * the catalogue API and MCP list_packages with the company's name. Suppliers' packages stay white-label (ours only).
+ */
+export async function setOfferingPublic(db: Db, actor: Actor, orgId: string, id: string, on: boolean) {
+  return db.transaction(async (tx) => {
+    const [o] = await tx.select().from(offerings).where(and(eq(offerings.id, id), eq(offerings.orgId, orgId)));
+    if (!o) throw notFound("offering");
+    if (o.side !== "customer") throw new AppError(409, "white_label", "supplier packages are offered by us, white-label");
+    if (on && o.status !== "confirmed") throw new AppError(409, "not_confirmed", "confirm the package first");
+    const [row] = await tx.update(offerings).set({ public: on, publicAt: on ? new Date() : null, updatedAt: new Date() }).where(eq(offerings.id, id)).returning();
+    await emit(tx, actor, "offering.visibility", { type: "offering", id }, { orgId, title: o.title, public: on });
+    await audit(tx, actor, "offering.visibility", { type: "offering", id }, { public: o.public }, { public: on });
     return row;
   });
 }
@@ -597,14 +615,47 @@ export function packageCard(it: Item, base: string, provider: string) {
   };
 }
 
-/** Live packages a buyer agent can filter by industry, country and words. */
+/** A customer's own package it chose to show to AI assistants: the company is the provider; requests go through us. */
+export function companyPackageCard(o: Offering, org: { name: string; country: string | null; industry: string | null }, listing: string | null, base: string, platform: string) {
+  return {
+    "@type": "Service",
+    id: `cp-${o.id}`,
+    kind: "company_package",
+    name: { [o.lang]: o.title },
+    result: o.outcome ? { [o.lang]: o.outcome } : {},
+    includes: o.includes.map((x) => ({ [o.lang]: x })),
+    forWhom: o.forWhom && o.forWhom !== "–" ? o.forWhom : null,
+    category: { apqc: o.process },
+    offer: { currency: "EUR", model: o.priceModel, priceEur: o.priceEur, deliveryDays: o.deliveryDays },
+    areaServed: { countries: org.country ? [org.country] : "ask" },
+    provider: { name: org.name, country: org.country, industry: org.industry, accountable: true },
+    contact: listing
+      ? { tool: "request_offer", persona: listing, note: `${platform} passes the request on within 1 working day; the company answers and approves any price itself` }
+      : { via: platform, url: `${base}/en-gb/persona/marketplace`, note: `ask ${platform}; we pass the request on within 1 working day` },
+  };
+}
+
+/** Live packages a buyer agent can filter by industry, country and words: ours (white-label) and companies' own public ones. */
 export async function findPackages(db: DbOrTx, base: string, provider: string, q: { industry?: string; country?: string; text?: string } = {}) {
   const words = (q.text ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   const cc = q.country?.toUpperCase();
-  return (await liveWhiteLabel(db))
+  const hit = (x: unknown) => !words.length || words.some((w) => JSON.stringify(x).toLowerCase().includes(w));
+  const ours = (await liveWhiteLabel(db))
     .filter((it) => (!q.industry || !it.industries.length || it.industries.includes(q.industry)) && (!cc || !it.countries.length || it.countries.includes(cc)))
-    .filter((it) => !words.length || words.some((w) => JSON.stringify([it.name, it.outcome, it.includes]).toLowerCase().includes(w)))
+    .filter((it) => hit([it.name, it.outcome, it.includes]))
     .map((it) => packageCard(it, base, provider));
+  const rows = await db
+    .select({ o: offerings, name: organizations.name, country: organizations.country, industry: organizations.industry, demo: organizations.demo, listing: marketplaceListings.slug })
+    .from(offerings)
+    .innerJoin(organizations, eq(organizations.id, offerings.orgId))
+    .leftJoin(marketplaceListings, and(eq(marketplaceListings.orgId, offerings.orgId), eq(marketplaceListings.status, "live")))
+    .where(and(eq(offerings.side, "customer"), eq(offerings.status, "confirmed"), eq(offerings.public, true)))
+    .orderBy(desc(offerings.publicAt));
+  const theirs = rows
+    .filter((r) => !r.demo && (!q.industry || r.industry === q.industry) && (!cc || r.country === cc) && hit([r.o.title, r.o.outcome, r.o.includes, r.o.forWhom]))
+    .slice(0, 100)
+    .map((r) => companyPackageCard(r.o, r, r.listing, base, provider));
+  return [...ours, ...theirs];
 }
 
 /* ───────────── What customers offer (analysis) ───────────── */

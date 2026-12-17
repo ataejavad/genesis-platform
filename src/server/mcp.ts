@@ -50,7 +50,7 @@ const TOOLS: Tool[] = [
   {
     name: "list_packages",
     title: "Find service packages",
-    description: "Ready service packages we sell and are accountable for: what is included, the result, EUR price, delivery days, industries and countries, and how to order. Filter by industry slug, country or words.",
+    description: "Service packages: ours (kind package: we sell them and are accountable; how to order included) and companies' own packages they chose to show (kind company_package: the company is the provider; contact says how to reach it). What is included, the result, EUR price, delivery days. Filter by industry slug, country or words.",
     inputSchema: { type: "object", properties: { industry: str("Industry slug from list_industries"), country: str("Two-letter country code, e.g. IT"), text: str("Words describing the need, e.g. 'website redesign'") } },
     run: async (db, a) => ({ packages: await findPackages(db, process.env.APP_URL ?? "", BRAND, { industry: a.industry as string | undefined, country: a.country as string | undefined, text: a.text as string | undefined }) }),
   },

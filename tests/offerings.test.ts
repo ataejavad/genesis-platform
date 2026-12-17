@@ -20,6 +20,7 @@ import {
   removeOffering,
   salePrice,
   scrub,
+  setOfferingPublic,
   splitItems,
   updateOffering,
   whiteLabelStuck,
@@ -193,5 +194,25 @@ describe("customer packages → analysis", () => {
     expect(map.byProcess).toEqual([["10.0", 1]]);
     expect(map.rows[0]).toMatchObject({ company: "Termo Rossi", title: "Manutenzione caldaie", forWhom: "famiglie e condomini" });
     expect(await db.select().from(whiteLabelItems)).toHaveLength(0);
+    // private until the customer shows it to outside AI assistants
+    expect(await findPackages(db, "", "LP", { country: "IT" })).toHaveLength(0);
+    await setOfferingPublic(db, sys, org.id, o.id, true);
+    const cards = await findPackages(db, "https://x.test", "Legend Partner", { country: "IT", text: "caldaie" });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ id: `cp-${o.id}`, kind: "company_package", provider: { name: "Termo Rossi", country: "IT" }, contact: { via: "Legend Partner" } });
+    expect(await findPackages(db, "", "LP", { country: "DE" })).toHaveLength(0);
+    expect((await publicOfferings(db)).packages).toHaveLength(1);
+    // an edit hides it again until it is confirmed and shown again
+    await updateOffering(db, sys, org.id, o.id, { outcome: "Caldaia sicura, a norma, senza sorprese" });
+    expect(await findPackages(db, "", "LP")).toHaveLength(0);
+    await expect(setOfferingPublic(db, sys, org.id, o.id, true)).rejects.toThrow();
+    const ev = await db.select().from(events).where(eq(events.type, "offering.visibility"));
+    expect(ev).toHaveLength(1);
+  });
+
+  it("a supplier cannot show its own package to outside agents (we offer it white-label)", async () => {
+    const p = await supplier();
+    const [o] = await db.insert(offerings).values({ orgId: p.orgId!, source: "test", createdBy: "test", partnerId: p.id, side: "supplier", title: "Sito web", includes: ["5 pagine"], outcome: "Più richieste", priceModel: "fixed", priceEur: 600, deliveryDays: 10, lang: "it", status: "confirmed" }).returning();
+    await expect(setOfferingPublic(db, sys, p.orgId!, o.id, true)).rejects.toThrow(/white-label/);
   });
 });
