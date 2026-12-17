@@ -156,6 +156,7 @@ export function PartnerCardView({ card, t, lang, onDone, onSend }: P & { card: P
     case "choices":
     case "learned":
     case "fresh":
+    case "offerings":
     case "persona": return <BrainCardView card={card} lang={lang} side="partner" onSend={onSend} onDone={onDone} />;
   }
 }

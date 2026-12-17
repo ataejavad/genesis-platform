@@ -1,5 +1,6 @@
 "use client";
 
+import { offeringsCopy } from "@/config/offerings-copy";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
 import type { PortalCopy } from "@/config/portal-copy";
@@ -89,7 +90,7 @@ export function PortalChat(props: Props) {
   // a link from an email ("new file from us") opens the conversation with that question asked
   useEffect(() => {
     const tile = props.autoAsk ? w.tiles[side].find((x) => x.ask && props.autoAsk === "files" && x.icon === "📁") : null;
-    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : props.autoAsk === "mission" && side === "portal" ? roomCopy(lang).mission.ask : null);
+    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : props.autoAsk === "mission" && side === "portal" ? roomCopy(lang).mission.ask : props.autoAsk === "packages" ? offeringsCopy(lang).ask : null);
     if (ask && !asked.current) {
       asked.current = true;
       send(ask);

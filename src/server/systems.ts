@@ -13,6 +13,8 @@ import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
+  offerings,
+  whiteLabelItems,
   missions,
   roomMessages,
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
@@ -108,6 +110,11 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   personas: async ({ db }) => {
     const k = await personaKpi(db);
     return `${k.personas} company brains, ${k.claimed} claimed by the customer, ${k.facts} facts`;
+  },
+  packages: async ({ db }) => {
+    const [o] = await db.select({ n: count() }).from(offerings).where(and(eq(offerings.status, "confirmed"), realOrg(offerings.orgId)));
+    const [w] = await db.select({ live: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'live')::int`, draft: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'draft')::int` }).from(whiteLabelItems).where(realPartner(whiteLabelItems.partnerId));
+    return `${o?.n ?? 0} confirmed packages · ${w?.live ?? 0} listed white-label, ${w?.draft ?? 0} waiting for our check`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));

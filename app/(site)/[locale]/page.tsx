@@ -1,3 +1,4 @@
+import { whiteLabelProducts } from "@/ui/site/white-label";
 import Link from "next/link";
 import { getDb } from "@/db";
 import { copyFor } from "@/config/site-copy";
@@ -147,7 +148,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             </div>
             <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/market`}>{s.groups.explore} →</Link>
           </div>
-          <Groups s={s} locale={locale} />
+          <Groups s={s} locale={locale} extra={await whiteLabelProducts()} />
         </div>
       </section>
 

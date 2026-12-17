@@ -62,6 +62,12 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { area?: string; outcome?: string; industry?: string; count?: number };
     await sendAlert(deps.adminChat, [`📦 ${p.count} similar dedicated requests (${p.industry}, ${p.area} → ${p.outcome}): make it a catalogue product`], "/cockpit/custom#patterns");
   }
+  // Supplier packages (2026-12-17): a supplier confirmed a package; it waits for our check before it is listed white-label.
+  if (deps.adminChat && event.type === "white_label.drafted") {
+    const p = event.payload as { supplier?: string; title?: string; group?: string; priceEur?: number; monthlyEur?: number; leaks?: number; again?: boolean };
+    const price = p.monthlyEur ? `€${p.monthlyEur}/month` : p.priceEur ? `€${p.priceEur}` : "no price yet";
+    await sendAlert(deps.adminChat, [`📦 ${p.supplier} ${p.again ? "changed" : "confirmed"} a package "${p.title}" (${p.group}, our price ${price}${p.leaks ? `, ${p.leaks} brand mentions removed` : ""}): check and publish within 1 working day`], "/cockpit/supplier-packages");
+  }
   // Persona Marketplace: a company wants to be listed (your OK before it is public) or someone sent a request to a listing.
   if (deps.adminChat && event.type === "marketplace.listing_submitted") {
     const p = event.payload as { company?: string; country?: string; industry?: string | null };

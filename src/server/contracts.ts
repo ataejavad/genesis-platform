@@ -73,6 +73,8 @@ export async function sendContract(db: Db, actor: Actor, orderId: string, fetchI
     const lang = contractLang(o.locale ?? org.locale);
     // a room order brings its own price and scope (the supplier's offer the customer chose)
     const setup = o.priceEur ?? pkg.setupEur;
+    // a white-label package order brings its own monthly fee
+    const monthlyEur = o.monthlyEur ?? pkg.monthlyEur;
     const service = o.scope ? `${pkg.titles[lang] ?? pkg.title}: ${o.scope.replace(/\s+/g, " ").slice(0, 400)}` : (pkg.titles[lang] ?? pkg.title);
     // each milestone is paid before it starts (marketplace lesson): the deposit is the first milestone's amount
     const deposit = pkg.milestones.length > 1 ? Math.round((setup * (pkg.milestones[0]?.sharePct ?? 50)) / 100) : setup;
@@ -80,18 +82,18 @@ export async function sendContract(db: Db, actor: Actor, orderId: string, fetchI
     const us = await ourName(tx);
     const pack = packFor(org.country);
     const built = assemble("customer", lang, org.country, {
-      company: us, customer: org.name, service, setup: money(setup, lang), monthly: money(pkg.monthlyEur, lang), deposit: money(deposit, lang), revisions: String(pkg.revisions), days: String(pack.paymentDays), milestones: msText,
+      company: us, customer: org.name, service, setup: money(setup, lang), monthly: money(monthlyEur, lang), deposit: money(deposit, lang), revisions: String(pkg.revisions), days: String(pack.paymentDays), milestones: msText,
       parties: `${us} – ${org.name}${o.vat ? ` (${o.vat})` : ""}`,
     });
     const summary = {
-      give: [`${pkg.title}: ${pkg.milestones.map((m) => m.title).join(" → ")}`, ...(pkg.monthlyEur > 0 ? [`Monthly service after the last milestone (€${pkg.monthlyEur}/month, cancel with 30 days)`] : []), ...(o.scope ? [`Agreed in a room: ${o.scope.slice(0, 200)}`] : []), "DPA annex (we are processor), EU data"],
-      get: [pkg.monthlyEur > 0 ? `€${setup} set-up + €${pkg.monthlyEur}/month (+ VAT where due)` : `€${setup} (+ VAT where due)`, `First milestone €${deposit} before any work starts`],
+      give: [`${pkg.title}: ${pkg.milestones.map((m) => m.title).join(" → ")}`, ...(monthlyEur > 0 ? [`Monthly service after the last milestone (€${monthlyEur}/month, cancel with 30 days)`] : []), ...(o.scope ? [`${o.itemSlug ? "Package" : "Agreed in a room"}: ${o.scope.slice(0, 200)}`] : []), "DPA annex (we are processor), EU data"],
+      get: [monthlyEur > 0 ? `€${setup} set-up + €${monthlyEur}/month (+ VAT where due)` : `€${setup} (+ VAT where due)`, `First milestone €${deposit} before any work starts`],
       money: [`Each next milestone paid before it starts, ${pack.paymentDays} days`, `${pkg.revisions} rounds of changes per milestone; more is quoted`, "Deemed acceptance after 7 silent days (reminders day 1, 3, 6)", "Late interest D.Lgs 231/2002 + €40", "Pause after 14 days late"],
       risks: [...(o.vat && o.vatValid === false ? [`VAT number ${o.vat} not valid in VIES: Italian VAT is charged, not reverse charge`] : o.vat && o.vatValid == null ? [`VAT number ${o.vat} not checked in VIES yet (service down)`] : []), ...(built.pack.reviewed ? [] : [`${built.pack.name} template ${built.pack.templateVersion} not reviewed by a lawyer yet`]), `${built.onerous.length} onerous clauses need the customer's separate code`],
     };
     const [c] = await tx
       .insert(contracts)
-      .values({ kind: "customer", orgId, orderId, jurisdiction: built.pack.code, language: lang, templateVersion: built.pack.templateVersion, reviewed: built.pack.reviewed, title: `${built.title}: ${pkg.titles[lang] ?? pkg.title}`, body: built.body, onerous: built.onerous, summary, amountEur: setup, monthlyEur: pkg.monthlyEur, depositEur: deposit, approvedBy: by(actor), createdBy: by(actor), evidence: { hash: sha(built.body) } })
+      .values({ kind: "customer", orgId, orderId, jurisdiction: built.pack.code, language: lang, templateVersion: built.pack.templateVersion, reviewed: built.pack.reviewed, title: `${built.title}: ${pkg.titles[lang] ?? pkg.title}`, body: built.body, onerous: built.onerous, summary, amountEur: setup, monthlyEur: monthlyEur, depositEur: deposit, approvedBy: by(actor), createdBy: by(actor), evidence: { hash: sha(built.body) } })
       .returning();
     await tx.update(orders).set({ status: "contract", orgId, contractId: c.id, depositEur: deposit }).where(eq(orders.id, orderId));
     await emit(tx, actor, "contract.sent", { type: "contract", id: c.id }, { kind: "customer", orgId, orderId, title: c.title, depositEur: deposit });

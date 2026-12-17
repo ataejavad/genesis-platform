@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { brainCopy } from "@/config/brain-copy";
+import { offeringsCopy } from "@/config/offerings-copy";
 import type { BrainCard } from "@/server/brain";
 import * as partnerActions from "../partner/actions";
 import * as portalActions from "./actions";
@@ -28,6 +29,8 @@ export function BrainCardView({ card, lang, side, onSend, onDone }: Props) {
       return <Fresh data={card.data} lang={lang} side={side} />;
     case "persona":
       return <Meter data={card.data} lang={lang} />;
+    case "offerings":
+      return <PackagesCard card={card} lang={lang} side={side} />;
   }
 }
 
@@ -87,6 +90,46 @@ function Meter({ data, lang }: { data: Extract<BrainCard, { type: "persona" }>["
         {data.chapters.map((ch) => <li key={ch.id}><span>{ch.icon} {ch.name}</span><em>{ch.n ? (ch.from ?? "") : "—"}</em></li>)}
       </ul>
       <Link className="btn sm" href={data.href}>{c.build.open} →</Link>
+    </div>
+  );
+}
+
+/** Package cards made with the Persona (2026-12-17): each one confirmed or removed by the company itself. */
+function PackagesCard({ card, lang, side }: { card: Extract<BrainCard, { type: "offerings" }>; lang: string; side: Side }) {
+  const c = offeringsCopy(lang);
+  const [state, setState] = useState<Record<string, string>>({});
+  const [pending, start] = useTransition();
+  const confirm = side === "portal" ? portalActions.confirmPackage : partnerActions.confirmPackage;
+  const remove = side === "portal" ? portalActions.removePackage : partnerActions.removePackage;
+  const field = (f: string) => c.field[f === "price" ? "price" : (f as keyof typeof c.field)];
+  const href = side === "portal" ? "/portal/company?tab=face#packages" : "/partner/persona?tab=face#packages";
+  return (
+    <div className="card wcard">
+      <div className="wcard-head"><b>📦 {c.card.title}</b></div>
+      <ul className="wlist">
+        {card.data.filter((o) => state[o.id] !== "removed").map((o) => {
+          const status = state[o.id] ?? o.status;
+          return (
+            <li key={o.id} style={{ display: "block", padding: "8px 0" }}>
+              <div className="row" style={{ gap: 8 }}>
+                <b className="grow">{o.title}</b>
+                {o.price && <span className="badge gray">{o.price}</span>}
+                <span className={`badge ${status === "draft" ? "gray" : "ok"}`}>{c.status[status as keyof typeof c.status] ?? status}</span>
+              </div>
+              {o.includes.length > 0 && <div className="small muted" style={{ marginTop: 4 }}>{o.includes.join(" · ")}</div>}
+              {o.outcome && <div className="small">→ {o.outcome}</div>}
+              {o.missing.length > 0 && <div className="small muted">{c.card.missing.replace("{x}", o.missing.map(field).join(", "))}</div>}
+              {status === "draft" && (
+                <div className="row" style={{ gap: 6 }}>
+                  <button className="btn sm" disabled={pending || o.missing.length > 0} onClick={() => start(async () => { if (await confirm(o.id)) setState((s) => ({ ...s, [o.id]: side === "partner" ? "review" : "confirmed" })); })}>{c.card.confirm}</button>
+                  <button className="btn sm ghost" disabled={pending} onClick={() => start(async () => { if (await remove(o.id)) setState((s) => ({ ...s, [o.id]: "removed" })); })}>{c.card.remove}</button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Link className="btn sm ghost" href={href}>{c.card.edit} →</Link>
     </div>
   );
 }
