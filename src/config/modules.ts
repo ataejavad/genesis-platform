@@ -165,7 +165,7 @@ export const MODULES: ModuleDef[] = [
   { n: 55, name: "Notification layer (email)", system: "data", runs: "every event → queue → mailer", uses: MAIL, kpi: "outbox", link: "/cockpit/outbox" },
   { n: 56, name: "Invites (set your password)", system: "data", runs: "new customer or partner", kpi: "invites", link: "/cockpit/outbox" },
   { n: 60, name: "GDPR erasure", system: "data", runs: "customer request data_delete", events: ["data.erased"], link: "/cockpit/customers" },
-  { n: 117, name: "Take all your data (Persona + records + files, ZIP)", system: "data", runs: "customer in My data or the chat", events: ["data.exported"], link: "/cockpit/customers" },
+  { n: 118, name: "Take all your data (Persona + records + files, ZIP)", system: "data", runs: "customer in My data or the chat", events: ["data.exported"], link: "/cockpit/customers" },
   { n: 65, name: "Data retention", system: "data", runs: "day 1 03:00", job: "data.retention", link: "/cockpit/agents#jobs" },
 
   // machine
