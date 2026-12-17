@@ -134,7 +134,11 @@ export type EventType =
   | "content.reverted"
   | "approval.spot_checked"
   | "workspace.file_received"
-  | "workspace.file_sent";
+  | "workspace.file_sent"
+  | "app.created"
+  | "app.live"
+  | "app.status_changed"
+  | "app.supplier_changed";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

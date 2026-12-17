@@ -17,6 +17,8 @@ CREATE TABLE "offerings" (
 	"status" text DEFAULT 'draft' NOT NULL,
 	"partner_service_id" uuid,
 	"confirmed_at" timestamp with time zone,
+	"public" boolean DEFAULT false NOT NULL,
+	"public_at" timestamp with time zone,
 	"created_by" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

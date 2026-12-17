@@ -251,6 +251,15 @@ export async function notifyEvent(db: Db, e: Event) {
       } else for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/portal?ask=files` }, e.id);
       return;
     }
+    case "app.live": {
+      // only the first time an app goes live (a pause and back is not news); the email opens it in the portal
+      if (!p.first) return;
+      if (p.audience === "partner" && p.partnerId) {
+        const r = await partnerPerson(db, String(p.partnerId));
+        if (r) await queue(db, r, "appLive", { app: String(p.name ?? ""), link: `${appUrl()}/partner/apps/${id}` }, e.id);
+      } else if (p.orgId) for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "appLive", { app: String(p.name ?? ""), link: `${appUrl()}/portal/apps/${id}` }, e.id);
+      return;
+    }
     case "lead.captured": {
       const [l] = await db.select().from(leads).where(eq(leads.id, id!));
       // a dedicated-solution request gets its own transactional email (custom_request.created), no newsletter opt-in

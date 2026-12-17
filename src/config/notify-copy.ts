@@ -36,7 +36,8 @@ export type Template =
   | "customReply"
   | "fileShared"
   | "roomMessage"
-  | "roomInvite";
+  | "roomInvite"
+  | "appLive";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -46,6 +47,7 @@ const sign = "\n\n— {company}\n{slogan}";
 const it: T = {
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
   roomInvite: { subject: "Nuova richiesta di offerta: {room}", body: "Ciao {name},\n\nun'azienda cerca: «{room}». Se potete farlo, inviate la vostra offerta nella stanza (prezzo, tipo, giorni, cosa include). Il nome dell'azienda resta riservato, come il vostro.\n{link}" + sign },
+  appLive: { subject: "È pronta: {app}", body: "Ciao {name},\n\n«{app}» è pronta per voi. La trovate in «Le mie app» e si apre con il vostro accesso di sempre. Se volete cambiare qualcosa, scriveteci in chat.\n{link}" + sign },
   customReceived: { subject: "Abbiamo ricevuto la vostra richiesta", body: "Buongiorno,\n\ngrazie per averci descritto il vostro problema:\n«{problem}»\n\nVi rispondiamo entro un giorno lavorativo ({due}) con il passo successivo: un'offerta di diagnosi a prezzo fisso, la soluzione in elenco che lo risolve già, oppure una spiegazione chiara se non rientra nel nostro ambito.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
@@ -80,6 +82,7 @@ const it: T = {
 const en: T = {
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
   roomInvite: { subject: "New request for offers: {room}", body: "Hi {name},\n\na company is looking for: \"{room}\". If you can do it, send your offer in the room (price, type, days, what is included). The company's name stays private, and so does yours.\n{link}" + sign },
+  appLive: { subject: "Ready for you: {app}", body: "Hi {name},\n\n\"{app}\" is ready. You find it under \"My apps\" and it opens with your usual login. If you want anything changed, tell us in the chat.\n{link}" + sign },
   customReceived: { subject: "We have received your request", body: "Hello,\n\nthank you for describing your problem:\n\"{problem}\"\n\nWe will answer within one working day ({due}) with the next step: a fixed-price diagnosis offer, the listed solution that already covers it, or a clear explanation if it is outside what we do.\n\nYou can add details by replying to this email." + sign },
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
@@ -114,6 +117,7 @@ const en: T = {
 const de: T = {
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
   roomInvite: { subject: "Neue Angebotsanfrage: {room}", body: "Hallo {name},\n\nein Unternehmen sucht: „{room}“. Wenn Sie das übernehmen können, senden Sie Ihr Angebot im Raum (Preis, Art, Tage, Leistungsumfang). Der Name des Unternehmens bleibt vertraulich, ebenso Ihrer.\n{link}" + sign },
+  appLive: { subject: "Bereit für Sie: {app}", body: "Hallo {name},\n\n„{app}“ ist bereit. Sie finden es unter „Meine Apps“; es öffnet sich mit Ihrem gewohnten Login. Wenn Sie etwas geändert haben möchten, schreiben Sie uns im Chat.\n{link}" + sign },
   customReceived: { subject: "Wir haben Ihre Anfrage erhalten", body: "Guten Tag,\n\nvielen Dank für die Beschreibung Ihres Problems:\n„{problem}“\n\nWir antworten innerhalb eines Werktags ({due}) mit dem nächsten Schritt: einem Angebot für eine Analyse zum Festpreis, der gelisteten Lösung, die es bereits abdeckt, oder einer klaren Begründung, falls es außerhalb unseres Leistungsbereichs liegt.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
@@ -148,6 +152,7 @@ const de: T = {
 const fa: T = {
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
   roomInvite: { subject: "درخواست پیشنهاد تازه: {room}", body: "سلام {name}،\n\nیک شرکت دنبال این است: «{room}». اگر از عهده‌اش برمی‌آیید، پیشنهادتان را در اتاق بفرستید (قیمت، نوع، تعداد روز، چه چیزهایی شامل است). نام شرکت محرمانه می‌ماند، نام شما هم.\n{link}" + sign },
+  appLive: { subject: "آماده است: {app}", body: "سلام {name}،\n\n«{app}» برای شما آماده است. آن را در «برنامه‌های من» پیدا می‌کنید و با همان ورود همیشگی باز می‌شود. اگر تغییری می‌خواهید، در چت به ما بگویید.\n{link}" + sign },
   customReceived: { subject: "درخواست شما را دریافت کردیم", body: "سلام،\n\nاز شرح مشکل‌تان سپاسگزاریم:\n«{problem}»\n\nظرف یک روز کاری ({due}) با گام بعدی پاسخ می‌دهیم: پیشنهاد ارزیابی با قیمت ثابت، راهکاری از فهرست که آن را حل می‌کند، یا توضیحی روشن اگر خارج از حوزه‌ی کار ما باشد.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },

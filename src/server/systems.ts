@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
+import { appsKpi } from "./custom-apps";
 import { futureKpi } from "./future";
 import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
@@ -115,6 +116,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [o] = await db.select({ n: count() }).from(offerings).where(and(eq(offerings.status, "confirmed"), realOrg(offerings.orgId)));
     const [w] = await db.select({ live: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'live')::int`, draft: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'draft')::int` }).from(whiteLabelItems).where(realPartner(whiteLabelItems.partnerId));
     return `${o?.n ?? 0} confirmed packages · ${w?.live ?? 0} listed white-label, ${w?.draft ?? 0} waiting for our check`;
+  },
+  apps: async ({ db, now }) => {
+    const k = await appsKpi(db, now);
+    return `${k.live} apps live (${k.used30} opened in 30 days), ${k.waiting} being built or tested`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));
