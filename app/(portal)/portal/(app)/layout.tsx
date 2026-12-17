@@ -1,3 +1,4 @@
+import { appsCopy } from "@/config/apps-copy";
 import { portalCopy } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
@@ -21,6 +22,7 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: "/portal/rooms", label: roomCopy(lang).nav, icon: "🤝", count: rooms },
     { href: "/portal/company", label: t.nav.company, icon: "🧠" },
     { href: "/portal/results", label: t.nav.results, icon: "📈" },
+    { href: "/portal/apps", label: appsCopy(lang).nav, icon: "🧩" },
     { href: "/portal/services", label: t.nav.services, icon: "✅" },
     { href: "/portal/requests", label: t.nav.requests, icon: "📨", count: requests.filter((r) => r.status !== "done").length },
     { href: "/portal/billing", label: t.nav.billing, icon: "🧾" },

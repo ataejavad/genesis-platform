@@ -1,3 +1,4 @@
+import { appsCopy } from "@/config/apps-copy";
 import { partnerCopy } from "@/config/partner-copy";
 import { getDb } from "@/db";
 import { requirePartner } from "@/lib/partner-auth";
@@ -24,6 +25,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
     { href: "/partner/earnings", label: t.nav.earnings, icon: "💶" },
     { href: "/partner/level", label: t.nav.level, icon: "🏅" },
     { href: "/partner/persona", label: lang === "fa" ? "پرسونا" : "Persona", icon: "🧠" },
+    { href: "/partner/apps", label: appsCopy(lang).title.partner, icon: "🧩" },
     { href: "/partner/services", label: t.nav.services, icon: "🧰" },
     { href: "/partner/profile", label: t.nav.profile, icon: "🗂️" },
     { href: "/partner/messages", label: t.nav.messages, icon: "✉️" },

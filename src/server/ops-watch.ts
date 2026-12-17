@@ -20,6 +20,7 @@ import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
 import { realPeopleOnFreeModel } from "./chat-model";
 import { brokenConnections } from "./brain";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
+import { APPS_WATCH, stuckApps } from "./custom-apps";
 
 /*
  * Ops watchdog (process auditor at run time). Every hour it looks for work that stopped moving: jobs nobody
@@ -105,6 +106,10 @@ export async function opsWatch(db: Db, now = new Date()) {
   // Dedicated solution requests: our promise is an answer within one working day; repeated patterns become products.
   for (const r of await overdueCustomRequests(db, now)) items.push({ key: `custom:${r.id}`, kind: "request", text: `A dedicated solution request (${r.industry}, ${r.country}, ${r.area}) is waiting ${age(now, r.createdAt)}h for our answer. To do: offer a diagnosis, point to a listed solution or decline in Cockpit › Dedicated requests`, link: "/cockpit/custom" });
   for (const c of await productizeCandidates(db)) items.push({ key: `custom_pattern:${c.pattern}:${now.toISOString().slice(0, 7)}`, kind: "supply", text: `${c.n} similar dedicated requests (${c.industry}, ${c.area} → ${c.outcome}) and no catalogue product yet. To do: make it a product (service package) or mark it done`, link: "/cockpit/custom#patterns" });
+  // My apps: an app left in testing keeps the customer waiting; a live app nobody opens is paid and unused (churn risk).
+  const myApps = await stuckApps(db, now);
+  for (const a of myApps.testing) items.push({ key: `app_testing:${a.id}`, kind: "request", text: `"${a.name}" for ${a.who} is in testing for ${a.days} days (limit ${APPS_WATCH.testingDays}). To do: finish the test with them and set it live, or tell them the new date, in Cockpit › My apps`, link: "/cockpit/apps" });
+  for (const a of myApps.unused) items.push({ key: `app_unused:${a.id}:${now.toISOString().slice(0, 7)}`, kind: "churn", text: `${a.who} ${a.never ? "never opened" : `has not opened for ${a.days} days`} "${a.name}" (live, paid). To do: call them: show it again, change it, or stop it before they cancel`, link: "/cockpit/apps" });
   for (const c of await overdueComplaints(db, now)) if (!c.demo) items.push({ key: `complaint:${c.c.id}:${c.c.step}`, kind: "complaint", text: `Complaint of ${c.company} past its ${c.c.step} deadline. To do: ${c.c.step === "founder" ? "call them today" : "move it to the next step or close it"}`, link: "/cockpit/customers" });
 
   // media: a week of drafts nobody decided loses its slots; a post handed over and never confirmed may not be live

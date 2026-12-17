@@ -2264,3 +2264,51 @@ export const roomOffers = pgTable(
   },
   (t) => [index("room_offers_room_idx").on(t.roomId, t.status)],
 );
+
+/* ───────────── My apps: tools built or white-labelled for one company (Javad 2026-12-17) ───────────── */
+// A dashboard, form, piece of software or white-label app we deliver to one customer (audience "customer"), or a
+// tool we give a supplier to work with us (audience "partner"). It opens inside our portal under our brand: the
+// vendor, its address and the supplier who runs it are ours to know and swap, never shown to the customer.
+export const customApps = pgTable(
+  "custom_apps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // customer | partner: whose "My apps" shows it
+    audience: text("audience").notNull(),
+    // the customer it belongs to (audience customer); null for a partner tool
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    // audience partner: the supplier it is for. audience customer: the supplier who builds or runs it (they see it
+    // under "Apps you run for our customers" with the project code, never the customer's name)
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    // the result it gives, in the company's language (sell results, not tools)
+    summary: text("summary").notNull().default(""),
+    icon: text("icon").notNull().default("🧩"),
+    // dashboard | form | software | white_label | automation
+    kind: text("kind").notNull(),
+    // frame = inside our portal with our header; tab = a new tab through our launch link
+    open: text("open").notNull().default("frame"),
+    // where it really lives (https:// or one of our own paths); only the launch route reads it
+    url: text("url").notNull(),
+    // how the person gets in: link (plain) | signed (our signed sign-in token, src/providers/app-access)
+    access: text("access").notNull().default("link"),
+    // the vendor behind it (Retool, Softr, a partner's server …): internal, for swapping it
+    vendor: text("vendor"),
+    // the supplier's own admin link (shown only to that supplier)
+    adminUrl: text("admin_url"),
+    // what the customer pays for it (the fee lives on the subscription, never on the app)
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    // building → testing → live → paused | retired
+    status: text("status").notNull().default("building"),
+    statusAt: timestamp("status_at", { withTimezone: true }).notNull().defaultNow(),
+    liveAt: timestamp("live_at", { withTimezone: true }),
+    opens: integer("opens").notNull().default(0),
+    lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+    demo: boolean("demo").notNull().default(false),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("custom_apps_org_idx").on(t.orgId), index("custom_apps_partner_idx").on(t.partnerId)],
+);
