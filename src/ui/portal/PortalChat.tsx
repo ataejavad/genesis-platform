@@ -14,6 +14,7 @@ import * as partnerActions from "../partner/actions";
 import * as portalActions from "./actions";
 import { CardView } from "./Cards";
 import { Rich } from "./WorkspaceCards";
+import { useFold } from "./useFold";
 
 type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
@@ -47,6 +48,8 @@ export function PortalChat(props: Props) {
   const [listening, setListening] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
+  const [sideFolded, toggleSide] = useFold("chats");
+  const [panelFolded, togglePanel] = useFold("persona");
   const [pending, start] = useTransition();
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -176,7 +179,7 @@ export function PortalChat(props: Props) {
 
   return (
     <div
-      className={`ws${sideOpen ? " side-open" : ""}${panel ? " has-panel" : ""}`}
+      className={`ws${sideOpen ? " side-open" : ""}${panel ? " has-panel" : ""}${sideFolded ? " side-folded" : ""}${panel && panelFolded ? " panel-folded" : ""}`}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
@@ -207,6 +210,15 @@ export function PortalChat(props: Props) {
         </nav>
       </aside>
       <button className="ws-sidetoggle" onClick={() => setSideOpen((o) => !o)} aria-expanded={sideOpen} aria-label={t.history}>☰</button>
+      {/* wide screens: each side column folds away with its own button (Javad 2026-12-17) */}
+      <button className="ws-fold ws-fold-side" onClick={toggleSide} aria-expanded={!sideFolded} aria-label={sideFolded ? w.fold.chatsShow : w.fold.chatsHide} title={sideFolded ? w.fold.chatsShow : w.fold.chatsHide}>
+        <span aria-hidden className="ws-fold-ico">{sideFolded ? "☰" : "«"}</span>
+      </button>
+      {panel && (
+        <button className="ws-fold ws-fold-panel" onClick={togglePanel} aria-expanded={!panelFolded} aria-label={panelFolded ? w.fold.personaShow : w.fold.personaHide} title={panelFolded ? w.fold.personaShow : w.fold.personaHide}>
+          <span aria-hidden className="ws-fold-ico">{panelFolded ? "🧠" : "»"}</span>
+        </button>
+      )}
 
       <section className="ws-main">
         {empty ? (

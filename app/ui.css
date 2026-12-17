@@ -541,3 +541,47 @@ select.vis { flex: 0 0 auto; width: 190px; max-width: 48%; font-size: 12px; padd
 .room-tools { flex-basis: 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .room-deal { border-inline-start: 4px solid var(--brand); }
 .room-deal h3 { margin: 0 0 6px; }
+
+/* Folding columns (Javad 2026-12-17): the menu, the conversations and the Persona panel each fold with a button;
+   the choice is kept per browser (useFold). Wide screens only: phones already use a top row and a drawer. */
+.nav-fold { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 9px 12px; border: 0; border-top: 1px solid rgba(255,255,255,.08); background: none; color: #7f88a6; font: inherit; font-size: 13px; cursor: pointer; border-radius: 0 0 10px 10px; }
+.nav-fold:hover { color: #fff; }
+.nav-fold-ico { display: inline-block; width: 20px; text-align: center; font-size: 16px; transition: transform .2s; }
+@media (min-width: 1001px) {
+  .shell { transition: grid-template-columns .2s; }
+  .shell.nav-folded { grid-template-columns: 68px 1fr; }
+  .nav-folded .sidebar { padding-inline: 10px; overflow-x: hidden; }
+  .nav-folded .sidebar .brand { padding-inline: 9px; }
+  .nav-folded .sidebar .door { visibility: hidden; height: 0; padding: 0; margin: 0 0 14px; }
+  .nav-folded .sidebar .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav-folded .sidebar nav a { justify-content: center; position: relative; padding-inline: 0; }
+  .nav-folded .sidebar nav a .count { position: absolute; top: 2px; inset-inline-end: 2px; font-size: 10px; padding: 0 5px; }
+  .nav-folded .nav-fold { justify-content: center; padding-inline: 0; }
+  .nav-folded .nav-fold-ico { transform: scaleX(-1); }
+}
+@media (max-width: 1000px) { .nav-fold { display: none; } }
+
+.ws { --side-w: 248px; --panel-w: 268px; grid-template-columns: var(--side-w) minmax(0, 1fr); transition: grid-template-columns .2s; }
+.ws.has-panel { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--panel-w); }
+.ws-fold { display: grid; place-items: center; position: absolute; top: 10px; z-index: 5; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; transition: inset-inline-start .2s, inset-inline-end .2s; }
+.ws-fold:hover { color: var(--fg); border-color: var(--brand); }
+/* « and » mirror by themselves in right-to-left text, so no flip is needed for Persian */
+.ws-fold-side { inset-inline-start: calc(var(--side-w) + 10px); }
+.ws-fold-panel { inset-inline-end: calc(var(--panel-w) + 10px); }
+.ws-log { padding-top: 52px; }
+@media (min-width: 901px) {
+  .ws.side-folded { --side-w: 0px; }
+  .ws.side-folded .ws-side { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+}
+@media (min-width: 1201px) {
+  .ws.panel-folded { --panel-w: 0px; }
+  .ws.panel-folded .ws-panel { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+}
+@media (max-width: 1200px) {
+  .ws.has-panel { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+  .ws-fold-panel { display: none; }
+}
+@media (max-width: 900px) {
+  .ws, .ws.has-panel { grid-template-columns: 1fr; }
+  .ws-fold { display: none; }
+}
