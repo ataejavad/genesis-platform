@@ -17,6 +17,7 @@ import { usageWatch } from "./usage-watch";
 import { EVAL_MIN, lastEvals } from "./evals";
 import { networkBoard } from "./persona-network";
 import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
+import { whiteLabelStuck } from "./offerings";
 import { realPeopleOnFreeModel } from "./chat-model";
 import { brokenConnections } from "./brain";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
@@ -182,6 +183,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   const mk = await marketplaceStuck(db, now);
   for (const l of mk.listings) items.push({ key: `mk_listing:${l.id}`, kind: "approval", text: `${l.name} waits over ${MARKETPLACE_WATCH.listingHours}h to be listed in the Persona Marketplace. To do: publish or hide it`, link: "/cockpit/marketplace" });
   for (const r of mk.requests) items.push({ key: `mk_request:${r.id}`, kind: "request", text: `A Persona Marketplace request is ${age(now, r.at)}h old and not passed on (promise: 1 working day). To do: email it to the company`, link: "/cockpit/marketplace" });
+
+  // 12. Supplier packages: a white-label draft waits for our check longer than the promise (1 working day).
+  for (const w of await whiteLabelStuck(db, now)) items.push({ key: `wl_review:${w.id}`, kind: "approval", text: `The supplier package "${w.title}" waits ${age(now, w.at)}h for our check (promise: 1 working day). To do: publish or reject it`, link: "/cockpit/supplier-packages" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));

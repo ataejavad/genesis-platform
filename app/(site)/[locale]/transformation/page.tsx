@@ -1,3 +1,4 @@
+import { whiteLabelProducts } from "@/ui/site/white-label";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db";
@@ -124,7 +125,7 @@ export default async function TransformationPage({ params }: Props) {
           <span className="lp-eyebrow">{t.areas.kicker}</span>
           <h2 className="big">{t.areas.title}</h2>
           <p className="lede">{t.areas.sub}</p>
-          <Groups s={s} locale={locale} query="?from=transformation" />
+          <Groups s={s} locale={locale} query="?from=transformation" extra={await whiteLabelProducts()} />
         </div>
       </section>
 

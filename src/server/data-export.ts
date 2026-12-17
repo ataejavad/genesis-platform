@@ -9,6 +9,7 @@ import {
   checkups,
   complaints,
   contracts,
+  customApps,
   customerApprovals,
   customerRequests,
   customRequests,
@@ -19,6 +20,7 @@ import {
   memberships,
   milestones,
   missions,
+  offerings,
   orders,
   organizations,
   outcomes,
@@ -90,6 +92,10 @@ export async function exportData(db: DbOrTx, orgId: string) {
     db.select().from(missions).where(eq(missions.orgId, orgId)),
     db.select().from(rooms).where(eq(rooms.orgId, orgId)).orderBy(asc(rooms.createdAt)),
   ]);
+  const [packs, apps2] = await Promise.all([
+    db.select().from(offerings).where(eq(offerings.orgId, orgId)),
+    db.select().from(customApps).where(eq(customApps.orgId, orgId)),
+  ]);
   const projectIds = projs.map((p) => p.id);
   const [mss, chs] = projectIds.length
     ? await Promise.all([
@@ -144,6 +150,10 @@ export async function exportData(db: DbOrTx, orgId: string) {
       requestsReceived: mreqs.map((r) => ({ need: r.need, fromCompany: r.fromCompany, country: r.country, via: r.via, status: r.status, createdAt: r.createdAt })),
     },
     dedicatedRequests: creqs.map((r) => ({ area: r.area, outcome: r.outcome, problem: r.problem, size: r.size, timing: r.timing, status: r.status, diagnosisEur: r.diagnosisEur, reply: r.reply, createdAt: r.createdAt })),
+    // the package cards the company built from its Persona (white-label link to a supplier stays ours)
+    packages: packs.map((o) => ({ side: o.side, title: o.title, includes: o.includes, outcome: o.outcome, forWhom: o.forWhom, process: o.process, priceModel: o.priceModel, priceEur: o.priceEur, deliveryDays: o.deliveryDays, lang: o.lang, status: o.status, public: o.public, createdAt: o.createdAt })),
+    // apps built for the company: where they live, so it keeps using them after leaving (admin access on request)
+    apps: apps2.map((a) => ({ name: a.name, summary: a.summary, kind: a.kind, url: a.url, status: a.status, liveAt: a.liveAt, createdAt: a.createdAt })),
     missions: miss.map((m) => ({ id: m.id, title: m.title, need: m.need, maxPriceEur: m.maxPriceEur, byDate: m.byDate, status: m.status, createdAt: m.createdAt })),
     rooms: rms.map((r) => ({
       id: r.id, kind: r.kind, title: r.title, status: r.status, missionId: r.missionId, projectId: r.projectId, createdAt: r.createdAt, closedAt: r.closedAt,
@@ -255,6 +265,8 @@ function tables(x: DataExport, persona: ReturnType<typeof personaJson>) {
     outcomes: x.outcomes,
     requests: x.requests,
     files: x.files,
+    packages: x.packages,
+    apps: x.apps,
   };
   return Object.fromEntries(Object.entries(t).filter(([, rows]) => rows.length));
 }

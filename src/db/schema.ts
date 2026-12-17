@@ -990,6 +990,10 @@ export const orders = pgTable(
     scope: text("scope"),
     partnerId: uuid("partner_id"),
     roomId: uuid("room_id"),
+    // a white-label package (supplier packages, 2026-12-17): its monthly fee instead of the package's
+    monthlyEur: integer("monthly_eur"),
+    // the white-label item ordered (wl-… slug), when it came from one
+    itemSlug: text("item_slug"),
     // demo/test order: left out of alerts, reports and KPIs
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
@@ -2311,4 +2315,88 @@ export const customApps = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("custom_apps_org_idx").on(t.orgId), index("custom_apps_partner_idx").on(t.partnerId)],
+);
+
+/* ───────────── Packages from a company's Persona → white-label catalogue (Javad 2026-12-17) ───────────── */
+
+// One thing a company offers, as a package card built with its Persona (chat or the Face tab): what is included, the
+// result, for whom and, for suppliers, price and days. Suppliers: a confirmed card becomes their price-list row
+// (partner_services) and a white-label draft for our catalogue. Customers: the cards show where they work, for analysis.
+export const offerings = pgTable(
+  "offerings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // supplier (a partner's own company) | customer
+    side: text("side").notNull(),
+    title: text("title").notNull(),
+    includes: text("includes").array().notNull().default(sql`'{}'::text[]`),
+    outcome: text("outcome"),
+    forWhom: text("for_whom"),
+    // APQC level-1 process the offer serves (guessed from the words, the team corrects it)
+    process: text("process"),
+    // fixed | monthly | hourly | quote
+    priceModel: text("price_model").notNull().default("fixed"),
+    priceEur: integer("price_eur"),
+    deliveryDays: integer("delivery_days"),
+    // the language the company wrote in
+    lang: text("lang").notNull().default("en"),
+    // service (its price list) | persona (an offer fact) | chat
+    source: text("source").notNull(),
+    // the row it came from (partner service or fact id): one card per source row
+    sourceKey: text("source_key"),
+    // draft → confirmed (the company pressed Confirm) | removed
+    status: text("status").notNull().default("draft"),
+    partnerServiceId: uuid("partner_service_id"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // customer's own choice (Javad 2026-12-17): outside AI assistants may find this package (catalogue API, MCP list_packages)
+    public: boolean("public").notNull().default(false),
+    publicAt: timestamp("public_at", { withTimezone: true }),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("offerings_org_idx").on(t.orgId, t.status), index("offerings_side_idx").on(t.side, t.status)],
+);
+
+// A supplier's confirmed package, rewritten without its name, brand or contacts, priced with our share, waiting for our
+// check (draft) before it is listed on the site under one of our solution groups (live). Orders go to that supplier only.
+export const whiteLabelItems = pgTable(
+  "white_label_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    offeringId: uuid("offering_id").notNull().references(() => offerings.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    // wl-xxxxxx: the product slug on the site and in orders
+    slug: text("slug").notNull().unique(),
+    // solution group id (SOLUTION_GROUPS in src/config/site-structure.ts)
+    group: text("group").notNull(),
+    icon: text("icon").notNull().default("📦"),
+    // texts per language { it: "…", en: "…" }; the supplier's language first, others when translated
+    name: jsonb("name").$type<Record<string, string>>().notNull(),
+    outcome: jsonb("outcome").$type<Record<string, string>>().notNull().default({}),
+    includes: jsonb("includes").$type<Record<string, string>[]>().notNull().default([]),
+    lang: text("lang").notNull(),
+    // what the supplier asks (its price model) and what we sell it for
+    costModel: text("cost_model").notNull(),
+    costEur: integer("cost_eur"),
+    priceEur: integer("price_eur").notNull().default(0),
+    monthlyEur: integer("monthly_eur").notNull().default(0),
+    deliveryDays: integer("delivery_days"),
+    process: text("process"),
+    // where it is offered: industry slugs (empty = every live industry) and countries (empty = every country)
+    industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    // what the brand check removed or still finds (names, links, emails, phones)
+    leaks: jsonb("leaks").$type<string[]>().notNull().default([]),
+    // draft (waits for our check) → live | rejected; live → hidden; a supplier change sends it back to draft
+    status: text("status").notNull().default("draft"),
+    note: text("note"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("white_label_items_offering_idx").on(t.offeringId), index("white_label_items_status_idx").on(t.status)],
 );
