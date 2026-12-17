@@ -9,6 +9,8 @@ import { normalize } from "@/lib/chat-match";
 import { contractCards, type ContractCardData } from "./portal-chat";
 import { filesFor, ourCompanyBrief, type WorkspaceFile } from "./workspace";
 import { workspaceCopy } from "@/config/workspace-copy";
+import { appsCopy } from "@/config/apps-copy";
+import { APPS_RULE, appsForPartner, type AppView, type PartnerRunView } from "./custom-apps";
 import { documentsFor, servicesFor, earnings, getPartner, levelFor, messagesFor, offersFor, type TodayItem, todayFor, workFor } from "./partners";
 
 /*
@@ -18,7 +20,7 @@ import { documentsFor, servicesFor, earnings, getPartner, levelFor, messagesFor,
  * checklist, offers, pay, documents, messages from us) without hunting through the pages.
  */
 
-export const PARTNER_INTENTS = ["today", "job", "offers", "earnings", "level", "messages", "docs", "rules", "help", "collaborate", "files", "contract", "service", "fallback"] as const;
+export const PARTNER_INTENTS = ["today", "job", "offers", "earnings", "level", "messages", "docs", "rules", "help", "collaborate", "files", "apps", "contract", "service", "fallback"] as const;
 export type PartnerIntent = (typeof PARTNER_INTENTS)[number];
 
 export type OfferCardData = { id: string; title: string; brief: string; kind: string; customerCode: string | null; payEur: number; dueAt: string; fit: number; why: { factor: string; points: number; max: number }[]; checklist: string[] };
@@ -37,6 +39,7 @@ export type PartnerCard =
   | { type: "confirm"; text: string }
   // the chat workspace (2026-12-15)
   | { type: "files"; data: WorkspaceFile[] }
+  | { type: "apps"; data: { tools: AppView[]; runs: PartnerRunView[] } }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "profile"; data: ProfileCardData }
   | { type: "service"; data: ServiceDraft }
@@ -48,6 +51,8 @@ export type ServiceDraft = { title: string; priceModel: "fixed" | "hourly" | "mo
 // Order matters: the first rule that matches wins.
 const RULES: [PartnerIntent, RegExp][] = [
   ["files", /\bfiles\b|\bi file\b|file condivis|dateien|فایل.?ها/],
+  // My apps (2026-12-17): tools we gave them + the customer apps they run
+  ["apps", APPS_RULE],
   ["collaborate", /collabor|lavorare insieme|lavoriamo insieme|work (together|with you)|cooperat|zusammenarbeit|zusammen ?arbeiten|همکاری|با هم کار/],
   ["service", /aggiungere un servizio|nuovo servizio|add (a )?service|service i offer|leistung hinzufugen|neue leistung|اضافه کردن خدمت|خدمتی.*اضافه|خدمت.*اضافه/],
   ["contract", /contratt|contract|vertrag|قرارداد/],
@@ -145,6 +150,11 @@ async function answer(db: Db, partnerId: string, lang: string, intent: PartnerIn
       const p = await getPartner(db, partnerId);
       const f = p.orgId ? await filesFor(db, { orgId: p.orgId, partnerId }) : [];
       return { intent, text: f.length ? w.filesReply : w.filesNone, cards: f.length ? [{ type: "files", data: f }] : [] };
+    }
+    case "apps": {
+      const a = await appsForPartner(db, partnerId);
+      const n = a.tools.length + a.runs.length;
+      return { intent, text: n ? appsCopy(lang).replyPartner : appsCopy(lang).none.partner, cards: n ? [{ type: "apps", data: a }] : [] };
     }
     case "contract": {
       const k = await contractCards(db, { partnerId });

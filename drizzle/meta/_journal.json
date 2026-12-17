@@ -267,6 +267,13 @@
       "when": 1797355756085,
       "tag": "0037_room-translate-order",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797537954086,
+      "tag": "0038_custom-apps",
+      "breakpoints": true
     }
   ]
 }
