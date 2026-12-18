@@ -33,6 +33,9 @@ type Msg = { role: "user" | "assistant"; text?: string; node?: "report" | "plan"
 type Stage = "greet" | "trade" | "q" | "busy" | "email" | "consent" | "remind" | "plan" | "phone" | "done" | "hEmail" | "hConsent";
 type Offer = { next: Next; solution: string | null; needs: string[] };
 
+/** Session key a page button leaves for the corner chat: what the visitor asked for and the tags the lead carries. */
+export const TALK_KEY = "lp:talk";
+
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
 
 /**
@@ -59,6 +62,25 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
   const [listening, setListening] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const consentText = k.consent.replace("{brand}", brand);
+
+  // A page button asked for a person (consulting offers, 2026-12-18): the corner chat opens straight on the email step.
+  useEffect(() => {
+    if (!free) return;
+    const take = () => {
+      const raw = sessionStorage.getItem(TALK_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(TALK_KEY);
+      try {
+        const t = JSON.parse(raw) as { label?: string; needs?: string[] };
+        if (t.label) say({ role: "user", text: t.label });
+        askHuman("greet", (t.needs ?? []).filter((n) => /^[a-z]+$/.test(n)).slice(0, 6));
+      } catch {}
+    };
+    take();
+    window.addEventListener("lp:talk", take);
+    return () => window.removeEventListener("lp:talk", take);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [free]);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });

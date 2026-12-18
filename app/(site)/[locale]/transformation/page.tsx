@@ -11,6 +11,7 @@ import { listIndustrySites } from "@/server/industry-sites";
 import { visitorCountries } from "@/ui/site/country";
 import { Groups, SiteCards } from "@/ui/site/Structure";
 import { ScoutingStrip } from "@/ui/site/Scouting";
+import { ConsultingStrip } from "@/ui/site/Consulting";
 import { PathTable } from "@/ui/site/Path";
 import "@/ui/site/transformation.css";
 
@@ -117,6 +118,13 @@ export default async function TransformationPage({ params }: Props) {
           <h2 className="big">{pc.title}</h2>
           <p className="lede">{pc.sub}</p>
           <PathTable locale={locale} from="transformation" />
+        </div>
+      </section>
+
+      {/* Consulting & diagnosis (Javad 2026-12-18): the paid first step into the path */}
+      <section className="lp-sec paper" id="consulting">
+        <div className="lp-wrap">
+          <ConsultingStrip locale={locale} />
         </div>
       </section>
 
