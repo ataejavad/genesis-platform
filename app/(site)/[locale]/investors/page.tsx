@@ -23,7 +23,7 @@ const fmt = (n: number, locale: string) => new Intl.NumberFormat({ it: "it-IT", 
 
 /*
  * Investors & strategic partners, phase A (Javad 2026-12-17/18): information + register interest, no offer of
- * securities (src/server/investors.ts). Footer link only, not the main menu: the site belongs to customers first.
+ * securities (src/server/investors.ts). Main menu dropdown since Javad asked for it (2026-12-18) + footer link.
  * Numbers are live and real; a traction number shows only once it passes its first milestone.
  */
 export default async function InvestorsPage({ params }: Props) {
@@ -45,7 +45,7 @@ export default async function InvestorsPage({ params }: Props) {
           <p className="lead">{c.hero.lead}</p>
           <div className="ctas">
             <a className="lp-btn or" href="#ways">{c.hero.cta} →</a>
-            <a className="lp-btn ghost" href="#numbers">{c.hero.cta2}</a>
+            <a className="lp-btn ghost" href="#how">{c.menu.how}</a>
           </div>
           <p className="iv-stage">{c.hero.stage}</p>
         </div>
@@ -124,6 +124,19 @@ export default async function InvestorsPage({ params }: Props) {
             <p className="lede">{c.team.body}</p>
             <ul className="iv-points">{c.team.points.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
+        </div>
+      </section>
+
+      <section className="lp-sec" id="how">
+        <div className="lp-wrap">
+          <span className="lp-eyebrow">{c.how.kicker}</span>
+          <h2 className="big">{c.how.title}</h2>
+          <p className="lede">{c.how.sub}</p>
+          <ol className="iv-flow">
+            {c.how.steps.map((x, i) => (
+              <li key={x.t}><span className="n">0{i + 1}</span><h3>{x.t}</h3><p>{x.d}</p></li>
+            ))}
+          </ol>
         </div>
       </section>
 

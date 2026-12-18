@@ -12,6 +12,9 @@ type Item = { t: string; d: string };
 
 export type InvestorsCopy = {
   meta: { title: string; description: string; nav: string };
+  /** main menu dropdown (Javad 2026-12-18): the page and its three key parts */
+  menu: { label: string; concept: string; how: string; interest: string };
+  how: { kicker: string; title: string; sub: string; steps: Item[] };
   hero: { kicker: string; title: [string, string]; lead: string; cta: string; cta2: string; stage: string };
   why: { kicker: string; title: string; items: Item[] };
   model: { kicker: string; title: string; sub: string; steps: (Item & { k: string })[]; revenue: { title: string; items: string[] } };
@@ -45,7 +48,19 @@ const en: InvestorsCopy = {
     title: "Investors",
     description: "Our vision, business model, live numbers and roadmap, and the ways companies and individuals can work with us as investors or strategic partners.",
     nav: "Investors",
+  },  menu: { label: "Investors", concept: "Our concept & vision", how: "How to invest", interest: "Register your interest" },
+  how: {
+    kicker: "How to invest",
+    title: "Four steps, from first contact to investment",
+    sub: "Every step is personal. Nothing is sold through the website.",
+    steps: [
+      { t: "Register your interest", d: "Choose how you would like to work with us and leave your name and email. It takes two minutes and commits you to nothing." },
+      { t: "First conversation", d: "We answer personally within two working days and arrange a call about the concept, the market and what you are looking for." },
+      { t: "Documents under NDA", d: "After the call and a confidentiality agreement you receive the full plan, the financial model and the detailed roadmap." },
+      { t: "Invest when the round opens", d: "Once the company is registered, a round opens for private investors, funds and strategic partners, with the official documents and contracts reviewed by lawyers. A wider public offer would run only through an authorised crowdfunding platform." },
+    ],
   },
+
   hero: {
     kicker: "Investors & strategic partners",
     title: ["A technology team for every small company,", "run as one system."],
@@ -152,7 +167,19 @@ const it: InvestorsCopy = {
     title: "Investitori",
     description: "La nostra visione, il modello di business, i numeri in tempo reale e la roadmap, e i modi in cui aziende e privati possono collaborare con noi come investitori o partner strategici.",
     nav: "Investitori",
+  },  menu: { label: "Investitori", concept: "Il nostro concetto e la visione", how: "Come investire", interest: "Manifesta il tuo interesse" },
+  how: {
+    kicker: "Come investire",
+    title: "Quattro passi, dal primo contatto all'investimento",
+    sub: "Ogni passo è personale. Nulla viene venduto tramite il sito.",
+    steps: [
+      { t: "Manifesta il tuo interesse", d: "Scegliete come vorreste collaborare con noi e lasciate nome ed email. Richiede due minuti e non vi impegna a nulla." },
+      { t: "Primo colloquio", d: "Rispondiamo personalmente entro due giorni lavorativi e fissiamo una chiamata sul concetto, sul mercato e su ciò che cercate." },
+      { t: "Documenti sotto NDA", d: "Dopo il colloquio e un accordo di riservatezza ricevete il piano completo, il modello finanziario e la roadmap dettagliata." },
+      { t: "Investire all'apertura del round", d: "Una volta costituita la società, si apre un round per investitori privati, fondi e partner strategici, con i documenti ufficiali e i contratti verificati da avvocati. Un'offerta al pubblico più ampio avverrebbe solo tramite una piattaforma di crowdfunding autorizzata." },
+    ],
   },
+
   hero: {
     kicker: "Investitori e partner strategici",
     title: ["Un team tecnologico per ogni piccola impresa,", "gestito come un unico sistema."],
@@ -259,7 +286,19 @@ const de: InvestorsCopy = {
     title: "Investoren",
     description: "Unsere Vision, unser Geschäftsmodell, Live-Zahlen und Roadmap, und wie Unternehmen und Privatpersonen als Investoren oder strategische Partner mit uns arbeiten können.",
     nav: "Investoren",
+  },  menu: { label: "Investoren", concept: "Unser Konzept & unsere Vision", how: "So investieren Sie", interest: "Interesse bekunden" },
+  how: {
+    kicker: "So investieren Sie",
+    title: "Vier Schritte vom ersten Kontakt zur Beteiligung",
+    sub: "Jeder Schritt ist persönlich. Über die Website wird nichts verkauft.",
+    steps: [
+      { t: "Interesse bekunden", d: "Wählen Sie, wie Sie mit uns arbeiten möchten, und hinterlassen Sie Name und E-Mail. Das dauert zwei Minuten und verpflichtet zu nichts." },
+      { t: "Erstes Gespräch", d: "Wir antworten persönlich innerhalb von zwei Werktagen und vereinbaren ein Gespräch über Konzept, Markt und Ihre Ziele." },
+      { t: "Unterlagen unter NDA", d: "Nach dem Gespräch und einer Vertraulichkeitsvereinbarung erhalten Sie den vollständigen Plan, das Finanzmodell und die detaillierte Roadmap." },
+      { t: "Beteiligen, wenn die Runde öffnet", d: "Sobald die Gesellschaft gegründet ist, öffnet eine Runde für Privatinvestoren, Fonds und strategische Partner, mit offiziellen Unterlagen und anwaltlich geprüften Verträgen. Ein Angebot an einen breiteren Kreis liefe nur über eine zugelassene Crowdfunding-Plattform." },
+    ],
   },
+
   hero: {
     kicker: "Investoren & strategische Partner",
     title: ["Ein Technikteam für jedes kleine Unternehmen,", "betrieben als ein System."],
@@ -366,7 +405,19 @@ const fa: InvestorsCopy = {
     title: "سرمایه‌گذاران",
     description: "چشم‌انداز، مدل کسب‌وکار، عددهای زنده و نقشه‌ی راه ما، و راه‌هایی که شرکت‌ها و افراد می‌توانند به‌عنوان سرمایه‌گذار یا شریک استراتژیک با ما همکاری کنند.",
     nav: "سرمایه‌گذاران",
+  },  menu: { label: "سرمایه‌گذاری", concept: "مفهوم و چشم‌انداز ما", how: "چگونه سرمایه‌گذاری کنیم", interest: "اعلام علاقه" },
+  how: {
+    kicker: "چگونه سرمایه‌گذاری کنیم",
+    title: "چهار گام، از نخستین تماس تا سرمایه‌گذاری",
+    sub: "همه‌ی گام‌ها شخصی است. از طریق سایت چیزی فروخته نمی‌شود.",
+    steps: [
+      { t: "اعلام علاقه", d: "انتخاب کنید چگونه می‌خواهید با ما همکاری کنید و نام و ایمیل خود را بگذارید. دو دقیقه طول می‌کشد و هیچ تعهدی ندارد." },
+      { t: "نخستین گفتگو", d: "ظرف دو روز کاری شخصاً پاسخ می‌دهیم و یک تماس درباره‌ی مفهوم کار، بازار و آنچه شما دنبالش هستید هماهنگ می‌کنیم." },
+      { t: "اسناد با توافق محرمانگی", d: "پس از گفتگو و امضای توافق‌نامه‌ی محرمانگی، برنامه‌ی کامل، مدل مالی و نقشه‌ی راه دقیق را دریافت می‌کنید." },
+      { t: "سرمایه‌گذاری با باز شدن دور", d: "پس از ثبت شرکت، یک دور سرمایه‌گذاری برای سرمایه‌گذاران شخصی، صندوق‌ها و شرکای استراتژیک باز می‌شود، با اسناد رسمی و قراردادهایی که وکیل بررسی کرده است. عرضه به جمع گسترده‌تر فقط از طریق یک پلتفرم مجاز تأمین مالی جمعی خواهد بود." },
+    ],
   },
+
   hero: {
     kicker: "سرمایه‌گذاران و شرکای استراتژیک",
     title: ["یک تیم فناوری برای هر شرکت کوچک،", "اداره‌شده به‌صورت یک سیستم."],
