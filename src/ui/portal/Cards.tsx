@@ -1,5 +1,7 @@
 "use client";
 
+import { AppsGrid } from "./AppsCards";
+import { SharePanel } from "./SharePanel";
 import Link from "next/link";
 import { BrainCardView } from "./BrainCards";
 import { MissionCard } from "../rooms/MissionCard";
@@ -301,14 +303,18 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "complaint": return <ComplaintCard data={card.data} t={t} lang={lang} onDone={onDone} />;
     case "cancel": return <CancelCard data={card.data} t={t} lang={lang} onDone={onDone} />;
     case "files": return <FilesCard data={card.data} lang={lang} />;
+    case "apps": return <AppsGrid apps={card.data} lang={lang} chat="/portal" />;
+    case "share": return <SharePanel initial={card.data} lang={lang} compact />;
     case "teach": return <TeachCard data={card.data} lang={lang} onTeach={teachFromFile} onDone={onDone} />;
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "invoices": return <InvoicesCard data={card.data} lang={lang} />;
-    case "link": return <Link className="btn sm" href={card.href}>{card.label} →</Link>;
+    // a file download is a plain link: a client-side Link would prefetch it (and log an export nobody asked for)
+    case "link": return card.download ? <a className="btn sm primary" href={card.href} download>{card.label}</a> : <Link className="btn sm" href={card.href}>{card.label} →</Link>;
     case "mission": return <MissionCard need={card.data.need} lang={lang} />;
     case "choices":
     case "learned":
     case "fresh":
+    case "offerings":
     case "persona": return <BrainCardView card={card} lang={lang} side="portal" onSend={onSend} onDone={onDone} />;
   }
 }

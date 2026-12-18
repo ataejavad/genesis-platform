@@ -75,7 +75,7 @@ describe("MCP server", () => {
     expect(init.result.capabilities).toMatchObject({ tools: {} });
     expect(await call({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
     const list = (await call({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["search", "list_offerings", "list_industries", "get_industry_hub", "list_personas", "get_persona", "ask_persona", "request_offer", "persona_marketplace_status"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual(["search", "list_offerings", "list_packages", "list_industries", "get_industry_hub", "list_personas", "get_persona", "ask_persona", "verify_company", "request_offer", "persona_marketplace_status"]);
     // the only tool that writes is request_offer (a request passed on by people, never a deal)
     expect(list.result.tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(["request_offer"]);
     const unknown = (await call({ jsonrpc: "2.0", id: 3, method: "resources/write" })) as { error: { code: number } };

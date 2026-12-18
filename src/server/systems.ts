@@ -1,5 +1,7 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
+import { appsKpi } from "./custom-apps";
+import { sharingKpi } from "./sharing";
 import { futureKpi } from "./future";
 import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
@@ -13,11 +15,14 @@ import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
+  offerings,
+  whiteLabelItems,
   missions,
   roomMessages,
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobs, leads, lessons, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
+  roomNdas, trustChecks, trustProfiles,
 } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { llm, llmEnabled } from "@/providers/llm";
@@ -108,6 +113,26 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   personas: async ({ db }) => {
     const k = await personaKpi(db);
     return `${k.personas} company brains, ${k.claimed} claimed by the customer, ${k.facts} facts`;
+  },
+  packages: async ({ db }) => {
+    const [o] = await db.select({ n: count() }).from(offerings).where(and(eq(offerings.status, "confirmed"), realOrg(offerings.orgId)));
+    const [w] = await db.select({ live: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'live')::int`, draft: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'draft')::int` }).from(whiteLabelItems).where(realPartner(whiteLabelItems.partnerId));
+    return `${o?.n ?? 0} confirmed packages · ${w?.live ?? 0} listed white-label, ${w?.draft ?? 0} waiting for our check`;
+  },
+  apps: async ({ db, now }) => {
+    const k = await appsKpi(db, now);
+    return `${k.live} apps live (${k.used30} opened in 30 days), ${k.waiting} being built or tested`;
+  },
+  trust: async ({ db }) => {
+    const rows = await db.select({ level: trustProfiles.level, n: count() }).from(trustProfiles).where(and(realOrg(trustProfiles.orgId), realPartner(trustProfiles.partnerId))).groupBy(trustProfiles.level);
+    const n = (l: string) => rows.find((r) => r.level === l)?.n ?? 0;
+    const [nda] = await db.select({ n: count() }).from(roomNdas).where(and(eq(roomNdas.status, "active"), realOrg(roomNdas.orgId)));
+    const [w] = await db.select({ n: count() }).from(trustChecks).where(eq(trustChecks.status, "pending"));
+    return `${n("verified")} verified, ${n("basic")} VAT only · ${nda?.n ?? 0} room NDAs active · ${w?.n ?? 0} documents to read`;
+  },
+  sharing: async ({ db, now }) => {
+    const k = await sharingKpi(db, now);
+    return `${k.active} data accesses open (${k.companies} companies, ${k.total} given, ${k.opened} opened by the provider)`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));

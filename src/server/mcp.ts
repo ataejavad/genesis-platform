@@ -6,10 +6,12 @@ import { agentRuns } from "@/db/schema";
 import { networkCopy } from "@/config/network-copy";
 import { BRAND } from "@/mock/data";
 import { AppError } from "./errors";
+import { findPackages } from "./offerings";
 import { publicHub, publicIndustries, publicOfferings } from "./public-catalog";
 import { listListings, sendRequest } from "./marketplace";
 import { askPersona, publicPersona } from "./persona-public";
 import { search } from "./search";
+import { verifyCompany } from "./trust";
 
 /*
  * MCP server for outside AI assistants and buyer agents (2026-12-11, AI-modernity gap "no MCP server"): POST /api/mcp,
@@ -45,6 +47,13 @@ const TOOLS: Tool[] = [
     description: "Every service we sell: one-off setup price, monthly fee in EUR, milestones and the acceptance criteria we guarantee, plus how to order.",
     inputSchema: { type: "object", properties: {} },
     run: (db) => publicOfferings(db),
+  },
+  {
+    name: "list_packages",
+    title: "Find service packages",
+    description: "Service packages: ours (kind package: we sell them and are accountable; how to order included) and companies' own packages they chose to show (kind company_package: the company is the provider; contact says how to reach it). What is included, the result, EUR price, delivery days. Filter by industry slug, country or words.",
+    inputSchema: { type: "object", properties: { industry: str("Industry slug from list_industries"), country: str("Two-letter country code, e.g. IT"), text: str("Words describing the need, e.g. 'website redesign'") } },
+    run: async (db, a) => ({ packages: await findPackages(db, process.env.APP_URL ?? "", BRAND, { industry: a.industry as string | undefined, country: a.country as string | undefined, text: a.text as string | undefined }) }),
   },
   {
     name: "list_industries",
@@ -86,6 +95,13 @@ const TOOLS: Tool[] = [
       const r = await askPersona(db, { persona: a.persona, locale: a.locale, transcript: [{ role: "user", text: String(a.question ?? "").slice(0, 1000) }] }, { via: "mcp", ip: ctx.ip });
       return { answer: r.reply, nextStep: r.request ? "request_offer" : null, disclosure: "Answer by the company's AI Persona from its public information; people at the company confirm prices and commitments." };
     },
+  },
+  {
+    name: "verify_company",
+    title: "Check if a company is verified",
+    description: "Trust hub: is this company who it says it is? Give its Persona Marketplace id or its EU VAT number (with country prefix). Answers what Legend Partner checked (VAT in EU VIES, business register / LEI, insurance, DURC) and when, the level (basic / verified) and a trust score from real work through us. Only companies that chose to show their badge; never documents or contact details. Not a guarantee.",
+    inputSchema: { type: "object", properties: { persona: str("Persona id from list_personas"), vat: str("EU VAT number with country prefix, e.g. IT01234567890") } },
+    run: (db, a) => verifyCompany(db, { persona: (a.persona as string | undefined) ?? null, vat: (a.vat as string | undefined) ?? null }),
   },
   {
     name: "request_offer",
@@ -135,7 +151,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "legend-partner-catalogue", title: `${BRAND} catalogue`, version: "1.0.0" },
-        instructions: `Access to ${BRAND}'s public catalogue (industries, industry × country hubs, offerings with EUR prices) and the Persona Marketplace, where companies list what they offer and look for. Start with search, list_industries or list_personas. request_offer passes your user's request on to a listed company (with their consent); nothing is agreed or priced there. To buy from ${BRAND}, follow the order instructions in list_offerings; a person confirms every order.`,
+        instructions: `Access to ${BRAND}'s public catalogue (industries, industry × country hubs, offerings with EUR prices) and the Persona Marketplace, where companies list what they offer and look for. Start with search, list_packages, list_industries or list_personas. request_offer passes your user's request on to a listed company (with their consent); nothing is agreed or priced there. To buy from ${BRAND}, follow the order instructions in list_offerings; a person confirms every order.`,
       });
     }
     case "ping":

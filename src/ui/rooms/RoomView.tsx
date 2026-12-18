@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { fmtEur } from "@/config/portal-copy";
 import { roomCopy } from "@/config/room-copy";
+import { trustCopy } from "@/config/trust-copy";
+import { ndaText } from "@/config/trust";
 import type { ReaderView as View } from "@/server/rooms";
-import { chooseInRoom, draftInRoom, fileInRoom, loadRoom, offerInRoom, orderInRoom, sendInRoom, translateFileIn } from "./actions";
+import { chooseInRoom, draftInRoom, fileInRoom, loadRoom, ndaInRoom, offerInRoom, orderInRoom, sendInRoom, translateFileIn } from "./actions";
 
 type Side = "customer" | "partner" | "us";
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -19,8 +21,24 @@ function label(raw: string, t: ReturnType<typeof roomCopy>, name?: string | null
   return raw;
 }
 
+type Badge = { level: string; score: number | null } | null;
+
+/** Trust hub: the other side's level and score, never its name. */
+export function TrustBadge({ b, lang }: { b: Badge; lang: string }) {
+  if (!b) return null;
+  const tc = trustCopy(lang);
+  return (
+    <span className="trust-badge" title={tc.trustTitle}>
+      <span className={`badge ${b.level === "verified" ? "ok" : b.level === "basic" ? "info" : ""}`}>{b.level === "none" ? tc.noBadge : tc.badge[b.level]}</span>
+      {b.score != null && <span className="badge gray">{tc.score} {fill(tc.scoreOf, { n: b.score })}</span>}
+    </span>
+  );
+}
+
 export function RoomView({ initial, side, lang, base }: { initial: View; side: Side; lang: string; base: string }) {
   const t = roomCopy(lang);
+  const tc = trustCopy(lang);
+  const [secret, setSecret] = useState(false);
   const [v, setV] = useState(initial);
   const [text, setText] = useState("");
   const [to, setTo] = useState("");
@@ -59,6 +77,7 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
     const fd = new FormData();
     fd.set("file", file);
     if (to) fd.set("to", to);
+    if (secret) fd.set("confidential", "1");
     start(async () => {
       const r = await fileInRoom(side, v.room.id, fd, lang);
       if ("error" in r) setErr(t.fileErr[r.error as string] ?? t.failed);
@@ -93,6 +112,7 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
       need: String(d.need ?? ""), letter: String(d.letter ?? ""), title: String(d.title ?? ""), days: Number(d.days ?? 0),
       price: d.priceEur != null ? fmtEur(Number(d.priceEur), lang) : "", basis: t.basis[String(d.basis ?? "")] ?? "", note: d.note ? ` ${String(d.note)}` : "",
     };
+    if (tc.roomEvents[e]) return fill(tc.roomEvents[e], { letter: String(d.letter ?? ""), with: d.letter ? ` · ${fill(t.supplier, { x: String(d.letter) })}` : "" });
     return fill(t.events[e] ?? e, vars);
   };
 
@@ -122,6 +142,7 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
                   {v.offers.map((o) => (
                     <div key={o.id} className={`offer${o.status === "chosen" ? " chosen" : ""}${o.status === "declined" ? " declined" : ""}`}>
                       <div className="offer-who">{label(o.label, t)}</div>
+                      <TrustBadge b={o.trust} lang={lang} />
                       <div className="offer-price">{fmtEur(o.priceEur, lang)}</div>
                       <div className="offer-meta"><span className={`badge ${o.basis === "firm" ? "ok" : "warn"}`}>{t.basis[o.basis]}</span> <span className="badge">{fill(t.days, { n: o.days })}</span>{o.overBudget && <span className="badge bad">{t.overBudget}</span>}</div>
                       <p className="small">{tokens(o.scope)}</p>
@@ -176,10 +197,11 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
                   ) : null}
                   {m.file ? (
                     <div className="room-file">
-                      <span className="room-file-name">📄 {tokens(m.text)}</span>
+                      <span className="room-file-name">{m.file.confidential ? "🔒" : "📄"} {tokens(m.text)}</span>
                       <span className="muted small">{Math.max(1, Math.round(m.file.size / 1024))} KB</span>
-                      <a className="btn sm" href={m.file.url} target="_blank" rel="noopener">{t.download}</a>
-                      {m.status === "delivered" && !m.own && m.from && (m.file.copies.includes(lang) ? (
+                      {m.file.url ? <a className="btn sm" href={m.file.url} target="_blank" rel="noopener">{t.download}</a> : <span className="badge warn small">🔒 {tc.locked}</span>}
+                      {m.file.confidential && m.file.url && <span className="badge small">🔒 {tc.confidential}</span>}
+                      {m.file.url && m.status === "delivered" && !m.own && m.from && (m.file.copies.includes(lang) ? (
                         <a className="btn sm primary" href={`${m.file.url}?lang=${lang}`} target="_blank" rel="noopener">🌐 {fill(t.copy, { lang: langName(lang) })}</a>
                       ) : (
                         <button className="btn sm" disabled={pending} onClick={() => copyFile(m.id)}>{busy === m.id ? t.copying : `🌐 ${fill(t.makeCopy, { lang: langName(lang) })}`}</button>
@@ -219,6 +241,7 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
               <div className="room-tools">
                 <input ref={fileRef} type="file" hidden accept=".pdf,.docx,.odt,.txt,.csv,.md,.html,.xml,.json,.xlsx,.pptx,.png,.jpg,.jpeg,.zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(f); }} />
                 <button className="btn sm ghost" disabled={pending} onClick={() => fileRef.current?.click()} title={t.fileHint}>📎 {t.attach}</button>
+                {side !== "us" && <label className="small muted room-secret trust-tick"><input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} /> 🔒 {tc.confidential}</label>}
                 {side !== "us" && <button className="btn sm ghost" disabled={pending} onClick={draft}>✨ {busy === "draft" ? t.drafting : t.draft}</button>}
                 {drafted && <span className="small muted">{t.draftNote}</span>}
               </div>
@@ -242,10 +265,12 @@ export function RoomView({ initial, side, lang, base }: { initial: View; side: S
                   <span className={`dot side-${m.side}`} aria-hidden /> {label(m.label === "you" ? "you" : m.label, t)}
                   {(m.kind === "persona" || m.kind === "agent") && <span className="badge ai">{t.ai}</span>}
                   {m.status === "invited" && <span className="muted small"> · {t.invited}</span>}
+                  {m.trust && <div><TrustBadge b={m.trust} lang={lang} /></div>}
                 </li>
               ))}
             </ul>
           </div>
+          {v.nda.length > 0 && <NdaCard v={v} side={side} lang={lang} onDone={setV} />}
           <p className="muted small">🛡️ {t.filterNote}</p>
         </aside>
       </div>
@@ -277,6 +302,47 @@ function OfferBox({ v, lang, onDone }: { v: View; lang: string; onDone: (x: View
         </form>
       )}
       {msg && <p className="small muted">{msg}</p>}
+    </div>
+  );
+}
+
+/** The room NDA: who signed, the text, and one click to sign (layer 5 of the trust hub). */
+function NdaCard({ v, side, lang, onDone }: { v: View; side: Side; lang: string; onDone: (x: View) => void }) {
+  const t = roomCopy(lang);
+  const tc = trustCopy(lang);
+  const doc = ndaText(lang);
+  const [name, setName] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const mineSigned = (n: View["nda"][number]) => (side === "customer" ? n.customerSigned : n.partnerSigned);
+  const toSign = side !== "us" && v.room.status === "open" && v.nda.some((n) => n.status !== "active" && !mineSigned(n));
+  const state = (n: View["nda"][number]) => (n.status === "active" ? tc.ndaActive : mineSigned(n) ? tc.ndaMine : (side === "customer" ? n.partnerSigned : n.customerSigned) ? tc.ndaTheirs : tc.ndaNone);
+  return (
+    <div className="card room-nda">
+      <h4>🔏 {tc.ndaTitle}</h4>
+      <ul className="small">
+        {v.nda.map((n) => (
+          <li key={n.memberId}>
+            {side !== "partner" && <b>{label(n.label, t)}: </b>}
+            <span className={n.status === "active" ? "badge ok" : "muted"}>{state(n)}</span>
+          </li>
+        ))}
+      </ul>
+      <details className="small">
+        <summary>{tc.ndaRead}</summary>
+        <p><b>{doc.title}</b></p>
+        <p style={{ whiteSpace: "pre-line" }}>{doc.body}</p>
+      </details>
+      {toSign && (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); setErr(null); start(async () => { const r = await ndaInRoom(side as "customer" | "partner", v.room.id, name, lang); if ("error" in r) setErr(tc.errors[r.error as string] ?? tc.errors.failed); else onDone(r.view!); }); }}>
+          <label className="field small">{tc.ndaName}<input required minLength={3} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="small trust-tick"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {tc.ndaAgree}</label>
+          <button className="btn primary sm" disabled={pending || !agree || name.trim().length < 3}>{side === "customer" && v.nda.length > 1 ? tc.ndaSignAll : tc.ndaSign}</button>
+          <p className="muted small">{tc.ndaNote}</p>
+        </form>
+      )}
+      {err && <p className="badge bad">{err}</p>}
     </div>
   );
 }

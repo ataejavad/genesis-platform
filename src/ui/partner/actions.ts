@@ -10,6 +10,7 @@ import { LANG_COOKIE } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { AppError } from "@/server/errors";
 import { type PartnerCard, partnerReply } from "@/server/partner-chat";
+import { addOffering, confirmOffering, draftFromPersona, packTurn, PRICE_MODELS, removeOffering, splitItems, updateOffering } from "@/server/offerings";
 import { type BrainResult, buildTurn, createPersonaKey, disconnect, factsFromText, learn, revokePersonaKey, saveWebhook, VISIBILITIES, type Visibility } from "@/server/brain";
 import { removeFact } from "@/server/persona";
 import { decideSuggestion, setFactVisibility } from "@/server/persona-intake";
@@ -32,8 +33,10 @@ export async function sendMessage(threadId: string | null, text: string) {
   const transcript = (history?.messages ?? []).map((m) => ({ role: m.role as "user" | "assistant", text: m.text }));
   // "Build your Persona" (free for partners) first; what the partner says about its company grows its Persona
   const building = await buildTurn(db, actorOf(user.id), partner.orgId, lang, "partner", msg, lastBot);
-  let reply: { text: string; cards: PartnerCard[] } = building ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
-  if (!building) {
+  // "Turn my services into packages": draft cards from the Persona and price list, then one question at a time
+  const packing = building ? null : await packTurn(db, actorOf(user.id), partner.orgId, lang, msg, lastBot);
+  let reply: { text: string; cards: PartnerCard[] } = building ?? packing ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
+  if (!building && !packing) {
     const l = await learn(db, actorOf(user.id), partner.orgId, factsFromText(msg, lang), "chat").catch(() => null);
     if (l?.added.length) reply = { ...reply, cards: [...reply.cards, { type: "learned", data: l.added }] };
   }
@@ -224,5 +227,67 @@ export async function dropKey(id: string) {
   if (!m) return false;
   await revokePersonaKey(getDb(), m.actor, m.orgId, id);
   revalidatePath("/partner/persona");
+  return true;
+}
+
+/* ───────────── Packages made with the Persona (2026-12-17) ───────────── */
+
+function packageFields(f: FormData) {
+  const num = (k: string) => { const n = Number(String(f.get(k) ?? "").replace(/[^\d]/g, "")); return n > 0 ? n : null; };
+  return {
+    title: String(f.get("title") ?? "").trim(),
+    includes: splitItems(String(f.get("includes") ?? "")),
+    outcome: String(f.get("outcome") ?? "").trim() || null,
+    forWhom: String(f.get("forWhom") ?? "").trim() || null,
+    priceModel: (PRICE_MODELS as readonly string[]).includes(String(f.get("priceModel"))) ? (String(f.get("priceModel")) as (typeof PRICE_MODELS)[number]) : "fixed",
+    priceEur: num("priceEur"),
+    deliveryDays: num("deliveryDays"),
+  };
+}
+
+const donePartner = () => revalidatePath("/partner/persona");
+
+export async function confirmPackage(id: string) {
+  const m = await me();
+  if (!m) return false;
+  try {
+    await confirmOffering(getDb(), m.actor, m.orgId, id);
+  } catch (err) {
+    if (err instanceof AppError) return false;
+    throw err;
+  }
+  donePartner();
+  return true;
+}
+
+export async function removePackage(id: string) {
+  const m = await me();
+  if (!m) return false;
+  await removeOffering(getDb(), m.actor, m.orgId, id);
+  donePartner();
+  return true;
+}
+
+export async function makePackages() {
+  const m = await me();
+  if (!m) return 0;
+  const { lang } = await requirePartner();
+  const made = await draftFromPersona(getDb(), m.actor, m.orgId, lang);
+  donePartner();
+  return made.length;
+}
+
+export async function savePackage(id: string | null, f: FormData) {
+  const m = await me();
+  if (!m) return false;
+  const { lang } = await requirePartner();
+  try {
+    if (id) await updateOffering(getDb(), m.actor, m.orgId, id, packageFields(f));
+    else await addOffering(getDb(), m.actor, m.orgId, lang, packageFields(f), "persona-page");
+  } catch (err) {
+    if (err instanceof AppError || (err instanceof Error && err.name === "ZodError")) return false;
+    throw err;
+  }
+  donePartner();
   return true;
 }

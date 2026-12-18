@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access";
 
 export type ProviderOption = {
   id: string;
@@ -161,6 +161,17 @@ export const KINDS: KindDef[] = [
     ],
   },
   {
+    kind: "company_registry",
+    label: "Company register lookup",
+    why: "trust hub: is a company registered and active under this name (verified badge)",
+    env: "COMPANY_REGISTRY_PROVIDER",
+    options: [
+      { id: "gleif", label: "GLEIF LEI register (free, official, no key)", keys: [], state: "ready" },
+      { id: "registro-imprese", label: "Registro Imprese / OpenCorporates (paid, national registers)", keys: ["REGISTRY_API_KEY"], state: "planned" },
+      { id: "none", label: "Off: companies upload their register extract, our team checks it", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
     kind: "news_feed",
     label: "News & launches feed",
     why: "solutions radar: new products and technology news to analyse every day",
@@ -212,6 +223,16 @@ export const KINDS: KindDef[] = [
       { id: "slack", label: "Slack (Add to Slack, one channel)", keys: ["SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET"], state: "ready", note: "Free Slack app; each company picks the channel." },
       { id: "teams", label: "Microsoft Teams", keys: [], state: "planned" },
       { id: "mock", label: "Not connected (companies are told our team switches it on)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "app_access",
+    label: "Sign-in to delivered apps (My apps)",
+    why: "customers and suppliers open the dashboards, forms and white-label apps we deliver through our own launch link; the vendor stays hidden and swappable",
+    env: "APP_ACCESS_PROVIDER",
+    options: [
+      { id: "signed", label: "Signed sign-in token (HS256 JWT, 5 minutes) for white-label tools with single sign-on", keys: ["APP_SSO_SECRET"], state: "ready", note: "Free. Set the same secret in the white-label tool; each app picks link or signed in Cockpit › My apps." },
+      { id: "link", label: "Plain link (the app has its own sign-in or is a shared dashboard)", keys: [], state: "ready", fallback: true },
     ],
   },
 ];

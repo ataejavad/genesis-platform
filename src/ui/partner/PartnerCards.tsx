@@ -9,6 +9,7 @@ import type { JobCardData, OfferCardData, PartnerCard } from "@/server/partner-c
 import type { TodayItem } from "@/server/partners";
 import { addServiceFromChat, messageTeam, respond } from "./actions";
 import { ContractsCard, FilesCard, ProfileCard, ServiceCard } from "../portal/WorkspaceCards";
+import { AppsGrid, RunsList } from "../portal/AppsCards";
 
 type P = { t: PartnerCopy; lang: string };
 
@@ -150,12 +151,14 @@ export function PartnerCardView({ card, t, lang, onDone, onSend }: P & { card: P
     case "rules": return <div className="card pcard"><ul>{card.data.map((r) => <li key={r} className="small">{r}</li>)}</ul></div>;
     case "confirm": return <ConfirmCard text={card.text} t={t} lang={lang} onDone={onDone} />;
     case "files": return <FilesCard data={card.data} lang={lang} />;
+    case "apps": return <div className="stack" style={{ gap: 10 }}>{card.data.tools.length > 0 && <AppsGrid apps={card.data.tools} lang={lang} />}{card.data.runs.length > 0 && <RunsList runs={card.data.runs} lang={lang} />}</div>;
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "profile": return <ProfileCard data={card.data} lang={lang} onSend={onSend} />;
     case "service": return <ServiceCard data={card.data} lang={lang} onAdd={addServiceFromChat} onDone={onDone} />;
     case "choices":
     case "learned":
     case "fresh":
+    case "offerings":
     case "persona": return <BrainCardView card={card} lang={lang} side="partner" onSend={onSend} onDone={onDone} />;
   }
 }

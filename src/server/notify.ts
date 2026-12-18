@@ -8,7 +8,8 @@ import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
-import { rooms } from "@/db/schema";
+import { rooms, trustProfiles, accessGrants, platforms } from "@/db/schema";
+import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
 import type { Actor } from "./actor";
@@ -238,6 +239,32 @@ export async function notifyEvent(db: Db, e: Event) {
       }
       return;
     }
+    // Trust hub: the other side signed the room NDA → one email to sign it too; a document check or a level change → the company
+    case "room.nda_signed": {
+      const [room] = await db.select({ title: rooms.title, orgId: rooms.orgId }).from(rooms).where(eq(rooms.id, String(p.roomId)));
+      if (!room) return;
+      if (p.side === "customer" && p.partnerId) {
+        const r = await partnerPerson(db, String(p.partnerId));
+        if (r) await queue(db, r, "roomNda", { room: room.title, link: `${appUrl()}/partner/rooms/${p.roomId}` }, e.id);
+      } else if (p.side === "partner") for (const r of await customerPeople(db, room.orgId)) await queue(db, r, "roomNda", { room: room.title, link: `${appUrl()}/portal/rooms/${p.roomId}` }, e.id);
+      return;
+    }
+    case "trust.document_reviewed":
+    case "trust.level_changed": {
+      // a level change is emailed only when the nightly job made it (a check ran out); after the company's own check it sees
+      // the result on screen, after our review it gets the review's email
+      if (e.type === "trust.level_changed" && e.actor !== "system:trust") return;
+      const lang = (to: { locale: string }) => to.locale.slice(0, 2);
+      const tc = trustCopy;
+      const targets = p.orgId ? (await customerPeople(db, String(p.orgId))).map((r) => ({ r, link: `${appUrl()}/portal/trust` })) : p.partnerId ? [await partnerPerson(db, String(p.partnerId))].flatMap((r) => (r ? [{ r, link: `${appUrl()}/partner/trust` }] : [])) : [];
+      const [prof] = await db.select({ level: trustProfiles.level }).from(trustProfiles).where(p.orgId ? eq(trustProfiles.orgId, String(p.orgId)) : eq(trustProfiles.partnerId, String(p.partnerId)));
+      for (const { r, link } of targets) {
+        const t = tc(lang(r));
+        const result = e.type === "trust.level_changed" ? `${t.title}: ${t.levels[String(p.to)] ?? p.to}` : `${t.kinds[String(p.kind)] ?? p.kind}: ${t.states[p.ok ? "ok" : "failed"]}`;
+        await queue(db, r, "trustResult", { result, note: p.note ? `\n\n${String(p.note).slice(0, 500)}` : "", level: t.levels[prof?.level ?? "none"], link }, e.id);
+      }
+      return;
+    }
     case "room.invited": {
       const r = await partnerPerson(db, String(p.partnerId));
       if (r) await queue(db, r, "roomInvite", { room: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${id}` }, e.id);
@@ -249,6 +276,22 @@ export async function notifyEvent(db: Db, e: Event) {
         const r = await partnerPerson(db, String(p.partnerId));
         if (r) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/partner?ask=files` }, e.id);
       } else for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/portal?ask=files` }, e.id);
+      return;
+    }
+    case "access.first_view": {
+      // a provider opened what the company shared with it for the first time: the company knows at once
+      const [g] = await db.select({ name: platforms.name, expiresAt: accessGrants.expiresAt }).from(accessGrants).innerJoin(platforms, eq(platforms.id, accessGrants.platformId)).where(eq(accessGrants.id, id!));
+      if (!g) return;
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "accessOpened", { provider: g.name, date: day(g.expiresAt, r.locale), link: `${appUrl()}/portal/share` }, e.id);
+      return;
+    }
+    case "app.live": {
+      // only the first time an app goes live (a pause and back is not news); the email opens it in the portal
+      if (!p.first) return;
+      if (p.audience === "partner" && p.partnerId) {
+        const r = await partnerPerson(db, String(p.partnerId));
+        if (r) await queue(db, r, "appLive", { app: String(p.name ?? ""), link: `${appUrl()}/partner/apps/${id}` }, e.id);
+      } else if (p.orgId) for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "appLive", { app: String(p.name ?? ""), link: `${appUrl()}/portal/apps/${id}` }, e.id);
       return;
     }
     case "lead.captured": {

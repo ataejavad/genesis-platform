@@ -11,6 +11,11 @@ export type EventType =
   | "lead.captured"
   | "site_chat.need"
   | "marketplace.listing_submitted"
+  | "offering.confirmed"
+  | "offering.visibility"
+  | "white_label.drafted"
+  | "white_label.published"
+  | "white_label.withdrawn"
   | "marketplace.listing_decided"
   | "marketplace.request_created"
   | "marketplace.request_forwarded"
@@ -73,6 +78,7 @@ export type EventType =
   | "invoice.reminded"
   | "lead.confirmed"
   | "data.erased"
+  | "data.exported"
   | "agent.paused"
   | "experiment.ready"
   | "experiment.decided"
@@ -121,6 +127,12 @@ export type EventType =
   | "room.held"
   | "room.decided"
   | "room.offer_chosen"
+  | "room.nda_signed"
+  | "room.nda_active"
+  | "trust.checked"
+  | "trust.document_submitted"
+  | "trust.document_reviewed"
+  | "trust.level_changed"
   | "visitor.recognized"
   | "industry.saved"
   | "industry_site.saved"
@@ -129,7 +141,14 @@ export type EventType =
   | "content.reverted"
   | "approval.spot_checked"
   | "workspace.file_received"
-  | "workspace.file_sent";
+  | "workspace.file_sent"
+  | "app.created"
+  | "app.live"
+  | "app.status_changed"
+  | "app.supplier_changed"
+  | "access.granted"
+  | "access.first_view"
+  | "access.revoked";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

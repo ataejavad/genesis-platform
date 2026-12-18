@@ -63,6 +63,8 @@ if (n === 0) {
 await run("npm run demo:portal");
 await run("npm run demo:partner");
 await run("npm run demo:delivery");
+await run("npm run demo:apps");
+await run("npm run demo:trust");
 
 console.log(`
   Site:     http://localhost:3000

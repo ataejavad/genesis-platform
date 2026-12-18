@@ -1,5 +1,7 @@
 "use client";
 
+import { appsCopy } from "@/config/apps-copy";
+import { offeringsCopy } from "@/config/offerings-copy";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
 import type { PortalCopy } from "@/config/portal-copy";
@@ -20,7 +22,7 @@ type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
 type Thread = { id: string; title: string };
 type RoomLink = { id: string; title: string; kind: string; unread: number };
-type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string }; rooms?: RoomLink[]; roomsHref?: string };
+type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; apps?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string }; rooms?: RoomLink[]; roomsHref?: string };
 type Props = ({ kind: "portal"; t: PortalCopy; prefill?: string } | { kind: "partner"; t: PartnerCopy }) & Common;
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
@@ -92,7 +94,7 @@ export function PortalChat(props: Props) {
   // a link from an email ("new file from us") opens the conversation with that question asked
   useEffect(() => {
     const tile = props.autoAsk ? w.tiles[side].find((x) => x.ask && props.autoAsk === "files" && x.icon === "📁") : null;
-    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : props.autoAsk === "mission" && side === "portal" ? roomCopy(lang).mission.ask : null);
+    const ask = tile?.ask ?? (props.autoAsk === "build" ? b.build.ask : props.autoAsk === "apps" ? appsCopy(lang).ask : props.autoAsk === "mission" && side === "portal" ? roomCopy(lang).mission.ask : props.autoAsk === "packages" ? offeringsCopy(lang).ask : null);
     if (ask && !asked.current) {
       asked.current = true;
       send(ask);
@@ -233,6 +235,7 @@ export function PortalChat(props: Props) {
                 <button key={x.title} className="ws-tile" onClick={() => send(x.ask)} disabled={pending}><span aria-hidden>{x.icon}</span>{x.title}</button>
               ))}
             </div>
+            {props.apps && <div className="ws-waiting">{props.apps}</div>}
             {waiting && <div className="ws-waiting"><div className="ws-label">{w.waiting}</div>{waiting}</div>}
             <div className="ws-disclosure muted">✦ {w.disclosure[side]}</div>
           </div>

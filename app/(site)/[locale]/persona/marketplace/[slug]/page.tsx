@@ -1,3 +1,4 @@
+import { trustCopy } from "@/config/trust-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,9 +42,10 @@ export default async function CompanyPersona({ params }: Props) {
   const mc = marketplaceCopy(locale);
   const lang = LOCALES[locale as keyof typeof LOCALES]?.lang ?? "en";
   const dir = LOCALES[locale as keyof typeof LOCALES]?.dir ?? "ltr";
+  const tc = trustCopy(lang);
   const names = new Intl.DisplayNames([lang], { type: "region" });
   const country = names.of(p.country) ?? p.country;
-  const card = { id: p.id, name: p.name, country, flag: flagOf(p.country), industry: p.industry, industryName: p.industryName, region: p.region, offers: p.offers, needs: p.needs, website: p.website, own: p.own };
+  const card = { id: p.id, name: p.name, country, flag: flagOf(p.country), industry: p.industry, industryName: p.industryName, region: p.region, offers: p.offers, needs: p.needs, website: p.website, own: p.own, trust: p.trust };
   const initials = p.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   // schema.org Organization for search engines and AI assistants (public data only)
   const ld = { "@context": "https://schema.org", "@type": "Organization", name: p.name, ...(p.website ? { url: p.website } : {}), ...(p.summary ? { description: p.summary } : {}), address: { "@type": "PostalAddress", addressCountry: p.country, ...(p.region ? { addressRegion: p.region } : {}) }, makesOffer: p.offers.map((o) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: o } })) };
@@ -60,6 +62,9 @@ export default async function CompanyPersona({ params }: Props) {
               <h1>{p.name}</h1>
               <p className="lede">{card.flag} {[p.region, country].filter(Boolean).join(", ")}{p.industryName ? ` · ${p.industryName}` : ""}</p>
               <div className="tags"><span className="tag ai">🤖 {c.aiBadge}</span>{p.own && <span className="tag or">{mc.card.own}</span>}<span className="tag">⇄ {mc.card.ai}</span></div>
+              {p.trust && (
+                <p className="lp-pp-trust small">🛡️ <b>{p.trust.level === "verified" ? tc.publicBadge : tc.publicBasic}</b>{p.trust.since ? ` · ${new Date(p.trust.since).toLocaleDateString(lang === "fa" ? "fa-IR" : lang, { dateStyle: "medium" })}` : ""} · {tc.publicChecks.replace("{list}", p.trust.checks.map((k) => tc.kinds[k]).join(", "))}{p.trust.score != null ? ` · ${tc.score} ${tc.scoreOf.replace("{n}", String(p.trust.score))}` : ""}</p>
+              )}
             </div>
           </div>
           {p.summary && <p className="lede" style={{ maxWidth: 760 }}>{p.summary}</p>}

@@ -267,6 +267,34 @@
       "when": 1797355756085,
       "tag": "0037_room-translate-order",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797537954086,
+      "tag": "0038_custom-apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797540032953,
+      "tag": "0039_supplier-packages",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797577722414,
+      "tag": "0040_one-profile-sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797578456997,
+      "tag": "0041_trust-hub",
+      "breakpoints": true
     }
   ]
 }

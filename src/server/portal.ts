@@ -300,22 +300,8 @@ export async function saveTurn(db: Db, orgId: string, userId: string, threadId: 
 
 /* ───────────── My data (GDPR art. 15 and 20) ───────────── */
 
-export async function exportData(db: Db, orgId: string) {
-  const org = await getOrg(db, orgId);
-  const [subs, outs, gs, apps, reqs, members, threads] = await Promise.all([
-    db.select().from(subscriptions).where(eq(subscriptions.orgId, orgId)),
-    db.select().from(outcomes).where(eq(outcomes.orgId, orgId)),
-    db.select().from(goals).where(eq(goals.orgId, orgId)),
-    db.select().from(customerApprovals).where(eq(customerApprovals.orgId, orgId)),
-    db.select().from(customerRequests).where(eq(customerRequests.orgId, orgId)),
-    db.select({ name: user.name, email: user.email, role: memberships.role }).from(memberships).innerJoin(user, eq(user.id, memberships.userId)).where(eq(memberships.orgId, orgId)),
-    db.select().from(portalThreads).where(eq(portalThreads.orgId, orgId)),
-  ]);
-  const msgs = threads.length ? await db.select().from(portalMessages).where(inArray(portalMessages.threadId, threads.map((t) => t.id))) : [];
-  const checks = await db.select().from(checkups).where(eq(checkups.orgId, orgId));
-  const companyFile = await personaExport(db, orgId);
-  return { exportedAt: new Date().toISOString(), organization: org, companyFile, members, subscriptions: subs, outcomes: outs, goals: gs, approvals: apps, requests: reqs, conversations: threads.map((t) => ({ ...t, messages: msgs.filter((m) => m.threadId === t.id) })), checkups: checks };
-}
+/** Everything about the company in one file: src/server/data-export.ts (Persona, records, tables, files). */
+export { exportData } from "./data-export";
 
 export async function listMembers(db: Db, orgId: string) {
   return db.select({ id: user.id, name: user.name, email: user.email, role: memberships.role }).from(memberships).innerJoin(user, eq(user.id, memberships.userId)).where(eq(memberships.orgId, orgId));
