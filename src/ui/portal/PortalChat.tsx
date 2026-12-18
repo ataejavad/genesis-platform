@@ -229,7 +229,7 @@ export function PortalChat(props: Props) {
             <h1>{greeting(lang, name)}</h1>
             <p className="muted">{w.sub[side]}</p>
             {composer}
-            {panel && <button className="ws-build" onClick={() => send(b.build.ask)} disabled={pending}><span aria-hidden>✦</span><span><b>{b.build.tile}</b><small>{panel.completeness}% {b.panel.complete}{panel.fresh ? ` · ${b.panel.fresh.replace("{n}", String(panel.fresh))}` : ""}</small></span><span aria-hidden className="ws-build-go">→</span></button>}
+            {panel && <button className="ws-build" onClick={() => send(b.build.ask)} disabled={pending}><span aria-hidden>✦</span><span><b>{side === "partner" ? b.partner.tile : b.build.tile}</b><small>{panel.completeness}% {b.panel.complete}{panel.fresh ? ` · ${b.panel.fresh.replace("{n}", String(panel.fresh))}` : ""}</small></span><span aria-hidden className="ws-build-go">→</span></button>}
             <div className="ws-tiles">
               {w.tiles[side].map((x) => (
                 <button key={x.title} className="ws-tile" onClick={() => send(x.ask)} disabled={pending}><span aria-hidden>{x.icon}</span>{x.title}</button>
@@ -276,8 +276,8 @@ export function PortalChat(props: Props) {
         {dragging && <div className="ws-drop" aria-hidden><div>📎 {w.drop}</div></div>}
       </section>
       {panel && (
-        <aside className="ws-panel" aria-label={b.panel.title}>
-          <div className="ws-label">{b.panel.title}</div>
+        <aside className="ws-panel" aria-label={side === "partner" ? b.partner.title : b.panel.title}>
+          <div className="ws-label">{side === "partner" ? b.partner.title : b.panel.title}</div>
           <div className="ws-panel-meter"><span className="num">{panel.completeness}%</span> <span className="muted small">{b.panel.complete}</span></div>
           <div className="wmeter" aria-hidden><span style={{ width: `${panel.completeness}%` }} /></div>
           <ul className="wchapters">

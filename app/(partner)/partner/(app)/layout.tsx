@@ -8,6 +8,7 @@ import { unreadRooms } from "@/server/rooms";
 import { BRAND } from "@/mock/data";
 import { offersFor, workFor } from "@/server/partners";
 import { setLanguage } from "@/ui/partner/actions";
+import { brainCopy } from "@/config/brain-copy";
 import { AppShell } from "@/ui/portal/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
     { href: "/partner/earnings", label: t.nav.earnings, icon: "💶" },
     { href: "/partner/level", label: t.nav.level, icon: "🏅" },
     { href: "/partner/trust", label: trustCopy(lang).nav, icon: "🛡️" },
-    { href: "/partner/persona", label: lang === "fa" ? "پرسونا" : "Persona", icon: "🧠" },
+    { href: "/partner/persona", label: brainCopy(lang).name, icon: "🧠" },
     { href: "/partner/apps", label: appsCopy(lang).title.partner, icon: "🧩" },
     { href: "/partner/services", label: t.nav.services, icon: "🧰" },
     { href: "/partner/profile", label: t.nav.profile, icon: "🗂️" },
