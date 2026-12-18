@@ -10,7 +10,7 @@ import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms } from "@/db/schema";
 import { shouldNotify } from "./rooms";
-import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
+import { account, companyProfile, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -222,6 +222,13 @@ export async function notifyEvent(db: Db, e: Event) {
       const problem = r.problem.length > 600 ? `${r.problem.slice(0, 600)}…` : r.problem;
       if (e.type === "custom_request.created") await queue(db, to, "customReceived", { problem, due: day(r.dueAt, r.locale) }, e.id);
       else if (r.reply) await queue(db, to, "customReply", { problem, reply: r.reply }, e.id);
+      return;
+    }
+    // Investors page: receipt with our two-working-day promise and the "no offer, no money" line (phase A)
+    case "investor.interest": {
+      const [r] = await db.select().from(investorInterests).where(eq(investorInterests.id, id!));
+      if (!r?.email || r.demo) return;
+      await queue(db, { audience: "lead", email: r.email, locale: r.locale, name: r.name ?? "" }, "investorReceived", { name: r.name ?? "", due: day(r.dueAt, r.locale) }, e.id);
       return;
     }
     // chat workspace: the team sent a file; the customer's people or the partner get the link to their chat

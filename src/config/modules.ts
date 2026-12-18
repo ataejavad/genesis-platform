@@ -168,6 +168,7 @@ export const MODULES: ModuleDef[] = [
   { n: 56, name: "Invites (set your password)", system: "data", runs: "new customer or partner", kpi: "invites", link: "/cockpit/outbox" },
   { n: 60, name: "GDPR erasure", system: "data", runs: "customer request data_delete", events: ["data.erased"], link: "/cockpit/customers" },
   { n: 120, name: "Take all your data (Persona + records + files, ZIP)", system: "data", runs: "customer in My data or the chat", events: ["data.exported"], link: "/cockpit/customers" },
+  { n: 121, name: "Investors page: register interest (phase A, no offer)", system: "money", runs: "public /investors; Javad answers in the cockpit", uses: MAIL, events: ["investor.interest", "investor.answered"], kpi: "investors", link: "/cockpit/investors" },
   { n: 65, name: "Data retention", system: "data", runs: "day 1 03:00", job: "data.retention", link: "/cockpit/agents#jobs" },
 
   // machine

@@ -1,3 +1,4 @@
+import { investorsCopy } from "@/config/investors-copy";
 import { siteIndexable } from "@/lib/platform";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -189,6 +190,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
                 <Link href={`${home}/media/future`}>{futureCopy(locale).label}</Link>
                 <Link href={`${home}/partners`}>{c.nav.partners}</Link>
+                <Link href={`${home}/investors`}>{investorsCopy(locale).meta.nav}</Link>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
                 <Link href={`${home}/signup`}>{c.nav.signup}</Link>

@@ -281,6 +281,13 @@
       "when": 1797540032953,
       "tag": "0039_supplier-packages",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797577737474,
+      "tag": "0040_investor-interests",
+      "breakpoints": true
     }
   ]
 }
