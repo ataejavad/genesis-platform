@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { signNda } from "@/server/trust";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { requirePartner } from "@/lib/partner-auth";
@@ -66,7 +68,8 @@ export async function fileInRoom(side: Side, roomId: string, form: FormData, lan
     const f = form.get("file");
     if (!(f instanceof File)) throw new AppError(400, "no_file", "no file");
     const to = String(form.get("to") ?? "") || null;
-    await postFile(getDb(), w.actor, roomId, w.viewer, { name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) }, { lang, toMemberId: to });
+    const confidential = form.get("confidential") === "1";
+    await postFile(getDb(), w.actor, roomId, w.viewer, { name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) }, { lang, toMemberId: to, confidential });
     return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
   } catch (e) {
     return { error: code(e) };
@@ -156,4 +159,19 @@ export async function inviteForMission(form: FormData) {
   const ids = form.getAll("partnerId").map(String).filter(Boolean);
   if (ids.length) await inviteSuppliers(getDb(), w.actor, String(form.get("missionId")), ids);
   revalidatePath("/cockpit/rooms");
+}
+
+/** Trust hub: one click signs the room NDA (the customer with every supplier here, a supplier with the company). */
+export async function ndaInRoom(side: "customer" | "partner", roomId: string, name: string, lang: string) {
+  try {
+    const w = await who(side);
+    if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
+    const h = await headers();
+    const v = w.viewer;
+    const rv = v.side === "customer" ? { side: "customer" as const, orgId: v.orgId } : { side: "partner" as const, partnerId: (v as { partnerId: string }).partnerId };
+    await signNda(getDb(), w.actor, roomId, rv, { name, agree: true, lang }, { ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, ua: h.get("user-agent") });
+    return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
+  } catch (e) {
+    return { error: code(e) };
+  }
 }

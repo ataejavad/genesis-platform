@@ -127,6 +127,12 @@ export type EventType =
   | "room.held"
   | "room.decided"
   | "room.offer_chosen"
+  | "room.nda_signed"
+  | "room.nda_active"
+  | "trust.checked"
+  | "trust.document_submitted"
+  | "trust.document_reviewed"
+  | "trust.level_changed"
   | "visitor.recognized"
   | "industry.saved"
   | "industry_site.saved"
@@ -139,7 +145,10 @@ export type EventType =
   | "app.created"
   | "app.live"
   | "app.status_changed"
-  | "app.supplier_changed";
+  | "app.supplier_changed"
+  | "access.granted"
+  | "access.first_view"
+  | "access.revoked";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

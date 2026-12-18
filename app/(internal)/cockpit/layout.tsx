@@ -34,11 +34,13 @@ export default async function CockpitLayout({ children }: { children: React.Reac
       { href: "/cockpit/customers", label: "Customers", icon: "🏢" },
       { href: "/cockpit/files", label: "Workspace files", icon: "📎", count: count("files") },
       { href: "/cockpit/apps", label: "My apps", icon: "🧩" },
+      { href: "/cockpit/sharing", label: "Data sharing", icon: "🔗" },
       { href: "/cockpit/personas", label: "Company brains", icon: "🧠" },
       { href: "/cockpit/catalog", label: "Marketplace catalogue", icon: "🛒" },
     ] },
     { title: "Delivery", items: [
       { href: "/cockpit/rooms", label: "Missions & rooms", icon: "🤝", count: count("rooms") },
+      { href: "/cockpit/trust", label: "Trust hub", icon: "🛡️", count: count("trust") },
       { href: "/cockpit/projects", label: "Projects", icon: "📁" },
       { href: "/cockpit/partners", label: "Partners", icon: "🤝" },
       { href: "/cockpit/supplier-packages", label: "Supplier packages", icon: "📦", count: count("packages") },

@@ -22,6 +22,8 @@ import { BRAND } from "@/mock/data";
 import { filesFor, type WorkspaceFile } from "./workspace";
 import { APPS_RULE, appsForOrg, type AppView } from "./custom-apps";
 import { appsCopy } from "@/config/apps-copy";
+import { SHARE_RULE, sharingHome } from "./sharing";
+import { sharingCopy } from "@/config/sharing-copy";
 
 const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
@@ -33,7 +35,7 @@ const fmtDay = (iso: string, lang: string) => new Intl.DateTimeFormat({ it: "it-
  * comes from the multilingual word rules below; with a key Claude picks the intent and cards (portal-advisor.ts).
  */
 
-export const INTENTS = ["complaint", "cancel", "files", "apps", "contract", "about", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
+export const INTENTS = ["complaint", "cancel", "files", "apps", "share", "contract", "about", "company", "results", "goals", "approvals", "materials", "projects", "services", "next", "problem", "support", "billing", "data", "requests", "help"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export type Card =
@@ -51,6 +53,7 @@ export type Card =
   | { type: "confirm"; kind: RequestKind; text: string }
   | { type: "files"; data: WorkspaceFile[] }
   | { type: "apps"; data: AppView[] }
+  | { type: "share"; data: Awaited<ReturnType<typeof sharingHome>> }
   | { type: "teach"; data: { fileId: string; name: string } }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "invoices"; data: InvoiceCardData[] }
@@ -72,6 +75,8 @@ const RULES: [Intent, RegExp][] = [
   ["about", /chi siete|cosa fate|cosa potete fare|who are you|what (do|can) you do|what does your company|wer sind sie|was (machen|konnen) sie|شما کی هستید|شما چه|چه کاری می.?توانید|چه کار می.?کنید/],
   ["support", /non funziona|non va|errore|guasto|broken|not working|doesn.?t work|error|bug|funktioniert nicht|fehler|kaputt|کار نمی.?کن|خراب|خطا/],
   // My apps (2026-12-17): dashboards, forms and tools built for this company ("the dashboard does not work" stays support)
+  // One profile, shared with consent (2026-12-17): "give the finance firm access to my accounts"
+  ["share", SHARE_RULE],
   ["apps", APPS_RULE],
   // the Persona (customer name since 2026-12-10; old words still match): before "materials", which also matches "file"
   ["company", /(my|our|company'?s?) persona|persona (of|della|ihres|unseres|meines)|(la (mia|nostra|vostra)|meine|unsere|ihre) persona|gemello digitale|digital(er)? (twin|zwilling)|fascicol|cervello|profilo aziendal|company (brain|file|profile)|our profile|firmen-?gehirn|firmenakte|firmenprofil|پرسونا|همزاد|مغز|پرونده|مشخصات شرکت/],
@@ -142,6 +147,10 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
   const p = portalCopy(lang);
   const w = workspaceCopy(lang);
   switch (intent) {
+    case "share": {
+      const h = await sharingHome(db, orgId, lang);
+      return { text: h.grants.length ? sharingCopy(lang).reply : sharingCopy(lang).replyNone, cards: [{ type: "share", data: h }] };
+    }
     case "apps": {
       const a = await appsForOrg(db, orgId);
       return { text: a.length ? appsCopy(lang).reply : appsCopy(lang).replyNone, cards: a.length ? [{ type: "apps", data: a }] : [] };

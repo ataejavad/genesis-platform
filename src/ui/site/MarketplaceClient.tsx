@@ -1,9 +1,10 @@
 "use client";
+import { trustCopy } from "@/config/trust-copy";
 
 import { useMemo, useState } from "react";
 import type { MarketplaceCopy } from "@/config/marketplace-copy";
 
-export type CardData = { id: string; name: string; country: string; flag: string; industry: string | null; industryName: string | null; region: string | null; offers: string[]; needs: string[]; website: string | null; own: boolean };
+export type CardData = { id: string; name: string; country: string; flag: string; industry: string | null; industryName: string | null; region: string | null; offers: string[]; needs: string[]; website: string | null; own: boolean; trust?: { level: string } | null };
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 const post = (url: string, body: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -34,7 +35,7 @@ export function MarketplaceCards({ c, cards, industries, brand, locale }: { c: M
               <span className="mono" aria-hidden="true">{initials(x.name)}</span>
               <div className="who"><h3>{x.name}</h3><p>{x.flag} {[x.region, x.country].filter(Boolean).join(", ")}</p></div>
             </header>
-            <div className="tags">{x.industryName && <span className="tag">{x.industryName}</span>}{x.own && <span className="tag or">{c.card.own}</span>}<span className="tag ai">⇄ {c.card.ai}</span></div>
+            <div className="tags">{x.industryName && <span className="tag">{x.industryName}</span>}{x.own && <span className="tag or">{c.card.own}</span>}{x.trust && <span className="tag ok" title={trustCopy(locale).publicChecks.replace("{list}", "")}>✓ {x.trust.level === "verified" ? trustCopy(locale).publicBadge : trustCopy(locale).publicBasic}</span>}<span className="tag ai">⇄ {c.card.ai}</span></div>
             <div className="cols">
               <div><b>{c.card.offers}</b><ul>{x.offers.map((o) => <li key={o}>{o}</li>)}</ul></div>
               {x.needs.length > 0 && <div><b>{c.card.needs}</b><ul>{x.needs.map((o) => <li key={o}>{o}</li>)}</ul></div>}
