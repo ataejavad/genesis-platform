@@ -9,6 +9,7 @@ import type { Actor } from "./actor";
 import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { insertLead } from "./leads";
+import { type PublicBadge, publicBadges } from "./trust";
 
 /*
  * Persona Marketplace directory (Javad 2026-12-11): company Personas listed as cards; people and outside AI assistants
@@ -39,6 +40,8 @@ export type PublicListing = {
   needs: string[];
   website: string | null;
   own: boolean;
+  /** trust hub: what Legend Partner checked, when the company chose to show it */
+  trust: PublicBadge | null;
   url: string;
 };
 
@@ -54,10 +57,11 @@ export async function listListings(db: Db, opts: { locale?: string; industry?: s
   const rows = await db.select().from(marketplaceListings).where(and(...conds)).orderBy(asc(marketplaceListings.source), desc(marketplaceListings.decidedAt));
   const cat = await getCatalog(db);
   const base = process.env.APP_URL ?? "";
+  const trust = await publicBadges(db, rows.flatMap((r) => (r.orgId ? [r.orgId] : [])));
   const out = rows.map((r) => {
     const ind = r.industry ? cat.industries.find((i) => i.slug === r.industry) : undefined;
     const name = ind ? ((ind.name as Record<string, string>)[lang] ?? ind.name.en) : null;
-    return { id: r.slug, name: r.name, country: r.country, industry: r.industry, industryName: name, region: r.region, offers: r.offers.map((o) => pickText(o, lang)), needs: r.needs.map((o) => pickText(o, lang)), website: r.website, own: r.source === "internal", url: `${base}/${locale}/persona/marketplace/${r.slug}` };
+    return { id: r.slug, name: r.name, country: r.country, industry: r.industry, industryName: name, region: r.region, offers: r.offers.map((o) => pickText(o, lang)), needs: r.needs.map((o) => pickText(o, lang)), website: r.website, own: r.source === "internal", trust: (r.orgId && trust.get(r.orgId)) || null, url: `${base}/${locale}/persona/marketplace/${r.slug}` };
   });
   if (!opts.q) return out;
   const q = opts.q.toLowerCase();

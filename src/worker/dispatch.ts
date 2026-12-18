@@ -63,6 +63,10 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     await sendAlert(deps.adminChat, [`📦 ${p.count} similar dedicated requests (${p.industry}, ${p.area} → ${p.outcome}): make it a catalogue product`], "/cockpit/custom#patterns");
   }
   // Persona Marketplace: a company wants to be listed (your OK before it is public) or someone sent a request to a listing.
+  if (deps.adminChat && event.type === "trust.document_submitted") {
+    const p = event.payload as { company?: string; kind?: string };
+    await sendAlert(deps.adminChat, [`🛡️ ${p.company} sent a ${p.kind} document for the verified badge: read it within a working day`], "/cockpit/trust");
+  }
   if (deps.adminChat && event.type === "marketplace.listing_submitted") {
     const p = event.payload as { company?: string; country?: string; industry?: string | null };
     await sendAlert(deps.adminChat, [`⇄ ${p.company} (${p.industry ?? "?"}, ${p.country}) wants to be listed in the Persona Marketplace: publish or hide`], "/cockpit/marketplace");

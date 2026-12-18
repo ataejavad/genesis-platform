@@ -10,6 +10,7 @@ import { publicHub, publicIndustries, publicOfferings } from "./public-catalog";
 import { listListings, sendRequest } from "./marketplace";
 import { askPersona, publicPersona } from "./persona-public";
 import { search } from "./search";
+import { verifyCompany } from "./trust";
 
 /*
  * MCP server for outside AI assistants and buyer agents (2026-12-11, AI-modernity gap "no MCP server"): POST /api/mcp,
@@ -86,6 +87,13 @@ const TOOLS: Tool[] = [
       const r = await askPersona(db, { persona: a.persona, locale: a.locale, transcript: [{ role: "user", text: String(a.question ?? "").slice(0, 1000) }] }, { via: "mcp", ip: ctx.ip });
       return { answer: r.reply, nextStep: r.request ? "request_offer" : null, disclosure: "Answer by the company's AI Persona from its public information; people at the company confirm prices and commitments." };
     },
+  },
+  {
+    name: "verify_company",
+    title: "Check if a company is verified",
+    description: "Trust hub: is this company who it says it is? Give its Persona Marketplace id or its EU VAT number (with country prefix). Answers what Legend Partner checked (VAT in EU VIES, business register / LEI, insurance, DURC) and when, the level (basic / verified) and a trust score from real work through us. Only companies that chose to show their badge; never documents or contact details. Not a guarantee.",
+    inputSchema: { type: "object", properties: { persona: str("Persona id from list_personas"), vat: str("EU VAT number with country prefix, e.g. IT01234567890") } },
+    run: (db, a) => verifyCompany(db, { persona: (a.persona as string | undefined) ?? null, vat: (a.vat as string | undefined) ?? null }),
   },
   {
     name: "request_offer",

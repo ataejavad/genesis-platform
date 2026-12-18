@@ -14,7 +14,7 @@ const en = {
   scoreNew: "New: your score appears after {n} pieces of work with us (deliveries, approvals, invoices).",
   scoreHelp: "Calculated from real work through us only, never from reviews by strangers.",
   parts: { onTime: { partner: "Delivered on time", customer: "Approved on time" }, rating: { partner: "Customer ratings", customer: "Ratings" }, complaints: { partner: "Work without complaints", customer: "Without complaints" }, payments: { partner: "Paid on time", customer: "Paid on time" } } as Record<string, { partner: string; customer: string }>,
-  events: "{n} events",
+  events: "from {n}",
   checksTitle: "What we check",
   kinds: { vat: "VAT number (EU VIES)", register: "Business register", insurance: "Liability insurance", durc: "DURC (Italy: social contributions in order)" } as Record<string, string>,
   kindHelp: {
@@ -59,7 +59,7 @@ const en = {
   confidential: "Confidential (opens after the NDA)",
   locked: "Confidential: opens after both sides signed the NDA",
   roomEvents: {
-    nda_active: "🔏 NDA active{letter}: confidential files now open between you.",
+    nda_active: "🔏 NDA active{with}: confidential files now open between you.",
     nda_asked_partner: "🔏 The company signed the NDA for this room. Sign it to see its confidential files.",
     nda_asked_customer: "🔏 Supplier {letter} signed the NDA. Sign it to share confidential files.",
   } as Record<string, string>,
@@ -84,7 +84,7 @@ const it: TrustCopy = {
   scoreNew: "Nuovo: il punteggio compare dopo {n} lavori con noi (consegne, approvazioni, fatture).",
   scoreHelp: "Calcolato solo sul lavoro reale svolto tramite noi, mai su recensioni di sconosciuti.",
   parts: { onTime: { partner: "Consegne puntuali", customer: "Approvazioni puntuali" }, rating: { partner: "Valutazioni dei clienti", customer: "Valutazioni" }, complaints: { partner: "Lavori senza reclami", customer: "Senza reclami" }, payments: { partner: "Pagamenti puntuali", customer: "Pagamenti puntuali" } },
-  events: "{n} eventi",
+  events: "su {n}",
   checksTitle: "Cosa verifichiamo",
   kinds: { vat: "Partita IVA (VIES UE)", register: "Registro imprese", insurance: "Assicurazione RC", durc: "DURC (regolarità contributiva)" },
   kindHelp: {
@@ -128,7 +128,7 @@ const it: TrustCopy = {
   confidential: "Riservato (si apre dopo l'NDA)",
   locked: "Riservato: si apre dopo la firma dell'NDA di entrambe le parti",
   roomEvents: {
-    nda_active: "🔏 NDA attivo{letter}: ora i file riservati si aprono tra voi.",
+    nda_active: "🔏 NDA attivo{with}: ora i file riservati si aprono tra voi.",
     nda_asked_partner: "🔏 L'azienda ha firmato l'NDA per questa stanza. Firmalo per vedere i suoi file riservati.",
     nda_asked_customer: "🔏 Il fornitore {letter} ha firmato l'NDA. Firmalo per condividere file riservati.",
   },
@@ -150,7 +150,7 @@ const de: TrustCopy = {
   scoreNew: "Neu: Ihr Wert erscheint nach {n} Arbeiten über uns (Lieferungen, Freigaben, Rechnungen).",
   scoreHelp: "Nur aus echter Arbeit über uns berechnet, nie aus Bewertungen Fremder.",
   parts: { onTime: { partner: "Pünktlich geliefert", customer: "Pünktlich freigegeben" }, rating: { partner: "Kundenbewertungen", customer: "Bewertungen" }, complaints: { partner: "Arbeit ohne Beschwerden", customer: "Ohne Beschwerden" }, payments: { partner: "Pünktlich bezahlt", customer: "Pünktlich bezahlt" } },
-  events: "{n} Ereignisse",
+  events: "aus {n}",
   checksTitle: "Was wir prüfen",
   kinds: { vat: "USt-IdNr. (EU-VIES)", register: "Handelsregister", insurance: "Haftpflichtversicherung", durc: "DURC (Italien: Sozialbeiträge in Ordnung)" },
   kindHelp: {
@@ -194,7 +194,7 @@ const de: TrustCopy = {
   confidential: "Vertraulich (öffnet nach dem NDA)",
   locked: "Vertraulich: öffnet, wenn beide Seiten das NDA unterschrieben haben",
   roomEvents: {
-    nda_active: "🔏 NDA aktiv{letter}: vertrauliche Dateien sind jetzt zwischen Ihnen offen.",
+    nda_active: "🔏 NDA aktiv{with}: vertrauliche Dateien sind jetzt zwischen Ihnen offen.",
     nda_asked_partner: "🔏 Das Unternehmen hat das NDA für diesen Raum unterschrieben. Unterschreiben Sie, um seine vertraulichen Dateien zu sehen.",
     nda_asked_customer: "🔏 Anbieter {letter} hat das NDA unterschrieben. Unterschreiben Sie, um vertrauliche Dateien zu teilen.",
   },
@@ -216,7 +216,7 @@ const fa: TrustCopy = {
   scoreNew: "جدید: امتیاز شما پس از {n} کار از طریق ما (تحویل، تأیید، فاکتور) نمایش داده می‌شود.",
   scoreHelp: "فقط از کار واقعی از طریق ما محاسبه می‌شود، نه از نظر افراد ناشناس.",
   parts: { onTime: { partner: "تحویل به‌موقع", customer: "تأیید به‌موقع" }, rating: { partner: "امتیاز مشتریان", customer: "امتیازها" }, complaints: { partner: "کار بدون شکایت", customer: "بدون شکایت" }, payments: { partner: "پرداخت به‌موقع", customer: "پرداخت به‌موقع" } },
-  events: "{n} مورد",
+  events: "از {n} مورد",
   checksTitle: "چه چیزهایی را بررسی می‌کنیم",
   kinds: { vat: "شماره مالیاتی (VIES اتحادیه اروپا)", register: "ثبت شرکت", insurance: "بیمه مسئولیت", durc: "DURC (ایتالیا: حق بیمه‌ی کارکنان پرداخت‌شده)" },
   kindHelp: {
@@ -260,7 +260,7 @@ const fa: TrustCopy = {
   confidential: "محرمانه (پس از NDA باز می‌شود)",
   locked: "محرمانه: پس از امضای NDA توسط هر دو طرف باز می‌شود",
   roomEvents: {
-    nda_active: "🔏 NDA فعال شد{letter}: فایل‌های محرمانه اکنون بین شما باز است.",
+    nda_active: "🔏 NDA فعال شد{with}: فایل‌های محرمانه اکنون بین شما باز است.",
     nda_asked_partner: "🔏 شرکت NDA این اتاق را امضا کرد. برای دیدن فایل‌های محرمانه‌اش امضا کنید.",
     nda_asked_customer: "🔏 تأمین‌کننده {letter} NDA را امضا کرد. برای اشتراک فایل‌های محرمانه امضا کنید.",
   },

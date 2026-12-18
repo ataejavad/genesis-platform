@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
 import { complaints, invoices, jobs, marketplaceListings, milestones, organizations, partners, roomMembers, roomNdas, rooms, trustChecks, trustProfiles } from "@/db/schema";
@@ -333,7 +333,7 @@ export async function expiringDocuments(db: DbOrTx, now = new Date()) {
   const out: { id: string; kind: string; who: string; expiresAt: Date }[] = [];
   for (const { c, org, partner } of rows) {
     const s: Subject = c.orgId ? { orgId: c.orgId } : { partnerId: c.partnerId! };
-    const newer = (await db.select({ id: trustChecks.id }).from(trustChecks).where(and(whereChecks(s), eq(trustChecks.kind, c.kind), sql`${trustChecks.createdAt} > ${c.createdAt}`))).length;
+    const newer = (await db.select({ id: trustChecks.id }).from(trustChecks).where(and(whereChecks(s), eq(trustChecks.kind, c.kind), ne(trustChecks.id, c.id), gt(trustChecks.createdAt, c.createdAt)))).length;
     if (!newer) out.push({ id: c.id, kind: c.kind, who: org ?? partner ?? "?", expiresAt: c.expiresAt! });
   }
   return out;
@@ -437,4 +437,19 @@ export async function ndaState(db: DbOrTx, roomId: string, v: RoomViewer) {
 /** Partners with an active NDA in this room (confidential files open between the company and them). */
 export async function activeNdaPartners(db: DbOrTx, roomId: string) {
   return new Set((await db.select({ p: roomNdas.partnerId }).from(roomNdas).where(and(eq(roomNdas.roomId, roomId), eq(roomNdas.status, "active")))).map((r) => r.p));
+}
+
+export type PublicBadge = { level: "basic" | "verified"; since: string | null; checks: TrustKind[]; score: number | null };
+
+/** Badges for the public Persona and the Marketplace: only companies that chose to show theirs, level basic or up. */
+export async function publicBadges(db: DbOrTx, orgIds: string[], now = new Date()) {
+  const out = new Map<string, PublicBadge>();
+  const ids = [...new Set(orgIds)];
+  if (!ids.length) return out;
+  const profiles = await db.select().from(trustProfiles).where(and(inArray(trustProfiles.orgId, ids), eq(trustProfiles.public, true), inArray(trustProfiles.level, ["basic", "verified"])));
+  for (const p of profiles) {
+    const { latest } = await currentChecks(db, { orgId: p.orgId! }, now);
+    out.set(p.orgId!, { level: p.level as "basic" | "verified", since: p.levelSince?.toISOString() ?? null, checks: TRUST.kinds.filter((k) => latest[k]?.valid), score: p.score });
+  }
+  return out;
 }

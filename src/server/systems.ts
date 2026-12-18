@@ -19,6 +19,7 @@ import {
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobs, leads, lessons, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
+  roomNdas, trustChecks, trustProfiles,
 } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { llm, llmEnabled } from "@/providers/llm";
@@ -113,6 +114,13 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   apps: async ({ db, now }) => {
     const k = await appsKpi(db, now);
     return `${k.live} apps live (${k.used30} opened in 30 days), ${k.waiting} being built or tested`;
+  },
+  trust: async ({ db }) => {
+    const rows = await db.select({ level: trustProfiles.level, n: count() }).from(trustProfiles).where(and(realOrg(trustProfiles.orgId), realPartner(trustProfiles.partnerId))).groupBy(trustProfiles.level);
+    const n = (l: string) => rows.find((r) => r.level === l)?.n ?? 0;
+    const [nda] = await db.select({ n: count() }).from(roomNdas).where(and(eq(roomNdas.status, "active"), realOrg(roomNdas.orgId)));
+    const [w] = await db.select({ n: count() }).from(trustChecks).where(eq(trustChecks.status, "pending"));
+    return `${n("verified")} verified, ${n("basic")} VAT only · ${nda?.n ?? 0} room NDAs active · ${w?.n ?? 0} documents to read`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));

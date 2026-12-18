@@ -703,8 +703,9 @@ export async function translateRoomFile(db: Db, actor: Actor, messageId: string,
   const [m] = await db.select().from(roomMessages).where(eq(roomMessages.id, messageId));
   const part = m && filePartOf(m);
   if (!m || !part) throw notFound("file");
-  const { room, me } = await memberOf(db, m.roomId, v);
+  const { room, me, members } = await memberOf(db, m.roomId, v);
   if (!canSee(m, v, me)) throw notFound("file");
+  if (lockedFor(m, v, members, await activeNdaPartners(db, m.roomId))) throw new AppError(403, "nda_required", "this file opens after both sides signed the NDA");
   if (part.file.copies?.[to]) return { ok: true as const, lang: to };
   const from = m.lang ?? "en";
   if (from === to) throw new AppError(409, "same_lang", "the file is already in this language");

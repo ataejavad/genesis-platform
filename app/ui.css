@@ -556,3 +556,25 @@ select.vis { flex: 0 0 auto; width: 190px; max-width: 48%; font-size: 12px; padd
 .app-chip:hover { border-color: var(--brand); }
 @media (max-width: 640px) { .app-frame { height: calc(100vh - 170px); min-height: 420px; } }
 .app-tile .grow, .app-frame-head .grow { flex: 1; }
+
+/* ── Trust hub (2026-12-17): trust page, badges, room NDA ── */
+.trust-tick { display: inline-flex; align-items: flex-start; gap: 8px; font-weight: 500; cursor: pointer; }
+.trust-tick input[type="checkbox"] { width: auto; margin-top: 2px; flex: none; }
+.trust-top .card { display: grid; align-content: start; gap: 4px; }
+.trust-top h2 { font-size: 24px; }
+.trust-level.level-verified { border-color: var(--ok); }
+.trust-parts { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.trust-parts li { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr 34px auto; gap: 10px; align-items: center; }
+.trust-bar { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.trust-bar > span { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+.trust-check { display: grid; gap: 6px; }
+.trust-check p { margin: 0; }
+.trust-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 6px; }
+.trust-form label.field { flex: 1 1 260px; font-weight: 500; }
+.trust-form label.trust-date { flex: 0 1 190px; }
+.trust-form .btn { flex: none; }
+.trust-badge { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.room-nda ul { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.room-nda form { margin-top: 8px; }
+.room-nda details p { font-size: 12.5px; }
+@media (max-width: 760px) { .trust-parts li { grid-template-columns: 1fr 1fr 30px; } .trust-parts li > span.muted { display: none; } }

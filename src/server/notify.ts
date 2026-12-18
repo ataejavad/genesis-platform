@@ -8,7 +8,8 @@ import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
-import { rooms } from "@/db/schema";
+import { rooms, trustProfiles } from "@/db/schema";
+import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
 import type { Actor } from "./actor";
@@ -235,6 +236,32 @@ export async function notifyEvent(db: Db, e: Event) {
           const r = await partnerPerson(db, m.partnerId);
           if (r) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/partner/rooms/${p.roomId}` }, e.id);
         }
+      }
+      return;
+    }
+    // Trust hub: the other side signed the room NDA → one email to sign it too; a document check or a level change → the company
+    case "room.nda_signed": {
+      const [room] = await db.select({ title: rooms.title, orgId: rooms.orgId }).from(rooms).where(eq(rooms.id, String(p.roomId)));
+      if (!room) return;
+      if (p.side === "customer" && p.partnerId) {
+        const r = await partnerPerson(db, String(p.partnerId));
+        if (r) await queue(db, r, "roomNda", { room: room.title, link: `${appUrl()}/partner/rooms/${p.roomId}` }, e.id);
+      } else if (p.side === "partner") for (const r of await customerPeople(db, room.orgId)) await queue(db, r, "roomNda", { room: room.title, link: `${appUrl()}/portal/rooms/${p.roomId}` }, e.id);
+      return;
+    }
+    case "trust.document_reviewed":
+    case "trust.level_changed": {
+      // a level change is emailed only when the nightly job made it (a check ran out); after the company's own check it sees
+      // the result on screen, after our review it gets the review's email
+      if (e.type === "trust.level_changed" && e.actor !== "system:trust") return;
+      const lang = (to: { locale: string }) => to.locale.slice(0, 2);
+      const tc = trustCopy;
+      const targets = p.orgId ? (await customerPeople(db, String(p.orgId))).map((r) => ({ r, link: `${appUrl()}/portal/trust` })) : p.partnerId ? [await partnerPerson(db, String(p.partnerId))].flatMap((r) => (r ? [{ r, link: `${appUrl()}/partner/trust` }] : [])) : [];
+      const [prof] = await db.select({ level: trustProfiles.level }).from(trustProfiles).where(p.orgId ? eq(trustProfiles.orgId, String(p.orgId)) : eq(trustProfiles.partnerId, String(p.partnerId)));
+      for (const { r, link } of targets) {
+        const t = tc(lang(r));
+        const result = e.type === "trust.level_changed" ? `${t.title}: ${t.levels[String(p.to)] ?? p.to}` : `${t.kinds[String(p.kind)] ?? p.kind}: ${t.states[p.ok ? "ok" : "failed"]}`;
+        await queue(db, r, "trustResult", { result, note: p.note ? `\n\n${String(p.note).slice(0, 500)}` : "", level: t.levels[prof?.level ?? "none"], link }, e.id);
       }
       return;
     }

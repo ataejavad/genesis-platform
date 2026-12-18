@@ -18,6 +18,6 @@ if (!process.env.DATABASE_URL) {
   if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) run("npm run seed");
   else console.log("ADMIN_EMAIL / ADMIN_PASSWORD not set: no cockpit login created yet");
   // fictional demo customer, partner, projects and pages, so every door can be tried (SEED_DEMO=1; test phase only)
-  if (process.env.SEED_DEMO === "1") for (const s of ["demo", "demo:portal", "demo:partner", "demo:delivery", "demo:apps"]) run(`npm run ${s}`);
+  if (process.env.SEED_DEMO === "1") for (const s of ["demo", "demo:portal", "demo:partner", "demo:delivery", "demo:apps", "demo:trust"]) run(`npm run ${s}`);
 }
 run("npx next build");
