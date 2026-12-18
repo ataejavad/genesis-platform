@@ -21,6 +21,7 @@ import { whiteLabelStuck } from "./offerings";
 import { realPeopleOnFreeModel } from "./chat-model";
 import { brokenConnections } from "./brain";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
+import { overdueInvestorInterests } from "./investors";
 import { APPS_WATCH, stuckApps } from "./custom-apps";
 import { expiringDocuments, staleReviews } from "./trust";
 
@@ -108,6 +109,8 @@ export async function opsWatch(db: Db, now = new Date()) {
   // Dedicated solution requests: our promise is an answer within one working day; repeated patterns become products.
   for (const r of await overdueCustomRequests(db, now)) items.push({ key: `custom:${r.id}`, kind: "request", text: `A dedicated solution request (${r.industry}, ${r.country}, ${r.area}) is waiting ${age(now, r.createdAt)}h for our answer. To do: offer a diagnosis, point to a listed solution or decline in Cockpit › Dedicated requests`, link: "/cockpit/custom" });
   for (const c of await productizeCandidates(db)) items.push({ key: `custom_pattern:${c.pattern}:${now.toISOString().slice(0, 7)}`, kind: "supply", text: `${c.n} similar dedicated requests (${c.industry}, ${c.area} → ${c.outcome}) and no catalogue product yet. To do: make it a product (service package) or mark it done`, link: "/cockpit/custom#patterns" });
+  // Investors page: our promise is a personal answer within two working days.
+  for (const r of await overdueInvestorInterests(db, now)) items.push({ key: `investor:${r.id}`, kind: "request", text: `Someone interested in investing (${r.kind}, ${r.country}) is waiting ${age(now, r.createdAt)}h for our answer (promise: 2 working days). To do: email or call them, then mark it answered in Cockpit › Investors`, link: "/cockpit/investors" });
   // My apps: an app left in testing keeps the customer waiting; a live app nobody opens is paid and unused (churn risk).
   const myApps = await stuckApps(db, now);
   for (const a of myApps.testing) items.push({ key: `app_testing:${a.id}`, kind: "request", text: `"${a.name}" for ${a.who} is in testing for ${a.days} days (limit ${APPS_WATCH.testingDays}). To do: finish the test with them and set it live, or tell them the new date, in Cockpit › My apps`, link: "/cockpit/apps" });

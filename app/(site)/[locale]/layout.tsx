@@ -1,3 +1,4 @@
+import { investorsCopy } from "@/config/investors-copy";
 import { siteIndexable } from "@/lib/platform";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -113,6 +114,14 @@ export default async function SiteLayout({ children, params }: { children: React
                   <Link href={`${home}/media/future`}><span>{futureCopy(locale).label}</span><span className="st">2030</span></Link>
                 </div>
               </Drop>
+              {/* Investors (Javad 2026-12-18): concept, how to invest, register interest; information only, no offer */}
+              <Drop className="lp-drop tf-drop" summary={<>{investorsCopy(locale).menu.label} ▾</>}>
+                <div className="panel">
+                  <Link href={`${home}/investors#model`}><span>{investorsCopy(locale).menu.concept}</span></Link>
+                  <Link href={`${home}/investors#how`}><span>{investorsCopy(locale).menu.how}</span></Link>
+                  <Link href={`${home}/investors#ways`}><span>{investorsCopy(locale).menu.interest}</span></Link>
+                </div>
+              </Drop>
             </nav>
             <div className="right">
               <LanguageSwitcher locale={locale} />
@@ -136,6 +145,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
                 <Link href={`${home}/media/future`}>· {futureCopy(locale).label}</Link>
+                <Link href={`${home}/investors`}>{investorsCopy(locale).menu.label}</Link>
                 <span className="grp">{s.nav.login}</span>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
@@ -193,6 +203,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
                 <Link href={`${home}/media/future`}>{futureCopy(locale).label}</Link>
                 <Link href={`${home}/partners`}>{c.nav.partners}</Link>
+                <Link href={`${home}/investors`}>{investorsCopy(locale).meta.nav}</Link>
                 <Link href="/portal">{c.nav.login}</Link>
                 <Link href="/partner">{c.nav.partnerLogin}</Link>
                 <Link href={`${home}/signup`}>{c.nav.signup}</Link>

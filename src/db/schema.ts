@@ -2126,6 +2126,40 @@ export const customRequests = pgTable(
   (t) => [index("custom_requests_status_idx").on(t.status, t.createdAt), index("custom_requests_pattern_idx").on(t.pattern), index("custom_requests_who_idx").on(t.who, t.createdAt)],
 );
 
+/* ───────────── Investors: register interest, no offer (Javad 2026-12-17/18, phase A) ───────────── */
+// People and companies who want to invest in or partner with the company leave their interest on /investors.
+// Nothing here is an offer of securities: no amount, price or share is asked or stored. A person answers within
+// two working days (ops-watch nags after that); an answered entry loses name, email and text after a year (retention).
+export const investorInterests = pgTable(
+  "investor_interests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // strategic | angel | fund | crowd (src/server/investors.ts)
+    kind: text("kind").notNull(),
+    // needed to answer; cleared by retention a year after an answered entry came in
+    email: text("email"),
+    name: text("name"),
+    company: text("company"),
+    message: text("message"),
+    locale: text("locale").notNull(),
+    country: text("country").notNull(),
+    // new | answered | closed
+    status: text("status").notNull().default("new"),
+    // our own note: what we answered or agreed (never shown publicly)
+    note: text("note"),
+    // hashed caller, for the hourly cap
+    who: text("who").notNull(),
+    consentText: text("consent_text").notNull(),
+    demo: boolean("demo").notNull().default(false),
+    // our promise: an answer within two working days
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("investor_interests_status_idx").on(t.status, t.createdAt), index("investor_interests_who_idx").on(t.who, t.createdAt)],
+);
+
 /* ───────────── Missions and rooms: one place where companies work together (Javad 2026-12-15) ───────────── */
 // One platform, three modes: a MISSION (the company's Persona and our team look for suppliers and compare offers),
 // a group REQUEST room (one customer, several anonymous suppliers) and 1:1 rooms (DIRECT after a choice, PROJECT

@@ -27,6 +27,8 @@ export type EventType =
   | "custom_request.closed"
   | "custom_request.pattern"
   | "custom_request.productized"
+  | "investor.interest"
+  | "investor.answered"
   | "checkup.completed"
   | "checkup.unlocked"
   | "checkup.call_requested"

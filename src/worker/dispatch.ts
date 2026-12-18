@@ -62,6 +62,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { area?: string; outcome?: string; industry?: string; count?: number };
     await sendAlert(deps.adminChat, [`📦 ${p.count} similar dedicated requests (${p.industry}, ${p.area} → ${p.outcome}): make it a catalogue product`], "/cockpit/custom#patterns");
   }
+  // Investors page (phase A): someone wants to talk about investing or partnering; promise = a personal answer in 2 working days.
+  if (deps.adminChat && event.type === "investor.interest" && !event.payload.demo) {
+    const p = event.payload as { kind?: string; country?: string; company?: boolean; message?: boolean };
+    await sendAlert(deps.adminChat, [`💼 Investor interest (${p.kind}, ${p.country}${p.company ? ", company" : ""}${p.message ? ", with a message" : ""}): answer personally within 2 working days`], "/cockpit/investors");
+  }
   // Supplier packages (2026-12-17): a supplier confirmed a package; it waits for our check before it is listed white-label.
   if (deps.adminChat && event.type === "white_label.drafted") {
     const p = event.payload as { supplier?: string; title?: string; group?: string; priceEur?: number; monthlyEur?: number; leaks?: number; again?: boolean };

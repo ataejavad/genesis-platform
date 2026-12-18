@@ -295,6 +295,13 @@
       "when": 1797578456997,
       "tag": "0041_trust-hub",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797579542063,
+      "tag": "0042_investor-interests",
+      "breakpoints": true
     }
   ]
 }

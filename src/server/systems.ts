@@ -7,6 +7,7 @@ import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
 import { mcpUsage } from "./mcp";
 import { networkBoard } from "./persona-network";
+import { investorBoard } from "./investors";
 import { marketplaceBoard } from "./marketplace";
 import { searchStats } from "./search";
 import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
@@ -51,6 +52,10 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "鈥
 type Ctx = { db: Db; now: Date; month: Date; agents: AgentRow[] };
 
 const KPI: Record<string, (c: Ctx) => Promise<string>> = {
+  investors: async ({ db }) => {
+    const b = await investorBoard(db);
+    return `${b.total} interested (${b.by.strategic} strategic 路 ${b.by.angel} private 路 ${b.by.fund} fund 路 ${b.by.crowd} crowd) 路 ${b.open} waiting for your answer`;
+  },
   networkWaitlist: async ({ db }) => {
     const b = await networkBoard(db);
     return `${b.waitlist} on the waiting list (${b.by.offer} offer 路 ${b.by.find} find 路 ${b.by.both} both) 路 gate ${b.paying}/${b.gate.paying} paying + ${b.waitlist}/${b.gate.waitlist} list${b.gate.reached ? " 路 REACHED" : ""}`;
