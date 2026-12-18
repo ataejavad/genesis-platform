@@ -54,7 +54,7 @@ export type Card =
   | { type: "teach"; data: { fileId: string; name: string } }
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "invoices"; data: InvoiceCardData[] }
-  | { type: "link"; href: string; label: string }
+  | { type: "link"; href: string; label: string; download?: boolean }
   | { type: "mission"; data: { need: string } }
   | BrainCard;
 
@@ -220,7 +220,8 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
       return { text: r.feeEur ? `${c.billing.replace("{fee}", fmtEur(r.feeEur, lang))} ${w.invoices.none}` : w.invoices.none, cards: [{ type: "link", href: "/portal/billing", label: p.nav.billing }] };
     }
     case "data":
-      return { text: c.data, cards: [{ type: "link", href: "/portal/data", label: p.nav.data }] };
+      // the company owns what it built here: the download is one tap away, in the chat too
+      return { text: c.data, cards: [{ type: "link", href: "/portal/data/export", label: `⬇ ${p.page.data.export}`, download: true }, { type: "link", href: "/portal/data", label: p.nav.data }] };
     case "requests": {
       const r = (await listRequests(db, orgId)).slice(0, 5);
       return { text: r.length ? c.requests : c.requestsNone, cards: r.length ? [{ type: "requests", data: r.map((x) => ({ id: x.id, kind: x.kind, text: x.text, status: x.status, reply: x.reply, createdAt: x.createdAt.toISOString().slice(0, 10), priceBy: x.status === "open" && x.dueAt && (x.kind === "solution" || x.kind === "change") ? x.dueAt.toISOString() : null })) }] : [] };

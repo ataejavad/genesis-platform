@@ -306,7 +306,8 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "teach": return <TeachCard data={card.data} lang={lang} onTeach={teachFromFile} onDone={onDone} />;
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "invoices": return <InvoicesCard data={card.data} lang={lang} />;
-    case "link": return <Link className="btn sm" href={card.href}>{card.label} →</Link>;
+    // a file download is a plain link: a client-side Link would prefetch it (and log an export nobody asked for)
+    case "link": return card.download ? <a className="btn sm primary" href={card.href} download>{card.label}</a> : <Link className="btn sm" href={card.href}>{card.label} →</Link>;
     case "mission": return <MissionCard need={card.data.need} lang={lang} />;
     case "choices":
     case "learned":
