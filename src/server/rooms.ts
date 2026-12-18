@@ -12,6 +12,7 @@ import { realOrg } from "./demo";
 import { filterMessage, overLimit, type Risk } from "./room-filter";
 import { getFile, putFile } from "./files";
 import { ensureTranslations, roomAi, tKey, translateFile } from "./room-translate";
+import { activeNdaPartners, badges, ndaState } from "./trust";
 
 /*
  * Missions and rooms: ONE place where companies work together (Javad 2026-12-15, "one platform, three modes").
@@ -220,7 +221,7 @@ export async function roomEvent(db: Db, type: string, subjectId: string | null, 
   }
 }
 
-async function systemLine(tx: DbOrTx, roomId: string, data: Record<string, unknown>, audience: "all" | Side = "all", toMemberId: string | null = null) {
+export async function systemLine(tx: DbOrTx, roomId: string, data: Record<string, unknown>, audience: "all" | Side = "all", toMemberId: string | null = null) {
   await tx.insert(roomMessages).values({ roomId, side: "system", authorKind: "system", body: String(data.event), shown: String(data.event), parts: [{ kind: "data", data }], audience, toMemberId });
   await tx.update(rooms).set({ lastMessageAt: new Date() }).where(eq(rooms.id, roomId));
 }
@@ -456,6 +457,11 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
   const offers = await db.select().from(roomOffers).where(eq(roomOffers.roomId, roomId)).orderBy(asc(roomOffers.priceEur));
   const [mission] = room.missionId ? await db.select().from(missions).where(eq(missions.id, room.missionId)) : [];
   const ownNames = v.side === "us" ? await namesForUs(db, room, members) : {};
+  // trust hub: the other side's level and score (never its name), confidential files behind the room NDA
+  const active = await activeNdaPartners(db, roomId);
+  const trust = await badges(db, { orgIds: v.side === "customer" ? [] : [room.orgId], partnerIds: v.side === "partner" ? [] : members.flatMap((m) => (m.side === "partner" && m.partnerId ? [m.partnerId] : [])) });
+  const trustOf = (m: Member | undefined) => (!m || m.side === "us" || m.side === v.side ? null : m.side === "customer" ? trust.get(`org:${room.orgId}`) ?? null : m.partnerId ? trust.get(`partner:${m.partnerId}`) ?? null : null);
+  const ndas = await ndaState(db, roomId, v.side === "partner" ? { side: "partner", partnerId: v.partnerId } : v.side === "customer" ? { side: "customer", orgId: v.orgId } : { side: "us" });
   const who = (m: Member | undefined) => {
     if (!m) return { label: "system", key: "system" };
     if (v.side === "us") return { label: ownNames[m.id] ?? m.alias, key: m.side };
@@ -481,7 +487,8 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
     // the reader's language: the stored translation, or a note that it is coming (own words are never translated)
     const foreign = Boolean(reader && m.lang && m.lang !== reader && !own && m.side !== "system");
     const tr = foreign ? m.translations[tKey(field, reader!)] : undefined;
-    const filePart = m.parts.find((p) => p.kind === "file") as { file?: { name: string; type: string; size: number; copies?: Record<string, string> } } | undefined;
+    const filePart = m.parts.find((p) => p.kind === "file") as { file?: { name: string; type: string; size: number; copies?: Record<string, string>; confidential?: boolean } } | undefined;
+    const locked = lockedFor(m, v, members, active);
     return {
       id: m.id,
       side: m.side,
@@ -495,7 +502,7 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
       check: Boolean(tr && m.translations[`!${tKey(field, reader!)}`]),
       untranslated: foreign && tr === undefined ? { field, text: original, translations: m.translations } : null,
       drafted: m.parts.some((p) => p.kind === "data" && (p as { data?: { drafted?: boolean } }).data?.drafted),
-      file: filePart?.file ? { name: filePart.file.name, type: filePart.file.type, size: filePart.file.size, url: `/api/rooms/files/${m.id}`, copies: Object.keys(filePart.file.copies ?? {}) } : null,
+      file: filePart?.file ? { name: filePart.file.name, type: filePart.file.type, size: filePart.file.size, url: locked ? null : `/api/rooms/files/${m.id}`, copies: locked ? [] : Object.keys(filePart.file.copies ?? {}), confidential: Boolean(filePart.file.confidential), locked } : null,
       shownOther: v.side === "us" && m.shown !== m.body ? m.shown : null,
       data: ((d) => (d && m === opening && needTr ? { ...d, need: needTr } : d))((m.parts.find((p) => p.kind === "data") as { data?: Record<string, unknown> } | undefined)?.data ?? null),
       status: m.status,
@@ -516,12 +523,17 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
     mission: mission ? { id: mission.id, need: needTr ?? mission.need, status: v.side === "partner" ? null : mission.status, maxPriceEur: v.side === "partner" ? null : mission.maxPriceEur, byDate: mission.byDate?.toISOString() ?? null, chosenRoomId: v.side === "partner" ? null : mission.chosenRoomId } : null,
     members: members
       .filter((m) => v.side !== "partner" || m.side !== "partner" || m.id === me.id)
-      .map((m) => ({ id: m.id, side: m.side, kind: m.kind, status: m.status, label: who(m).label })),
+      .map((m) => ({ id: m.id, side: m.side, kind: m.kind, status: m.status, label: who(m).label, trust: trustOf(m) })),
     suppliers: v.side === "partner" ? [] : supplierMembers.map((m) => ({ id: m.id, label: who(m).label, status: m.status })),
+    // the room NDA: one per supplier (the customer and our team see all, a supplier its own)
+    nda: (v.side === "partner" ? supplierMembers.filter((m) => m.id === me.id) : supplierMembers.filter((m) => m.status !== "left")).map((m) => {
+      const n = ndas.find((x) => x.partnerId === m.partnerId);
+      return { memberId: m.id, label: who(m).label, status: n?.status ?? "none", customerSigned: n?.customerSigned ?? false, partnerSigned: n?.partnerSigned ?? false };
+    }),
     offers: offersFor.map((o) => {
       const m = msgs.find((x) => x.id === o.messageId);
       const tr = reader && m?.lang && m.lang !== reader && v.side !== "partner" ? m.translations[tKey("shown", reader)] : undefined;
-      return { id: o.id, label: who(members.find((x) => x.id === o.memberId)).label, priceEur: o.priceEur, basis: o.basis, days: o.days, scope: tr ?? o.scope, status: o.status, overBudget: mission?.maxPriceEur != null && o.priceEur > mission.maxPriceEur };
+      return { id: o.id, trust: trustOf(members.find((x) => x.id === o.memberId)), label: who(members.find((x) => x.id === o.memberId)).label, priceEur: o.priceEur, basis: o.basis, days: o.days, scope: tr ?? o.scope, status: o.status, overBudget: mission?.maxPriceEur != null && o.priceEur > mission.maxPriceEur };
     }),
     deal: await (async () => {
       const d = room.kind === "direct" ? await dealOf(db, room) : null;
@@ -628,7 +640,7 @@ export const ROOM_FILE_MAX = 8 * 1024 * 1024;
  * A member shares a file. Our filter cannot edit a file, so every file from a customer or a supplier waits for our
  * team (contacts and names inside it) before the other side gets it; the reader can then ask for a translated copy.
  */
-export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, file: { name: string; type: string; bytes: Uint8Array }, opts: { lang?: string; toMemberId?: string | null } = {}) {
+export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, file: { name: string; type: string; bytes: Uint8Array }, opts: { lang?: string; toMemberId?: string | null; confidential?: boolean } = {}) {
   if (!file.bytes.byteLength) throw new AppError(400, "empty", "empty file");
   if (file.bytes.byteLength > ROOM_FILE_MAX) throw new AppError(413, "too_large", "file over 8 MB");
   const fileName = file.name.replace(/[\\/\r\n"]/g, "_").slice(0, 160) || "file";
@@ -643,27 +655,39 @@ export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, 
     const lang = langOk(opts.lang) ?? (await langsOf(tx, room, [me]))[me.id];
     const [row] = await tx
       .insert(roomMessages)
-      .values({ roomId, memberId: me.id, side: v.side, authorName: v.name, toMemberId: opts.toMemberId ?? null, body: fileName, shown: f.shown, parts: [{ kind: "file", file: { key, name: fileName, type: file.type || "application/octet-stream", size: file.bytes.byteLength, copies: {} } }], status: held ? "held" : "delivered", risk, lang })
+      .values({ roomId, memberId: me.id, side: v.side, authorName: v.name, toMemberId: opts.toMemberId ?? null, body: fileName, shown: f.shown, parts: [{ kind: "file", file: { key, name: fileName, type: file.type || "application/octet-stream", size: file.bytes.byteLength, copies: {}, ...(opts.confidential ? { confidential: true } : {}) } }], status: held ? "held" : "delivered", risk, lang })
       .returning();
     await tx.update(roomMembers).set({ lastReadAt: new Date(), ...(me.status === "invited" ? { status: "active" } : {}) }).where(eq(roomMembers.id, me.id));
     await tx.update(rooms).set({ lastMessageAt: new Date() }).where(eq(rooms.id, roomId));
     if (held) await emit(tx, actor, "room.held", { type: "room_message", id: row.id }, { roomId, side: v.side, risk, text: `File: ${fileName}`, title: room.title });
     else await emit(tx, actor, "room.message", { type: "room_message", id: row.id }, { roomId, side: v.side, title: room.title, file: true });
-    await audit(tx, actor, "room.file", { type: "room_message", id: row.id }, null, { roomId, name: fileName, size: file.bytes.byteLength, status: row.status });
+    await audit(tx, actor, "room.file", { type: "room_message", id: row.id }, null, { roomId, name: fileName, size: file.bytes.byteLength, status: row.status, confidential: Boolean(opts.confidential) });
     return row;
   });
 }
 
-type FilePart = { kind: "file"; file: { key: string; name: string; type: string; size: number; copies?: Record<string, string> } };
+type FilePart = { kind: "file"; file: { key: string; name: string; type: string; size: number; copies?: Record<string, string>; confidential?: boolean } };
 const filePartOf = (m: Msg) => m.parts.find((p) => p.kind === "file") as FilePart | undefined;
+
+/**
+ * A confidential file opens for the other side only after the NDA between the company and that supplier is active.
+ * The author's own side and our team always see it.
+ */
+function lockedFor(m: Msg, v: Viewer, members: Member[], active: Set<string>) {
+  const part = filePartOf(m);
+  if (!part?.file.confidential || v.side === "us" || m.side === v.side || m.side === "us") return false;
+  const partnerId = v.side === "partner" ? v.partnerId : members.find((x) => x.id === m.memberId)?.partnerId;
+  return !partnerId || !active.has(partnerId);
+}
 
 /** A file the viewer may open: the original, or (with `lang`) its translated copy when one was made. */
 export async function roomFile(db: DbOrTx, messageId: string, v: Viewer, lang?: string | null) {
   const [m] = await db.select().from(roomMessages).where(eq(roomMessages.id, messageId));
   const part = m && filePartOf(m);
   if (!m || !part) throw notFound("file");
-  const { me } = await memberOf(db, m.roomId, v);
+  const { me, members } = await memberOf(db, m.roomId, v);
   if (!canSee(m, v, me)) throw notFound("file");
+  if (lockedFor(m, v, members, await activeNdaPartners(db, m.roomId))) throw new AppError(403, "nda_required", "this file opens after both sides signed the NDA");
   const copy = lang ? part.file.copies?.[lang] : undefined;
   if (lang && !copy) throw notFound("file");
   const base = part.file.name.replace(/\.[^.]+$/, "");

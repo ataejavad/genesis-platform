@@ -7,7 +7,7 @@ export default defineConfig({
     globalSetup: ["./tests/global-setup.ts"],
     fileParallelism: false,
     // no calls to the EU VIES service or the radar's news feeds from tests (tests pass their own fetch / feed)
-    env: { VIES_DISABLED: "1", NEWS_FEED_PROVIDER: "mock" },
+    env: { VIES_DISABLED: "1", NEWS_FEED_PROVIDER: "mock", COMPANY_REGISTRY_PROVIDER: "none" },
     // next build copies the repo into .next/standalone; never run those copies
     exclude: ["**/node_modules/**", ".next/**"],
   },
