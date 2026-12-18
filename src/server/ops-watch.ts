@@ -17,6 +17,7 @@ import { usageWatch } from "./usage-watch";
 import { EVAL_MIN, lastEvals } from "./evals";
 import { networkBoard } from "./persona-network";
 import { MARKETPLACE_WATCH, marketplaceStuck } from "./marketplace";
+import { whiteLabelStuck } from "./offerings";
 import { realPeopleOnFreeModel } from "./chat-model";
 import { brokenConnections } from "./brain";
 import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
@@ -187,6 +188,8 @@ export async function opsWatch(db: Db, now = new Date()) {
   // Trust hub: uploads read within a working day; documents about to run out (the badge drops without a new one)
   for (const r of await staleReviews(db, now)) items.push({ key: `trust_review:${r.id}`, kind: "request", text: `${r.org ?? r.partner} sent a ${r.kind} document ${age(now, r.at)}h ago for the verified badge (promise: 1 working day). To do: read it and accept or reject in Cockpit › Trust hub`, link: "/cockpit/trust" });
   for (const d of await expiringDocuments(db, now)) items.push({ key: `trust_expiring:${d.id}`, kind: "supply", text: `${d.who}'s ${d.kind} document runs out on ${d.expiresAt.toISOString().slice(0, 10)} and no new one was sent; their badge drops then. To do: ask them to upload the new one (their trust page shows the warning too)`, link: "/cockpit/trust" });
+  // 12. Supplier packages: a white-label draft waits for our check longer than the promise (1 working day).
+  for (const w of await whiteLabelStuck(db, now)) items.push({ key: `wl_review:${w.id}`, kind: "approval", text: `The supplier package "${w.title}" waits ${age(now, w.at)}h for our check (promise: 1 working day). To do: publish or reject it`, link: "/cockpit/supplier-packages" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));

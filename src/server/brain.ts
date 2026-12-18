@@ -1,3 +1,4 @@
+import type { PackCard } from "./offerings";
 import { createHmac, randomBytes } from "node:crypto";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -222,7 +223,9 @@ export type BrainCard =
   | { type: "choices"; options: string[] }
   | { type: "learned"; data: Learned[] }
   | { type: "fresh"; data: { id: string; title: string; area: string }[] }
-  | { type: "persona"; data: PersonaPanel & { href: string } };
+  | { type: "persona"; data: PersonaPanel & { href: string } }
+  // package cards made with the Persona (2026-12-17): confirm or remove each one in the chat
+  | PackCard;
 
 export type BuildStep = "site" | "sell" | "customers" | "size" | "sites";
 export type Side = "portal" | "partner";

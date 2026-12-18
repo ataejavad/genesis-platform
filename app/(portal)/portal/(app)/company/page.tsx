@@ -8,6 +8,8 @@ import { intakesOf, suggestionsOf } from "@/server/persona-intake";
 import { publicSide } from "@/server/persona-public";
 import { AskPersona, ClaimButton, FeedBox, KeepAll, ModuleAsk, PublishBox, SuggestionButtons, TaskButtons } from "@/ui/portal/CompanyFile";
 import { PageHead } from "@/ui/Shell";
+import { offeringsOf } from "@/server/offerings";
+import { PackagesSection } from "@/ui/portal/PackagesSection";
 import { brainCopy } from "@/config/brain-copy";
 import { canSee, connectionsOf, factsFor, linkedRecords, workPatterns } from "@/server/brain";
 import { ConnectionsPanel, VisibilitySelect } from "@/ui/portal/BrainPanels";
@@ -30,6 +32,7 @@ export default async function CompanyFilePage({ searchParams }: { searchParams: 
   const db = getDb();
   const f = await companyFile(db, { type: "user", id: user.id }, org.id, lang);
   const [suggestions, intakes, outside, linked, work, conns, publicFacts] = await Promise.all([suggestionsOf(db, org.id), intakesOf(db, org.id, 5), publicSide(db, org.id), linkedRecords(db, { orgId: org.id }), workPatterns(db, { orgId: org.id }), connectionsOf(db, org.id), factsFor(db, org.id, "outside")]);
+  const packages = tab === "face" ? await offeringsOf(db, org.id) : [];
   // managers see "managers only" facts; everyone else in the company does not (4 visibility levels)
   const viewer = role === "owner" ? "manager" : "member";
   const brand = process.env.SITE_NAME ?? "Legend Partner";
@@ -69,6 +72,8 @@ export default async function CompanyFilePage({ searchParams }: { searchParams: 
               <div className="item small" key={x.id}><span>{areaDef(x.area)?.icon ?? "•"}</span><span className="grow">{x.title}{x.detail ? <span className="muted"> · {x.detail}</span> : null}</span><VisibilitySelect id={x.id} value={x.visibility} lang={lang} side="portal" /></div>
             )) : <div className="small muted">{b.face.none}</div>}
           </div>
+
+          <PackagesSection rows={packages} lang={lang} side="portal" supplier={false} />
         </>
       )}
 

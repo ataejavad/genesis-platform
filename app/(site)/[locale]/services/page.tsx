@@ -1,3 +1,4 @@
+import { whiteLabelProducts } from "@/ui/site/white-label";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { servicesCopy } from "@/config/services-copy";
@@ -29,7 +30,7 @@ export default async function Services({ params }: { params: Promise<{ locale: s
           <p className="lede">{s.sub}</p>
           <h2 className="big" id="solutions" style={{ marginTop: 40 }}>{s.groupA}</h2>
           <p className="lede">{s.groupASub}</p>
-          <Groups s={st} locale={locale} />
+          <Groups s={st} locale={locale} extra={await whiteLabelProducts()} />
           <p style={{ marginTop: 24 }}><Link className="lp-btn line sm" href={`/${locale}/transformation#custom`}>{cs.chat} →</Link></p>
         </div>
       </section>

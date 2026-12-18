@@ -62,6 +62,12 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { area?: string; outcome?: string; industry?: string; count?: number };
     await sendAlert(deps.adminChat, [`📦 ${p.count} similar dedicated requests (${p.industry}, ${p.area} → ${p.outcome}): make it a catalogue product`], "/cockpit/custom#patterns");
   }
+  // Supplier packages (2026-12-17): a supplier confirmed a package; it waits for our check before it is listed white-label.
+  if (deps.adminChat && event.type === "white_label.drafted") {
+    const p = event.payload as { supplier?: string; title?: string; group?: string; priceEur?: number; monthlyEur?: number; leaks?: number; again?: boolean };
+    const price = p.monthlyEur ? `€${p.monthlyEur}/month` : p.priceEur ? `€${p.priceEur}` : "no price yet";
+    await sendAlert(deps.adminChat, [`📦 ${p.supplier} ${p.again ? "changed" : "confirmed"} a package "${p.title}" (${p.group}, our price ${price}${p.leaks ? `, ${p.leaks} brand mentions removed` : ""}): check and publish within 1 working day`], "/cockpit/supplier-packages");
+  }
   // Persona Marketplace: a company wants to be listed (your OK before it is public) or someone sent a request to a listing.
   if (deps.adminChat && event.type === "trust.document_submitted") {
     const p = event.payload as { company?: string; kind?: string };
@@ -74,6 +80,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   if (deps.adminChat && event.type === "marketplace.request_created") {
     const p = event.payload as { to?: string; via?: string; from?: string | null; own?: boolean };
     await sendAlert(deps.adminChat, [`⇄ New request to ${p.to}${p.from ? ` from ${p.from}` : ""} (${p.via === "mcp" ? "AI assistant" : p.via}): ${p.own ? "answer it" : "pass it on"} within 1 working day`], "/cockpit/marketplace");
+  }
+  // A company downloaded all its data: its right, and sometimes a sign it is moving on. Worth a check-in call.
+  if (deps.adminChat && event.type === "data.exported") {
+    const p = event.payload as { company?: string; part?: number; parts?: number };
+    if ((p.part ?? 1) === 1) await sendAlert(deps.adminChat, [`🗂️ ${p.company} downloaded all its data (Persona + records). Worth a check-in call`], "/cockpit/customers");
   }
   // Customer dashboard: a customer asked for something or answered an approval (target: reply within a working day).
   if (deps.adminChat && (event.type === "customer_request.created" || event.type === "customer_approval.decided")) {
