@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { advisorTurn } from "@/agents/portal-advisor";
 import { chatAi, hideDetails, peopleNames, unhide } from "@/server/chat-model";
+import { addOffering, confirmOffering, draftFromPersona, packTurn, PRICE_MODELS, removeOffering, setOfferingPublic, splitItems, updateOffering } from "@/server/offerings";
 import { type BrainResult, buildTurn, createPersonaKey, disconnect, factsFromText, learn, type LearnFact, revokePersonaKey, saveWebhook, VISIBILITIES, type Visibility, visibleLevels } from "@/server/brain";
 import { PORTAL_LANGS, portalCopy } from "@/config/portal-copy";
 import { brainCopy } from "@/config/brain-copy";
@@ -40,6 +41,12 @@ export async function sendMessage(threadId: string | null, text: string) {
   const lastBot = past.filter((m) => m.role === "assistant").at(-1)?.text;
   // "Build your Persona" (guided questions) first, then project material: an answer to "please write X here"
   const building = viewingAs ? null : await buildTurn(db, actorOf(user.id), org.id, lang, "portal", msg, lastBot);
+  // "Turn my services into packages": draft cards from the Persona, then one question at a time
+  const packing = building || viewingAs ? null : await packTurn(db, actorOf(user.id), org.id, lang, msg, lastBot);
+  if (packing) {
+    const saved = await saveTurn(db, org.id, user.id, threadId, msg, { text: packing.text, cards: packing.cards });
+    return { threadId: saved.threadId, text: packing.text, cards: packing.cards as Card[] };
+  }
   // "Find me a supplier …": the mission card (need prefilled, limits as chips, the customer presses Start)
   if (!building && !viewingAs && wantsMission(msg)) {
     const rc = roomCopy(lang);
@@ -395,5 +402,84 @@ export async function dropKey(id: string) {
   if (viewingAs) return false;
   await revokePersonaKey(getDb(), actorOf(user.id), org.id, id);
   revalidatePath("/portal/company");
+  return true;
+}
+
+/* ───────────── Packages made with the Persona (2026-12-17) ───────────── */
+
+function packageFields(f: FormData) {
+  const num = (k: string) => { const n = Number(String(f.get(k) ?? "").replace(/[^\d]/g, "")); return n > 0 ? n : null; };
+  return {
+    title: String(f.get("title") ?? "").trim(),
+    includes: splitItems(String(f.get("includes") ?? "")),
+    outcome: String(f.get("outcome") ?? "").trim() || null,
+    forWhom: String(f.get("forWhom") ?? "").trim() || null,
+    priceModel: (PRICE_MODELS as readonly string[]).includes(String(f.get("priceModel"))) ? (String(f.get("priceModel")) as (typeof PRICE_MODELS)[number]) : "fixed",
+    priceEur: num("priceEur"),
+    deliveryDays: num("deliveryDays"),
+  };
+}
+
+async function owner() {
+  const { user, org, viewingAs } = await requireCustomer();
+  return viewingAs ? null : { actor: actorOf(user.id), orgId: org.id };
+}
+const done = () => revalidatePath("/portal/company");
+
+export async function confirmPackage(id: string) {
+  const m = await owner();
+  if (!m) return false;
+  try {
+    await confirmOffering(getDb(), m.actor, m.orgId, id);
+  } catch (err) {
+    if (err instanceof AppError) return false;
+    throw err;
+  }
+  done();
+  return true;
+}
+
+export async function removePackage(id: string) {
+  const m = await owner();
+  if (!m) return false;
+  await removeOffering(getDb(), m.actor, m.orgId, id);
+  done();
+  return true;
+}
+
+export async function setPackagePublic(id: string, on: boolean) {
+  const m = await owner();
+  if (!m) return false;
+  try {
+    await setOfferingPublic(getDb(), m.actor, m.orgId, id, on);
+  } catch (err) {
+    if (err instanceof AppError) return false;
+    throw err;
+  }
+  done();
+  return true;
+}
+
+export async function makePackages() {
+  const m = await owner();
+  if (!m) return 0;
+  const { lang } = await requireCustomer();
+  const made = await draftFromPersona(getDb(), m.actor, m.orgId, lang);
+  done();
+  return made.length;
+}
+
+export async function savePackage(id: string | null, f: FormData) {
+  const m = await owner();
+  if (!m) return false;
+  const { lang } = await requireCustomer();
+  try {
+    if (id) await updateOffering(getDb(), m.actor, m.orgId, id, packageFields(f));
+    else await addOffering(getDb(), m.actor, m.orgId, lang, packageFields(f), "persona-page");
+  } catch (err) {
+    if (err instanceof AppError || (err instanceof Error && err.name === "ZodError")) return false;
+    throw err;
+  }
+  done();
   return true;
 }

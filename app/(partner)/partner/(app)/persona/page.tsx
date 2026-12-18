@@ -8,6 +8,8 @@ import { suggestionsOf } from "@/server/persona-intake";
 import { BrainCardView } from "@/ui/portal/BrainCards";
 import { ConnectionsPanel, VisibilitySelect } from "@/ui/portal/BrainPanels";
 import { PageHead } from "@/ui/Shell";
+import { offeringsOf } from "@/server/offerings";
+import { PackagesSection } from "@/ui/portal/PackagesSection";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ export default async function PartnerPersona({ searchParams }: { searchParams: P
   const orgId = partner.orgId;
   if (!orgId) return <main><PageHead title="🧠 Persona" sub={b.tabs.opsSub} /></main>;
   const [panel, fresh, facts, publicFacts, linked, work, conns, services] = await Promise.all([personaPanel(db, orgId, lang), suggestionsOf(db, orgId), factsFor(db, orgId, "manager"), factsFor(db, orgId, "outside"), linkedRecords(db, { orgId, partnerId: partner.id }), workPatterns(db, { orgId, partnerId: partner.id }), connectionsOf(db, orgId), servicesFor(db, partner.id)]);
+  const packages = tab === "face" ? await offeringsOf(db, orgId) : [];
   return (
     <main className="stack" style={{ maxWidth: 960 }}>
       <PageHead title="🧠 Persona" sub={tab === "ops" ? b.tabs.opsSub : b.face.partnerSub} />
@@ -44,6 +47,8 @@ export default async function PartnerPersona({ searchParams }: { searchParams: P
               <div className="item small" key={x.id}><span>{areaDef(x.area)?.icon ?? "•"}</span><span className="grow">{x.title}</span><VisibilitySelect id={x.id} value={x.visibility} lang={lang} side="partner" /></div>
             )) : <div className="small muted">{b.face.none}</div>}
           </div>
+
+          <PackagesSection rows={packages} lang={lang} side="partner" supplier />
         </>
       ) : (
         <>

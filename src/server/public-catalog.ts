@@ -4,6 +4,7 @@ import { BRAND } from "@/mock/data";
 import { pick } from "@/mock/site";
 import { getCatalog } from "./catalog";
 import { notFound } from "./errors";
+import { findPackages } from "./offerings";
 import { listPackages, listProtocols } from "./projects";
 
 /*
@@ -16,7 +17,7 @@ const base = () => process.env.APP_URL ?? "";
 const localeFor = (locale?: string) => (locale && locale in LOCALES ? locale : "en-gb");
 
 export async function publicOfferings(db: Db) {
-  const [packages, protocols] = await Promise.all([listPackages(db), listProtocols(db)]);
+  const [packages, protocols, cards] = await Promise.all([listPackages(db), listProtocols(db), findPackages(db, base(), BRAND)]);
   const criteria = (code: string) => protocols.find((p) => p.protocol.code === code)?.approved?.criteria.filter((c) => c.mandatory).map((c) => c.text) ?? [];
   return {
     provider: BRAND,
@@ -30,6 +31,8 @@ export async function publicOfferings(db: Db) {
       guaranteed: p.tasks.flatMap((t) => criteria(t.protocol)),
       order: { method: "POST", url: `${base()}/api/v1/orders`, body: { packageSlug: p.slug, company: "…", email: "…", country: "IT" } },
     })),
+    // packages from our partners, sold and guaranteed by us (white-label, after our check): agent-readable package cards
+    packages: cards,
   };
 }
 
