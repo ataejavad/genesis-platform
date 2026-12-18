@@ -47,7 +47,7 @@ export default async function InvestorsPage({ params }: Props) {
             <a className="lp-btn or" href="#ways">{c.hero.cta} →</a>
             <a className="lp-btn ghost" href="#how">{c.menu.how}</a>
           </div>
-          <p className="iv-stage">{c.hero.stage}</p>
+          <dl className="iv-facts">{c.hero.facts.map((f) => <div key={f.k}><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
         </div>
       </section>
 
@@ -149,7 +149,7 @@ export default async function InvestorsPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="lp-sec" id="legal">
+      <section className="lp-sec" id="legal" style={{ paddingBlock: 40 }}>
         <div className="lp-wrap">
           <p className="iv-legal"><b>{c.legal.title}</b>{c.legal.body}</p>
         </div>

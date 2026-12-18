@@ -2,6 +2,12 @@
 .iv-hero { padding-bottom: 64px; }
 .iv-hero h1 { max-width: 20ch; }
 .iv-hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.iv-facts { margin: 40px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--ink-3); }
+.iv-facts > div { padding: 18px 20px 0 0; border-inline-start: 1px solid var(--ink-3); padding-inline: 20px; }
+.iv-facts > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.iv-facts dt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--or); margin-bottom: 6px; }
+:lang(fa) .iv-facts dt { letter-spacing: 0; }
+.iv-facts dd { margin: 0; color: var(--ink-fg); font-size: 15px; line-height: 1.5; }
 .iv-stage { margin: 28px 0 0; max-width: 70ch; font-size: 14px; color: var(--ink-muted); border-inline-start: 3px solid var(--or); padding-inline-start: 12px; line-height: 1.55; }
 
 .iv-flow { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--panel); }
@@ -55,7 +61,9 @@
 .iv-label { font-size: 14px; color: #5e636c; margin-top: 6px; }
 
 .iv-legal { max-width: 80ch; font-size: 13px; color: var(--muted); line-height: 1.6; }
-.iv-legal b { display: block; color: var(--fg); margin-bottom: 4px; font-size: 14px; }
+.iv-legal { border-top: 1px solid var(--line); padding-top: 20px; }
+.iv-legal b { display: block; color: var(--fg); margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+:lang(fa) .iv-legal b { letter-spacing: 0; }
 
 @media (max-width: 1080px) {
   .iv-flow { grid-template-columns: 1fr 1fr; }
@@ -64,10 +72,14 @@
   .iv-flow li::after { display: none; }
   .iv-road, .iv-ways { grid-template-columns: 1fr 1fr; }
   .iv-two { grid-template-columns: 1fr; gap: 32px; }
+  .iv-facts { grid-template-columns: 1fr 1fr; row-gap: 18px; }
+  .iv-facts > div:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
 }
 @media (max-width: 720px) {
   .iv-flow, .iv-road, .iv-ways { grid-template-columns: 1fr; }
   .iv-flow li { border-inline-start: 0; border-top: 1px solid var(--line); }
   .iv-flow li:first-child { border-top: 0; }
   .iv-kpis b { font-size: 32px; }
+  .iv-facts { grid-template-columns: 1fr; }
+  .iv-facts > div { border-inline-start: 0; padding-inline-start: 0; }
 }

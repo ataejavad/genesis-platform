@@ -28,7 +28,7 @@ describe("investors page copy (phase A: information, no offer)", () => {
       expect(c.intake.consent).toContain("{brand}");
       expect(c.legal.body.length).toBeGreaterThan(150);
     }
-    expect(investorsCopy("fa").meta.title).toBe("سرمایه‌گذاران");
+    expect(investorsCopy("fa").meta.title).toBe("روابط سرمایه‌گذاران");
   });
 
   it("never names an amount, price, valuation or percentage (no offer of securities)", () => {
