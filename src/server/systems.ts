@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
 import { appsKpi } from "./custom-apps";
+import { sharingKpi } from "./sharing";
 import { futureKpi } from "./future";
 import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
@@ -120,6 +121,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   apps: async ({ db, now }) => {
     const k = await appsKpi(db, now);
     return `${k.live} apps live (${k.used30} opened in 30 days), ${k.waiting} being built or tested`;
+  },
+  sharing: async ({ db, now }) => {
+    const k = await sharingKpi(db, now);
+    return `${k.active} data accesses open (${k.companies} companies, ${k.total} given, ${k.opened} opened by the provider)`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));

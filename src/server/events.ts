@@ -139,7 +139,10 @@ export type EventType =
   | "app.created"
   | "app.live"
   | "app.status_changed"
-  | "app.supplier_changed";
+  | "app.supplier_changed"
+  | "access.granted"
+  | "access.first_view"
+  | "access.revoked";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(
