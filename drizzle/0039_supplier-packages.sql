@@ -1,4 +1,6 @@
-CREATE TABLE "offerings" (
+-- Preview builds share the production database, so an earlier version of this branch may already have created
+-- these tables (as 0038/0039 under other names): every step is safe to run twice.
+CREATE TABLE IF NOT EXISTS "offerings" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"org_id" uuid NOT NULL,
 	"partner_id" uuid,
@@ -24,7 +26,7 @@ CREATE TABLE "offerings" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "white_label_items" (
+CREATE TABLE IF NOT EXISTS "white_label_items" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"offering_id" uuid NOT NULL,
 	"partner_id" uuid NOT NULL,
@@ -53,13 +55,13 @@ CREATE TABLE "white_label_items" (
 	CONSTRAINT "white_label_items_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
-ALTER TABLE "orders" ADD COLUMN "monthly_eur" integer;--> statement-breakpoint
-ALTER TABLE "orders" ADD COLUMN "item_slug" text;--> statement-breakpoint
-ALTER TABLE "offerings" ADD CONSTRAINT "offerings_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "offerings" ADD CONSTRAINT "offerings_partner_id_partners_id_fk" FOREIGN KEY ("partner_id") REFERENCES "public"."partners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "white_label_items" ADD CONSTRAINT "white_label_items_offering_id_offerings_id_fk" FOREIGN KEY ("offering_id") REFERENCES "public"."offerings"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "white_label_items" ADD CONSTRAINT "white_label_items_partner_id_partners_id_fk" FOREIGN KEY ("partner_id") REFERENCES "public"."partners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "offerings_org_idx" ON "offerings" USING btree ("org_id","status");--> statement-breakpoint
-CREATE INDEX "offerings_side_idx" ON "offerings" USING btree ("side","status");--> statement-breakpoint
-CREATE UNIQUE INDEX "white_label_items_offering_idx" ON "white_label_items" USING btree ("offering_id");--> statement-breakpoint
-CREATE INDEX "white_label_items_status_idx" ON "white_label_items" USING btree ("status");
+ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "monthly_eur" integer;--> statement-breakpoint
+ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "item_slug" text;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "offerings" ADD CONSTRAINT "offerings_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "offerings" ADD CONSTRAINT "offerings_partner_id_partners_id_fk" FOREIGN KEY ("partner_id") REFERENCES "public"."partners"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "white_label_items" ADD CONSTRAINT "white_label_items_offering_id_offerings_id_fk" FOREIGN KEY ("offering_id") REFERENCES "public"."offerings"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "white_label_items" ADD CONSTRAINT "white_label_items_partner_id_partners_id_fk" FOREIGN KEY ("partner_id") REFERENCES "public"."partners"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "offerings_org_idx" ON "offerings" USING btree ("org_id","status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "offerings_side_idx" ON "offerings" USING btree ("side","status");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "white_label_items_offering_idx" ON "white_label_items" USING btree ("offering_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "white_label_items_status_idx" ON "white_label_items" USING btree ("status");
