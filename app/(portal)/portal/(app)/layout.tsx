@@ -1,5 +1,6 @@
 import { trustCopy } from "@/config/trust-copy";
 import { appsCopy } from "@/config/apps-copy";
+import { sharingCopy } from "@/config/sharing-copy";
 import { portalCopy } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
@@ -25,6 +26,7 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: "/portal/trust", label: trustCopy(lang).nav, icon: "🛡️" },
     { href: "/portal/results", label: t.nav.results, icon: "📈" },
     { href: "/portal/apps", label: appsCopy(lang).nav, icon: "🧩" },
+    { href: "/portal/share", label: sharingCopy(lang).nav, icon: "🔗" },
     { href: "/portal/services", label: t.nav.services, icon: "✅" },
     { href: "/portal/requests", label: t.nav.requests, icon: "📨", count: requests.filter((r) => r.status !== "done").length },
     { href: "/portal/billing", label: t.nav.billing, icon: "🧾" },

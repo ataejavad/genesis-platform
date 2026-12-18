@@ -2482,3 +2482,86 @@ export const whiteLabelItems = pgTable(
   },
   (t) => [uniqueIndex("white_label_items_offering_idx").on(t.offeringId), index("white_label_items_status_idx").on(t.status)],
 );
+
+/* ───────────── One profile, shared with consent (Javad 2026-12-17) ───────────── */
+// Outside providers a company works with (a finance firm that analyses its accounts, a bank, an insurer, a buyer's
+// supplier portal …). DATA ROWS, never code: the team lists common ones in Cockpit › Data sharing with what they
+// usually need; a company can name any other provider for itself (status private: only that company sees it).
+export const platforms = pgTable(
+  "platforms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    // finance | bank | insurance | consultant | software | buyer_portal | tender | directory | marketplace | public_admin | other
+    kind: text("kind").notNull().default("other"),
+    // ISO country it serves, null = international
+    country: text("country"),
+    website: text("website"),
+    // what it usually needs (pre-ticked when a company shares with it): profile field keys, document kinds, Persona areas
+    fields: jsonb("fields").$type<string[]>().notNull().default([]),
+    docs: jsonb("docs").$type<string[]>().notNull().default([]),
+    areas: jsonb("areas").$type<string[]>().notNull().default([]),
+    note: text("note"),
+    // listed (every company can pick it) | private (named by one company, only it sees it) | hidden
+    status: text("status").notNull().default("listed"),
+    ownerOrgId: uuid("owner_org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("platforms_status_idx").on(t.status)],
+);
+
+// A company's yes: "this provider may read THIS part of my Persona until this date". The provider opens it with a
+// private link (a page for people, JSON for its software or AI agent); no account with us, no files sent by hand.
+// Only the token's hash is stored. Revocable at any time; every opening is logged and shown to the company.
+export const accessGrants = pgTable(
+  "access_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    platformId: uuid("platform_id").notNull().references(() => platforms.id, { onDelete: "cascade" }),
+    // why (in the company's words), shown to the provider
+    purpose: text("purpose"),
+    // the scope the company ticked: profile fields, document kinds, its own workspace files, Persona areas
+    fields: jsonb("fields").$type<string[]>().notNull().default([]),
+    docs: jsonb("docs").$type<string[]>().notNull().default([]),
+    fileIds: jsonb("file_ids").$type<string[]>().notNull().default([]),
+    areas: jsonb("areas").$type<string[]>().notNull().default([]),
+    // where we emailed the link, when the company asked us to
+    recipientEmail: text("recipient_email"),
+    // language of the page the provider sees (the company's language)
+    locale: text("locale").notNull().default("en"),
+    tokenHash: text("token_hash").notNull().unique(),
+    tokenPrefix: text("token_prefix").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    views: integer("views").notNull().default(0),
+    firstViewedAt: timestamp("first_viewed_at", { withTimezone: true }),
+    lastViewedAt: timestamp("last_viewed_at", { withTimezone: true }),
+    // the Persona fact that records this relation (deals › platform)
+    factId: uuid("fact_id"),
+    // who gave the yes
+    grantedBy: text("granted_by").notNull(),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("access_grants_org_idx").on(t.orgId, t.createdAt), index("access_grants_platform_idx").on(t.platformId)],
+);
+
+// Every time a provider opened what was shared: the page, the JSON or one file. No IP addresses are kept.
+export const accessLog = pgTable(
+  "access_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grantId: uuid("grant_id").notNull().references(() => accessGrants.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // page | api | file | refused (expired or revoked link used)
+    what: text("what").notNull(),
+    detail: text("detail"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("access_log_grant_idx").on(t.grantId, t.at)],
+);

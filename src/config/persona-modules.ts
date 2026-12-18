@@ -36,7 +36,7 @@ export type AreaDef = {
 };
 
 export const AREAS: AreaDef[] = [
-  { id: "profile", icon: "🏢", apqc: "1.0 Vision & strategy", kinds: ["offer", "customer_type", "pain", "fact"], core: true,
+  { id: "profile", icon: "🏢", apqc: "1.0 Vision & strategy", kinds: ["offer", "customer_type", "pain", "fact", "identity"], core: true,
     name: { en: "Company profile", it: "Profilo aziendale", de: "Firmenprofil", fa: "مشخصات شرکت" },
     empty: { en: "What you offer, to whom, and where it hurts.", it: "Cosa offrite, a chi e dove fa male.", de: "Was Sie anbieten, wem, und wo es weh tut.", fa: "چه می‌فروشید، به چه کسی، و کجا درد دارد." } },
   { id: "people", icon: "👥", apqc: "7.0 Human capital", kinds: ["role"], core: true,
@@ -48,7 +48,7 @@ export const AREAS: AreaDef[] = [
   { id: "money", icon: "💶", apqc: "9.0 Financial resources", kinds: ["cost", "revenue"], core: true,
     name: { en: "Recurring costs", it: "Costi ricorrenti", de: "Laufende Kosten", fa: "هزینه‌های تکراری" },
     empty: { en: "What you pay every month or year.", it: "Cosa pagate ogni mese o anno.", de: "Was Sie monatlich oder jährlich zahlen.", fa: "هر ماه یا هر سال چه می‌پردازید." } },
-  { id: "contracts", icon: "📝", apqc: "11.0 Risk & compliance", kinds: ["contract"], core: true,
+  { id: "contracts", icon: "📝", apqc: "11.0 Risk & compliance", kinds: ["contract", "document"], core: true,
     name: { en: "Contracts & renewals", it: "Contratti e rinnovi", de: "Verträge & Verlängerungen", fa: "قراردادها و تمدیدها" },
     empty: { en: "Your contracts, with the date to give notice. We remind you in time.", it: "I vostri contratti, con la data di disdetta. Vi avvisiamo in tempo.", de: "Ihre Verträge mit Kündigungsfrist. Wir erinnern Sie rechtzeitig.", fa: "قراردادهایتان با مهلت اعلام فسخ. به‌موقع یادآوری می‌کنیم." } },
   { id: "suppliers", icon: "🚚", apqc: "4.0 Supply chain", kinds: ["supplier"], core: true,
@@ -60,7 +60,7 @@ export const AREAS: AreaDef[] = [
   { id: "goals", icon: "🎯", apqc: "1.0 Vision & strategy", kinds: ["goal", "decision"], core: true,
     name: { en: "Goals & decisions", it: "Obiettivi e decisioni", de: "Ziele & Entscheidungen", fa: "هدف‌ها و تصمیم‌ها" },
     empty: { en: "Where you want to be, and what was decided.", it: "Dove volete arrivare e cosa è stato deciso.", de: "Wohin Sie wollen und was entschieden wurde.", fa: "می‌خواهید به کجا برسید و چه تصمیمی گرفته شد." } },
-  { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal", "need"], core: false,
+  { id: "deals", icon: "🤝", apqc: "12.0 External relationships", kinds: ["deal", "need", "platform"], core: false,
     name: { en: "Deals with other companies", it: "Accordi con altre aziende", de: "Geschäfte mit anderen Firmen", fa: "معامله با شرکت‌های دیگر" },
     empty: { en: "Later: offers your Persona receives and makes.", it: "In seguito: offerte ricevute e fatte dalla vostra Persona.", de: "Später: Angebote, die Ihre Persona erhält und macht.", fa: "بعداً: پیشنهادهایی که پرسونای شرکت شما می‌گیرد و می‌دهد." } },
 ];

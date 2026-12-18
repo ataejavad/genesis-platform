@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
 import { mediaKpi } from "./media";
 import { appsKpi } from "./custom-apps";
+import { sharingKpi } from "./sharing";
 import { futureKpi } from "./future";
 import { radarKpi } from "./radar";
 import { lastEvals } from "./evals";
@@ -128,6 +129,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [nda] = await db.select({ n: count() }).from(roomNdas).where(and(eq(roomNdas.status, "active"), realOrg(roomNdas.orgId)));
     const [w] = await db.select({ n: count() }).from(trustChecks).where(eq(trustChecks.status, "pending"));
     return `${n("verified")} verified, ${n("basic")} VAT only · ${nda?.n ?? 0} room NDAs active · ${w?.n ?? 0} documents to read`;
+  },
+  sharing: async ({ db, now }) => {
+    const k = await sharingKpi(db, now);
+    return `${k.active} data accesses open (${k.companies} companies, ${k.total} given, ${k.opened} opened by the provider)`;
   },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));

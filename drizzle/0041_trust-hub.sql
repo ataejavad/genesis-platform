@@ -1,5 +1,5 @@
 -- Preview builds share the production database, so an earlier version of this branch may already have created
--- these tables (as 0039_trust-hub): every step is safe to run twice.
+-- these tables (as 0039 or 0040_trust-hub): every step is safe to run twice.
 CREATE TABLE IF NOT EXISTS "room_ndas" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"room_id" uuid NOT NULL,

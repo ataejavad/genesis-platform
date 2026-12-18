@@ -8,7 +8,7 @@ import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
-import { rooms, trustProfiles } from "@/db/schema";
+import { rooms, trustProfiles, accessGrants, platforms } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { account, companyProfile, contracts, customRequests, deliveries, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
@@ -276,6 +276,13 @@ export async function notifyEvent(db: Db, e: Event) {
         const r = await partnerPerson(db, String(p.partnerId));
         if (r) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/partner?ask=files` }, e.id);
       } else for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "fileShared", { file: String(p.name ?? ""), note, link: `${appUrl()}/portal?ask=files` }, e.id);
+      return;
+    }
+    case "access.first_view": {
+      // a provider opened what the company shared with it for the first time: the company knows at once
+      const [g] = await db.select({ name: platforms.name, expiresAt: accessGrants.expiresAt }).from(accessGrants).innerJoin(platforms, eq(platforms.id, accessGrants.platformId)).where(eq(accessGrants.id, id!));
+      if (!g) return;
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "accessOpened", { provider: g.name, date: day(g.expiresAt, r.locale), link: `${appUrl()}/portal/share` }, e.id);
       return;
     }
     case "app.live": {

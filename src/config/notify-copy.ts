@@ -39,7 +39,9 @@ export type Template =
   | "roomNda"
   | "trustResult"
   | "roomInvite"
-  | "appLive";
+  | "appLive"
+  | "accessShared"
+  | "accessOpened";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -52,6 +54,8 @@ const it: T = {
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
   roomInvite: { subject: "Nuova richiesta di offerta: {room}", body: "Ciao {name},\n\nun'azienda cerca: «{room}». Se potete farlo, inviate la vostra offerta nella stanza (prezzo, tipo, giorni, cosa include). Il nome dell'azienda resta riservato, come il vostro.\n{link}" + sign },
   appLive: { subject: "È pronta: {app}", body: "Ciao {name},\n\n«{app}» è pronta per voi. La trovate in «Le mie app» e si apre con il vostro accesso di sempre. Se volete cambiare qualcosa, scriveteci in chat.\n{link}" + sign },
+  accessShared: { subject: "{from} condivide dei dati con voi", body: "Buongiorno,\n\n{from} vi dà accesso in sola lettura ai dati che vi servono per: {purpose}.\nIl link è privato e vale fino al {date}:\n{link}\n\nNon serve creare un account. Se non vi riguarda, ignorate questa email." + sign },
+  accessOpened: { subject: "{provider} ha aperto i dati condivisi", body: "Ciao {name},\n\n{provider} ha appena aperto i dati che avete condiviso (accesso valido fino al {date}). Nel registro vedete ogni apertura e potete interrompere l'accesso in ogni momento.\n{link}" + sign },
   customReceived: { subject: "Abbiamo ricevuto la vostra richiesta", body: "Buongiorno,\n\ngrazie per averci descritto il vostro problema:\n«{problem}»\n\nVi rispondiamo entro un giorno lavorativo ({due}) con il passo successivo: un'offerta di diagnosi a prezzo fisso, la soluzione in elenco che lo risolve già, oppure una spiegazione chiara se non rientra nel nostro ambito.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
@@ -89,6 +93,8 @@ const en: T = {
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
   roomInvite: { subject: "New request for offers: {room}", body: "Hi {name},\n\na company is looking for: \"{room}\". If you can do it, send your offer in the room (price, type, days, what is included). The company's name stays private, and so does yours.\n{link}" + sign },
   appLive: { subject: "Ready for you: {app}", body: "Hi {name},\n\n\"{app}\" is ready. You find it under \"My apps\" and it opens with your usual login. If you want anything changed, tell us in the chat.\n{link}" + sign },
+  accessShared: { subject: "{from} shares data with you", body: "Hello,\n\n{from} gives you read-only access to the data you need for: {purpose}.\nThe link is private and works until {date}:\n{link}\n\nNo account is needed. If this is not for you, ignore this email." + sign },
+  accessOpened: { subject: "{provider} opened the data you shared", body: "Hi {name},\n\n{provider} has just opened the data you shared (access valid until {date}). The access log shows every opening and you can stop access at any moment.\n{link}" + sign },
   customReceived: { subject: "We have received your request", body: "Hello,\n\nthank you for describing your problem:\n\"{problem}\"\n\nWe will answer within one working day ({due}) with the next step: a fixed-price diagnosis offer, the listed solution that already covers it, or a clear explanation if it is outside what we do.\n\nYou can add details by replying to this email." + sign },
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
@@ -126,6 +132,8 @@ const de: T = {
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
   roomInvite: { subject: "Neue Angebotsanfrage: {room}", body: "Hallo {name},\n\nein Unternehmen sucht: „{room}“. Wenn Sie das übernehmen können, senden Sie Ihr Angebot im Raum (Preis, Art, Tage, Leistungsumfang). Der Name des Unternehmens bleibt vertraulich, ebenso Ihrer.\n{link}" + sign },
   appLive: { subject: "Bereit für Sie: {app}", body: "Hallo {name},\n\n„{app}“ ist bereit. Sie finden es unter „Meine Apps“; es öffnet sich mit Ihrem gewohnten Login. Wenn Sie etwas geändert haben möchten, schreiben Sie uns im Chat.\n{link}" + sign },
+  accessShared: { subject: "{from} teilt Daten mit Ihnen", body: "Guten Tag,\n\n{from} gibt Ihnen Lesezugriff auf die Daten, die Sie brauchen für: {purpose}.\nDer Link ist privat und gilt bis {date}:\n{link}\n\nEin Konto ist nicht nötig. Falls Sie das nicht betrifft, ignorieren Sie diese E-Mail." + sign },
+  accessOpened: { subject: "{provider} hat die geteilten Daten geöffnet", body: "Hallo {name},\n\n{provider} hat soeben die von Ihnen geteilten Daten geöffnet (Zugriff gültig bis {date}). Im Protokoll sehen Sie jeden Zugriff und können ihn jederzeit beenden.\n{link}" + sign },
   customReceived: { subject: "Wir haben Ihre Anfrage erhalten", body: "Guten Tag,\n\nvielen Dank für die Beschreibung Ihres Problems:\n„{problem}“\n\nWir antworten innerhalb eines Werktags ({due}) mit dem nächsten Schritt: einem Angebot für eine Analyse zum Festpreis, der gelisteten Lösung, die es bereits abdeckt, oder einer klaren Begründung, falls es außerhalb unseres Leistungsbereichs liegt.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
@@ -163,6 +171,8 @@ const fa: T = {
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
   roomInvite: { subject: "درخواست پیشنهاد تازه: {room}", body: "سلام {name}،\n\nیک شرکت دنبال این است: «{room}». اگر از عهده‌اش برمی‌آیید، پیشنهادتان را در اتاق بفرستید (قیمت، نوع، تعداد روز، چه چیزهایی شامل است). نام شرکت محرمانه می‌ماند، نام شما هم.\n{link}" + sign },
   appLive: { subject: "آماده است: {app}", body: "سلام {name}،\n\n«{app}» برای شما آماده است. آن را در «برنامه‌های من» پیدا می‌کنید و با همان ورود همیشگی باز می‌شود. اگر تغییری می‌خواهید، در چت به ما بگویید.\n{link}" + sign },
+  accessShared: { subject: "{from} داده‌هایی را با شما به اشتراک گذاشته است", body: "سلام،\n\n{from} به شما دسترسی فقط‌خواندنی به داده‌هایی داده که برای این کار لازم دارید: {purpose}.\nلینک خصوصی است و تا {date} کار می‌کند:\n{link}\n\nبه حساب کاربری نیازی نیست. اگر این پیام به شما مربوط نیست، نادیده‌اش بگیرید." + sign },
+  accessOpened: { subject: "{provider} داده‌های اشتراکی را باز کرد", body: "سلام {name}،\n\n{provider} همین حالا داده‌هایی را که به اشتراک گذاشته بودید باز کرد (دسترسی معتبر تا {date}). در گزارش دسترسی‌ها هر بار باز شدن را می‌بینید و هر لحظه می‌توانید دسترسی را قطع کنید.\n{link}" + sign },
   customReceived: { subject: "درخواست شما را دریافت کردیم", body: "سلام،\n\nاز شرح مشکل‌تان سپاسگزاریم:\n«{problem}»\n\nظرف یک روز کاری ({due}) با گام بعدی پاسخ می‌دهیم: پیشنهاد ارزیابی با قیمت ثابت، راهکاری از فهرست که آن را حل می‌کند، یا توضیحی روشن اگر خارج از حوزه‌ی کار ما باشد.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
