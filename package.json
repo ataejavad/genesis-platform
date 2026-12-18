@@ -25,6 +25,7 @@
     "demo:partner": "tsx scripts/demo-partner.ts",
     "demo:delivery": "tsx scripts/demo-delivery.ts",
     "demo:apps": "tsx scripts/demo-apps.ts",
+    "demo:trust": "tsx scripts/demo-trust.ts",
     "audit:process": "tsx scripts/process-audit.ts"
   },
   "dependencies": {

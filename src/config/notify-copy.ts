@@ -36,6 +36,8 @@ export type Template =
   | "customReply"
   | "fileShared"
   | "roomMessage"
+  | "roomNda"
+  | "trustResult"
   | "roomInvite"
   | "appLive"
   | "accessShared"
@@ -47,6 +49,8 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  roomNda: { subject: "NDA da firmare: {room}", body: "Ciao {name},\n\nl'altra parte ha firmato l'accordo di riservatezza (NDA) nella stanza «{room}». Firmatelo con un clic per aprire i file riservati tra voi.\n{link}" + sign },
+  trustResult: { subject: "Verifica della vostra azienda: {result}", body: "Ciao {name},\n\n{result}.{note}\n\nLivello attuale: {level}. Tutti i dettagli:\n{link}" + sign },
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
   roomInvite: { subject: "Nuova richiesta di offerta: {room}", body: "Ciao {name},\n\nun'azienda cerca: «{room}». Se potete farlo, inviate la vostra offerta nella stanza (prezzo, tipo, giorni, cosa include). Il nome dell'azienda resta riservato, come il vostro.\n{link}" + sign },
   appLive: { subject: "È pronta: {app}", body: "Ciao {name},\n\n«{app}» è pronta per voi. La trovate in «Le mie app» e si apre con il vostro accesso di sempre. Se volete cambiare qualcosa, scriveteci in chat.\n{link}" + sign },
@@ -84,6 +88,8 @@ const it: T = {
 };
 
 const en: T = {
+  roomNda: { subject: "NDA to sign: {room}", body: "Hi {name},\n\nthe other side signed the confidentiality agreement (NDA) in the room \"{room}\". Sign it with one click to open confidential files between you.\n{link}" + sign },
+  trustResult: { subject: "Your company check: {result}", body: "Hi {name},\n\n{result}.{note}\n\nYour level now: {level}. All details:\n{link}" + sign },
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
   roomInvite: { subject: "New request for offers: {room}", body: "Hi {name},\n\na company is looking for: \"{room}\". If you can do it, send your offer in the room (price, type, days, what is included). The company's name stays private, and so does yours.\n{link}" + sign },
   appLive: { subject: "Ready for you: {app}", body: "Hi {name},\n\n\"{app}\" is ready. You find it under \"My apps\" and it opens with your usual login. If you want anything changed, tell us in the chat.\n{link}" + sign },
@@ -121,6 +127,8 @@ const en: T = {
 };
 
 const de: T = {
+  roomNda: { subject: "NDA zu unterschreiben: {room}", body: "Hallo {name},\n\ndie andere Seite hat die Vertraulichkeitsvereinbarung (NDA) im Raum „{room}“ unterschrieben. Unterschreiben Sie mit einem Klick, um vertrauliche Dateien zwischen Ihnen zu öffnen.\n{link}" + sign },
+  trustResult: { subject: "Prüfung Ihres Unternehmens: {result}", body: "Hallo {name},\n\n{result}.{note}\n\nIhre Stufe jetzt: {level}. Alle Details:\n{link}" + sign },
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
   roomInvite: { subject: "Neue Angebotsanfrage: {room}", body: "Hallo {name},\n\nein Unternehmen sucht: „{room}“. Wenn Sie das übernehmen können, senden Sie Ihr Angebot im Raum (Preis, Art, Tage, Leistungsumfang). Der Name des Unternehmens bleibt vertraulich, ebenso Ihrer.\n{link}" + sign },
   appLive: { subject: "Bereit für Sie: {app}", body: "Hallo {name},\n\n„{app}“ ist bereit. Sie finden es unter „Meine Apps“; es öffnet sich mit Ihrem gewohnten Login. Wenn Sie etwas geändert haben möchten, schreiben Sie uns im Chat.\n{link}" + sign },
@@ -158,6 +166,8 @@ const de: T = {
 };
 
 const fa: T = {
+  roomNda: { subject: "NDA برای امضا: {room}", body: "سلام {name}،\n\nطرف مقابل توافق‌نامه‌ی محرمانگی (NDA) را در اتاق «{room}» امضا کرد. با یک کلیک امضا کنید تا فایل‌های محرمانه بین شما باز شود.\n{link}" + sign },
+  trustResult: { subject: "بررسی شرکت شما: {result}", body: "سلام {name}،\n\n{result}.{note}\n\nسطح فعلی شما: {level}. همه‌ی جزئیات:\n{link}" + sign },
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
   roomInvite: { subject: "درخواست پیشنهاد تازه: {room}", body: "سلام {name}،\n\nیک شرکت دنبال این است: «{room}». اگر از عهده‌اش برمی‌آیید، پیشنهادتان را در اتاق بفرستید (قیمت، نوع، تعداد روز، چه چیزهایی شامل است). نام شرکت محرمانه می‌ماند، نام شما هم.\n{link}" + sign },
   appLive: { subject: "آماده است: {app}", body: "سلام {name}،\n\n«{app}» برای شما آماده است. آن را در «برنامه‌های من» پیدا می‌کنید و با همان ورود همیشگی باز می‌شود. اگر تغییری می‌خواهید، در چت به ما بگویید.\n{link}" + sign },

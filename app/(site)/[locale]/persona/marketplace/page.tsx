@@ -32,7 +32,7 @@ export default async function Marketplace({ params }: Props) {
   const names = new Intl.DisplayNames([lang], { type: "region" });
   const codes = [...new Set([...cat.sites.map((s) => s.country), ...countries])].filter((x) => /^[A-Z]{2}$/.test(x));
   const countryChips = codes.map((code) => ({ code, label: `${flagOf(code)} ${names.of(code) ?? code}` }));
-  const cards = listings.map((l) => ({ id: l.id, name: l.name, country: names.of(l.country) ?? l.country, flag: flagOf(l.country), industry: l.industry, industryName: l.industryName, region: l.region, offers: l.offers, needs: l.needs, website: l.website, own: l.own }));
+  const cards = listings.map((l) => ({ id: l.id, name: l.name, country: names.of(l.country) ?? l.country, flag: flagOf(l.country), industry: l.industry, industryName: l.industryName, region: l.region, offers: l.offers, needs: l.needs, website: l.website, own: l.own, trust: l.trust }));
   const mcp = `${process.env.APP_URL ?? ""}/api/mcp`;
   return (
     <main>
