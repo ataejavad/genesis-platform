@@ -37,8 +37,12 @@ export type Template =
   | "investorReceived"
   | "fileShared"
   | "roomMessage"
+  | "roomNda"
+  | "trustResult"
   | "roomInvite"
-  | "appLive";
+  | "appLive"
+  | "accessShared"
+  | "accessOpened";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -46,9 +50,13 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  roomNda: { subject: "NDA da firmare: {room}", body: "Ciao {name},\n\nl'altra parte ha firmato l'accordo di riservatezza (NDA) nella stanza «{room}». Firmatelo con un clic per aprire i file riservati tra voi.\n{link}" + sign },
+  trustResult: { subject: "Verifica della vostra azienda: {result}", body: "Ciao {name},\n\n{result}.{note}\n\nLivello attuale: {level}. Tutti i dettagli:\n{link}" + sign },
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
   roomInvite: { subject: "Nuova richiesta di offerta: {room}", body: "Ciao {name},\n\nun'azienda cerca: «{room}». Se potete farlo, inviate la vostra offerta nella stanza (prezzo, tipo, giorni, cosa include). Il nome dell'azienda resta riservato, come il vostro.\n{link}" + sign },
   appLive: { subject: "È pronta: {app}", body: "Ciao {name},\n\n«{app}» è pronta per voi. La trovate in «Le mie app» e si apre con il vostro accesso di sempre. Se volete cambiare qualcosa, scriveteci in chat.\n{link}" + sign },
+  accessShared: { subject: "{from} condivide dei dati con voi", body: "Buongiorno,\n\n{from} vi dà accesso in sola lettura ai dati che vi servono per: {purpose}.\nIl link è privato e vale fino al {date}:\n{link}\n\nNon serve creare un account. Se non vi riguarda, ignorate questa email." + sign },
+  accessOpened: { subject: "{provider} ha aperto i dati condivisi", body: "Ciao {name},\n\n{provider} ha appena aperto i dati che avete condiviso (accesso valido fino al {date}). Nel registro vedete ogni apertura e potete interrompere l'accesso in ogni momento.\n{link}" + sign },
   customReceived: { subject: "Abbiamo ricevuto la vostra richiesta", body: "Buongiorno,\n\ngrazie per averci descritto il vostro problema:\n«{problem}»\n\nVi rispondiamo entro un giorno lavorativo ({due}) con il passo successivo: un'offerta di diagnosi a prezzo fisso, la soluzione in elenco che lo risolve già, oppure una spiegazione chiara se non rientra nel nostro ambito.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
   investorReceived: { subject: "Abbiamo ricevuto il vostro interesse", body: "Buongiorno {name},\n\ngrazie per l'interesse verso il nostro progetto. Vi rispondiamo personalmente entro due giorni lavorativi ({due}) per fissare una prima conversazione.\n\nPer chiarezza: in questa fase non offriamo quote né raccogliamo denaro. Condividiamo informazioni e documenti dopo un colloquio e un accordo di riservatezza.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
@@ -82,9 +90,13 @@ const it: T = {
 };
 
 const en: T = {
+  roomNda: { subject: "NDA to sign: {room}", body: "Hi {name},\n\nthe other side signed the confidentiality agreement (NDA) in the room \"{room}\". Sign it with one click to open confidential files between you.\n{link}" + sign },
+  trustResult: { subject: "Your company check: {result}", body: "Hi {name},\n\n{result}.{note}\n\nYour level now: {level}. All details:\n{link}" + sign },
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
   roomInvite: { subject: "New request for offers: {room}", body: "Hi {name},\n\na company is looking for: \"{room}\". If you can do it, send your offer in the room (price, type, days, what is included). The company's name stays private, and so does yours.\n{link}" + sign },
   appLive: { subject: "Ready for you: {app}", body: "Hi {name},\n\n\"{app}\" is ready. You find it under \"My apps\" and it opens with your usual login. If you want anything changed, tell us in the chat.\n{link}" + sign },
+  accessShared: { subject: "{from} shares data with you", body: "Hello,\n\n{from} gives you read-only access to the data you need for: {purpose}.\nThe link is private and works until {date}:\n{link}\n\nNo account is needed. If this is not for you, ignore this email." + sign },
+  accessOpened: { subject: "{provider} opened the data you shared", body: "Hi {name},\n\n{provider} has just opened the data you shared (access valid until {date}). The access log shows every opening and you can stop access at any moment.\n{link}" + sign },
   customReceived: { subject: "We have received your request", body: "Hello,\n\nthank you for describing your problem:\n\"{problem}\"\n\nWe will answer within one working day ({due}) with the next step: a fixed-price diagnosis offer, the listed solution that already covers it, or a clear explanation if it is outside what we do.\n\nYou can add details by replying to this email." + sign },
   investorReceived: { subject: "We have received your interest", body: "Hello {name},\n\nthank you for your interest in what we are building. We will answer you personally within two working days ({due}) to arrange a first conversation.\n\nTo be clear: at this stage we do not offer shares and do not collect money. We share information and documents after a call and a confidentiality agreement.\n\nYou can add details by replying to this email." + sign },
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
@@ -118,9 +130,13 @@ const en: T = {
 };
 
 const de: T = {
+  roomNda: { subject: "NDA zu unterschreiben: {room}", body: "Hallo {name},\n\ndie andere Seite hat die Vertraulichkeitsvereinbarung (NDA) im Raum „{room}“ unterschrieben. Unterschreiben Sie mit einem Klick, um vertrauliche Dateien zwischen Ihnen zu öffnen.\n{link}" + sign },
+  trustResult: { subject: "Prüfung Ihres Unternehmens: {result}", body: "Hallo {name},\n\n{result}.{note}\n\nIhre Stufe jetzt: {level}. Alle Details:\n{link}" + sign },
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
   roomInvite: { subject: "Neue Angebotsanfrage: {room}", body: "Hallo {name},\n\nein Unternehmen sucht: „{room}“. Wenn Sie das übernehmen können, senden Sie Ihr Angebot im Raum (Preis, Art, Tage, Leistungsumfang). Der Name des Unternehmens bleibt vertraulich, ebenso Ihrer.\n{link}" + sign },
   appLive: { subject: "Bereit für Sie: {app}", body: "Hallo {name},\n\n„{app}“ ist bereit. Sie finden es unter „Meine Apps“; es öffnet sich mit Ihrem gewohnten Login. Wenn Sie etwas geändert haben möchten, schreiben Sie uns im Chat.\n{link}" + sign },
+  accessShared: { subject: "{from} teilt Daten mit Ihnen", body: "Guten Tag,\n\n{from} gibt Ihnen Lesezugriff auf die Daten, die Sie brauchen für: {purpose}.\nDer Link ist privat und gilt bis {date}:\n{link}\n\nEin Konto ist nicht nötig. Falls Sie das nicht betrifft, ignorieren Sie diese E-Mail." + sign },
+  accessOpened: { subject: "{provider} hat die geteilten Daten geöffnet", body: "Hallo {name},\n\n{provider} hat soeben die von Ihnen geteilten Daten geöffnet (Zugriff gültig bis {date}). Im Protokoll sehen Sie jeden Zugriff und können ihn jederzeit beenden.\n{link}" + sign },
   customReceived: { subject: "Wir haben Ihre Anfrage erhalten", body: "Guten Tag,\n\nvielen Dank für die Beschreibung Ihres Problems:\n„{problem}“\n\nWir antworten innerhalb eines Werktags ({due}) mit dem nächsten Schritt: einem Angebot für eine Analyse zum Festpreis, der gelisteten Lösung, die es bereits abdeckt, oder einer klaren Begründung, falls es außerhalb unseres Leistungsbereichs liegt.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
   investorReceived: { subject: "Wir haben Ihr Interesse erhalten", body: "Guten Tag {name},\n\nvielen Dank für Ihr Interesse an unserem Vorhaben. Wir melden uns persönlich innerhalb von zwei Werktagen ({due}), um ein erstes Gespräch zu vereinbaren.\n\nZur Klarstellung: In dieser Phase bieten wir keine Anteile an und nehmen kein Geld entgegen. Informationen und Unterlagen teilen wir nach einem Gespräch und einer Vertraulichkeitsvereinbarung.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
@@ -154,9 +170,13 @@ const de: T = {
 };
 
 const fa: T = {
+  roomNda: { subject: "NDA برای امضا: {room}", body: "سلام {name}،\n\nطرف مقابل توافق‌نامه‌ی محرمانگی (NDA) را در اتاق «{room}» امضا کرد. با یک کلیک امضا کنید تا فایل‌های محرمانه بین شما باز شود.\n{link}" + sign },
+  trustResult: { subject: "بررسی شرکت شما: {result}", body: "سلام {name}،\n\n{result}.{note}\n\nسطح فعلی شما: {level}. همه‌ی جزئیات:\n{link}" + sign },
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
   roomInvite: { subject: "درخواست پیشنهاد تازه: {room}", body: "سلام {name}،\n\nیک شرکت دنبال این است: «{room}». اگر از عهده‌اش برمی‌آیید، پیشنهادتان را در اتاق بفرستید (قیمت، نوع، تعداد روز، چه چیزهایی شامل است). نام شرکت محرمانه می‌ماند، نام شما هم.\n{link}" + sign },
   appLive: { subject: "آماده است: {app}", body: "سلام {name}،\n\n«{app}» برای شما آماده است. آن را در «برنامه‌های من» پیدا می‌کنید و با همان ورود همیشگی باز می‌شود. اگر تغییری می‌خواهید، در چت به ما بگویید.\n{link}" + sign },
+  accessShared: { subject: "{from} داده‌هایی را با شما به اشتراک گذاشته است", body: "سلام،\n\n{from} به شما دسترسی فقط‌خواندنی به داده‌هایی داده که برای این کار لازم دارید: {purpose}.\nلینک خصوصی است و تا {date} کار می‌کند:\n{link}\n\nبه حساب کاربری نیازی نیست. اگر این پیام به شما مربوط نیست، نادیده‌اش بگیرید." + sign },
+  accessOpened: { subject: "{provider} داده‌های اشتراکی را باز کرد", body: "سلام {name}،\n\n{provider} همین حالا داده‌هایی را که به اشتراک گذاشته بودید باز کرد (دسترسی معتبر تا {date}). در گزارش دسترسی‌ها هر بار باز شدن را می‌بینید و هر لحظه می‌توانید دسترسی را قطع کنید.\n{link}" + sign },
   customReceived: { subject: "درخواست شما را دریافت کردیم", body: "سلام،\n\nاز شرح مشکل‌تان سپاسگزاریم:\n«{problem}»\n\nظرف یک روز کاری ({due}) با گام بعدی پاسخ می‌دهیم: پیشنهاد ارزیابی با قیمت ثابت، راهکاری از فهرست که آن را حل می‌کند، یا توضیحی روشن اگر خارج از حوزه‌ی کار ما باشد.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
   investorReceived: { subject: "علاقه‌ی شما را دریافت کردیم", body: "سلام {name}،\n\nاز علاقه‌ی شما به کاری که می‌سازیم سپاسگزاریم. ظرف دو روز کاری ({due}) شخصاً پاسخ می‌دهیم تا یک گفتگوی اول را هماهنگ کنیم.\n\nبرای شفافیت: در این مرحله سهمی عرضه نمی‌کنیم و پولی دریافت نمی‌کنیم. اطلاعات و اسناد را پس از یک گفتگو و یک توافق‌نامه‌ی محرمانگی به اشتراک می‌گذاریم.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },

@@ -2351,6 +2351,88 @@ export const customApps = pgTable(
   (t) => [index("custom_apps_org_idx").on(t.orgId), index("custom_apps_partner_idx").on(t.partnerId)],
 );
 
+/* ───────────── Trust hub: verified companies, trust score, room NDAs (Javad 2026-12-17) ───────────── */
+// We stand between two companies that want to work together. Three layers live here (doc 00 positioning):
+// 1. who the company is (checks: VAT in VIES, business register / LEI, insurance, DURC) → level basic | verified;
+// 2. how it behaved in real work with us (on time, ratings, complaints, payments) → score 0–100;
+// 5. what they share stays between them (a mutual NDA per room, confidential files open only after it).
+// A subject is either a company (org_id: customers and listed companies) or a supplier (partner_id).
+
+// One check of one subject. A re-check adds a new row; the newest row per kind counts.
+export const trustChecks = pgTable(
+  "trust_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // vat | register | insurance | durc
+    kind: text("kind").notNull(),
+    // pending (a document waits for our team) → ok | failed; expired when its date passed
+    status: text("status").notNull().default("pending"),
+    // vies | gleif | document | team
+    source: text("source").notNull(),
+    // the number checked, normalised (VAT "IT01234567890", LEI): lets an agent ask "is this VAT verified?"
+    ref: text("ref"),
+    // what the source answered (name, address, LEI status) or the uploaded file; never shown in public
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull().default({}),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    checkedBy: text("checked_by"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("trust_checks_org_idx").on(t.orgId, t.kind), index("trust_checks_partner_idx").on(t.partnerId, t.kind), index("trust_checks_status_idx").on(t.status), index("trust_checks_ref_idx").on(t.ref)],
+);
+
+// The result per subject, kept up to date by every check, review and the nightly refresh.
+export const trustProfiles = pgTable(
+  "trust_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // none | basic (VAT confirmed) | verified (VAT + register + insurance or DURC, none expired)
+    level: text("level").notNull().default("none"),
+    levelSince: timestamp("level_since", { withTimezone: true }),
+    // 0–100 from real work; null until there is enough of it (TRUST.minEvents)
+    score: integer("score"),
+    // each part 0–100 with how many events it rests on, so the score explains itself
+    parts: jsonb("parts").$type<{ key: string; value: number; n: number }[]>().notNull().default([]),
+    // the company chose to show its badge (public Persona, Marketplace, agents); in rooms it always shows
+    public: boolean("public").notNull().default(true),
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("trust_profiles_org_idx").on(t.orgId), uniqueIndex("trust_profiles_partner_idx").on(t.partnerId)],
+);
+
+// A mutual NDA between the company and one supplier of a room (we are the third party in the middle).
+export const roomNdas = pgTable(
+  "room_ndas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    templateVersion: text("template_version").notNull(),
+    // sha-256 of the text both sides accepted (in the language each read it)
+    textHash: text("text_hash").notNull(),
+    // customer | partner: who asked for it
+    proposedBy: text("proposed_by").notNull(),
+    // proposed → active (both signed) | cancelled
+    status: text("status").notNull().default("proposed"),
+    customerSigner: text("customer_signer"),
+    customerSignedAt: timestamp("customer_signed_at", { withTimezone: true }),
+    partnerSigner: text("partner_signer"),
+    partnerSignedAt: timestamp("partner_signed_at", { withTimezone: true }),
+    // simple electronic signature evidence per side (eIDAS art. 3(10)): typed name, time, ip, browser, text hash
+    evidence: jsonb("evidence").$type<Record<string, { name: string; at: string; ip?: string | null; ua?: string | null; hash: string; lang: string }>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("room_ndas_room_partner_idx").on(t.roomId, t.partnerId), index("room_ndas_org_idx").on(t.orgId)],
+);
+
 /* ───────────── Packages from a company's Persona → white-label catalogue (Javad 2026-12-17) ───────────── */
 
 // One thing a company offers, as a package card built with its Persona (chat or the Face tab): what is included, the
@@ -2433,4 +2515,87 @@ export const whiteLabelItems = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("white_label_items_offering_idx").on(t.offeringId), index("white_label_items_status_idx").on(t.status)],
+);
+
+/* ───────────── One profile, shared with consent (Javad 2026-12-17) ───────────── */
+// Outside providers a company works with (a finance firm that analyses its accounts, a bank, an insurer, a buyer's
+// supplier portal …). DATA ROWS, never code: the team lists common ones in Cockpit › Data sharing with what they
+// usually need; a company can name any other provider for itself (status private: only that company sees it).
+export const platforms = pgTable(
+  "platforms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    // finance | bank | insurance | consultant | software | buyer_portal | tender | directory | marketplace | public_admin | other
+    kind: text("kind").notNull().default("other"),
+    // ISO country it serves, null = international
+    country: text("country"),
+    website: text("website"),
+    // what it usually needs (pre-ticked when a company shares with it): profile field keys, document kinds, Persona areas
+    fields: jsonb("fields").$type<string[]>().notNull().default([]),
+    docs: jsonb("docs").$type<string[]>().notNull().default([]),
+    areas: jsonb("areas").$type<string[]>().notNull().default([]),
+    note: text("note"),
+    // listed (every company can pick it) | private (named by one company, only it sees it) | hidden
+    status: text("status").notNull().default("listed"),
+    ownerOrgId: uuid("owner_org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("platforms_status_idx").on(t.status)],
+);
+
+// A company's yes: "this provider may read THIS part of my Persona until this date". The provider opens it with a
+// private link (a page for people, JSON for its software or AI agent); no account with us, no files sent by hand.
+// Only the token's hash is stored. Revocable at any time; every opening is logged and shown to the company.
+export const accessGrants = pgTable(
+  "access_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    platformId: uuid("platform_id").notNull().references(() => platforms.id, { onDelete: "cascade" }),
+    // why (in the company's words), shown to the provider
+    purpose: text("purpose"),
+    // the scope the company ticked: profile fields, document kinds, its own workspace files, Persona areas
+    fields: jsonb("fields").$type<string[]>().notNull().default([]),
+    docs: jsonb("docs").$type<string[]>().notNull().default([]),
+    fileIds: jsonb("file_ids").$type<string[]>().notNull().default([]),
+    areas: jsonb("areas").$type<string[]>().notNull().default([]),
+    // where we emailed the link, when the company asked us to
+    recipientEmail: text("recipient_email"),
+    // language of the page the provider sees (the company's language)
+    locale: text("locale").notNull().default("en"),
+    tokenHash: text("token_hash").notNull().unique(),
+    tokenPrefix: text("token_prefix").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    views: integer("views").notNull().default(0),
+    firstViewedAt: timestamp("first_viewed_at", { withTimezone: true }),
+    lastViewedAt: timestamp("last_viewed_at", { withTimezone: true }),
+    // the Persona fact that records this relation (deals › platform)
+    factId: uuid("fact_id"),
+    // who gave the yes
+    grantedBy: text("granted_by").notNull(),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("access_grants_org_idx").on(t.orgId, t.createdAt), index("access_grants_platform_idx").on(t.platformId)],
+);
+
+// Every time a provider opened what was shared: the page, the JSON or one file. No IP addresses are kept.
+export const accessLog = pgTable(
+  "access_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grantId: uuid("grant_id").notNull().references(() => accessGrants.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // page | api | file | refused (expired or revoked link used)
+    what: text("what").notNull(),
+    detail: text("detail"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("access_log_grant_idx").on(t.grantId, t.at)],
 );

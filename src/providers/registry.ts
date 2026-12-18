@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access";
 
 export type ProviderOption = {
   id: string;
@@ -158,6 +158,17 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "vies", label: "EU VIES (free, official)", keys: [], state: "ready" },
       { id: "none", label: "Off (VIES_DISABLED=1): orders stay unchecked", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "company_registry",
+    label: "Company register lookup",
+    why: "trust hub: is a company registered and active under this name (verified badge)",
+    env: "COMPANY_REGISTRY_PROVIDER",
+    options: [
+      { id: "gleif", label: "GLEIF LEI register (free, official, no key)", keys: [], state: "ready" },
+      { id: "registro-imprese", label: "Registro Imprese / OpenCorporates (paid, national registers)", keys: ["REGISTRY_API_KEY"], state: "planned" },
+      { id: "none", label: "Off: companies upload their register extract, our team checks it", keys: [], state: "ready", fallback: true },
     ],
   },
   {
