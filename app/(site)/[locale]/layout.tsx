@@ -23,6 +23,7 @@ import { CornerChat } from "@/ui/site/CornerChat";
 import { transformationCopy } from "@/config/transformation-copy";
 import { futureCopy } from "@/config/future";
 import { scoutingCopy } from "@/config/scouting-copy";
+import { consultingCopy } from "@/config/consulting-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
 import { chatEnabled } from "@/agents/checkup-chat";
@@ -101,6 +102,7 @@ export default async function SiteLayout({ children, params }: { children: React
                   <Link href={`${home}/transformation`}><span>{transformationCopy(locale).meta.title}</span></Link>
                   <Link href={`${home}/transformation#path`}><span>{s.nav.packages}</span><span className="st">L0–L5</span></Link>
                   <Link href={`${home}/technology-scouting`}><span>{scoutingCopy(locale).meta.title}</span></Link>
+                  <Link href={`${home}/consulting`}><span>{consultingCopy(locale).hero.kicker}</span></Link>
                   <Link href={`${home}/persona`}><span>{s.nav.persona}</span><span className="st">L5</span></Link>
                 </div>
               </Drop>
@@ -138,6 +140,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <span className="grp">{siteName}</span>
                 <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
                 <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).nav}</Link>
+                <Link href={`${home}/consulting`}>{consultingCopy(locale).nav}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona} · L5</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
@@ -187,6 +190,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <b>{s.nav.solutions}</b>
                 <Link href={`${home}/transformation`}>{transformationCopy(locale).meta.title}</Link>
                 <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).meta.title}</Link>
+                <Link href={`${home}/consulting`}>{consultingCopy(locale).hero.kicker}</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>

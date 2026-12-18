@@ -4,6 +4,7 @@ import { listPublished } from "@/server/content";
 import { transformationCopy } from "@/config/transformation-copy";
 import { CORE_PROCESSES, PATH } from "@/config/path";
 import { scoutingCopy } from "@/config/scouting-copy";
+import { consultingCopy } from "@/config/consulting-copy";
 import { customCopy } from "@/config/custom-copy";
 import { futureCopy } from "@/config/future";
 
@@ -24,6 +25,8 @@ export async function GET() {
     ...Object.keys(LOCALES).map((l) => `- [${transformationCopy(l).meta.title}](${base}/${l}/transformation): ${transformationCopy(l).meta.description}`),
     // Technology Scouting & Integration (Javad 2026-12-12)
     ...Object.keys(LOCALES).map((l) => `- [${scoutingCopy(l).meta.title}](${base}/${l}/technology-scouting): ${scoutingCopy(l).meta.description}`),
+    // AI consulting & diagnosis (Javad 2026-12-18): free talk, fixed-price diagnosis, AI training; no hourly fees
+    ...Object.keys(LOCALES).map((l) => `- [${consultingCopy(l).meta.title}](${base}/${l}/consulting): ${consultingCopy(l).meta.description}`),
     // problems we do not list: a dedicated solution, answer within one working day (POST /api/v1/custom-requests)
     ...Object.keys(LOCALES).map((l) => `- [${customCopy(l).title}](${base}/${l}/transformation#custom): ${customCopy(l).sub}`),
     "",

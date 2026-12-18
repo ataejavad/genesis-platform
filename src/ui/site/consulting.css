@@ -1,0 +1,38 @@
+/* Consulting & diagnosis (Javad 2026-12-18). Same brand template; reuses the transformation and scouting blocks. */
+.cn-offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+.cn-offers article { position: relative; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 18px; padding: 28px 24px; background: var(--panel); }
+.cn-offers article.rec { border: 2px solid var(--or); box-shadow: 0 12px 32px rgba(17, 19, 24, .08); }
+.cn-offers .tag { align-self: flex-start; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-radius: 99px; padding: 4px 12px; border: 1px solid var(--line); color: var(--muted); }
+.cn-offers .rec .tag { background: var(--or); border-color: var(--or); color: var(--ink); }
+.cn-offers h3 { margin: 0; font-size: 22px; line-height: 1.3; }
+.cn-offers .for { margin: 0; color: var(--muted); line-height: 1.55; }
+.cn-offers ul { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.cn-offers li { padding-inline-start: 26px; position: relative; line-height: 1.5; }
+.cn-offers li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: var(--or-deep); font-weight: 800; }
+.cn-offers .out { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.cn-offers .out small { color: var(--muted); font-size: 13px; }
+.cn-offers .out b { font-size: 15px; line-height: 1.45; }
+.cn-offers .price { font-weight: 700; color: var(--or-deep); }
+.cn-offers .lp-btn { align-self: stretch; text-align: center; justify-content: center; }
+.cn-custom { margin: 28px 0 0; color: var(--muted); }
+.cn-custom a { color: var(--or-deep); font-weight: 600; }
+.cn-diff { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1080px) {
+  .cn-offers { grid-template-columns: 1fr; max-width: 640px; }
+  .cn-diff { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .cn-diff { grid-template-columns: 1fr; }
+}
+/* the strip on the transformation page */
+.cn-strip { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+.cn-strip > * { min-width: 0; }
+.cn-mini { display: flex; flex-direction: column; gap: 12px; }
+.cn-mini a { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--panel); color: inherit; text-decoration: none; }
+.cn-mini a:hover { border-color: var(--or); }
+.cn-mini a.rec { border: 2px solid var(--or); }
+.cn-mini .tag { grid-row: span 2; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-radius: 99px; padding: 4px 10px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.cn-mini .rec .tag { background: var(--or); border-color: var(--or); color: var(--ink); }
+.cn-mini b { font-size: 17px; }
+.cn-mini small { color: var(--muted); font-size: 14px; }
+@media (max-width: 1080px) { .cn-strip { grid-template-columns: 1fr; gap: 24px; } }

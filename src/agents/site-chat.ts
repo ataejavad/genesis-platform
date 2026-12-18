@@ -4,6 +4,7 @@ import { freeTools, pick, products } from "@/mock/site";
 import { NEEDS, type Next } from "@/lib/site-chat-rules";
 import { transformationCopy } from "@/config/transformation-copy";
 import { scoutingCopy } from "@/config/scouting-copy";
+import { consultingCopy } from "@/config/consulting-copy";
 import { customCopy } from "@/config/custom-copy";
 import { buySellCopy } from "@/config/buy-sell-copy";
 import { structureCopy } from "@/config/structure-copy";
@@ -42,6 +43,8 @@ export function catalogue(locale: string, trades: Trade[]) {
     services: [
       { name: transformationCopy(locale).meta.title, what: transformationCopy(locale).meta.description, page: `/${locale}/transformation` },
       { name: scoutingCopy(locale).meta.title, what: scoutingCopy(locale).meta.description, page: `/${locale}/technology-scouting`, fromEurPerMonth: 149 },
+      // AI consulting & diagnosis (Javad 2026-12-18): free 30-min talk, fixed-price diagnosis (credited), AI training; prices not published
+      { name: consultingCopy(locale).meta.title, what: consultingCopy(locale).meta.description, page: `/${locale}/consulting` },
       // + the dedicated solution for problems we do not list (Javad 2026-12-12): answer within one working day
       { name: customCopy(locale).title, what: customCopy(locale).sub, page: `/${locale}/transformation#custom` },
       // one cost service (2026-12-13): "Buy smarter" is the only cost-cutting offer; paid from verified savings

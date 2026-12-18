@@ -133,7 +133,7 @@ export async function requestHuman(db: Db, actor: Actor, raw: unknown, visitor: 
   const industry = b.industry && liveOf(await getCatalog(db)).some((i) => i.slug === b.industry) ? b.industry : "general";
   const needs = b.needs.filter((n) => /^[a-z]+$/.test(n));
   return db.transaction(async (tx) => {
-    const lead = await insertLead(tx, actor, { email: b.email, industry, country: LOCALES[locale].country, locale, hook: "chat-human", tags: needs, consent: true, consentText: b.consentText, website: b.website });
+    const lead = await insertLead(tx, actor, { email: b.email, industry, country: LOCALES[locale].country, locale, hook: needs.includes("consulting") ? "consulting" : "chat-human", tags: needs, consent: true, consentText: b.consentText, website: b.website });
     const facts = { leadId: lead.id, industry, country: LOCALES[locale].country, locale, needs, visitor: visitor || "anonymous" };
     await emit(tx, actor, "site_chat.human_requested", { type: "lead", id: lead.id }, facts);
     await audit(tx, actor, "site_chat.human_requested", { type: "lead", id: lead.id }, null, facts);
