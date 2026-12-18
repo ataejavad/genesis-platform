@@ -5,6 +5,10 @@
  */
 
 type Copy = {
+  /** the outward name in this language (Javad 2026-12-10: Persona; Persian پرسونا) */
+  name: string;
+  /** partners are often one person, not a company (dashboard review 2026-12-17) */
+  partner: { tile: string; title: string };
   tabs: { ops: string; face: string; opsSub: string; faceSub: string };
   panel: { title: string; complete: string; build: string; open: string; fresh: string; from: Record<string, string> };
   build: {
@@ -62,6 +66,8 @@ type Copy = {
 
 const en: Copy = {
   tabs: { ops: "Operations", face: "Face", opsSub: "Everything your company works with: only you and our team see it. It fills itself as we work together.", faceSub: "What other companies and AI assistants may see about you. Nothing goes here without your yes." },
+  name: "Persona",
+  partner: { tile: "Build your Persona", title: "Your Persona" },
   panel: { title: "Your company's Persona", complete: "complete", build: "Complete your Persona", open: "Open Persona", fresh: "{n} new facts to check", from: { company_page: "our research", intake: "your website", chat: "conversation", build: "you", api: "your apps", sync: "your apps", user: "you", customer: "you", team: "our team", checkup: "check-up", work: "work" } },
   build: {
     tile: "Build your company's Persona",
@@ -118,6 +124,8 @@ const en: Copy = {
 
 const it: Copy = {
   tabs: { ops: "Operatività", face: "Volto", opsSub: "Tutto ciò con cui lavora la vostra azienda: lo vedete solo voi e il nostro team. Si riempie da sé mentre lavoriamo insieme.", faceSub: "Cosa possono vedere di voi altre aziende e assistenti AI. Qui non entra nulla senza il vostro sì." },
+  name: "Persona",
+  partner: { tile: "Costruisci la tua Persona", title: "La tua Persona" },
   panel: { title: "La Persona della vostra azienda", complete: "completa", build: "Completate la Persona", open: "Apri la Persona", fresh: "{n} nuovi dati da controllare", from: { company_page: "nostra ricerca", intake: "il vostro sito", chat: "conversazione", build: "voi", api: "le vostre app", sync: "le vostre app", user: "voi", customer: "voi", team: "nostro team", checkup: "check-up", work: "lavoro" } },
   build: {
     tile: "Costruite la Persona della vostra azienda",
@@ -174,6 +182,8 @@ const it: Copy = {
 
 const de: Copy = {
   tabs: { ops: "Betrieb", face: "Gesicht", opsSub: "Alles, womit Ihr Unternehmen arbeitet: nur Sie und unser Team sehen es. Es füllt sich, während wir zusammenarbeiten.", faceSub: "Was andere Firmen und KI-Assistenten über Sie sehen dürfen. Nichts kommt hierher ohne Ihr Ja." },
+  name: "Persona",
+  partner: { tile: "Ihre Persona aufbauen", title: "Ihre Persona" },
   panel: { title: "Die Persona Ihres Unternehmens", complete: "vollständig", build: "Persona vervollständigen", open: "Persona öffnen", fresh: "{n} neue Angaben zu prüfen", from: { company_page: "unsere Recherche", intake: "Ihre Website", chat: "Gespräch", build: "Sie", api: "Ihre Apps", sync: "Ihre Apps", user: "Sie", customer: "Sie", team: "unser Team", checkup: "Check-up", work: "Arbeit" } },
   build: {
     tile: "Persona Ihres Unternehmens aufbauen",
@@ -230,6 +240,8 @@ const de: Copy = {
 
 const fa: Copy = {
   tabs: { ops: "عملیات", face: "چهره", opsSub: "همه‌ی چیزهایی که شرکت شما با آن کار می‌کند: فقط شما و تیم ما آن را می‌بینیم. با کار مشترک ما خودش پر می‌شود.", faceSub: "آنچه شرکت‌های دیگر و دستیارهای هوش مصنوعی می‌توانند درباره‌ی شما ببینند. هیچ چیز بدون تأیید شما اینجا نمی‌آید." },
+  name: "پرسونا",
+  partner: { tile: "پرسونای خودتان را بسازید", title: "پرسونای شما" },
   panel: { title: "پرسونا شرکت شما", complete: "کامل", build: "پرسونا را کامل کنید", open: "باز کردن پرسونا", fresh: "{n} نکته‌ی تازه برای بررسی", from: { company_page: "تحقیق ما", intake: "سایت شما", chat: "گفتگو", build: "شما", api: "برنامه‌های شما", sync: "برنامه‌های شما", user: "شما", customer: "شما", team: "تیم ما", checkup: "بررسی اولیه", work: "کار" } },
   build: {
     tile: "پرسونا شرکتتان را بسازید",

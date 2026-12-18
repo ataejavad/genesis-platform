@@ -43,7 +43,7 @@ export default async function CompanyFilePage({ searchParams }: { searchParams: 
   const people = new Map(f.people.map((p) => [p.id, p]));
   return (
     <main className="stack" style={{ maxWidth: 960 }}>
-      <PageHead title={`🧠 Persona`} sub={tab === "ops" ? b.tabs.opsSub : b.tabs.faceSub} />
+      <PageHead title={`🧠 ${b.name}`} sub={tab === "ops" ? b.tabs.opsSub : b.tabs.faceSub} />
       <nav className="ptabs" aria-label="Persona">
         <a href="/portal/company?tab=ops" className={tab === "ops" ? "on" : ""} aria-current={tab === "ops" ? "page" : undefined}>⚙️ {b.tabs.ops}</a>
         <a href="/portal/company?tab=face" className={tab === "face" ? "on" : ""} aria-current={tab === "face" ? "page" : undefined}>🌐 {b.tabs.face}</a>

@@ -2,7 +2,7 @@ import type { BrainCard } from "./brain";
 import type { Db } from "@/db";
 import { fmtEur, portalCopy } from "@/config/portal-copy";
 import { normalize } from "@/lib/chat-match";
-import { listGoals, listRequests, listServices, nextStep, pendingApprovals, type RequestKind, results } from "./portal";
+import { invoiceLabel, listGoals, listRequests, listServices, nextStep, pendingApprovals, type RequestKind, results } from "./portal";
 import { INPUT_TEXTS } from "@/config/delivery-seeds";
 import type { Actor } from "./actor";
 import { addInput, customerNeeds, customerProjects, SILENCE } from "./projects";
@@ -128,15 +128,15 @@ export async function contractCards(db: Db, who: { orgId?: string; partnerId?: s
 }
 
 /** Payments for the chat: what is open (with bank details and the QR code for banking apps), then the last paid ones. */
-export async function invoiceCards(db: Db, orgId: string): Promise<InvoiceCardData[]> {
-  const [all, co] = await Promise.all([invoicesFor(db, orgId), getCompany(db)]);
+export async function invoiceCards(db: Db, orgId: string, lang = "en"): Promise<InvoiceCardData[]> {
+  const [all, co, services] = await Promise.all([invoicesFor(db, orgId), getCompany(db), listServices(db, orgId, lang)]);
   const open = all.filter((i) => i.status === "requested");
   const done = all.filter((i) => i.status === "paid" || i.status === "issued").slice(0, 3);
   const pay = paymentsFromEnv();
   return Promise.all(
     [...open, ...done].map(async (i) => {
       const payload = i.status === "requested" && co ? (await pay.howToPay(co, i)).qrPayload : null;
-      return { id: i.id, kind: i.kind, title: i.title, totalEur: i.totalEur, status: i.status, dueAt: i.dueAt.toISOString(), paidAt: i.paidAt?.toISOString() ?? null, number: i.number, reference: i.reference, holder: co?.legalName ?? null, iban: co?.iban ?? null, bic: co?.bic ?? null, qr: payload ? await qrSvg(payload) : null };
+      return { id: i.id, kind: i.kind, title: invoiceLabel(i, services), totalEur: i.totalEur, status: i.status, dueAt: i.dueAt.toISOString(), paidAt: i.paidAt?.toISOString() ?? null, number: i.number, reference: i.reference, holder: co?.legalName ?? null, iban: co?.iban ?? null, bic: co?.bic ?? null, qr: payload ? await qrSvg(payload) : null };
     }),
   );
 }
@@ -223,7 +223,7 @@ export async function replyFor(db: Db, orgId: string, lang: string, intent: Inte
       return { text: c.confirmSupport, cards: [{ type: "confirm", kind: "support", text: userText }] };
     case "billing": {
       // payments in the conversation (2026-12-15): what is open with bank details and QR, the last paid ones
-      const inv = await invoiceCards(db, orgId);
+      const inv = await invoiceCards(db, orgId, lang);
       if (inv.length) return { text: w.invoices.reply, cards: [{ type: "invoices", data: inv }] };
       const r = await results(db, orgId);
       return { text: r.feeEur ? `${c.billing.replace("{fee}", fmtEur(r.feeEur, lang))} ${w.invoices.none}` : w.invoices.none, cards: [{ type: "link", href: "/portal/billing", label: p.nav.billing }] };
