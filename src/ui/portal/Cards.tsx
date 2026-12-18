@@ -1,6 +1,7 @@
 "use client";
 
 import { AppsGrid } from "./AppsCards";
+import { SharePanel } from "./SharePanel";
 import Link from "next/link";
 import { BrainCardView } from "./BrainCards";
 import { MissionCard } from "../rooms/MissionCard";
@@ -303,6 +304,7 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     case "cancel": return <CancelCard data={card.data} t={t} lang={lang} onDone={onDone} />;
     case "files": return <FilesCard data={card.data} lang={lang} />;
     case "apps": return <AppsGrid apps={card.data} lang={lang} chat="/portal" />;
+    case "share": return <SharePanel initial={card.data} lang={lang} compact />;
     case "teach": return <TeachCard data={card.data} lang={lang} onTeach={teachFromFile} onDone={onDone} />;
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "invoices": return <InvoicesCard data={card.data} lang={lang} />;
