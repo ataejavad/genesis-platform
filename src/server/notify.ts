@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { requestTick } from "./tick-soon";
 import { hashPassword } from "better-auth/crypto";
-import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
@@ -11,8 +11,9 @@ import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
-import { account, companyProfile, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, memberships, notifications, organizations, partners, payouts, user } from "@/db/schema";
+import { account, companyProfile, contacts, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
+import { bookingUrl, slotLabel } from "./booking";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
 import type { Mailer } from "./mailer";
@@ -306,6 +307,21 @@ export async function notifyEvent(db: Db, e: Event) {
       // a dedicated-solution request gets its own transactional email (custom_request.created), no newsletter opt-in
       if (!l || l.confirmedAt || l.unsubscribedAt || l.hook === CUSTOM_HOOK) return;
       await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: buySellWhat(l.hook, l.locale) ?? (l.hook === NETWORK_HOOK ? networkCopy(l.locale).what : l.hook), link: leadConfirmUrl(l.id) }, e.id);
+      return;
+    }
+    // Speed to lead without waiting for Javad (process map checkup.call): the person gets a booking link at once.
+    case "checkup.call_requested": {
+      const [l] = p.leadId ? await db.select().from(leads).where(eq(leads.id, String(p.leadId))) : [];
+      const [pr] = l ? await db.select({ id: prospects.id }).from(prospects).where(eq(prospects.key, `lead:${l.id}`)) : [];
+      if (!l || !pr) return;
+      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "callBooking", { link: bookingUrl(l.locale, pr.id, "call-request") }, e.id);
+      return;
+    }
+    case "meeting.booked": {
+      const [m] = await db.select().from(meetings).where(eq(meetings.id, id!));
+      const [c] = m ? await db.select({ email: contacts.email }).from(contacts).where(and(eq(contacts.prospectId, m.prospectId), isNotNull(contacts.email))).limit(1) : [];
+      if (!m || !c?.email) return;
+      await queue(db, { audience: "lead", email: c.email, locale: m.locale, name: "" }, "meetingBooked", { when: slotLabel(m.startsAt, m.locale.slice(0, 2)), minutes: m.minutes }, e.id);
       return;
     }
   }

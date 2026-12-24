@@ -1,14 +1,15 @@
-import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { LOSS_REASONS, type LossReason } from "@/config/loss-reasons";
 import type { Db, DbOrTx, Tx } from "@/db";
-import { events, jobs, lessons, organizations, orders, servicePackages, serviceCosts, subscriptions } from "@/db/schema";
+import { deliveries, events, jobs, lessons, organizations, orders, servicePackages, serviceCosts, subscriptions } from "@/db/schema";
 import type { Actor } from "./actor";
 import { customerCode } from "./delivery-rules";
 import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { addLesson } from "./improve";
 import { SKILLS } from "./partner-rules";
+import { insertOutcome } from "./portal";
 import { approvedVersion } from "./projects";
 
 /*
@@ -82,6 +83,15 @@ export async function monthlyService(db: Db, now = new Date()) {
   return { period, jobs: jobsOpened, noProtocol };
 }
 
+/** The results a monthly check reports, per job (the partner's delivery form shows one number field each). */
+export async function resultFields(db: DbOrTx, list: { id: string; subscriptionId: string | null }[]) {
+  const subIds = [...new Set(list.flatMap((j) => (j.subscriptionId ? [j.subscriptionId] : [])))];
+  if (!subIds.length) return new Map<string, string[]>();
+  const rows = await db.select({ id: subscriptions.id, monthly: servicePackages.monthly }).from(subscriptions).innerJoin(servicePackages, eq(servicePackages.slug, subscriptions.product)).where(inArray(subscriptions.id, subIds));
+  const bySub = new Map(rows.map((r) => [r.id, (r.monthly.results ?? []).map((x) => x.metric)]));
+  return new Map(list.map((j) => [j.id, (j.subscriptionId && bySub.get(j.subscriptionId)) || []]));
+}
+
 /** Called from onJobAccepted for a monthly check-up: the partner's real cost is booked and the customer is told. */
 export async function serviceJobDone(tx: Tx, actor: Actor, job: typeof jobs.$inferSelect, now: Date) {
   if (!job.subscriptionId || !job.period || !job.customerOrgId) return;
@@ -94,6 +104,13 @@ export async function serviceJobDone(tx: Tx, actor: Actor, job: typeof jobs.$inf
   const task = pkg?.monthly.tasks.find((t) => t.title === label);
   const title = task?.titles?.[org?.locale ?? "en"] ?? label;
   await emit(tx, actor, "service.checked", { type: "subscription", id: s.id }, { orgId: s.orgId, period: job.period, title, product: pkg?.titles[org?.locale ?? "en"] ?? pkg?.title ?? s.product, at: now.toISOString() });
+  // process map outcome.record: what the check measured becomes the customer's results (no typing by Javad)
+  const [d] = await tx.select({ results: deliveries.results }).from(deliveries).where(eq(deliveries.jobId, job.id)).orderBy(desc(deliveries.version)).limit(1);
+  const rules = new Map((pkg?.monthly.results ?? []).map((r) => [r.metric, r.eurEach]));
+  for (const [m, value] of Object.entries(d?.results ?? {})) {
+    if (!rules.has(m) || !(value > 0)) continue;
+    await insertOutcome(tx, actor, { orgId: s.orgId, subscriptionId: s.id, metric: m, value, eur: Math.round(value * rules.get(m)!), at: new Date(periodStart(job.period).getTime() - 1) });
+  }
 }
 
 const costInput = z.object({ subscriptionId: z.string().uuid(), period: z.string().regex(/^\d{4}-\d{2}$/), label: z.string().trim().min(2).max(120), kind: z.enum(["partner", "tool", "usage", "other"]), amountEur: z.number().min(0).max(100000) });

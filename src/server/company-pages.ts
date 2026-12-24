@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
-import { companyPages, prospects } from "@/db/schema";
+import { companyPages, prospects, touches } from "@/db/schema";
 import type { Actor } from "./actor";
 import { type Answers, type Report, computeReport, loadCheckupDef } from "./checkup";
 import { audit, emit } from "./events";
@@ -118,6 +118,27 @@ export async function getPageFor(db: Db, prospectId: string) {
   return row ?? null;
 }
 
+/** Views that make a company "hot" for Javad. */
+export const HOT_VIEWS = 3;
+const HOT_SCORE = 70;
+
+/** Hot on the first view: it already talked to us (check-up, reply) or it is one of our best-scored companies. */
+export const isHot = (p: Pick<ProspectRow, "score" | "checkupId" | "stage">) => Boolean(p.checkupId) || Number(p.score ?? 0) >= HOT_SCORE || ["replied", "interested", "meeting"].includes(p.stage);
+
+/** Moves the next approved, not yet sent email of the company to now (sent with the next outbox run). */
+export async function followUpNow(tx: DbOrTx, prospectId: string, now: Date) {
+  const [next] = await tx
+    .select({ id: touches.id, dueAt: touches.dueAt })
+    .from(touches)
+    .where(and(eq(touches.prospectId, prospectId), eq(touches.channel, "email"), eq(touches.status, "approved"), gt(touches.dueAt, now)))
+    .orderBy(asc(touches.dueAt))
+    .limit(1);
+  if (!next) return false;
+  await tx.update(touches).set({ dueAt: now }).where(eq(touches.id, next.id));
+  await audit(tx, { type: "system", id: "company-page" }, "touch.pulled_forward", { type: "touch", id: next.id }, { dueAt: next.dueAt }, { dueAt: now });
+  return true;
+}
+
 /** A visit is the strongest intent signal we get: first view alerts Javad (speed to lead) and lifts the company. */
 export async function recordView(db: Db, code: string, now = new Date()) {
   return db.transaction(async (tx) => {
@@ -131,12 +152,21 @@ export async function recordView(db: Db, code: string, now = new Date()) {
       .update(prospects)
       .set({ signals: sql`${prospects.signals} || ${JSON.stringify({ pageViews: row.views, seenAt: now.toISOString().slice(0, 10) })}::jsonb` })
       .where(eq(prospects.id, row.prospectId));
+    const actor: Actor = { type: "system", id: "company-page" };
     if (row.views === 1) {
-      const actor: Actor = { type: "system", id: "company-page" };
-      const [p] = await tx.select({ industry: prospects.industry, name: prospects.name }).from(prospects).where(eq(prospects.id, row.prospectId));
+      const [p] = await tx.select().from(prospects).where(eq(prospects.id, row.prospectId));
       await planWarmCall(tx, row.prospectId, now);
-      await emit(tx, actor, "company_page.viewed", { type: "prospect", id: row.prospectId }, { industry: p.industry, company: p.name });
-      await audit(tx, actor, "company_page.viewed", { type: "prospect", id: row.prospectId }, null, { views: 1 });
+      // process map page.viewed: the next prepared email goes out now instead of days later, while they are looking
+      const followUp = await followUpNow(tx, row.prospectId, now);
+      const facts = { industry: p.industry, company: p.name, hot: isHot(p), followUp };
+      await emit(tx, actor, "company_page.viewed", { type: "prospect", id: row.prospectId }, facts);
+      await audit(tx, actor, "company_page.viewed", { type: "prospect", id: row.prospectId }, null, { views: 1, hot: facts.hot, followUp });
+    }
+    // coming back again and again is the hot signal Javad acts on
+    if (row.views === HOT_VIEWS) {
+      const [p] = await tx.select({ industry: prospects.industry, name: prospects.name }).from(prospects).where(eq(prospects.id, row.prospectId));
+      await emit(tx, actor, "company_page.returned", { type: "prospect", id: row.prospectId }, { industry: p.industry, company: p.name, views: row.views });
+      await audit(tx, actor, "company_page.returned", { type: "prospect", id: row.prospectId }, null, { views: row.views });
     }
     return row.views;
   });

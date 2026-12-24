@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { chatEnabled } from "@/agents/checkup-chat";
 import { copyFor } from "@/config/site-copy";
+import { bookingToken } from "@/server/booking";
 import { getDb } from "@/db";
 import { BRAND } from "@/mock/data";
 import { getLivePage, recordView } from "@/server/company-pages";
@@ -35,6 +36,7 @@ export default async function CompanyPage({ params }: Props) {
       <p className="muted small">{t.kicker}</p>
       <h1 style={{ marginTop: 0 }}>{doc.company}{doc.city ? <span className="muted"> · {doc.city}</span> : null}</h1>
       <p className="lead">{t.sub}</p>
+      <p><a className="btn primary" href={`/${locale}/book/${bookingToken(page.prospectId)}?from=page`}>📅 {t.bookCall}</a></p>
 
       <section className="grid g2" style={{ gap: 16, alignItems: "start" }}>
         <div className="card">

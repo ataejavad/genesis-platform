@@ -8,6 +8,7 @@ import { MEDIA } from "@/config/media";
 import { RADAR } from "@/config/radar";
 import type { Actor } from "./actor";
 import { emit } from "./events";
+import { backupProblem } from "./backup";
 import { overdueComplaints } from "./complaints";
 import { realJob, realOrder, realOrg, realPartner, realProject } from "./demo";
 import { offerJob } from "./partners";
@@ -193,6 +194,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const d of await expiringDocuments(db, now)) items.push({ key: `trust_expiring:${d.id}`, kind: "supply", text: `${d.who}'s ${d.kind} document runs out on ${d.expiresAt.toISOString().slice(0, 10)} and no new one was sent; their badge drops then. To do: ask them to upload the new one (their trust page shows the warning too)`, link: "/cockpit/trust" });
   // 12. Supplier packages: a white-label draft waits for our check longer than the promise (1 working day).
   for (const w of await whiteLabelStuck(db, now)) items.push({ key: `wl_review:${w.id}`, kind: "approval", text: `The supplier package "${w.title}" waits ${age(now, w.at)}h for our check (promise: 1 working day). To do: publish or reject it`, link: "/cockpit/supplier-packages" });
+  // 13. Backups: once the nightly backup reports, a failed restore test or a missing night is flagged.
+  const backup = await backupProblem(db, now);
+  if (backup) items.push({ key: `backup:${now.toISOString().slice(0, 10)}`, kind: "backup", text: `${backup}. To do: open the "Backup + restore test" run in GitHub Actions and forward the error to Claude`, link: "/cockpit/systems" });
 
   // One digest of new items; an item already flagged in the last day is not repeated.
   const recent = await db.select({ payload: events.payload }).from(events).where(and(eq(events.type, "ops.flagged"), gte(events.createdAt, before(WATCH.repeatHours))));
