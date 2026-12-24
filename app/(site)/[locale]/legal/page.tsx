@@ -5,7 +5,8 @@ export default async function Legal({ params }: { params: Promise<{ locale: stri
   const { locale } = await params;
   const t = (fa: string, en: string) => tx(locale, fa, en);
   // periods come from the retention job itself, so the notice can never drift from what is deleted
-  const span = (days: number) => (days < 60 ? t(`${days} روز`, `${days} days`) : t(`${Math.round(days / 30.4)} ماه`, `${Math.round(days / 30.4)} months`));
+  const fa = (n: number) => n.toLocaleString("fa-IR");
+  const span = (days: number) => (days < 60 ? t(`${fa(days)} روز`, `${days} days`) : t(`${fa(Math.round(days / 30.4))} ماه`, `${Math.round(days / 30.4)} months`));
   return (
     <main className="wrap-site section" style={{ maxWidth: 820 }}>
       <h1>{t("اطلاعات حقوقی و حریم خصوصی", "Legal notice & privacy")}</h1>

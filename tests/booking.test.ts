@@ -21,12 +21,20 @@ const drain = async () => { while (await dispatchBatch(db, { adminChat: null }))
 
 describe("booking page (process map checkup.call)", () => {
   it("offers 20-minute slots in Rome working hours, from 3 hours ahead, five working days", () => {
-    const slots = allSlots(monday);
+    // a week without Italian holidays: Monday 9 November 2026, 08:00 in Rome
+    const slots = allSlots(new Date("2026-11-09T07:00:00Z"));
     expect(rome(slots[0])).toBe("Mon 11:00");
     expect(slots.every((s) => !["Sat", "Sun"].includes(rome(s).slice(0, 3)))).toBe(true);
     expect(new Set(slots.map((s) => rome(s).slice(0, 3)))).toEqual(new Set(["Mon", "Tue", "Wed", "Thu", "Fri"]));
     // Monday: 11:00–11:40 + 15:00–17:10; other days 6 + 7 slots each
     expect(slots.length).toBe(3 + 7 + 4 * 13);
+  });
+
+  it("offers no calls on Italian holidays (8 and 24–26 December, Easter Monday)", () => {
+    const days = (from: Date) => [...new Set(allSlots(from).map((s) => s.toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })))];
+    expect(days(monday)).toEqual(["2026-12-07", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14"]);
+    expect(days(new Date("2026-12-23T07:00:00Z"))).toEqual(["2026-12-23", "2026-12-28", "2026-12-29", "2026-12-30", "2027-01-04"]);
+    expect(days(new Date("2027-03-26T07:00:00Z"))).not.toContain("2027-03-29");
   });
 
   it("signed links: a changed or expired token is refused", () => {

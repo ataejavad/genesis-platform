@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
-import { BOOKING } from "@/config/booking";
+import { BOOKING, closedOn } from "@/config/booking";
 import { isLocale } from "@/config/locales";
 import type { Db, DbOrTx } from "@/db";
 import { contacts, meetings, prospects } from "@/db/schema";
@@ -53,7 +53,7 @@ export function allSlots(now = new Date()) {
   const out: Date[] = [];
   let date = romeDay(now);
   for (let worked = 0, guard = 0; worked < BOOKING.days && guard < 21; guard++, date = addDays(date, 1)) {
-    if (!(BOOKING.weekdays as readonly number[]).includes(weekday(date))) continue;
+    if (!(BOOKING.weekdays as readonly number[]).includes(weekday(date)) || closedOn(date)) continue;
     worked++;
     for (const w of BOOKING.windows) {
       const [from, to] = w.split("-");
