@@ -50,6 +50,9 @@ export type Step = {
   agentHow?: string;
 };
 
+/** Last build step that is finished (step 11 = live server). A planned step with a lower number has slipped. */
+export const BUILT_THROUGH = 11;
+
 export const STEPS: Step[] = [
   /* ───────── acquire ───────── */
   { id: "market.select", flow: "acquire", edge: "agents→us", trigger: "schedule:monthly (GitHub Actions)", does: "Market-selection agents rank industry × country filters", by: "auto", handler: "scripts/market-selection.ts", watch: "cockpit wiring #1" },
@@ -351,7 +354,7 @@ export const STEPS: Step[] = [
   { id: "data.export", flow: "data", edge: "customer→us", trigger: "person:customer in My data or asks the chat", does: "One ZIP the company owns: Persona (readable for any AI, open JSON format, public schema.org profile), every record, CSV tables and its files; more parts when files exceed the hosting limit; audited (data.exported)", by: "auto", handler: "src/server/data-export.ts#buildExport", gap: "Partners cannot export their own Persona and work yet; no import of a Persona exported from elsewhere", impact: 2 },
   { id: "data.export.signal", flow: "retain", edge: "us→founder", trigger: "event:data.exported", does: "Telegram heads-up: a company took all its data (its right; sometimes a sign it is moving on), worth a check-in call", by: "auto", handler: "src/worker/dispatch.ts", gap: "Not yet a customer-health signal: the health score does not count exports", impact: 1 },
   { id: "data.delete", flow: "data", edge: "customer→us", trigger: "person:customer request kind data_delete", does: "Javad confirms; people, chats, material and files erased, contracts and invoices kept 10 years", by: "human", agentBy: "2027-01", agentHow: "Identity-verified requests erase by themselves; Javad sees the log", handler: "src/server/privacy.ts#eraseCustomer", sla: "30 days", watch: "ops-watch:request", gap: "Copies inside partners' delivered work are not erased automatically", impact: 3 },
-  { id: "data.retention", flow: "data", edge: "us→us", trigger: "schedule:monthly", does: "Unconfirmed leads after 30 days; people of cold companies after 12 months; transcripts and sent mails after 12 months; job log after 30 days", by: "auto", handler: "src/server/retention.ts#retention", watch: "orchestrator job board", gap: "Retention periods are not yet stated in the public privacy notice", impact: 3 },
+  { id: "data.retention", flow: "data", edge: "us→us", trigger: "schedule:monthly", does: "Unconfirmed leads after 30 days; people of cold companies after 12 months; transcripts and sent mails after 12 months; job log after 30 days", by: "auto", handler: "src/server/retention.ts#retention", watch: "orchestrator job board" },
   { id: "backup", flow: "data", edge: "us→us", trigger: "schedule:daily", does: "Encrypted backup + monthly restore test", by: "planned", step: 11 },
 
   /* ───────── founder / steering ───────── */
