@@ -302,6 +302,13 @@
       "when": 1797579542063,
       "tag": "0042_investor-interests",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798108250884,
+      "tag": "0043_handovers-meetings",
+      "breakpoints": true
     }
   ]
 }

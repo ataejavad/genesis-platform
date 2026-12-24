@@ -27,9 +27,15 @@ type Props = {
   greeting?: string;
   // Corner chat: anything the chips do not cover gets a short free answer (/api/v1/site-chat); chips stay as guides.
   free?: boolean;
+  // the private report page: the visitor came back to a locked result and unlocks it here (no new check-up)
+  start?: { id: string; report: LockedReport };
 };
 
-type Msg = { role: "user" | "assistant"; text?: string; node?: "report" | "plan" | "other" };
+type Msg = { role: "user" | "assistant"; text?: string; node?: "report" | "plan" | "other" | "resume"; ref?: string };
+
+// process map checkup.nurture: a finished but locked result is remembered in this browser for 30 days
+const KEEP = "lp-checkup";
+const KEEP_DAYS = 30;
 type Stage = "greet" | "trade" | "q" | "busy" | "email" | "consent" | "remind" | "plan" | "phone" | "done" | "hEmail" | "hConsent";
 type Offer = { next: Next; solution: string | null; needs: string[] };
 
@@ -42,7 +48,7 @@ const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-
  * One conversation engine for the check-up (and later flows): the visitor writes, speaks or taps an option;
  * the chat understands typed answers, skips what was already said and steers to the next open question.
  */
-export function Conversation({ defs, industry: initial, locale, entrance, source, c, brand, llm, onUserText, greeting, free }: Props) {
+export function Conversation({ defs, industry: initial, locale, entrance, source, c, brand, llm, onUserText, greeting, free, start }: Props) {
   const k = c.checkup;
   const f = chatCopy(locale);
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -50,13 +56,14 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
   const [hEmail, setHEmail] = useState("");
   const lang = locale.slice(0, 2);
   const trades = Object.keys(defs);
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: "assistant", text: greeting ?? k.hello }]);
-  const [stage, setStage] = useState<Stage>("greet");
+  const [msgs, setMsgs] = useState<Msg[]>(start ? [{ role: "assistant", text: k.askEmail }] : [{ role: "assistant", text: greeting ?? k.hello }]);
+  const [stage, setStage] = useState<Stage>(start ? "email" : "greet");
   const [industry, setIndustry] = useState<string | null>(initial && defs[initial] ? initial : null);
   const [answers, setAnswers] = useState<Answers>({});
   const [multi, setMulti] = useState<string[]>([]);
   const [input, setInput] = useState("");
-  const [result, setResult] = useState<{ id: string; report: LockedReport | Report } | null>(null);
+  const [result, setResult] = useState<{ id: string; report: LockedReport | Report } | null>(start ?? null);
+  const [bookUrl, setBookUrl] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [called, setCalled] = useState(false);
   const [listening, setListening] = useState(false);
@@ -81,6 +88,15 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     return () => window.removeEventListener("lp:talk", take);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [free]);
+  // A visitor who left before unlocking gets their result back on the next visit (no email needed).
+  useEffect(() => {
+    if (start) return;
+    try {
+      const kept = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { id?: string; at?: number } | null;
+      if (kept?.id && kept.at && Date.now() - kept.at < KEEP_DAYS * 864e5) setMsgs((all) => [...all, { role: "assistant", text: k.resume, node: "resume", ref: kept.id }]);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
@@ -107,6 +123,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
       return setStage("q");
     }
     setResult(data);
+    try { localStorage.setItem(KEEP, JSON.stringify({ id: data.id, at: Date.now() })); } catch {}
     say(bot(k.resultIntro), { role: "assistant", node: "report" }, bot(k.askEmail));
     setStage("email");
   }
@@ -143,6 +160,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
       return setStage("remind");
     }
     setResult({ ...result!, report: data.report });
+    try { localStorage.removeItem(KEEP); } catch {}
     say(bot(k.planIntro), { role: "assistant", node: "plan" });
     setStage("plan");
   }
@@ -221,6 +239,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
       setStage("busy");
       const ok = await post(`/api/v1/checkups/${result!.id}/call`, { phone: text.slice(0, 80) });
       setCalled(Boolean(ok));
+      if (ok?.bookUrl) setBookUrl(ok.bookUrl);
       say(bot(ok ? k.called : k.error));
       return setStage("plan");
     }
@@ -304,6 +323,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
             {m.text}
             {m.node === "report" && result && <CheckupReport report={result.report} c={k} locale={locale} compact={entrance === "home"} only="problem" />}
             {m.node === "plan" && result && <CheckupReport report={result.report} c={k} locale={locale} only="plan" />}
+            {m.node === "resume" && m.ref && <> <Link className="btn sm primary" href={`/${locale}/checkup/r/${m.ref}`}>{k.resumeOpen}</Link></>}
             {m.node === "other" && <Link className="btn sm primary" href={`/${locale}/explore`}>{k.explore}</Link>}
           </div>
         ))}
@@ -331,7 +351,7 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
         {stage === "remind" && <>{chip("y", k.yes, () => { say({ role: "user", text: k.yes }); void unlock(true); })}{chip("n", k.no, () => { say({ role: "user", text: k.no }); void unlock(false); })}</>}
         {stage === "plan" && result && (
           <>
-            {called ? <span className="badge ok" role="status">✓ {k.called}</span> : chip("call", `📞 ${k.call}`, () => { say({ role: "user", text: k.call }, bot(k.askPhone)); setStage("phone"); })}
+            {called ? <><span className="badge ok" role="status">✓ {k.called}</span>{bookUrl && <a className="btn sm primary" href={bookUrl}>📅 {k.pickTime}</a>}</> : chip("call", `📞 ${k.call}`, () => { say({ role: "user", text: k.call }, bot(k.askPhone)); setStage("phone"); })}
             <Link className="btn sm" href={`/${locale}/checkup/r/${result.id}`}>{k.link}</Link>
           </>
         )}

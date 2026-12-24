@@ -1,0 +1,99 @@
+name: Backup + restore test
+# Nightly (process map "backup"): dump the live database, restore it into a fresh Postgres, compare every table's
+# row count, keep an encrypted copy for 14 days, and report the result to the app (job board + ops-watch).
+# Free: GitHub Actions minutes, no outside service. Works with any Postgres host (Neon today, our own server later).
+# Repository secrets: BACKUP_DATABASE_URL (a read-only connection string is enough), BACKUP_PASSPHRASE (encrypts the
+# kept copy), APP_URL + CRON_SECRET (already there for the tick). Without BACKUP_DATABASE_URL it does nothing.
+on:
+  schedule:
+    - cron: "40 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB: ${{ secrets.BACKUP_DATABASE_URL }}
+      RESTORED: postgres://postgres:restore@localhost:5432/postgres
+      PG: docker run --rm --network host -e PGCONNECT_TIMEOUT=20 -v ${{ github.workspace }}:/w -w /w postgres:17
+    steps:
+      - name: Is it set up?
+        id: setup
+        run: |
+          if [ -z "$DB" ]; then echo "::notice::BACKUP_DATABASE_URL not set: skipped"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Count rows in the live database
+        if: steps.setup.outputs.skip != '1'
+        run: |
+          $PG psql "$DB" -Atc "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" > tables.txt
+          : > before.txt
+          while read -r t; do echo "$t $($PG psql "$DB" -Atc "select count(*) from \"public\".\"$t\"")" >> before.txt; done < tables.txt
+          echo "$(wc -l < tables.txt) tables"
+
+      - name: Dump
+        if: steps.setup.outputs.skip != '1'
+        run: |
+          $PG pg_dump --no-owner --no-privileges --schema=public --schema=drizzle --format=custom --file=/w/backup.dump "$DB"
+          ls -l backup.dump
+
+      - name: Restore into a fresh database
+        if: steps.setup.outputs.skip != '1'
+        run: $PG pg_restore --no-owner --no-privileges --clean --if-exists --exit-on-error --dbname="$RESTORED" /w/backup.dump
+
+      - name: Compare row counts
+        if: steps.setup.outputs.skip != '1'
+        id: compare
+        run: |
+          rows=0; bad=""
+          while read -r t n; do
+            got=$($PG psql "$RESTORED" -Atc "select count(*) from \"public\".\"$t\"" 2>/dev/null || echo -1)
+            rows=$((rows + (got > 0 ? got : 0)))
+            # the dump is taken after the count, so it may only have more rows (a few deletions by retention are allowed)
+            if [ "$got" -lt 0 ] || [ $((got * 100)) -lt $((n * 98)) ]; then bad="$bad $t($n→$got)"; fi
+          done < before.txt
+          echo "rows=$rows" >> "$GITHUB_OUTPUT"
+          echo "bad=$(echo $bad | xargs)" >> "$GITHUB_OUTPUT"
+          echo "restored $rows rows; mismatched: ${bad:-none}"
+
+      - name: Keep an encrypted copy (14 days)
+        if: steps.setup.outputs.skip != '1' && env.PASS != ''
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 --output backup.dump.gpg backup.dump
+
+      - name: Upload the encrypted copy
+        if: steps.setup.outputs.skip != '1' && hashFiles('backup.dump.gpg') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 14
+
+      - name: Report to the app
+        if: always() && steps.setup.outputs.skip != '1'
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OK: ${{ job.status == 'success' && steps.compare.outcome == 'success' }}
+          ROWS: ${{ steps.compare.outputs.rows }}
+          BAD: ${{ steps.compare.outputs.bad }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "APP_URL / CRON_SECRET not set: no report"; exit 0; fi
+          tables=$(wc -l < tables.txt 2>/dev/null || echo 0)
+          bytes=$(stat -c %s backup.dump 2>/dev/null || echo 0)
+          mism=$(printf '%s\n' $BAD | jq -R . | jq -sc 'map(select(length > 0))')
+          body=$(jq -nc --argjson ok "$OK" --argjson tables "$tables" --argjson rows "${ROWS:-0}" --argjson bytes "$bytes" --argjson mismatched "$mism" --arg run "$RUN" \
+            '{ok: $ok, tables: $tables, rows: $rows, bytes: $bytes, mismatched: $mismatched, run: $run} + (if $ok then {} else {note: "a step of the backup failed: see the run"} end)')
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" -d "$body" "${APP_URL%/}/api/cron/backup"

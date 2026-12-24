@@ -42,7 +42,9 @@ export type Template =
   | "roomInvite"
   | "appLive"
   | "accessShared"
-  | "accessOpened";
+  | "accessOpened"
+  | "callBooking"
+  | "meetingBooked";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -86,6 +88,8 @@ const it: T = {
   renewalDue: { subject: "Scadenza contratto: {title}", body: "Buongiorno {name},\n\nnella Persona della vostra azienda il contratto «{title}» ha la scadenza per la disdetta il {date}{amount}. Se volete cambiarlo o rinegoziarlo, adesso è il momento: scriveteci nella vostra area e ci pensiamo noi.\n{link}" + sign },
   cancelConfirm: { subject: "Disdetta ricevuta: {product}", body: "Buongiorno {name},\n\nabbiamo ricevuto la disdetta di {product}. Il servizio continua fino al {ends}, poi si ferma senza altri addebiti. Ci dispiace vedervi andare: se cambiate idea o possiamo rimediare a qualcosa, scriveteci nella vostra area.\n{link}" + sign },
   recruitInvite: { subject: "Abbiamo lavoro per voi: {skill}", body: "Buongiorno {name},\n\nqualche tempo fa vi siete candidati come partner. Ora cerchiamo proprio {skill}: compiti chiari, pagati a risultato accettato, pagamenti rapidi. Se vi interessa, ricandidatevi in due minuti:\n{link}" + sign },
+  callBooking: { subject: "Vi richiamiamo: oppure scegliete voi l'orario", body: "Buongiorno,\n\ngrazie per il check-up e per la richiesta di chiamata. Vi richiamiamo appena possibile, entro un giorno lavorativo.\n\nPreferite un orario preciso? Sceglietelo qui con un clic (20 minuti, gratuito):\n{link}" + sign },
+  meetingBooked: { subject: "Chiamata confermata: {when}", body: "Buongiorno,\n\nla vostra chiamata gratuita di {minutes} minuti è confermata per {when} (ora italiana). Vi chiamiamo al numero che ci avete lasciato; se non ce l'abbiamo, rispondete a questa email con il numero.\n\nServe un altro orario? Rispondete pure a questa email." + sign },
   newsletter: { subject: "{subject}", body: "{body}\n\nFate il check-up gratuito (3 minuti): {link}\n\n—\nRicevete questa email perché vi siete iscritti al nostro brief settimanale. Disiscrizione con un clic: {unsubscribe}" + sign },
 };
 
@@ -126,6 +130,8 @@ const en: T = {
   renewalDue: { subject: "Contract deadline: {title}", body: "Hello {name},\n\nin your company's Persona, the contract \"{title}\" has its notice deadline on {date}{amount}. If you want to change or renegotiate it, now is the time: tell us in your area and we take care of it.\n{link}" + sign },
   cancelConfirm: { subject: "Notice received: {product}", body: "Hello {name},\n\nwe received your notice for {product}. The service runs until {ends}, then stops with no further charges. We are sorry to see you go: if you change your mind or we can put something right, tell us in your area.\n{link}" + sign },
   recruitInvite: { subject: "We have work for you: {skill}", body: "Hello {name},\n\nyou applied as a partner a while ago. We now need exactly {skill}: clear tasks, paid per accepted result, fast payouts. If you are interested, apply again in two minutes:\n{link}" + sign },
+  callBooking: { subject: "We will call you, or pick the time yourself", body: "Hello,\n\nthank you for the check-up and for asking for a call. We call you back as soon as we can, within one working day.\n\nPrefer a fixed time? Pick one here with one click (20 minutes, free):\n{link}" + sign },
+  meetingBooked: { subject: "Call booked: {when}", body: "Hello,\n\nyour free {minutes}-minute call is booked for {when} (Italian time). We call you on the number you gave us; if we do not have it, reply to this email with your number.\n\nNeed another time? Just reply to this email." + sign },
   newsletter: { subject: "{subject}", body: "{body}\n\nTake the free 3-minute check-up: {link}\n\n—\nYou get this because you subscribed to our weekly brief. Unsubscribe with one click: {unsubscribe}" + sign },
 };
 
@@ -166,6 +172,8 @@ const de: T = {
   renewalDue: { subject: "Vertragsfrist: {title}", body: "Guten Tag {name},\n\nin der Persona Ihres Unternehmens hat der Vertrag „{title}“ seine Kündigungsfrist am {date}{amount}. Wenn Sie ihn ändern oder neu verhandeln wollen, ist jetzt der Moment: schreiben Sie uns in Ihrem Bereich, wir kümmern uns darum.\n{link}" + sign },
   cancelConfirm: { subject: "Kündigung erhalten: {product}", body: "Guten Tag {name},\n\nwir haben Ihre Kündigung für {product} erhalten. Der Service läuft bis {ends} und endet dann ohne weitere Kosten. Schade, dass Sie gehen: Wenn Sie es sich anders überlegen oder wir etwas gutmachen können, schreiben Sie uns in Ihrem Bereich.\n{link}" + sign },
   recruitInvite: { subject: "Wir haben Arbeit für Sie: {skill}", body: "Guten Tag {name},\n\nSie hatten sich vor einiger Zeit als Partner beworben. Jetzt suchen wir genau {skill}: klare Aufgaben, bezahlt pro abgenommenem Ergebnis, schnelle Auszahlung. Wenn Sie Interesse haben, bewerben Sie sich in zwei Minuten erneut:\n{link}" + sign },
+  callBooking: { subject: "Wir rufen Sie an, oder Sie wählen die Zeit", body: "Guten Tag,\n\ndanke für den Check und Ihre Bitte um einen Anruf. Wir rufen so bald wie möglich zurück, innerhalb eines Werktags.\n\nLieber eine feste Zeit? Wählen Sie hier mit einem Klick (20 Minuten, kostenlos):\n{link}" + sign },
+  meetingBooked: { subject: "Termin bestätigt: {when}", body: "Guten Tag,\n\nIhr kostenloses Gespräch von {minutes} Minuten ist für {when} (italienische Zeit) gebucht. Wir rufen Sie unter der angegebenen Nummer an; falls wir keine haben, antworten Sie bitte mit Ihrer Nummer.\n\nAndere Zeit? Antworten Sie einfach auf diese E-Mail." + sign },
   newsletter: { subject: "{subject}", body: "{body}\n\nKostenloser 3-Minuten-Check: {link}\n\n—\nSie erhalten diese E-Mail, weil Sie unseren Wochen-Brief abonniert haben. Abmelden mit einem Klick: {unsubscribe}" + sign },
 };
 
@@ -206,6 +214,8 @@ const fa: T = {
   renewalDue: { subject: "مهلت قرارداد: {title}", body: "سلام {name}،\n\nدر پرسونای شرکت شما، مهلت اعلام فسخ قرارداد «{title}» {date} است{amount}. اگر می‌خواهید عوضش کنید یا دوباره مذاکره کنید، الان وقتش است: در پنل‌تان بنویسید، ما پیگیری می‌کنیم.\n{link}" + sign },
   cancelConfirm: { subject: "لغو دریافت شد: {product}", body: "سلام {name}،\n\nدرخواست لغو {product} را گرفتیم. سرویس تا {ends} ادامه دارد و بعد بدون هزینه دیگری متوقف می‌شود. از رفتن‌تان متأسفیم: اگر نظرتان عوض شد یا می‌توانیم چیزی را درست کنیم، در پنل‌تان بنویسید.\n{link}" + sign },
   recruitInvite: { subject: "برای شما کار داریم: {skill}", body: "سلام {name}،\n\nمدتی پیش برای همکاری درخواست داده بودید. حالا دقیقاً {skill} لازم داریم: کارهای روشن، پرداخت برای هر نتیجه تأییدشده، پرداخت سریع. اگر علاقه دارید، در دو دقیقه دوباره درخواست دهید:\n{link}" + sign },
+  callBooking: { subject: "با شما تماس می‌گیریم، یا خودتان زمان را انتخاب کنید", body: "سلام،\n\nممنون برای چک‌آپ و درخواست تماس. هر چه زودتر، حداکثر تا یک روز کاری، تماس می‌گیریم.\n\nزمان مشخصی می‌خواهید؟ با یک کلیک اینجا انتخاب کنید (۲۰ دقیقه، رایگان):\n{link}" + sign },
+  meetingBooked: { subject: "تماس رزرو شد: {when}", body: "سلام،\n\nتماس رایگان {minutes} دقیقه‌ای شما برای {when} (به وقت ایتالیا) رزرو شد. با شماره‌ای که داده‌اید تماس می‌گیریم؛ اگر شماره‌ای نداریم، همین ایمیل را با شماره‌تان جواب دهید.\n\nزمان دیگری می‌خواهید؟ همین ایمیل را جواب دهید." + sign },
   newsletter: { subject: "{subject}", body: "{body}\n\nچک‌آپ رایگان ۳ دقیقه‌ای: {link}\n\n—\nاین ایمیل را می‌گیرید چون عضو خلاصه هفتگی ما شده‌اید. لغو با یک کلیک: {unsubscribe}" + sign },
 };
 
