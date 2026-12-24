@@ -5,7 +5,7 @@ import { requireCustomer } from "@/lib/portal-auth";
 import { contractsFor } from "@/server/contracts";
 import { paymentsFromEnv } from "@/providers/payments";
 import { getCompany, invoicesFor, qrSvg } from "@/server/finance";
-import { listServices } from "@/server/portal";
+import { invoiceLabel, listServices } from "@/server/portal";
 import { PageHead } from "@/ui/Shell";
 
 const money = (n: number, lang: string) => new Intl.NumberFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { style: "currency", currency: "EUR" }).format(n);
@@ -35,7 +35,7 @@ export default async function PortalBilling() {
       {open.map((i, k) => (
         <div className="card row" key={i.id} style={{ alignItems: "flex-start", gap: 20 }}>
           <div className="stack grow" style={{ flex: 1, minWidth: 240 }}>
-            <b>{m.billing.kinds[i.kind] ?? i.kind}: {i.title}</b>
+            <b>{m.billing.kinds[i.kind] ?? i.kind}: {invoiceLabel(i, services)}</b>
             <div className="small">{m.billing.amount}: <b className="num">{money(i.totalEur, lang)}</b>{i.vatEur > 0 && <span className="muted"> ({money(i.netEur, lang)} + {VAT[lang] ?? "VAT"} {i.vatRate}%)</span>}</div>
             {i.vatNote && <div className="small muted">{i.vatNote}</div>}
             <div className="small">{m.billing.due}: {day(i.dueAt)}</div>
@@ -51,14 +51,14 @@ export default async function PortalBilling() {
         </div>
       ))}
       {active.length > 0 && <div className="card list">
-        {active.map((s) => <div className="item" key={s.id}><span>{s.icon}</span><div className="grow">{s.name}<div className="muted small">{s.plan} · {t.page.services.since.replace("{d}", s.since)}</div></div><b className="num">{fmtEur(s.monthlyEur, lang)} {t.card.perMonth}</b></div>)}
+        {active.map((s) => <div className="item" key={s.id}><span>{s.icon}</span><div className="grow">{s.name}<div className="muted small">{s.plan ? `${s.plan} · ` : ""}{t.page.services.since.replace("{d}", s.since)}</div></div><b className="num">{fmtEur(s.monthlyEur, lang)} {t.card.perMonth}</b></div>)}
         <div className="item"><b className="grow">{t.page.billing.total}</b><b className="num">{fmtEur(active.reduce((a, s) => a + s.monthlyEur, 0), lang)} {t.card.perMonth}</b></div>
       </div>}
       {invoices.some((i) => i.status !== "requested") && (
         <div className="card list">
           <h3>{m.billing.history}</h3>
           {invoices.filter((i) => i.status !== "requested").map((i) => (
-            <div className="item small" key={i.id}><div className="grow">{m.billing.kinds[i.kind] ?? i.kind}: {i.title}<div className="muted">{day(i.paidAt ?? i.createdAt)}</div></div><b className="num">{money(i.totalEur, lang)}</b><span className={`badge ${i.status === "cancelled" ? "gray" : "ok"}`}>{(m.billing.status[i.status] ?? i.status).replace("{n}", i.number ?? "")}</span></div>
+            <div className="item small" key={i.id}><div className="grow">{m.billing.kinds[i.kind] ?? i.kind}: {invoiceLabel(i, services)}<div className="muted">{day(i.paidAt ?? i.createdAt)}</div></div><b className="num">{money(i.totalEur, lang)}</b><span className={`badge ${i.status === "cancelled" ? "gray" : "ok"}`}>{(m.billing.status[i.status] ?? i.status).replace("{n}", i.number ?? "")}</span></div>
           ))}
         </div>
       )}

@@ -23,12 +23,12 @@ export default async function PartnerPersona({ searchParams }: { searchParams: P
   const b = brainCopy(lang);
   const db = getDb();
   const orgId = partner.orgId;
-  if (!orgId) return <main><PageHead title="🧠 Persona" sub={b.tabs.opsSub} /></main>;
+  if (!orgId) return <main><PageHead title={`🧠 ${b.name}`} sub={b.tabs.opsSub} /></main>;
   const [panel, fresh, facts, publicFacts, linked, work, conns, services] = await Promise.all([personaPanel(db, orgId, lang), suggestionsOf(db, orgId), factsFor(db, orgId, "manager"), factsFor(db, orgId, "outside"), linkedRecords(db, { orgId, partnerId: partner.id }), workPatterns(db, { orgId, partnerId: partner.id }), connectionsOf(db, orgId), servicesFor(db, partner.id)]);
   const packages = tab === "face" ? await offeringsOf(db, orgId) : [];
   return (
     <main className="stack" style={{ maxWidth: 960 }}>
-      <PageHead title="🧠 Persona" sub={tab === "ops" ? b.tabs.opsSub : b.face.partnerSub} />
+      <PageHead title={`🧠 ${b.name}`} sub={tab === "ops" ? b.tabs.opsSub : b.face.partnerSub} />
       <nav className="ptabs" aria-label="Persona">
         <a href="/partner/persona?tab=ops" className={tab === "ops" ? "on" : ""} aria-current={tab === "ops" ? "page" : undefined}>⚙️ {b.tabs.ops}</a>
         <a href="/partner/persona?tab=face" className={tab === "face" ? "on" : ""} aria-current={tab === "face" ? "page" : undefined}>🌐 {b.tabs.face}</a>

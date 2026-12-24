@@ -173,7 +173,8 @@ export async function listServices(db: Db, orgId: string, lang: string, now = ne
       icon: p?.icon ?? "✓",
       name: tl(p?.name, lang) || pkgName(s.product) || s.product,
       promise: tl(p?.outcome, lang),
-      plan: s.plan,
+      // a plan name only means something when the product has more than one (it stays untranslated: "Standard")
+      plan: p && p.plans.length > 1 ? s.plan : null,
       monthlyEur: s.monthlyEur,
       status: s.status,
       since: s.startedAt.toISOString().slice(0, 10),
@@ -181,6 +182,15 @@ export async function listServices(db: Db, orgId: string, lang: string, now = ne
       month: { eur: mine.reduce((a, m) => a + m.eur, 0), metrics: mine.map((m) => ({ metric: m.metric, value: Math.round(m.value) })) },
     };
   });
+}
+
+/**
+ * What a customer reads on an invoice line: a monthly fee carries the service's own name in their language, never the
+ * catalogue slug it was billed under (Javad 2026-10-23: results, not tools; found in the dashboard review 2026-12-17).
+ */
+export function invoiceLabel(i: { kind: string; title: string; subscriptionId?: string | null; period?: string | null }, services: { id: string; name: string }[]) {
+  const s = i.kind === "subscription" && i.subscriptionId ? services.find((x) => x.id === i.subscriptionId) : undefined;
+  return s ? (i.period ? `${s.name} · ${i.period}` : s.name) : i.title;
 }
 
 /** The next problem worth solving: a catalogue result for this trade the customer does not have yet. */
