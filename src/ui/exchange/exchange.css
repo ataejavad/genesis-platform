@@ -79,3 +79,4 @@ body.xd-on-screen .lp-corner:not(.open) { opacity: 0; pointer-events: none; tran
 .xd-log > * { flex-shrink: 0; }
 .xd { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .pcardwrap:has(> .xd) { min-width: 0; }
+[dir="rtl"] .xd-arrow { display: inline-block; transform: scaleX(-1); }

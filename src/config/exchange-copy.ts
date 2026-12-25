@@ -174,7 +174,7 @@ const it: ExchangeCopy = {
   next: "Avanti",
   freeText: "Oppure descrivete qui la vostra domanda o offerta",
   meta: "B2B · Riservato finché entrambe le parti non accettano",
-  stepOf: "Domanda {i} di {n}",
+  stepOf: "Passo {i} di {n}",
   skip: "Salta",
   typeAnswer: "Oppure scrivete la risposta",
   areaIs: "Argomento",

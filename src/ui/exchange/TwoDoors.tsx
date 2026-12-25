@@ -351,14 +351,14 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
         <form className="xd-composer" onSubmit={sendFree}>
           <textarea id="xd-free" ref={field} rows={compact ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} placeholder={c.freeText} maxLength={2000} aria-label={c.freeText}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendFree(); } }} />
-          <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} →</button>
+          <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} <span className="xd-arrow" aria-hidden>→</span></button>
         </form>
       )}
       {stage === "text" && door && (
         <form className="xd-composer" onSubmit={sendText}>
           <textarea id="xd-text" ref={field} rows={compact ? 2 : 3} value={text} onChange={(e) => setText(e.target.value)} placeholder={c.placeholder[door]} maxLength={2000}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }} />
-          <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} →</button>
+          <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} <span className="xd-arrow" aria-hidden>→</span></button>
         </form>
       )}
       <div className="xd-foot muted small">{c.disclosure}</div>
