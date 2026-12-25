@@ -10,6 +10,7 @@ import { requireCustomer } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { AppError } from "@/server/errors";
 import { draftReply } from "@/server/room-draft";
+import { decideLead, markContacted, sourceOutside } from "@/server/sourcing";
 import { cancelMission, chooseOffer, decideHeld, inviteSuppliers, markRead, placeOrder, postFile, postMessage, roomForReader, roomView, sendOffer, startMission, translateRoomFile, type Viewer } from "@/server/rooms";
 
 type Side = "customer" | "partner" | "us";
@@ -158,6 +159,28 @@ export async function inviteForMission(form: FormData) {
   const w = await who("us");
   const ids = form.getAll("partnerId").map(String).filter(Boolean);
   if (ids.length) await inviteSuppliers(getDb(), w.actor, String(form.get("missionId")), ids);
+  revalidatePath("/cockpit/rooms");
+}
+
+/** Outside sourcing: approve (with the edited first message) or dismiss one candidate. */
+export async function decideSourcing(form: FormData) {
+  const w = await who("us");
+  const draft = String(form.get("draft") ?? "").trim();
+  await decideLead(getDb(), w.actor, String(form.get("id")), { decision: form.get("decision") === "dismiss" ? "dismiss" : "approve", draft: draft || undefined });
+  revalidatePath("/cockpit/rooms");
+}
+
+export async function contactedSourcing(form: FormData) {
+  const w = await who("us");
+  await markContacted(getDb(), w.actor, String(form.get("id")));
+  revalidatePath("/cockpit/rooms");
+}
+
+/** "Search outside again" with other words (our team's choice, even when suppliers here fit). */
+export async function searchOutside(form: FormData) {
+  const w = await who("us");
+  const term = String(form.get("term") ?? "").trim();
+  await sourceOutside(getDb(), String(form.get("missionId")), { term: term || undefined, force: true, actor: w.actor });
   revalidatePath("/cockpit/rooms");
 }
 

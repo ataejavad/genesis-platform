@@ -35,5 +35,5 @@ export function hashVector(text: string, dims = HASH_DIMS): number[] {
 }
 
 export function hashingEmbedder(): Embedder {
-  return { provider: "local", model: `hash-${HASH_DIMS}`, dims: HASH_DIMS, async embed(texts) { return texts.map((t) => hashVector(t)); } };
+  return { provider: "local", model: `hash-${HASH_DIMS}`, dims: HASH_DIMS, privateOk: true, async embed(texts) { return texts.map((t) => hashVector(t)); } };
 }
