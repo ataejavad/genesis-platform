@@ -9,7 +9,7 @@ export function apifyMaps(token: string, fetchImpl: typeof fetch = fetch): Compa
       const res = await fetchImpl(`https://api.apify.com/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items?token=${token}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ searchStringsArray: [term], locationQuery: `${region}, ${country === "IT" ? "Italia" : country}`, maxCrawledPlacesPerSearch: max, language: country === "IT" ? "it" : "en", skipClosedPlaces: true }),
+        body: JSON.stringify({ searchStringsArray: [term], locationQuery: [region, country === "IT" ? "Italia" : country].filter(Boolean).join(", "), maxCrawledPlacesPerSearch: max, language: country === "IT" ? "it" : "en", skipClosedPlaces: true }),
         signal: AbortSignal.timeout(280_000),
       });
       if (!res.ok) throw new Error(`apify ${res.status}: ${(await res.text()).slice(0, 200)}`);

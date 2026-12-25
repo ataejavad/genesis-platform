@@ -30,6 +30,7 @@ import { reindex } from "./search";
 import { trustRefresh } from "./trust";
 import { endSubscriptions, monthlyService } from "./service";
 import { autoInvite } from "./supply";
+import { sourcingDue } from "./sourcing";
 import { isStopped, switchesLike } from "./switches";
 import { syncBrain } from "./brain";
 import type { AdminChat } from "./admin-chat";
@@ -52,6 +53,7 @@ export const JOBS: JobDef[] = [
   { id: "delivery.watch", what: "Milestones waiting on the customer, project health", schedule: { every: 60 }, run: (db, _d, now) => deliveryWatch(db, now) },
   { id: "ops.watch", what: "Work that stopped moving (process auditor at run time)", schedule: { every: 60 }, run: async (db, _d, now) => { const { items: _items, ...r } = await opsWatch(db, now); return r; } },
   { id: "money", what: "Monthly fees (ending notices), payment reminders, partner framework contracts", schedule: { every: 60 }, run: async (db, _d, now) => ({ ended: await endSubscriptions(db, now), billed: await billSubscriptions(db), dunning: await dunning(db), contracts: await ensurePartnerContracts(db) }) },
+  { id: "sourcing.due", what: "Smart matching: open missions never looked at outside (marketplace, earlier applicants, the map) get their outside search; drafts wait for our approval", schedule: { every: 60 }, run: (db, _d, now) => sourcingDue(db, now) },
   { id: "supply.invite", what: "Skill gaps open 48 h: earlier well-screened applicants with the skill get one invitation to apply again", schedule: { every: 60 }, outward: true, run: (db, _d, now) => autoInvite(db, now) },
   { id: "agents.budget", what: "Pause agents over their monthly budget", schedule: { every: 60 }, run: (db, _d, now) => checkBudgets(db, now) },
   { id: "lead.reminders", what: "Deadline reminders the hub leads asked for (30 days before)", schedule: { daily: "07:00" }, outward: true, run: (db, _d, now) => leadReminders(db, now) },
