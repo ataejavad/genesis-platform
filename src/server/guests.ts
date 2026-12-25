@@ -3,7 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
-import { account, guestInvites, guestSessions, missions, organizations, partners, roomMembers, roomMessages, roomOffers, rooms, user } from "@/db/schema";
+import { account, buyerLeads, buyerProfiles, guestInvites, guestSessions, missions, organizations, partners, roomMembers, roomMessages, roomOffers, rooms, user } from "@/db/schema";
 import { guestCopy, guestLang } from "@/config/guest-copy";
 import type { Actor } from "./actor";
 import { isDemo, realOrg } from "./demo";
@@ -52,6 +52,8 @@ export const GUEST = {
   /** outside suppliers a company may invite itself, per mission and per day */
   perMission: 3,
   perOrgDay: 10,
+  /** a buyer's link (sent by the company itself on LinkedIn or by phone, often answered late) */
+  buyerLinkDays: 30,
 } as const;
 
 const DAY = 864e5;
@@ -178,6 +180,8 @@ export async function openInvite(db: Db, t: string, now = new Date()) {
   if (inv.status === "joined") return { state: "joined" as const, lang, roomId: inv.roomId };
   if (inv.status === "declined") return { state: "declined" as const, lang };
   if (inv.status === "revoked" || inv.status === "expired" || inv.expiresAt < now) return { state: "gone" as const, lang };
+  if (inv.role === "buyer") return openBuyerInvite(db, inv, now);
+  if (!inv.missionId) return { state: "gone" as const, lang };
   const [m] = await db.select().from(missions).where(eq(missions.id, inv.missionId));
   const [room] = await db.select().from(rooms).where(eq(rooms.id, inv.roomId));
   if (!m || !room || room.status !== "open" || ["completed", "canceled"].includes(m.status)) return { state: "closed" as const, lang };
@@ -191,6 +195,8 @@ export async function openInvite(db: Db, t: string, now = new Date()) {
   }
   return {
     state: "open" as const,
+    role: "supplier" as const,
+    seller: null as string | null,
     lang,
     name: inv.name,
     company: inv.company,
@@ -203,6 +209,7 @@ export async function openInvite(db: Db, t: string, now = new Date()) {
     expiresAt: inv.expiresAt.toISOString(),
     codeSent: Boolean(inv.codeSentAt && inv.codeExpiresAt && inv.codeExpiresAt > now),
     email: maskEmail(inv.email ?? ""),
+    askEmail: false,
   };
 }
 
@@ -214,7 +221,7 @@ export async function declineInvite(db: Db, t: string, now = new Date()) {
   if (!inv || !["sent", "opened"].includes(inv.status)) throw new AppError(409, "gone", "this invitation is no longer open");
   await db.transaction(async (tx) => {
     await tx.update(guestInvites).set({ status: "declined", declinedAt: now, email: null, name: "", company: null, codeHash: null }).where(eq(guestInvites.id, inv.id));
-    await systemLine(tx, inv.roomId, { event: "guest_declined" }, "customer");
+    await systemLine(tx, inv.roomId, { event: inv.role === "buyer" ? "buyer_declined" : "guest_declined" }, "customer");
     if (inv.partnerId) await scrubGuest(tx, inv.partnerId);
     const actor: Actor = { type: "system", id: "guest" };
     await emit(tx, actor, "guest.declined", { type: "guest_invite", id: inv.id }, { roomId: inv.roomId, orgId: inv.orgId, demo: inv.demo });
@@ -224,14 +231,27 @@ export async function declineInvite(db: Db, t: string, now = new Date()) {
 
 /* ───────────── Email code → in the room ───────────── */
 
-export const joinInput = z.object({ name: z.string().trim().min(2).max(120), consent: z.literal(true) });
+export const joinInput = z.object({ name: z.string().trim().min(2).max(120), consent: z.literal(true), email: z.string().trim().email().max(200).optional() });
 
 /** "Interested": name + terms, then a 6-digit code to the invited address. `code` comes back for demo invitations only. */
 export async function requestCode(db: Db, t: string, input: z.input<typeof joinInput>, now = new Date()) {
   const v = joinInput.parse(input);
   const inv = await byToken(db, t);
-  if (!inv || !["sent", "opened"].includes(inv.status) || inv.expiresAt < now || !inv.email) throw new AppError(409, "gone", "this invitation is no longer open");
+  if (!inv || !["sent", "opened"].includes(inv.status) || inv.expiresAt < now) throw new AppError(409, "gone", "this invitation is no longer open");
+  // a buyer's link carries no address (the company sent it on LinkedIn or by phone): the buyer gives the one the code goes to
+  if (!inv.email) return sendCode(db, { ...inv, name: v.name, email: await claimEmail(db, inv, v.email) }, now);
   return sendCode(db, { ...inv, name: v.name }, now);
+}
+
+/** The address a buyer typed becomes the guest's address (one record per address: an existing one is refused). */
+async function claimEmail(db: Db, inv: Invite, typed: string | undefined) {
+  if (!typed) throw new AppError(400, "email_needed", "your email is needed for the code");
+  const email = norm(typed);
+  const [other] = await db.select({ id: partners.id }).from(partners).where(and(eq(partners.email, email), ne(partners.id, inv.partnerId ?? randomUUID())));
+  if (other) throw new AppError(409, "email_in_use", "this address already has a record with us: write to us or use another address");
+  await db.update(partners).set({ email, updatedAt: new Date() }).where(eq(partners.id, inv.partnerId!));
+  await db.update(guestInvites).set({ email }).where(eq(guestInvites.id, inv.id));
+  return email;
 }
 
 async function sendCode(db: Db, inv: Invite, now: Date) {
@@ -270,10 +290,12 @@ export async function verifyCode(db: Db, t: string, code: string, now = new Date
     const [mem] = await tx.insert(roomMembers).values({ roomId: room.id, side: "partner", kind: "person", partnerId: inv.partnerId!, alias: letter, status: "invited", lang: inv.lang }).returning();
     await tx.update(guestInvites).set({ status: "joined", joinedAt: now, memberId: mem.id, codeHash: null }).where(eq(guestInvites.id, inv.id));
     await tx.update(partners).set({ consentAt: now, updatedAt: now }).where(eq(partners.id, inv.partnerId!));
-    await systemLine(tx, room.id, { event: "guest_joined", letter }, "customer");
+    await systemLine(tx, room.id, inv.role === "buyer" ? { event: "buyer_joined", name: inv.name } : { event: "guest_joined", letter }, "customer");
+    // the buyer answered: the company's buyer list moves on by itself (contacted → replied)
+    if (inv.buyerLeadId) await tx.update(buyerLeads).set({ status: "replied", repliedAt: now }).where(and(eq(buyerLeads.id, inv.buyerLeadId), inArray(buyerLeads.status, ["approved", "contacted"])));
     const session = await newSession(tx, inv.partnerId!, inv.name, now);
     const actor: Actor = { type: "guest", id: inv.partnerId! };
-    await emit(tx, actor, "guest.joined", { type: "guest_invite", id: inv.id }, { roomId: room.id, orgId: inv.orgId, partnerId: inv.partnerId, memberId: mem.id, letter, title: room.title, demo: inv.demo });
+    await emit(tx, actor, "guest.joined", { type: "guest_invite", id: inv.id }, { roomId: room.id, orgId: inv.orgId, partnerId: inv.partnerId, memberId: mem.id, letter, title: room.title, role: inv.role, demo: inv.demo });
     await audit(tx, actor, "guest.joined", { type: "guest_invite", id: inv.id }, { status: inv.status }, { status: "joined", letter });
     return { session, roomId: room.id };
   });
@@ -344,8 +366,8 @@ export const guestActor = (g: Guest): Actor => ({ type: "guest", id: g.partner.i
 export async function guestBanner(db: DbOrTx, partnerId: string, roomId: string) {
   const [p] = await db.select({ status: partners.status }).from(partners).where(eq(partners.id, partnerId));
   const [chosen] = await db.select({ id: roomOffers.id }).from(roomOffers).where(and(eq(roomOffers.partnerId, partnerId), inArray(roomOffers.status, ["chosen", "ordered"]))).limit(1);
-  const [room] = await db.select({ kind: rooms.kind }).from(rooms).where(eq(rooms.id, roomId));
-  return { status: (p?.status ?? "guest") as "guest" | "applied", chosen: Boolean(chosen) || room?.kind === "direct" };
+  const [room] = await db.select({ kind: rooms.kind, code: rooms.customerCode }).from(rooms).where(eq(rooms.id, roomId));
+  return { status: (p?.status ?? "guest") as "guest" | "applied", chosen: Boolean(chosen) || room?.kind === "direct", seller: room?.kind === "sale" ? room.code : null };
 }
 
 /* ───────────── The deal: from guest to account ───────────── */
@@ -365,6 +387,8 @@ export async function becomeAccount(db: Db, g: Guest, input: z.input<typeof acco
   return db.transaction(async (tx) => {
     const [p] = await tx.select().from(partners).where(eq(partners.id, g.partner.id)).for("update");
     if (!p || p.status !== "guest") throw new AppError(409, "not_guest", "this account already exists");
+    const [asBuyer] = await tx.select({ id: guestInvites.id }).from(guestInvites).where(and(eq(guestInvites.partnerId, p.id), eq(guestInvites.role, "buyer"))).limit(1);
+    if (asBuyer) throw new AppError(409, "buyer_account", "a buyer's account is made with the order, not as a supplier");
     const [taken] = await tx.select({ id: user.id }).from(user).where(eq(user.email, p.email));
     if (taken) throw new AppError(409, "account_exists", "an account with this email exists: sign in instead");
     const [u] = await tx.insert(user).values({ id: randomUUID(), name: g.name, email: p.email, emailVerified: true, role: "partner" }).returning();
@@ -409,7 +433,7 @@ export async function guestWatch(db: Db, now = new Date()) {
   const remind = await db.select().from(guestInvites).where(and(inArray(guestInvites.status, ["sent", "opened"]), isNull(guestInvites.remindedAt), isNotNull(guestInvites.email), eq(guestInvites.channel, "email"), lt(guestInvites.createdAt, new Date(now.getTime() - GUEST.remindDays * DAY)), gt(guestInvites.expiresAt, now)));
   for (const inv of remind) {
     await db.transaction(async (tx) => {
-      const [m] = await tx.select().from(missions).where(eq(missions.id, inv.missionId));
+      const [m] = inv.missionId ? await tx.select().from(missions).where(eq(missions.id, inv.missionId)) : [];
       if (!m || ["completed", "canceled"].includes(m.status)) return;
       const t = token();
       await tx.update(guestInvites).set({ tokenHash: sha(t), remindedAt: now }).where(eq(guestInvites.id, inv.id));
@@ -421,7 +445,7 @@ export async function guestWatch(db: Db, now = new Date()) {
   for (const inv of ended) {
     await db.transaction(async (tx) => {
       await tx.update(guestInvites).set({ status: "expired", email: null, codeHash: null }).where(eq(guestInvites.id, inv.id));
-      await systemLine(tx, inv.roomId, { event: "guest_expired" }, "customer");
+      await systemLine(tx, inv.roomId, { event: inv.role === "buyer" ? "buyer_expired" : "guest_expired" }, "customer");
       if (inv.partnerId) await scrubGuest(tx, inv.partnerId);
       await audit(tx, sys, "guest.expired", { type: "guest_invite", id: inv.id }, { status: inv.status }, { status: "expired" });
       out.expired++;
@@ -505,3 +529,106 @@ export async function isGuest(db: DbOrTx, partnerId: string) {
   return p?.status === "guest" || p?.status === "applied";
 }
 
+
+/* ───────────── Buyers the company's buyer finder found (sale rooms) ───────────── */
+
+/*
+ * The other direction (Javad 2026-12-25, after the guest entry for suppliers): the company SELLS, its buyer finder
+ * found a likely buyer and our team approved the first contact. The company sends that message itself (LinkedIn,
+ * phone; the system sends nothing here: the buyer-send switches stay as they are) with a private room link. The
+ * buyer opens it, gives an address, types the code and talks with the company in a sale room: the company named (it
+ * wrote first), our filter in the middle, translation both ways. The link is derived from the invitation (no token
+ * stored in clear), so the company can copy it again any time; it is valid 30 days.
+ */
+const buyerToken = (inviteId: string) => createHmac("sha256", secret()).update(`buyer-link:${inviteId}`).digest("base64url").slice(0, 32);
+const leadHash = (orgId: string, key: string) => createHmac("sha256", secret()).update(`buyer-lead:${orgId}:${key}`).digest("hex");
+/** Leads whose first contact our team approved: only those get a room link. */
+const LINKABLE = ["approved", "contacted", "replied", "meeting"];
+
+export async function buyerRoomLink(db: Db, actor: Actor, orgId: string, leadId: string, now = new Date()) {
+  const [lead] = await db.select().from(buyerLeads).where(and(eq(buyerLeads.id, leadId), eq(buyerLeads.orgId, orgId)));
+  if (!lead) throw notFound("buyer");
+  if (!LINKABLE.includes(lead.status)) throw new AppError(409, "not_approved", "our team approves the first contact before a room link");
+  const [live] = await db.select().from(guestInvites).where(and(eq(guestInvites.buyerLeadId, lead.id), inArray(guestInvites.status, ["sent", "opened", "joined"]))).orderBy(desc(guestInvites.createdAt)).limit(1);
+  if (live && (live.status === "joined" || live.expiresAt > now)) return { roomId: live.roomId, link: inviteLink(buyerToken(live.id)), status: live.status, inviteId: live.id };
+  const hash = leadHash(orgId, lead.key);
+  const [said] = await db.select({ id: guestInvites.id }).from(guestInvites).where(and(eq(guestInvites.emailHash, hash), eq(guestInvites.status, "declined"))).limit(1);
+  if (said) throw new AppError(409, "declined_before", "this buyer said it is not interested");
+  return db.transaction(async (tx) => {
+    const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
+    const [profile] = await tx.select().from(buyerProfiles).where(eq(buyerProfiles.id, lead.profileId));
+    const lang = guestLang(lead.message.lang ?? profile?.lang ?? "en");
+    const demo = Boolean(org?.demo);
+    let roomId = live?.roomId;
+    if (!roomId) {
+      const title = (profile?.sells[0] ?? org.name).slice(0, 160);
+      // the company wrote first under its own name, so the buyer sees it (unlike a request room)
+      const [r] = await tx.insert(rooms).values({ kind: "sale", orgId, title, customerCode: org.name }).returning();
+      await tx.insert(roomMembers).values([
+        { roomId: r.id, side: "customer", alias: org.name },
+        { roomId: r.id, side: "us", alias: "Legend Partner" },
+      ]);
+      await systemLine(tx, r.id, { event: "sale_opened", buyer: lead.name }, "customer");
+      roomId = r.id;
+    }
+    const [partner] = await tx
+      .insert(partners)
+      .values({ kind: "company", status: "guest", name: lead.name, email: `lead-${lead.id}-${randomBytes(4).toString("hex")}@guest.invalid`, country: lead.country, languages: [lang], skills: [], locale: lang, consentAt: now, demo })
+      .returning();
+    const id = randomUUID();
+    const [inv] = await tx
+      .insert(guestInvites)
+      .values({ id, orgId, missionId: null, roomId, partnerId: partner.id, role: "buyer", buyerLeadId: lead.id, email: null, emailHash: hash, name: lead.contact.name ?? "", company: lead.name, lang, source: "buyer", sourceNote: lead.source, invitedBy: `${actor.type}:${actor.id}`, channel: "link", tokenHash: sha(buyerToken(id)), expiresAt: new Date(now.getTime() + GUEST.buyerLinkDays * DAY), demo, createdAt: now })
+      .returning();
+    await emit(tx, actor, "guest.invited", { type: "guest_invite", id: inv.id }, { roomId, orgId, source: "buyer", send: "link", leadId: lead.id, demo });
+    await audit(tx, actor, "guest.invited", { type: "guest_invite", id: inv.id }, null, { roomId, source: "buyer", leadId: lead.id, lang });
+    return { roomId, link: inviteLink(buyerToken(inv.id)), status: inv.status, inviteId: inv.id };
+  });
+}
+
+/** The room links of a company's buyers, for its buyer list (link + whether the buyer joined). */
+export async function buyerLinks(db: DbOrTx, orgId: string, now = new Date()) {
+  const rows = await db.select().from(guestInvites).where(and(eq(guestInvites.orgId, orgId), eq(guestInvites.role, "buyer"), inArray(guestInvites.status, ["sent", "opened", "joined", "declined"]))).orderBy(desc(guestInvites.createdAt));
+  const out: Record<string, { link: string | null; status: string; roomId: string }> = {};
+  for (const r of rows) {
+    if (!r.buyerLeadId || out[r.buyerLeadId]) continue;
+    const open = r.status === "joined" || (r.status !== "declined" && r.expiresAt > now);
+    out[r.buyerLeadId] = { link: open && r.status !== "joined" ? inviteLink(buyerToken(r.id)) : null, status: open ? r.status : r.status === "declined" ? "declined" : "expired", roomId: r.roomId };
+  }
+  return out;
+}
+
+/** The buyer's landing page: who writes (the company, named), what it offers, why they got it, what happens next. */
+async function openBuyerInvite(db: Db, inv: Invite, now: Date) {
+  const lang = guestLang(inv.lang);
+  const [room] = await db.select().from(rooms).where(eq(rooms.id, inv.roomId));
+  if (!room || room.status !== "open") return { state: "closed" as const, lang };
+  const [org] = await db.select({ name: organizations.name, country: organizations.country }).from(organizations).where(eq(organizations.id, inv.orgId));
+  const [lead] = inv.buyerLeadId ? await db.select().from(buyerLeads).where(eq(buyerLeads.id, inv.buyerLeadId)) : [];
+  const [profile] = lead ? await db.select({ sells: buyerProfiles.sells }).from(buyerProfiles).where(eq(buyerProfiles.id, lead.profileId)) : [];
+  if (inv.status === "sent") {
+    await db.transaction(async (tx) => {
+      await tx.update(guestInvites).set({ status: "opened", openedAt: now }).where(and(eq(guestInvites.id, inv.id), eq(guestInvites.status, "sent")));
+      await audit(tx, { type: "system", id: "guest" }, "guest.opened", { type: "guest_invite", id: inv.id }, null, null);
+    });
+  }
+  const c = guestCopy(lang);
+  return {
+    state: "open" as const,
+    role: "buyer" as const,
+    seller: org?.name ?? room.customerCode,
+    lang,
+    name: inv.name,
+    company: inv.company,
+    title: room.title,
+    need: (profile?.sells ?? []).join("\n") || room.title,
+    byDate: null as string | null,
+    customerCode: org?.name ?? room.customerCode,
+    country: org?.country ?? null,
+    source: c.sourceBuyer.replace("{seller}", org?.name ?? ""),
+    expiresAt: inv.expiresAt.toISOString(),
+    codeSent: Boolean(inv.codeSentAt && inv.codeExpiresAt && inv.codeExpiresAt > now),
+    email: inv.email ? maskEmail(inv.email) : "",
+    askEmail: !inv.email,
+  };
+}

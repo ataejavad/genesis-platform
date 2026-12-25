@@ -351,6 +351,13 @@
       "when": 1798238127399,
       "tag": "0049_guest-entry",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798241032500,
+      "tag": "0050_guest-buyers",
+      "breakpoints": true
     }
   ]
 }

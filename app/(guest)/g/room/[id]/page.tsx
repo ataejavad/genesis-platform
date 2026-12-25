@@ -48,7 +48,7 @@ export default async function GuestRoom({ params }: { params: Promise<{ id: stri
       <body>
         <GuestBar><span className="small">{g.name}</span><GuestSignOut label={c.signOut} /></GuestBar>
         <main className="guest-room stack">
-          <RoomView key={lang} initial={view} side="guest" lang={lang} base="/g/room" banner={<GuestBanner lang={lang} status={b.status} chosen={b.chosen} country={g.partner.country} />} ndaLocked={b.status === "guest" ? c.ndaNeedsAccount : undefined} />
+          <RoomView key={lang} initial={view} side="guest" lang={lang} base="/g/room" banner={<GuestBanner lang={lang} status={b.status} chosen={b.chosen} country={g.partner.country} seller={b.seller} />} ndaLocked={b.status === "guest" ? c.ndaNeedsAccount : undefined} />
         </main>
       </body>
     </html>

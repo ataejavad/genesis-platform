@@ -144,8 +144,9 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   }
   // Guest entry: an outside person joined a room (offers will follow), and what a company invited by itself
   if (deps.adminChat && event.type === "guest.joined" && !event.payload.demo) {
-    const p = event.payload as { title?: string; letter?: string; roomId?: string };
-    await sendAlert(deps.adminChat, [`🚪 An outside supplier joined "${String(p.title ?? "").slice(0, 120)}" as Supplier ${p.letter} (no account yet)`], `/cockpit/rooms/${p.roomId}`);
+    const p = event.payload as { title?: string; letter?: string; roomId?: string; role?: string };
+    const what = p.role === "buyer" ? `🚪 A buyer found by a company's buyer finder joined its sale room "${String(p.title ?? "").slice(0, 120)}"` : `🚪 An outside supplier joined "${String(p.title ?? "").slice(0, 120)}" as Supplier ${p.letter} (no account yet)`;
+    await sendAlert(deps.adminChat, [what], `/cockpit/rooms/${p.roomId}`);
   }
   if (deps.adminChat && event.type === "guest.invited" && !event.payload.demo && event.payload.source === "company") {
     await sendAlert(deps.adminChat, ["✉️ A company invited a supplier it knows into its request (private link by email)"], `/cockpit/rooms/${String(event.payload.roomId)}`);

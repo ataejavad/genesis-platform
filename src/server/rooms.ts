@@ -274,6 +274,8 @@ export const messageInput = z.object({ text: z.string().trim().min(1).max(4000),
 
 async function hideFor(tx: DbOrTx, room: typeof rooms.$inferSelect, v: Viewer, me: Member) {
   if (v.side === "customer") {
+    // a sale room: the company that sells wrote to the buyer under its own name, so its name is not hidden
+    if (room.kind === "sale") return [];
     const [org] = await tx.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, room.orgId));
     return [org?.name ?? "", v.name];
   }
@@ -469,7 +471,7 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
     if (m.side === v.side && (v.side === "customer" || m.id === me.id)) return { label: "you", key: "self" };
     if (m.side === "us") return { label: "Legend Partner", key: "us" };
     if (m.side === "customer") return { label: room.customerCode, key: "customer" };
-    return { label: room.kind === "request" ? `supplier:${m.alias}` : "team", key: "partner" };
+    return { label: room.kind === "request" ? `supplier:${m.alias}` : room.kind === "sale" ? "buyer" : "team", key: "partner" };
   };
   const visible = msgs.filter((m) => canSee(m, v, me));
   const reader = langOk(lang);
@@ -575,6 +577,7 @@ function waitingFor(room: typeof rooms.$inferSelect, mission: typeof missions.$i
     return { key: mission?.status === "submitted" ? "findingSuppliers" : "waitingOffers" };
   }
   if (room.kind === "direct") return { key: "orderNext" };
+  if (room.kind === "sale") return { key: v.side === "partner" ? "saleBuyer" : "saleTalk" };
   return { key: "projectRunning" };
 }
 
