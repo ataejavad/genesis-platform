@@ -56,3 +56,5 @@
 .xm-fit { font-weight: 700; color: var(--brand); }
 .xd-mode { padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .ws-doors { width: 100%; max-width: 720px; margin: 6px auto 14px; }
+.xd-band .lead { color: #d5d8dd; }
+body.xd-on-screen .lp-corner:not(.open) { opacity: 0; pointer-events: none; transition: opacity .2s; }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { exchangeCopy } from "@/config/exchange-copy";
+import { wantsOfferDoor } from "@/lib/exchange-rules";
 import "./exchange.css";
 
 type Door = "need" | "offer";
@@ -46,13 +47,13 @@ const track = (name: string, props: Record<string, unknown>) => {
 export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner", matchesHref, compact, initialDoor, initialText }: Props) {
   const c = exchangeCopy(lang);
   const [door, setDoor] = useState<Door | null>(initialDoor ?? null);
-  const [stage, setStage] = useState<Stage>(initialDoor ? "text" : "door");
+  const [stage, setStage] = useState<Stage>(initialDoor ? ((initialText ?? "").trim().length >= 8 ? "busy" : "text") : "door");
   const [text, setText] = useState(initialText ?? "");
   const [area, setArea] = useState<string | undefined>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [turn, setTurn] = useState<Turn | null>(null);
   const [typed, setTyped] = useState("");
-  const [lines, setLines] = useState<Line[]>(initialDoor ? [{ who: "bot", text: c.ask[initialDoor] }] : [{ who: "bot", text: c.hello }]);
+  const [lines, setLines] = useState<Line[]>(initialDoor ? ((initialText ?? "").trim().length >= 8 ? [] : [{ who: "bot", text: c.ask[initialDoor] }]) : [{ who: "bot", text: c.hello }]);
   const [picking, setPicking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [company, setCompany] = useState("");
@@ -69,6 +70,15 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
   }, [lines, stage]);
 
+  // on the public site, the corner "ask us" button hides while this chat is on screen (it covered the card on phones)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode !== "site" || !box.current || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => document.body.classList.toggle("xd-on-screen", e.isIntersecting), { threshold: 0.15 });
+    io.observe(box.current);
+    return () => { io.disconnect(); document.body.classList.remove("xd-on-screen"); };
+  }, [mode]);
+
   const say = (who: Line["who"], t: string) => setLines((l) => [...l, { who, text: t }]);
 
   function open(d: Door) {
@@ -80,10 +90,11 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
     setTimeout(() => field.current?.focus(), 50);
   }
 
-  async function step(next: { text?: string; area?: string; answers?: Record<string, string> }) {
-    if (!door) return;
+  async function step(next: { text?: string; area?: string; answers?: Record<string, string>; door?: Door }) {
+    const d = next.door ?? door;
+    if (!d) return;
     setErr(null);
-    const body = { door, text: next.text ?? text, area: next.area ?? area, answers: next.answers ?? answers, lang, ...(mode !== "site" && { side: mode }) };
+    const body = { door: d, text: next.text ?? text, area: next.area ?? area, answers: next.answers ?? answers, lang, ...(mode !== "site" && { side: mode }) };
     try {
       const r = await fetch("/api/v1/exchange/intake", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) throw new Error(String(r.status));
@@ -96,13 +107,17 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
         setTold(true);
         say("bot", `${c.fromProfile}: ${t.profile.join(" · ")}`);
       }
-      if (t.closed) return say("bot", c.closedArea);
+      if (t.closed) {
+        setStage("text");
+        return say("bot", c.closedArea);
+      }
       if (t.next) {
         say("bot", t.next.label);
         setStage("ask");
       } else setStage("card");
     } catch {
       setErr(c.error);
+      setStage("text");
     }
   }
 
@@ -114,6 +129,29 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
     track("doors_text", { door, mode });
     void step({ text: t });
   }
+
+  /** typed under the two doors without picking one: the words choose the door (the mode label can still change it) */
+  function sendFree(e?: React.FormEvent) {
+    e?.preventDefault();
+    const t = text.trim();
+    if (t.length < 8) return field.current?.focus();
+    const d: Door = wantsOfferDoor(t) ? "offer" : "need";
+    setDoor(d);
+    say("me", t);
+    setStage("busy");
+    track("doors_text", { door: d, mode, free: true });
+    void step({ text: t, door: d });
+  }
+
+  // opened from the dashboard chat with the words already said: go straight to the topic's next question
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !initialDoor || (initialText ?? "").trim().length < 8) return;
+    started.current = true;
+    // the conversation above already shows these words, so the card starts at the first question
+    void step({ text: initialText!.trim(), door: initialDoor });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function answer(value: string) {
     if (!turn?.next) return;
@@ -190,7 +228,7 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
 
   const q = turn?.next;
   return (
-    <div className={`xd ${compact ? "xd-compact" : ""}`}>
+    <div ref={box} className={`xd ${compact ? "xd-compact" : ""}`}>
       {door && stage !== "done" && (
         <div className="xd-mode small">
           <span className="muted">{c.skill.label}:</span> <b>{door === "need" ? c.skill.need : c.skill.offerMode}</b> · <button type="button" className="xd-link" onClick={switchDoor}>{c.change}</button>
@@ -300,6 +338,13 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
         {err && <div className="callout bad small" role="alert">{err}</div>}
       </div>
 
+      {stage === "door" && (
+        <form className="xd-composer" onSubmit={sendFree}>
+          <textarea id="xd-free" ref={field} rows={compact ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} placeholder={c.freeText} maxLength={2000} aria-label={c.freeText}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendFree(); } }} />
+          <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} →</button>
+        </form>
+      )}
       {stage === "text" && door && (
         <form className="xd-composer" onSubmit={sendText}>
           <textarea id="xd-text" ref={field} rows={compact ? 2 : 3} value={text} onChange={(e) => setText(e.target.value)} placeholder={c.placeholder[door]} maxLength={2000}
