@@ -10,6 +10,10 @@ export type ExchangeCopy = {
   next: string;
   /** free typing under the two doors: the door is read from the words */
   freeText: string;
+  /** header line of the chat panel */
+  meta: string;
+  /** "Question {i} of {n}" */
+  stepOf: string;
   skip: string;
   typeAnswer: string;
   areaIs: string;
@@ -89,6 +93,8 @@ const en: ExchangeCopy = {
   examples: { need: ["A website with online shop", "Steel parts from a drawing", "Warehouse space for 3 months"], offer: ["We make packaging", "We build websites for companies", "Free machine time next month"] },
   next: "Next",
   freeText: "Or just write it here: what you need or what you offer",
+  meta: "B2B · Confidential until both sides agree",
+  stepOf: "Question {i} of {n}",
   skip: "Skip",
   typeAnswer: "Or type your answer",
   areaIs: "Topic",
@@ -167,6 +173,8 @@ const it: ExchangeCopy = {
   examples: { need: ["Un sito con negozio online", "Pezzi in acciaio da disegno", "Spazio di magazzino per 3 mesi"], offer: ["Produciamo imballaggi", "Realizziamo siti per aziende", "Ore macchina libere il mese prossimo"] },
   next: "Avanti",
   freeText: "Oppure scrivetelo qui: cosa vi serve o cosa offrite",
+  meta: "B2B · Riservato finché entrambe le parti non accettano",
+  stepOf: "Domanda {i} di {n}",
   skip: "Salta",
   typeAnswer: "Oppure scrivete la risposta",
   areaIs: "Argomento",
@@ -245,6 +253,8 @@ const de: ExchangeCopy = {
   examples: { need: ["Eine Website mit Onlineshop", "Stahlteile nach Zeichnung", "Lagerfläche für 3 Monate"], offer: ["Wir stellen Verpackungen her", "Wir bauen Websites für Firmen", "Freie Maschinenzeit nächsten Monat"] },
   next: "Weiter",
   freeText: "Oder schreiben Sie es einfach hier: was Sie brauchen oder anbieten",
+  meta: "B2B · Vertraulich, bis beide Seiten zustimmen",
+  stepOf: "Frage {i} von {n}",
   skip: "Überspringen",
   typeAnswer: "Oder Antwort eintippen",
   areaIs: "Thema",
@@ -323,6 +333,8 @@ const fa: ExchangeCopy = {
   examples: { need: ["سایت با فروشگاه آنلاین", "قطعه‌ی فولادی از روی نقشه", "فضای انبار برای ۳ ماه"], offer: ["بسته‌بندی تولید می‌کنیم", "برای شرکت‌ها سایت می‌سازیم", "ماه بعد دستگاهمان وقت خالی دارد"] },
   next: "ادامه",
   freeText: "یا همین‌جا بنویسید: چه لازم دارید یا چه عرضه می‌کنید",
+  meta: "B2B · محرمانه تا وقتی هر دو طرف موافقت کنند",
+  stepOf: "سؤال {i} از {n}",
   skip: "رد شدن",
   typeAnswer: "یا جواب را بنویسید",
   areaIs: "موضوع",

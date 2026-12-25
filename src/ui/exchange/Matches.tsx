@@ -61,7 +61,7 @@ export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string
       {err && <div className="callout bad small" role="alert">{err}</div>}
       <section className="stack" style={{ gap: 10 }}>
         <h2 style={{ margin: 0 }}>{c.waitingYou}</h2>
-        <p className="muted small" style={{ margin: 0 }}>🔒 {c.privacy}</p>
+        <p className="muted small" style={{ margin: 0 }}>{c.privacy}</p>
         {intros.length === 0 ? <p className="muted">{posts.length ? exchangeCopy(lang).doneNone[posts[0].kind] : c.empty}</p> : (
           <div className="xm-list">
             {intros.map((i) => (

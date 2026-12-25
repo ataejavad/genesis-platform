@@ -229,21 +229,27 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
   const q = turn?.next;
   return (
     <div ref={box} className={`xd ${compact ? "xd-compact" : ""}`}>
-      {door && stage !== "done" && (
-        <div className="xd-mode small">
-          <span className="muted">{c.skill.label}:</span> <b>{door === "need" ? c.skill.need : c.skill.offerMode}</b> · <button type="button" className="xd-link" onClick={switchDoor}>{c.change}</button>
-        </div>
-      )}
+      <div className="xd-head">
+        <span className="xd-head-mark" aria-hidden><Mark /></span>
+        <span className="xd-head-meta">{c.meta}</span>
+        {door && stage !== "done" && (
+          <div className="xd-seg" role="group" aria-label={c.skill.label}>
+            {(["need", "offer"] as Door[]).map((d) => (
+              <button key={d} type="button" className={d === door ? "on" : ""} aria-pressed={d === door} onClick={() => d !== door && switchDoor()}>{d === "need" ? c.skill.need : c.skill.offerMode}</button>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="xd-log" ref={log} aria-live="polite">
         {lines.map((l, i) => (
-          <div key={i} className={`xd-msg ${l.who}`}>{l.text}</div>
+          <div key={i} className={`xd-msg ${l.who}`}>{l.who === "bot" && <span className="xd-msg-mark" aria-hidden><Mark /></span>}<span>{l.text}</span></div>
         ))}
 
         {stage === "door" && (
           <div className="xd-doors">
-            {(["need", "offer"] as Door[]).map((d) => (
+            {(["need", "offer"] as Door[]).map((d, i) => (
               <button key={d} type="button" className={`xd-door ${d}`} onClick={() => open(d)}>
-                <span className="xd-door-ico" aria-hidden>{d === "need" ? "⌕" : "↗"}</span>
+                <span className="xd-door-top"><span className="xd-door-ico" aria-hidden>{d === "need" ? <IconNeed /> : <IconOffer />}</span><span className="xd-door-n" aria-hidden>0{i + 1}</span></span>
                 <b>{c.doors[d].title}</b>
                 <small>{c.doors[d].sub}</small>
               </button>
@@ -261,8 +267,11 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
 
         {stage === "ask" && q && (
           <div className="xd-ask">
-            <div className="xd-progress" aria-hidden>
-              {Array.from({ length: q.total }, (_, i) => <span key={i} className={i <= q.index ? "on" : ""} />)}
+            <div className="xd-progress-row">
+              <span className="xd-step">{c.stepOf.replace("{i}", String(q.index + 1)).replace("{n}", String(q.total))}</span>
+              <div className="xd-progress" aria-hidden>
+                {Array.from({ length: q.total }, (_, i) => <span key={i} className={i <= q.index ? "on" : ""} />)}
+              </div>
             </div>
             {turn && (
               <div className="xd-area muted small">
@@ -352,7 +361,24 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
           <button className="btn primary" disabled={text.trim().length < 8} aria-label={c.next}>{c.next} →</button>
         </form>
       )}
-      <div className="xd-foot muted small">✦ {c.disclosure}</div>
+      <div className="xd-foot muted small">{c.disclosure}</div>
     </div>
+  );
+}
+
+/** the brand mark (Pact 2): ink L + orange square */
+function Mark() {
+  return (
+    <svg viewBox="0 0 100 100" width="16" height="16" focusable="false"><path d="M10 10H34V66H90V90H10Z" fill="currentColor" /><rect x="44" y="10" width="46" height="46" fill="#ff5a1f" /></svg>
+  );
+}
+function IconNeed() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" focusable="false"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5.5 5.5" /></svg>
+  );
+}
+function IconOffer() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" focusable="false"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg>
   );
 }

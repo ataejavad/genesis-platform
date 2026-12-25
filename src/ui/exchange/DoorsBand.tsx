@@ -12,7 +12,7 @@ export function DoorsBand({ locale, country, brand }: { locale: string; country:
           <h2 className="big">{c.title}</h2>
           <p className="lead">{c.sub}</p>
           <ol className="xd-steps">
-            {c.steps.map((s, i) => <li key={s}><span>{i + 1}</span>{s}</li>)}
+            {c.steps.map((s, i) => <li key={s}><span>{String(i + 1).padStart(2, "0")}</span>{s}</li>)}
           </ol>
         </div>
         <TwoDoors lang={lang} mode="site" locale={locale} country={country} brand={brand} matchesHref="/portal/matches" />
