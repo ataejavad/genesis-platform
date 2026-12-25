@@ -12,6 +12,7 @@ import { ApprovalsCard } from "@/ui/portal/Cards";
 import { appsForOrg, canOpen } from "@/server/custom-apps";
 import { AppsStrip } from "@/ui/portal/AppsCards";
 import { PortalChat } from "@/ui/portal/PortalChat";
+import { TwoDoors } from "@/ui/exchange/TwoDoors";
 
 // Home = the chat workspace (Javad 2026-10-25, Claude-style since 2026-12-15): greeting, suggestions and what waits
 // for the customer while it is empty; then one conversation for questions, files, contract and payments.
@@ -40,7 +41,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   ) : null;
   return (
     <main className="ws-page">
-      <PortalChat key={lang} kind="portal" t={t} lang={lang} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} prefill={say} waiting={pending} apps={live ? <AppsStrip apps={apps} lang={lang} /> : null} autoAsk={sp.ask} panel={{ ...panel, href: "/portal/company" }} rooms={rooms.map((r) => ({ id: r.id, title: r.title, kind: r.kind, unread: r.unread }))} roomsHref="/portal/rooms" />
+      <PortalChat key={lang} kind="portal" t={t} lang={lang} doors={<TwoDoors lang={lang} mode="portal" matchesHref="/portal/matches" compact />} name={user.name.split(" ")[0]} threads={threads.map((x) => ({ id: x.id, title: x.title }))} prefill={say} waiting={pending} apps={live ? <AppsStrip apps={apps} lang={lang} /> : null} autoAsk={sp.ask} panel={{ ...panel, href: "/portal/company" }} rooms={rooms.map((r) => ({ id: r.id, title: r.title, kind: r.kind, unread: r.unread }))} roomsHref="/portal/rooms" />
     </main>
   );
 }

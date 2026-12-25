@@ -43,6 +43,7 @@ export type PartnerCard =
   | { type: "contracts"; data: ContractCardData[] }
   | { type: "profile"; data: ProfileCardData }
   | { type: "service"; data: ServiceDraft }
+  | { type: "exchange"; data: { door: "need" | "offer"; text: string } }
   | BrainCard;
 
 export type ProfileCardData = { skills: string[]; services: { title: string; priceEur: number; priceModel: string }[]; capacity: number; contract: "signed" | "sent" | "none"; contractHref: string | null; iban: boolean; docs: { kind: string; status: string }[]; missing: ("contract" | "iban" | "services" | "docs")[] };

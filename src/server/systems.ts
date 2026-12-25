@@ -145,6 +145,11 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const k = await sharingKpi(db, now);
     return `${k.active} data accesses open (${k.companies} companies, ${k.total} given, ${k.opened} opened by the provider)`;
   },
+  exchange: async ({ db, now }) => {
+    const { exchangeKpi } = await import("./exchange");
+    const k = await exchangeKpi(db, now);
+    return `${k.open} needs and offers open · ${k.connected30d} connected in 30 days`;
+  },
   missions: async ({ db, month }) => {
     const [m] = await db.select({ n: count() }).from(missions).where(and(gte(missions.createdAt, month), realOrg(missions.orgId)));
     const [c] = await db.select({ n: count() }).from(missions).where(and(eq(missions.status, "completed"), gte(missions.updatedAt, month), realOrg(missions.orgId)));

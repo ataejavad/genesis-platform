@@ -24,6 +24,7 @@ import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from
 import { listFuture } from "@/server/future";
 import { TransformationBand } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
+import { DoorsBand } from "@/ui/exchange/DoorsBand";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -91,6 +92,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <ContactStrip s={s} proof={s.home.proof.slice(1)} />
         </div>
       </section>
+
+      {/* Two doors (Javad 2026-12-25): "I need something" / "I have something to offer"; we find the other side */}
+      <DoorsBand locale={locale} country={(await visitorCountries(locale))[0] ?? "IT"} brand={brand} />
 
       <section className="lp-sec" id="how">
         <div className="lp-wrap">
@@ -248,6 +252,8 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
           <ContactStrip s={s} proof={s.home.proof.slice(1)} />
         </div>
       </section>
+
+      <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
 
       <section className="lp-sec paper" id="for-you">
         <div className="lp-wrap">
