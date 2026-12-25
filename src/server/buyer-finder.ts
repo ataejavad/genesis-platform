@@ -6,7 +6,7 @@ import { pool } from "@/agents/outbound";
 import { BUYER, DROP_REASONS, OUTCOMES } from "@/config/buyer-finder";
 import type { Db, DbOrTx } from "@/db";
 import { agentRuns, buyerLeads, buyerProfiles, offerings, organizations, personaFacts } from "@/db/schema";
-import { type CompanySearch, companySearchFromEnv, type Place } from "@/providers/company-search";
+import { type CompanySearch, companySearchesFromEnv, type Place } from "@/providers/company-search";
 import { extractJson, llm } from "@/providers/llm";
 import type { Actor } from "./actor";
 import { agentStatus, runAgent } from "./agents";
@@ -15,6 +15,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { firstContactRules } from "./outreach-rules";
 import { ensurePersona } from "./persona";
+import { autoSendOn } from "./buyer-send";
 import { isStopped } from "./switches";
 
 /*
@@ -24,13 +25,15 @@ import { isStopped } from "./switches";
  * uses it for our own sales, and every client gets the same thing, completed by its own package cards and Persona.
  *
  *   profile (who buys from them; built from cards + Persona, the company confirms) ─► our team switches it on (pilot)
- *   ─► run: map search per buyer type × words × region → filter (closed, already seen, "not a fit" categories, itself)
+ *   ─► run: several sources at once (map, web results, EU public tenders, AI web search; each behind the company-search
+ *      adapter) per buyer type × words × region → filter (closed, already seen, "not a fit" categories, itself)
  *      → score + reasons with sources → first message in the buyer's language (template, or the AI model reads the
  *      buyer's website when the agent is on) → saved as suggestions
  *   ─► the company keeps or drops each one ("wrong type" teaches the next run) ─► our team approves the first contact
- *   ─► the company sends it from its own LinkedIn / phone / mailbox and records replied / meeting / won.
+ *   ─► the company sends it from its own LinkedIn / phone / mailbox and records replied / meeting / won, or, when the
+ *      company and Javad both switched it on, the system sends it by email or AI call (buyer-send.ts).
  *
- * Nothing is ever sent by the system. Cold email and calls follow the country rules (outreach-rules.ts).
+ * Cold email and calls always follow the country rules (outreach-rules.ts).
  */
 
 type Profile = typeof buyerProfiles.$inferSelect;
@@ -183,13 +186,15 @@ Only what follows from the data; no invented facts. Reply with one JSON object o
 /* ───────────── Run: find likely buyers outside the platform ───────────── */
 
 export type FindDeps = {
+  /** one source (tests); `finders` = several. Default: every source that can run (companySearchesFromEnv) */
   finder?: CompanySearch | null;
+  finders?: CompanySearch[];
   /** read top websites with the AI model (default: when the buyer-finder agent is on and under budget) */
   ai?: boolean;
   read?: typeof readSite;
   budgetMs?: number;
 };
-export type FindResult = { found: number; added: number; skipped: { seen: number; avoided: number; closed: number; self: number; weak: number }; aiRead: number; costEur: number; errors: string[]; leads: string[] };
+export type FindResult = { found: number; bySource: Record<string, number>; added: number; skipped: { seen: number; avoided: number; closed: number; self: number; weak: number }; aiRead: number; costEur: number; errors: string[]; leads: string[] };
 
 /** Runs a company used this calendar month (cap BUYER.runsPerMonth). */
 export async function runsThisMonth(db: DbOrTx, orgId: string, now = new Date()) {
@@ -213,13 +218,23 @@ export function scoreBuyer(place: Place, q: { type: string; term: string; region
   const cat = norm(place.category ?? "");
   const name = norm(place.name);
   const words = norm(`${q.term} ${q.type}`).split(/\W+/).filter((w) => w.length >= 4);
-  const listing = place.mapsUrl;
-  if (cat && words.some((w) => cat.includes(w.slice(0, Math.max(4, w.length - 2))))) {
+  const listing = place.mapsUrl ?? place.sourceUrl;
+  if (place.signal?.kind === "tender") {
+    // it already spent public money on something close to what the company sells
+    score += 45;
+    reasons.push({ code: "tender", text: `Bought through a public tender: "${place.signal.title}"${place.signal.date ? ` (${place.signal.date})` : ""}`, source: place.signal.url, v: { title: place.signal.title, date: place.signal.date ?? "" } });
+  } else if (cat && words.some((w) => cat.includes(w.slice(0, Math.max(4, w.length - 2))))) {
     score += 40;
     reasons.push({ code: "category", text: `Listed on the map as "${place.category}" (you look for: ${q.type})`, source: listing, v: { category: place.category ?? "", type: q.type } });
   } else if (words.some((w) => name.includes(w.slice(0, Math.max(4, w.length - 2))))) {
     score += 25;
     reasons.push({ code: "name", text: `Its name says it works as a ${q.type}`, source: listing, v: { type: q.type } });
+  } else if (place.source === "web") {
+    score += 20;
+    reasons.push({ code: "web", text: `Found on the web for "${q.term}"${place.note ? `: ${place.note}` : ""}`, source: listing, v: { term: q.term, snippet: place.note ?? "" } });
+  } else if (place.source === "ai") {
+    score += 15;
+    reasons.push({ code: "ai", text: `Named by an AI web search${place.note ? `: ${place.note}` : ""} (check the website)`, source: place.website, v: { why: place.note ?? "" } });
   } else {
     score += 10;
     reasons.push({ code: "search", text: `Found when searching "${q.term}"${place.category ? ` (listed as "${place.category}")` : ""}`, source: listing, v: { term: q.term, category: place.category ?? "" } });
@@ -279,6 +294,18 @@ export function channelFor(country: string, phone?: string | null): { channel: "
   return { channel: "linkedin", note: firstContactRules(country, phone).map((c) => RULE_TEXT[c]).join(" ") };
 }
 
+/** A public business email on the buyer's own site (same domain first; info@ and the like are fine for a first contact). */
+export function siteEmail(text: string, website: string): string | undefined {
+  let host = "";
+  try {
+    host = new URL(website).hostname.replace(/^www\./, "");
+  } catch {
+    /* no host */
+  }
+  const all = [...new Set((text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map((e) => e.toLowerCase().replace(/\.$/, "")))].filter((e) => !/\.(png|jpe?g|gif|webp|svg)$/.test(e) && !/(example|sentry|wixpress|domain)\./.test(e) && !e.startsWith("pec") && !e.includes("@pec."));
+  return all.find((e) => host && e.endsWith(`@${host}`)) ?? all[0];
+}
+
 const readSchema = z.object({ fit: z.number().min(0).max(10), reason: z.string().max(300), message: z.string().max(900), messageFa: z.string().max(900).optional() });
 
 export async function findBuyers(db: Db, actor: Actor, orgId: string, o: { limit?: number } = {}, deps: FindDeps = {}, now = new Date()): Promise<FindResult> {
@@ -287,8 +314,8 @@ export async function findBuyers(db: Db, actor: Actor, orgId: string, o: { limit
   if (!p.enabled) throw new AppError(423, "not_enabled", "the buyer finder is not switched on for this company yet");
   if (await isStopped(db)) throw new AppError(423, "stopped", "the emergency stop holds every agent");
   if ((await runsThisMonth(db, orgId, now)) >= BUYER.runsPerMonth) throw new AppError(429, "monthly_cap", `${BUYER.runsPerMonth} searches a month are used`);
-  const finder = deps.finder === undefined ? companySearchFromEnv() : deps.finder;
-  if (!finder) throw new AppError(400, "no_search", "No company search set: add APIFY_TOKEN, then redeploy");
+  const finders = (deps.finders ?? (deps.finder === undefined ? companySearchesFromEnv() : deps.finder ? [deps.finder] : [])).map((f) => ({ ...f, source: f.source ?? "maps" }));
+  if (!finders.length) throw new AppError(400, "no_search", "No company search set: add APIFY_TOKEN (or allow the free tender source), then redeploy");
   const [org] = await db.select().from(organizations).where(eq(organizations.id, orgId));
   const limit = Math.max(1, Math.min(o.limit ?? BUYER.maxPerRun, BUYER.maxPerRun));
   const started = Date.now();
@@ -296,15 +323,22 @@ export async function findBuyers(db: Db, actor: Actor, orgId: string, o: { limit
   const queries = planQueries(p);
   if (!queries.length) throw new AppError(400, "incomplete", "add at least one kind of buyer with search words");
   const per = Math.max(5, Math.ceil((limit * 2) / queries.length));
-  const res: FindResult = { found: 0, added: 0, skipped: { seen: 0, avoided: 0, closed: 0, self: 0, weak: 0 }, aiRead: 0, costEur: 0, errors: [], leads: [] };
+  const res: FindResult = { found: 0, bySource: {}, added: 0, skipped: { seen: 0, avoided: 0, closed: 0, self: 0, weak: 0 }, aiRead: 0, costEur: 0, errors: [], leads: [] };
   let spent = 0;
-  const lists = await pool(queries, 3, async (q) => {
+  // every source gets its share of the searches; tenders are searched per country (buyer addresses are not filtered)
+  const jobs = finders.flatMap((f) => {
+    const qs = queries.slice(0, f.queries ?? queries.length).map((q) => (f.source === "tender" ? { ...q, region: "" } : q));
+    const uniqueQs = [...new Map(qs.map((q) => [`${q.term}|${q.country}|${q.region}`, q])).values()];
+    return uniqueQs.map((q) => ({ f, q }));
+  });
+  const lists = await pool(jobs, 3, async ({ f, q }) => {
     try {
-      const places = await finder.search({ term: q.term, region: q.region, country: q.country, max: per });
-      spent += places.length * finder.eurPerResult;
-      return places.map((pl) => ({ pl, q }));
+      const places = await f.search({ term: q.term, region: q.region, country: q.country, max: per });
+      spent += places.length * f.eurPerResult;
+      res.bySource[f.source] = (res.bySource[f.source] ?? 0) + places.length;
+      return places.map((pl) => ({ pl: { ...pl, source: pl.source ?? f.source }, q }));
     } catch (err) {
-      if (res.errors.length < 3) res.errors.push(`search ${q.term}${q.region ? ` / ${q.region}` : ""}: ${(err instanceof Error ? err.message : String(err)).slice(0, 200)}`);
+      if (res.errors.length < 4) res.errors.push(`${f.source} ${q.term}${q.region ? ` / ${q.region}` : ""}: ${(err instanceof Error ? err.message : String(err)).slice(0, 200)}`);
       return [];
     }
   });
@@ -318,7 +352,11 @@ export async function findBuyers(db: Db, actor: Actor, orgId: string, o: { limit
   for (const { pl, q } of found) {
     const name = cleanName(pl.name);
     const key = prospectKey({ website: pl.website, name, city: pl.city });
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      const first = kept.find((k) => k.key === key);
+      if (first && pl.signal && !first.pl.signal) Object.assign(first, { pl: { ...first.pl, signal: pl.signal } }, scoreBuyer({ ...first.pl, signal: pl.signal }, first.q, p));
+      continue;
+    }
     seen.add(key);
     if (pl.closed) { res.skipped.closed++; continue; }
     if (known.has(key)) { res.skipped.seen++; continue; }
@@ -347,6 +385,7 @@ export async function findBuyers(db: Db, actor: Actor, orgId: string, o: { limit
       try {
         const site = await read(d.pl.website!);
         if (!site.text) return;
+        d.pl.email ??= siteEmail(site.text, d.pl.website!);
         const r = await runAgent(db, "buyer-finder", "buyer.read", async () => {
           const out = await llm().complete({ maxTokens: 1200, tier: "light", timeoutMs: 45_000, messages: [{ role: "user", content: `Company A (${company}) sells: ${p.sells.join("; ")}. It looks for buyers of this kind: ${d.q.type}.
 Below is the website of company B (${d.pl.name}, ${d.pl.city ?? ""}), pages ${site.urls.join(", ")}:
@@ -378,15 +417,15 @@ Reply with one JSON object only: {"fit":number,"reason":string,"message":string,
         city: d.pl.city, category: d.pl.category, rating: d.pl.rating, reviews: d.pl.reviews, mapsUrl: d.pl.mapsUrl, buyerType: d.q.type, query: d.q.term,
         score: Math.max(0, Math.min(100, d.score)), reasons: d.reasons,
         contact: { role: title || undefined, phone: d.pl.phone, linkedinSearch: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${d.pl.name} ${title}`.trim())}` },
-        message: d.message, channel: ch.channel, channelNote: ch.note, costEur: each.toFixed(4),
+        message: d.message, channel: ch.channel, channelNote: ch.note, costEur: each.toFixed(4), source: d.pl.source ?? "maps", email: d.pl.email ?? null,
       }).onConflictDoNothing().returning({ id: buyerLeads.id });
       if (row) res.leads.push(row.id);
     }
     res.added = res.leads.length;
     res.costEur = Math.round(spent * 100) / 100;
     // one row per run: the monthly cap counts these, the cockpit shows cost per company
-    await tx.insert(agentRuns).values({ agent: "buyer-finder", action: "buyer.run", costEur: spent.toFixed(4), meta: { org: orgId, found: res.found, added: res.added, aiRead: res.aiRead, finder: finder.provider } });
-    const facts = { found: res.found, added: res.added, aiRead: res.aiRead, costEur: res.costEur, skipped: res.skipped, demo: org?.demo ?? false };
+    await tx.insert(agentRuns).values({ agent: "buyer-finder", action: "buyer.run", costEur: spent.toFixed(4), meta: { org: orgId, found: res.found, added: res.added, aiRead: res.aiRead, finder: finders.map((f) => f.provider).join(","), bySource: res.bySource } });
+    const facts = { found: res.found, bySource: res.bySource, added: res.added, aiRead: res.aiRead, costEur: res.costEur, skipped: res.skipped, demo: org?.demo ?? false };
     await emit(tx, actor, "buyers.found", { type: "organization", id: orgId }, facts);
     await audit(tx, actor, "buyers.found", { type: "organization", id: orgId }, null, facts);
   });
@@ -486,6 +525,8 @@ export async function buyersPage(db: Db, actor: Actor, orgId: string, now = new 
   return {
     profile,
     runsLeft: Math.max(0, BUYER.runsPerMonth - (await runsThisMonth(db, orgId, now))),
+    // Javad's overall switch for sending by the system (the company's own choice is profile.autoSend)
+    autoSendAll: await autoSendOn(db),
     toReview: by(["suggested"]),
     waiting: by(["kept"]),
     toSend: by(["approved"]),
@@ -507,6 +548,9 @@ export async function buyerBoard(db: Db) {
   const funnel = await db.select({ orgId: buyerLeads.orgId, status: buyerLeads.status, n: count() }).from(buyerLeads).groupBy(buyerLeads.orgId, buyerLeads.status);
   const spend = await db.select({ org: sql<string>`${agentRuns.meta}->>'org'`, eur: sql<string>`sum(${agentRuns.costEur})` }).from(agentRuns).where(eq(agentRuns.agent, "buyer-finder")).groupBy(sql`${agentRuns.meta}->>'org'`);
   const waiting = await db.select({ l: buyerLeads, org: organizations.name }).from(buyerLeads).innerJoin(organizations, eq(organizations.id, buyerLeads.orgId)).where(eq(buyerLeads.status, "kept")).orderBy(buyerLeads.keptAt);
+  // approved first contacts the system is to send (the company chose it): what each still needs
+  const toSend = await db.select({ l: buyerLeads, org: organizations.name }).from(buyerLeads).innerJoin(organizations, eq(organizations.id, buyerLeads.orgId)).innerJoin(buyerProfiles, eq(buyerProfiles.id, buyerLeads.profileId))
+    .where(and(eq(buyerLeads.status, "approved"), eq(buyerProfiles.autoSend, true))).orderBy(buyerLeads.approvedAt);
   return {
     companies: profiles.map(({ p, org }) => ({
       p, org,
@@ -514,6 +558,8 @@ export async function buyerBoard(db: Db) {
       spentEur: Math.round(Number(spend.find((s) => s.org === org.id)?.eur ?? 0) * 100) / 100,
     })),
     waiting,
+    toSend,
+    autoSendAll: await autoSendOn(db),
   };
 }
 

@@ -6,6 +6,7 @@ import { requirePartner } from "@/lib/partner-auth";
 import { requireCustomer } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { findBuyers, parseBuyerTypes, recordBuyerOutcome, reviewBuyer, saveProfile, suggestProfile } from "@/server/buyer-finder";
+import { setAutoSend } from "@/server/buyer-send";
 import { AppError } from "@/server/errors";
 import type { OUTCOMES } from "@/config/buyer-finder";
 
@@ -85,6 +86,19 @@ export async function recordBuyerLead(side: Side, id: string, outcome: (typeof O
     revalidatePath(w.path);
     return { ok: true };
   } catch (e) {
+    return fail(e);
+  }
+}
+
+/** The company's choice: the system may send approved first contacts for it (email / AI call where the law allows). */
+export async function setBuyerAutoSend(side: Side, on: boolean, replyTo: string) {
+  try {
+    const w = await who(side);
+    await setAutoSend(getDb(), w.actor, w.orgId, on, replyTo);
+    revalidatePath(w.path);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Error && e.name === "ZodError") return { error: "reply_to" };
     return fail(e);
   }
 }

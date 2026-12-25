@@ -85,6 +85,10 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   if (deps.adminChat && event.type === "buyer_profile.confirmed" && !event.payload.enabled && event.payload.by === "company") {
     await sendAlert(deps.adminChat, [`🎯 A company confirmed who its buyers are (${(event.payload.countries as string[] | undefined)?.join(", ") ?? ""}). Switch the buyer finder on for it within 1 working day (pilot)`], "/cockpit/buyers");
   }
+  // Buyer finder sending (2026-12-25): a company wants the system to send for it while Javad's overall switch is off.
+  if (deps.adminChat && event.type === "buyer_profile.auto_send" && event.payload.on && !event.payload.allOn && !event.payload.demo) {
+    await sendAlert(deps.adminChat, [`✉️ ${event.payload.company ?? "A company"} wants us to send its approved first messages (email / AI call where allowed). Sending by the system is still OFF overall: your switch in Buyer finder`], "/cockpit/buyers");
+  }
   // Supplier packages (2026-12-17): a supplier confirmed a package; it waits for our check before it is listed white-label.
   if (deps.adminChat && event.type === "white_label.drafted") {
     const p = event.payload as { supplier?: string; title?: string; group?: string; priceEur?: number; monthlyEur?: number; leaks?: number; again?: boolean };
