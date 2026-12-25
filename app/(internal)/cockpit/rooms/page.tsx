@@ -2,7 +2,9 @@ import { desc, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { missions, organizations } from "@/db/schema";
 import { heldQueue, roomsFor, suggestSuppliers } from "@/server/rooms";
-import { decideMessage, inviteForMission } from "@/ui/rooms/actions";
+import { leadsFor, SOURCING } from "@/server/sourcing";
+import { rulesFor } from "@/server/outreach-rules";
+import { contactedSourcing, decideMessage, decideSourcing, inviteForMission, searchOutside } from "@/ui/rooms/actions";
 import { RoomList } from "@/ui/rooms/Lists";
 import { PageHead } from "@/ui/Shell";
 
@@ -18,7 +20,7 @@ export default async function CockpitRooms() {
     roomsFor(db, { side: "us", name: "us" }),
   ]);
   const orgs = open.length ? await db.select({ id: organizations.id, name: organizations.name }).from(organizations).where(inArray(organizations.id, open.map((m) => m.orgId))) : [];
-  const picks = await Promise.all(open.map((m) => suggestSuppliers(db, m.id)));
+  const [picks, outside] = await Promise.all([Promise.all(open.map((m) => suggestSuppliers(db, m.id))), leadsFor(db, open.map((m) => m.id))]);
   return (
     <main>
       <PageHead title="Missions & rooms" crumbs="Cockpit › Delivery" sub="One place where customers and suppliers work together. The filter holds contacts, prices, dates, complaints and attempts to go around us: release (as is or edited) or stop each one within 4 working hours. Choosing, signing and paying stay the customer's own buttons." />
@@ -52,25 +54,76 @@ export default async function CockpitRooms() {
       {!open.length && <p className="muted">None.</p>}
       <div className="stack">
         {open.map((m, i) => (
-          <form key={m.id} action={inviteForMission} className="card stack" style={{ gap: 8 }}>
+          <div key={m.id} className="stack" style={{ gap: 8 }}>
+          <form action={inviteForMission} className="card stack" style={{ gap: 8 }}>
             <input type="hidden" name="missionId" value={m.id} />
             <div className="row-between"><b>🎯 {m.title}</b><span className="badge">{m.status}</span></div>
             <div className="small muted">{orgs.find((o) => o.id === m.orgId)?.name} · {m.maxPriceEur != null ? `up to €${m.maxPriceEur}` : "no price limit"}{m.byDate ? ` · by ${m.byDate.toISOString().slice(0, 10)}` : ""}</div>
             <p className="small">{m.need}</p>
             {picks[i].length ? (
               <div className="stack" style={{ gap: 4 }}>
+                <span className="small muted">Suppliers here, best fit first ({picks[i][0].by === "meaning" ? "matched by meaning" : "matched by words: meaning needs a private embeddings model, GEMINI_PAID_TIER=1"}):</span>
                 {picks[i].slice(0, 8).map((p) => (
-                  <label key={p.partner.id} className="small"><input type="checkbox" name="partnerId" value={p.partner.id} /> {p.partner.name} · fit {p.fit} · {p.why.join(", ")}</label>
+                  <label key={p.partner.id} className="small"><input type="checkbox" name="partnerId" value={p.partner.id} /> <b>{p.partner.name}</b> · fit {p.fit}{p.best ? ` · best: ${p.best.title}${p.best.priceEur != null ? ` €${p.best.priceEur}` : ""}` : ""} · <span className="muted">{p.why.join(" · ")}</span></label>
                 ))}
                 <button className="btn sm">Invite selected</button>
               </div>
-            ) : <p className="small muted">No active supplier matches these words yet: recruit one (Partners) or invite by hand later.</p>}
+            ) : <p className="small muted">No active supplier here fits this need: see the outside suppliers below, or recruit one (Partners).</p>}
           </form>
+          <Outside m={m} outside={outside} />
+          </div>
         ))}
       </div>
 
       <h2 style={{ marginTop: 24 }}>All rooms</h2>
       <RoomList list={rooms} lang="en" base="/cockpit/rooms" side="us" />
     </main>
+  );
+}
+
+type Lead = Awaited<ReturnType<typeof leadsFor>>[number];
+type Mission = typeof missions.$inferSelect;
+
+/** Outside suppliers of one mission: drafted first messages to approve, approved calls to make, search again. */
+function Outside({ m, outside }: { m: Mission; outside: Lead[] }) {
+  const mine = outside.filter((l) => l.missionId === m.id);
+  return (
+    <div className="card stack" style={{ gap: 8 }}>
+      <div className="row-between"><b>🔎 Outside suppliers for "{m.title}"</b><span className="muted small">{m.sourcedAt ? `searched ${m.sourcedAt.toISOString().slice(0, 16).replace("T", " ")}${m.sourcingTerm ? ` · map words "${m.sourcingTerm}"` : ""}` : "not searched yet"}</span></div>
+      {!mine.length && <p className="small muted">{m.sourcedAt ? "Nobody found outside (or enough suppliers fit here)." : "The outside search runs by itself when fewer than two suppliers here fit."}</p>}
+      {mine.map((l) => (
+        <form key={l.id} action={l.status === "proposed" ? decideSourcing : contactedSourcing} className="stack" style={{ gap: 6, borderTop: "1px solid var(--line, #eee)", paddingTop: 8 }}>
+          <input type="hidden" name="id" value={l.id} />
+          <div className="row-between">
+            <span><b>{l.name}</b> <span className="badge">{l.source === "maps" ? "map" : l.source === "applicant" ? "earlier applicant" : "Persona Marketplace"}</span> · fit {l.fit}{l.city ? ` · ${l.city}` : ""}{l.country ? ` (${l.country})` : ""}</span>
+            <span className="badge">{l.status}</span>
+          </div>
+          <div className="small muted">{l.why.join(" · ")}{l.website ? <> · <a href={l.website.startsWith("http") ? l.website : `https://${l.website}`} target="_blank" rel="noopener noreferrer">website</a></> : null}{l.phone ? ` · ☎ ${l.phone}` : ""}</div>
+          {l.status === "proposed" ? (
+            <>
+              <label className="small">{l.channel === "marketplace" ? "Request to the listed company (goes to Marketplace requests, you pass it on)" : l.channel === "email" ? "Email invitation (sent on Approve)" : l.channel === "application" ? "Note (they applied: decide the application in Partners)" : "Call script (you call; nothing is sent)"} · {l.lang}
+                <textarea name="draft" rows={5} defaultValue={l.draft} />
+              </label>
+              {l.channel === "phone" && <p className="small muted">Phone rules {l.country}: {rulesFor(l.country ?? "").phone.why}</p>}
+              <div className="row" style={{ gap: 8 }}>
+                <button className="btn ok sm" name="decision" value="approve">Approve</button>
+                <button className="btn sm" name="decision" value="dismiss">Dismiss</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <pre className="small" style={{ whiteSpace: "pre-wrap", margin: 0 }}>{l.draft}</pre>
+              <button className="btn sm">Mark contacted</button>
+            </>
+          )}
+        </form>
+      ))}
+      <form action={searchOutside} className="row" style={{ gap: 8 }}>
+        <input type="hidden" name="missionId" value={m.id} />
+        <input name="term" placeholder="Map search words (product, no names)" defaultValue={m.sourcingTerm ?? ""} maxLength={80} />
+        <button className="btn sm">Search outside again</button>
+        <span className="small muted">up to {SOURCING.mapsMax} businesses from the map, in the customer's country</span>
+      </form>
+    </div>
   );
 }

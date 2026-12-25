@@ -15,9 +15,10 @@ const C = {
 
 /**
  * Ordering is a short conversation too (no forms, Javad 2026-10-23). Only catalogue packages can be ordered
- * (no protocol, no sale); the order lands in Cockpit › Projects and becomes a project with one click.
+ * (no protocol, no sale); the order lands in Cockpit › Projects and becomes a project with one click. On a
+ * supplier's own sales link (`link`) the order carries that link: the supplier's own price, our lower share.
  */
-export function OrderBox({ locale, plans, pkg, industry, country }: { locale: string; plans: { name: string; price: number; per: string; features: string[] }[]; pkg: Pkg; industry: string; country: string }) {
+export function OrderBox({ locale, plans, pkg, industry, country, link }: { locale: string; plans: { name: string; price: number; per: string; features: string[] }[]; pkg: Pkg; industry: string; country: string; link?: string }) {
   const lang = locale.slice(0, 2) as keyof typeof C;
   const t = C[lang] ?? C.en;
   const [step, setStep] = useState<Step>("pick");
@@ -30,7 +31,7 @@ export function OrderBox({ locale, plans, pkg, industry, country }: { locale: st
 
   async function submit() {
     setStep("busy");
-    const res = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang }) }).catch(() => null);
+    const res = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang, link }) }).catch(() => null);
     setMsgs((m) => [...m, { role: "assistant", text: res?.ok ? t.sent : t.error }]);
     setStep(res?.ok ? "done" : "consent");
   }
@@ -56,7 +57,7 @@ export function OrderBox({ locale, plans, pkg, industry, country }: { locale: st
           </div>
         ))}
         {pkg ? <button className="btn primary lg" onClick={() => { setMsgs([{ role: "assistant", text: t.hello }]); setStep("company"); }}>{t.order}</button> : <p className="muted small" style={{ margin: 0 }}>{t.notYet}</p>}
-        <a className="btn" href={`/${locale}#chat`}>{t.ask}</a>
+        {!link && <a className="btn" href={`/${locale}#chat`}>{t.ask}</a>}
         <p className="muted small" style={{ margin: 0 }}>{t.noLock}</p>
       </aside>
     );

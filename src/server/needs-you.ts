@@ -2,7 +2,7 @@ import { unseenInbound } from "./workspace";
 import { and, count, eq, gt, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { realJob, realOrg, realOrder, realPartner, realProject } from "./demo";
-import { buyerLeads, missions, roomMessages, rooms, trustChecks, whiteLabelItems } from "@/db/schema";
+import { buyerLeads, missions, roomMessages, rooms, sourcingLeads, trustChecks, whiteLabelItems } from "@/db/schema";
 import { approvals, complaints, contracts, customerRequests, deliveries, experiments, mediaPosts, orders, radarItems, partnerDocuments, partnerMessages, partners, payouts, projectInputs, subscriptions, supplyGaps, touches } from "@/db/schema";
 
 /*
@@ -37,6 +37,7 @@ export async function needsYou(db: Db, now = new Date()): Promise<Need[]> {
     { id: "trust", label: "Trust documents to read (register, insurance, DURC)", n: await c(db.select({ n: count() }).from(trustChecks).where(and(eq(trustChecks.status, "pending"), realOrg(trustChecks.orgId), realPartner(trustChecks.partnerId)))), link: "/cockpit/trust", why: "the verified badge waits for it; promised within a working day" },
     { id: "documents", label: "Partner documents to check", n: await c(db.select({ n: count() }).from(partnerDocuments).where(and(eq(partnerDocuments.status, "pending"), realPartner(partnerDocuments.partnerId)))), link: "/cockpit/partners", why: "a missing DPA blocks personal-data jobs" },
     { id: "rooms", label: "Room messages and files held by the filter, missions without suppliers", n: (await c(db.select({ n: count() }).from(roomMessages).innerJoin(rooms, eq(rooms.id, roomMessages.roomId)).where(and(eq(roomMessages.status, "held"), realOrg(rooms.orgId))))) + (await c(db.select({ n: count() }).from(missions).where(and(eq(missions.status, "submitted"), realOrg(missions.orgId))))), link: "/cockpit/rooms", why: "held messages and files: decide within 4 working hours; orders placed in a room wait in Orders for the contract" },
+    { id: "sourcing", label: "Outside suppliers found for missions: approve or dismiss the first message, make the approved calls", n: await c(db.select({ n: count() }).from(sourcingLeads).where(and(inArray(sourcingLeads.status, ["proposed", "approved"]), realOrg(sourcingLeads.orgId)))), link: "/cockpit/rooms", why: "a customer's mission waits for a supplier; decide within a working day" },
     { id: "moderation", label: "Masked or review-request messages", n: await c(db.select({ n: count() }).from(partnerMessages).where(and(eq(partnerMessages.author, "partner"), or(eq(partnerMessages.flagged, true), eq(partnerMessages.reviewRequest, true)), isNull(partnerMessages.readAt)))), link: "/cockpit/moderation", why: "bypass risk or a person asked for a human" },
     { id: "contracts", label: "Contracts unsigned > 3 days", n: await c(db.select({ n: count() }).from(contracts).where(and(eq(contracts.status, "sent"), lt(contracts.createdAt, new Date(now.getTime() - 3 * 864e5)), realOrg(contracts.orgId), realPartner(contracts.partnerId), realOrder(contracts.orderId)))), link: "/cockpit/contracts", why: "nothing starts until it is signed: call them" },
   ];

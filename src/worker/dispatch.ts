@@ -1,4 +1,6 @@
 import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { MATCH } from "@/server/matching";
+import { sourceOutside } from "@/server/sourcing";
 import type { Db } from "@/db";
 import { events } from "@/db/schema";
 import { prospectFromLead } from "@/server/crm";
@@ -149,9 +151,19 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
       event.type === "room.held"
         ? `🛡️ Held in "${p.title}" (${p.side}: ${(p.risk ?? []).join(", ")}): "${String(p.text ?? "").slice(0, 200)}". Release or stop within 4 working hours`
         : event.type === "mission.started"
-          ? `🎯 New mission: "${p.title}". Suppliers that fit were invited; if none, invite by hand within 1 working day`
+          ? `🎯 New mission: "${p.title}". Suppliers that fit by meaning were invited; if fewer than ${MATCH.enoughFits} fit, the system looks outside now`
           : `🤝 Customer chose an offer in "${p.title}": €${p.priceEur} (${p.basis}). Write the order + contract in the new room`;
     await sendAlert(deps.adminChat, [line], "/cockpit/rooms");
+  }
+  // Smart matching: too few suppliers here fit → look outside (marketplace, earlier applicants, the map); drafts wait for us.
+  if (event.type === "mission.started") await sourceOutside(db, event.subjectId!);
+  if (deps.adminChat && event.type === "mission.sourced") {
+    const p = event.payload as { title?: string; found?: number; marketplace?: number; applicant?: number; maps?: number; mapError?: string };
+    await sendAlert(
+      deps.adminChat,
+      [Number(p.found) > 0 ? `🔎 "${p.title}": ${p.found} outside supplier(s) found (marketplace ${p.marketplace}, earlier applicants ${p.applicant}, map ${p.maps}). Approve or dismiss each drafted first message within 1 working day` : `🔎 "${p.title}": nobody fits here or outside. Invite by hand or recruit within 1 working day`, p.mapError ? `Map search failed: ${p.mapError}` : ""].filter(Boolean),
+      "/cockpit/rooms",
+    );
   }
   // Step 7: the QA judge looks at every delivery; low-risk work from trusted partners can pass on its own.
   if (event.type === "delivery.submitted") await afterDelivery(db, event.subjectId!);

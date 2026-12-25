@@ -16,6 +16,7 @@ import { removeFact } from "@/server/persona";
 import { decideSuggestion, setFactVisibility } from "@/server/persona-intake";
 import { addDocument, addService, deliver, removeService, respondOffer, sendPartnerMessage, setCapacity, setPartnerIban, setPartnerLocale } from "@/server/partners";
 import { saveTurn, threadMessages } from "@/server/portal";
+import { type LinkStatus, linkTurn, salesLinkOfPartner, setLinkStatus } from "@/server/sales-links";
 import { workspaceFileReply } from "@/server/workspace";
 import { workspaceCopy } from "@/config/workspace-copy";
 
@@ -35,8 +36,10 @@ export async function sendMessage(threadId: string | null, text: string) {
   const building = await buildTurn(db, actorOf(user.id), partner.orgId, lang, "partner", msg, lastBot);
   // "Turn my services into packages": draft cards from the Persona and price list, then one question at a time
   const packing = building ? null : await packTurn(db, actorOf(user.id), partner.orgId, lang, msg, lastBot);
-  let reply: { text: string; cards: PartnerCard[] } = building ?? packing ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
-  if (!building && !packing) {
+  // "My sales link": the supplier's own link for its own customers (Javad 2026-12-25)
+  const linking = building || packing ? null : await linkTurn(db, actorOf(user.id), partner.id, lang, msg);
+  let reply: { text: string; cards: PartnerCard[] } = building ?? packing ?? linking ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
+  if (!building && !packing && !linking) {
     const l = await learn(db, actorOf(user.id), partner.orgId, factsFromText(msg, lang), "chat").catch(() => null);
     if (l?.added.length) reply = { ...reply, cards: [...reply.cards, { type: "learned", data: l.added }] };
   }
@@ -290,4 +293,16 @@ export async function savePackage(id: string | null, f: FormData) {
   }
   donePartner();
   return true;
+}
+
+/** The supplier pauses or turns its sales link back on (a link our team stopped stays stopped). */
+export async function setMyLink(f: FormData) {
+  const { user, partner, viewingAs } = await requirePartner();
+  if (viewingAs) return;
+  const db = getDb();
+  const link = await salesLinkOfPartner(db, partner.id);
+  const to = String(f.get("to")) as LinkStatus;
+  if (!link || (to !== "active" && to !== "paused")) return;
+  await setLinkStatus(db, actorOf(user.id), link.id, to, "partner", null, partner.id).catch((e) => { if (!(e instanceof AppError)) throw e; });
+  revalidatePath("/partner/link");
 }

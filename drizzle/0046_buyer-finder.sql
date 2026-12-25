@@ -1,4 +1,4 @@
--- Preview builds share the production database (lesson of 0039): every step is safe to run twice.
+-- Preview builds share the production database (an earlier version of this branch ran as 0044_buyer-finder): every step is safe to run twice.
 CREATE TABLE IF NOT EXISTS "buyer_leads" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"org_id" uuid NOT NULL,
