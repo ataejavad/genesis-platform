@@ -4,7 +4,7 @@
  * spend) → Javad decides keep / stop in the daily brief. Javad's switches live in the database (agent_settings).
  */
 
-export type KpiId = "costPerLead" | "costPerReply" | "unlockRate" | "costPerActiveCustomer" | "costPerActivePartner" | "judgeAgreement" | "costPerConversation" | "costPerAdoption" | "costPerSubscriber" | "costPerKeptSolution" | "costPerChatLead" | "costPerKeptFact" | "costPerPersonaRequest" | "costPerFutureLead";
+export type KpiId = "costPerLead" | "costPerReply" | "unlockRate" | "costPerActiveCustomer" | "costPerActivePartner" | "judgeAgreement" | "costPerConversation" | "costPerAdoption" | "costPerSubscriber" | "costPerKeptSolution" | "costPerChatLead" | "costPerKeptFact" | "costPerPersonaRequest" | "costPerFutureLead" | "costPerKeptBuyer";
 
 export type AgentDef = {
   id: string;
@@ -33,6 +33,7 @@ export const AGENTS: AgentDef[] = [
   { id: "media-writer", name: "Media writer", job: "Weekly: LinkedIn posts, a video script and the newsletter issue (news + our impact take)", runs: "app", kpi: { id: "costPerSubscriber", label: "€ per new newsletter subscriber", target: 1, better: "lower", unit: "€" }, budgetEur: 5 },
   { id: "future-writer", name: "Future writer", job: "Every 2 weeks: one future-research piece for Insights (future of work, business, agentic commerce, autonomous companies) with named sources and 3 steps for a company; Javad approves, translations publish by themselves", runs: "app", kpi: { id: "costPerFutureLead", label: "€ per subscriber, lead or check-up from future research", target: 2, better: "lower", unit: "€" }, budgetEur: 2 },
   { id: "solutions-radar", name: "Solutions radar", job: "Daily: new products and tech news → problem solved, industries, resell / build / ignore; feeds posts, hubs, marketplace", runs: "app", kpi: { id: "costPerKeptSolution", label: "€ per solution Javad keeps", target: 1, better: "lower", unit: "€" }, budgetEur: 3 },
+  { id: "buyer-finder", name: "Buyer finder", job: "For a company on the platform (and for us): finds likely buyers outside it on the map, reads the best ones' websites, writes the reason and the first message; the company keeps or drops, we approve, the company sends", runs: "app", kpi: { id: "costPerKeptBuyer", label: "€ per buyer a company kept", target: 0.5, better: "lower", unit: "€" }, budgetEur: 3 },
   { id: "whatsapp-agent", name: "WhatsApp agent", job: "Answers prospects on WhatsApp", runs: "app", kpi: { id: "costPerConversation", label: "€ per conversation", target: 0.5, better: "lower", unit: "€" }, budgetEur: 15 },
 ];
 

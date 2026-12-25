@@ -1,4 +1,6 @@
 import { trustCopy } from "@/config/trust-copy";
+import { buyersCopy } from "@/config/buyers-copy";
+import { buyersToAct } from "@/server/buyer-finder";
 import { appsCopy } from "@/config/apps-copy";
 import { partnerCopy } from "@/config/partner-copy";
 import { getDb } from "@/db";
@@ -21,13 +23,14 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   const { user, partner, lang, viewingAs } = await requirePartner();
   const db = getDb();
   const t = partnerCopy(lang);
-  const [offers, work, rooms, matches] = await Promise.all([offersFor(db, partner.id), workFor(db, partner.id), unreadRooms(db, { side: "partner", partnerId: partner.id, name: user.name }), waitingForMe(db, { partnerId: partner.id }).catch(() => 0)]);
+  const [offers, work, rooms, buyers, matches] = await Promise.all([offersFor(db, partner.id), workFor(db, partner.id), unreadRooms(db, { side: "partner", partnerId: partner.id, name: user.name }), partner.orgId ? buyersToAct(db, partner.orgId) : 0, waitingForMe(db, { partnerId: partner.id }).catch(() => 0)]);
   const nav = [
     { href: "/partner", label: t.nav.home, icon: "💬" },
     { href: "/partner/matches", label: exchangeCopy(lang).matches.title, icon: "⇄", count: matches },
     { href: "/partner/rooms", label: roomCopy(lang).nav, icon: "🤝", count: rooms },
     { href: "/partner/offers", label: t.nav.offers, icon: "📥", count: offers.length },
     { href: "/partner/work", label: t.nav.work, icon: "🛠️", count: work.filter((w) => w.job.status === "assigned").length },
+    { href: "/partner/buyers", label: buyersCopy(lang).nav, icon: "🎯", count: buyers },
     { href: "/partner/earnings", label: t.nav.earnings, icon: "💶" },
     { href: "/partner/level", label: t.nav.level, icon: "🏅" },
     { href: "/partner/trust", label: trustCopy(lang).nav, icon: "🛡️" },

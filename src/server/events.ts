@@ -163,7 +163,12 @@ export type EventType =
   | "exchange.connected"
   | "exchange.post_expiring"
   | "exchange.post_expired"
-  | "exchange.post_closed";
+  | "exchange.post_closed"
+  | "buyer_profile.confirmed"
+  | "buyers.found"
+  | "buyer.kept"
+  | "buyer.approved"
+  | "buyer.outcome";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

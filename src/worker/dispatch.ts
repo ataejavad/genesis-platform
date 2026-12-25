@@ -77,6 +77,14 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { kind?: string; country?: string; company?: boolean; message?: boolean };
     await sendAlert(deps.adminChat, [`💼 Investor interest (${p.kind}, ${p.country}${p.company ? ", company" : ""}${p.message ? ", with a message" : ""}): answer personally within 2 working days`], "/cockpit/investors");
   }
+  // Buyer finder (2026-12-25): a company kept a buyer we found for it; its first contact waits for our OK (1 working day).
+  if (deps.adminChat && event.type === "buyer.kept" && !event.payload.demo) {
+    const p = event.payload as { company?: string; buyer?: string; country?: string; score?: number };
+    await sendAlert(deps.adminChat, [`🎯 ${p.company} kept a buyer we found: ${p.buyer} (${p.country}, score ${p.score}). Approve the first message within 1 working day; nothing is sent before`], "/cockpit/buyers");
+  }
+  if (deps.adminChat && event.type === "buyer_profile.confirmed" && !event.payload.enabled && event.payload.by === "company") {
+    await sendAlert(deps.adminChat, [`🎯 A company confirmed who its buyers are (${(event.payload.countries as string[] | undefined)?.join(", ") ?? ""}). Switch the buyer finder on for it within 1 working day (pilot)`], "/cockpit/buyers");
+  }
   // Supplier packages (2026-12-17): a supplier confirmed a package; it waits for our check before it is listed white-label.
   if (deps.adminChat && event.type === "white_label.drafted") {
     const p = event.payload as { supplier?: string; title?: string; group?: string; priceEur?: number; monthlyEur?: number; leaks?: number; again?: boolean };

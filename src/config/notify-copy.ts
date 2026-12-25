@@ -39,6 +39,7 @@ export type Template =
   | "roomMessage"
   | "roomNda"
   | "trustResult"
+  | "buyersReady"
   | "roomInvite"
   | "appLive"
   | "accessShared"
@@ -60,6 +61,7 @@ const it: T = {
   exchangeConnected: { subject: "Siete in contatto: {title}", body: "Ciao {name},\n\nentrambe le parti hanno detto sì per «{title}». Parlate nella stanza privata: traduzione automatica, contatti protetti, nessun impegno senza il vostro clic.\n{link}" + sign },
   exchangeExpiring: { subject: "Serve ancora? {title}", body: "Ciao {name},\n\nla vostra pubblicazione «{title}» scade tra pochi giorni. Se serve ancora, tenetela aperta con un clic; altrimenti non dovete fare nulla.\n{link}" + sign },
   exchangeClaim: { subject: "Confermate la vostra pubblicazione: {title}", body: "Ciao {name},\n\nqualcuno ha pubblicato «{title}» sul nostro sito con questa email. Se siete stati voi, accedete con il vostro account e confermatela qui; altrimenti ignorate questa email e verrà cancellata.\n{link}" + sign },
+  buyersReady: { subject: "Primo messaggio pronto per {buyer}", body: "Ciao {name},\n\nabbiamo controllato il primo messaggio per {buyer}: potete inviarlo voi, dal vostro LinkedIn o per telefono. Poi segnate com'è andata.\n{link}" + sign },
   roomNda: { subject: "NDA da firmare: {room}", body: "Ciao {name},\n\nl'altra parte ha firmato l'accordo di riservatezza (NDA) nella stanza «{room}». Firmatelo con un clic per aprire i file riservati tra voi.\n{link}" + sign },
   trustResult: { subject: "Verifica della vostra azienda: {result}", body: "Ciao {name},\n\n{result}.{note}\n\nLivello attuale: {level}. Tutti i dettagli:\n{link}" + sign },
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
@@ -106,6 +108,7 @@ const en: T = {
   exchangeConnected: { subject: "You are connected: {title}", body: "Hi {name},\n\nboth sides said yes to \"{title}\". Talk in the private room: automatic translation, contacts protected, nothing binding without your own click.\n{link}" + sign },
   exchangeExpiring: { subject: "Still needed? {title}", body: "Hi {name},\n\nyour post \"{title}\" expires in a few days. If it is still needed, keep it open with one click; otherwise there is nothing to do.\n{link}" + sign },
   exchangeClaim: { subject: "Confirm your post: {title}", body: "Hi {name},\n\nsomeone posted \"{title}\" on our site with this email. If it was you, sign in with your account and confirm it here; otherwise ignore this email and it will be deleted.\n{link}" + sign },
+  buyersReady: { subject: "First message ready for {buyer}", body: "Hi {name},\n\nwe checked the first message to {buyer}: you can send it yourself, from your own LinkedIn or by phone. Then mark what happened.\n{link}" + sign },
   roomNda: { subject: "NDA to sign: {room}", body: "Hi {name},\n\nthe other side signed the confidentiality agreement (NDA) in the room \"{room}\". Sign it with one click to open confidential files between you.\n{link}" + sign },
   trustResult: { subject: "Your company check: {result}", body: "Hi {name},\n\n{result}.{note}\n\nYour level now: {level}. All details:\n{link}" + sign },
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
@@ -152,6 +155,7 @@ const de: T = {
   exchangeConnected: { subject: "Sie sind verbunden: {title}", body: "Hallo {name},\n\nbeide Seiten haben bei „{title}“ Ja gesagt. Sprechen Sie im privaten Raum: automatische Übersetzung, geschützte Kontakte, nichts Verbindliches ohne Ihren eigenen Klick.\n{link}" + sign },
   exchangeExpiring: { subject: "Noch aktuell? {title}", body: "Hallo {name},\n\nIhr Eintrag „{title}“ läuft in wenigen Tagen ab. Wenn er noch aktuell ist, halten Sie ihn mit einem Klick offen; sonst müssen Sie nichts tun.\n{link}" + sign },
   exchangeClaim: { subject: "Bestätigen Sie Ihren Eintrag: {title}", body: "Hallo {name},\n\njemand hat „{title}“ mit dieser E-Mail auf unserer Website eingestellt. Wenn Sie es waren, melden Sie sich an und bestätigen Sie ihn hier; sonst ignorieren Sie diese E-Mail, und er wird gelöscht.\n{link}" + sign },
+  buyersReady: { subject: "Erste Nachricht an {buyer} ist bereit", body: "Hallo {name},\n\nwir haben die erste Nachricht an {buyer} geprüft: Sie können sie selbst senden, über Ihr LinkedIn oder per Telefon. Dann tragen Sie ein, was passiert ist.\n{link}" + sign },
   roomNda: { subject: "NDA zu unterschreiben: {room}", body: "Hallo {name},\n\ndie andere Seite hat die Vertraulichkeitsvereinbarung (NDA) im Raum „{room}“ unterschrieben. Unterschreiben Sie mit einem Klick, um vertrauliche Dateien zwischen Ihnen zu öffnen.\n{link}" + sign },
   trustResult: { subject: "Prüfung Ihres Unternehmens: {result}", body: "Hallo {name},\n\n{result}.{note}\n\nIhre Stufe jetzt: {level}. Alle Details:\n{link}" + sign },
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
@@ -198,6 +202,7 @@ const fa: T = {
   exchangeConnected: { subject: "وصل شدید: {title}", body: "سلام {name}،\n\nهر دو طرف برای «{title}» «بله» گفتند. در اتاق خصوصی گفت‌وگو کنید: ترجمه‌ی خودکار، راه تماس محفوظ، و هیچ تعهدی بدون کلیک خود شما.\n{link}" + sign },
   exchangeExpiring: { subject: "هنوز لازم است؟ {title}", body: "سلام {name}،\n\nثبت شما «{title}» تا چند روز دیگر منقضی می‌شود. اگر هنوز لازم است با یک کلیک بازش نگه دارید؛ وگرنه لازم نیست کاری بکنید.\n{link}" + sign },
   exchangeClaim: { subject: "ثبت خود را تأیید کنید: {title}", body: "سلام {name}،\n\nکسی با این ایمیل «{title}» را در سایت ما ثبت کرده است. اگر خودتان بودید، با حسابتان وارد شوید و همین‌جا تأییدش کنید؛ وگرنه این ایمیل را نادیده بگیرید تا پاک شود.\n{link}" + sign },
+  buyersReady: { subject: "پیام اول برای {buyer} آماده است", body: "سلام {name}،\n\nپیام اول برای {buyer} را بررسی کردیم: می‌توانید خودتان از لینکدین یا تلفن خودتان بفرستید. بعد ثبت کنید چه شد.\n{link}" + sign },
   roomNda: { subject: "NDA برای امضا: {room}", body: "سلام {name}،\n\nطرف مقابل توافق‌نامه‌ی محرمانگی (NDA) را در اتاق «{room}» امضا کرد. با یک کلیک امضا کنید تا فایل‌های محرمانه بین شما باز شود.\n{link}" + sign },
   trustResult: { subject: "بررسی شرکت شما: {result}", body: "سلام {name}،\n\n{result}.{note}\n\nسطح فعلی شما: {level}. همه‌ی جزئیات:\n{link}" + sign },
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
