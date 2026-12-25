@@ -217,4 +217,13 @@ describe("Two doors", () => {
     for (let i = 0; i < 5; i++) await postFromSite(db, site({ email: `x${i}@caps.test`, company: `Caps ${i}` }), { ip: "9.9.9.9" });
     await expect(postFromSite(db, site({ email: "x9@caps.test", company: "Caps 9" }), { ip: "9.9.9.9" })).rejects.toThrow(/too many/);
   });
+
+  it("a need in an area kept inside is never searched for outside", async () => {
+    const c = await customer();
+    await postFromPortal(db, sys, c.org.id, "m@bianchi.test", { door: "need", text: "We need a warehouse to rent near Verona for six months", area: "property", answers: {}, lang: "it" });
+    const [p] = await db.select().from(exchangePosts).where(eq(exchangePosts.area, "property"));
+    expect(p.missionId).toBeTruthy();
+    const { sourceOutside } = await import("@/server/sourcing");
+    expect(await sourceOutside(db, p.missionId!, { search: null })).toEqual({ skipped: "area_inside_only" });
+  });
 });
