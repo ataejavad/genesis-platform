@@ -1,5 +1,7 @@
 "use client";
 
+import { NavIcon } from "@/ui/NavIcon";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
@@ -30,7 +32,7 @@ export function AppShell({ door, nav, brand, company, user, banner, lang, langLa
         <nav>
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className={active(n.href) ? "active" : ""} aria-current={active(n.href) ? "page" : undefined} title={folded ? n.label : undefined}>
-              <span aria-hidden={folded || undefined}>{n.icon}</span><span className="lbl">{n.label}</span>{n.count ? <span className="count">{n.count}</span> : null}
+              <span className="nav-ico-wrap" aria-hidden><NavIcon icon={n.icon} /></span><span className="lbl">{n.label}</span>{n.count ? <span className="count">{n.count}</span> : null}
             </Link>
           ))}
         </nav>

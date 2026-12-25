@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandBar } from "./CommandBar";
+import { NavIcon } from "./NavIcon";
 
 export type NavItem = { href: string; label: string; icon: string; count?: number };
 export type NavGroup = { title?: string; items: NavItem[] };
@@ -61,7 +62,7 @@ export function Shell({
             {g.title && <div className="door">{g.title}</div>}
             {g.items.map((it) => (
               <Link key={it.href} href={it.href} className={isActive(it.href) ? "active" : ""}>
-                <span>{it.icon}</span>
+                <span className="nav-ico-wrap"><NavIcon icon={it.icon} /></span>
                 <span>{it.label}</span>
                 {it.count ? <span className="count">{it.count}</span> : null}
               </Link>
@@ -72,7 +73,7 @@ export function Shell({
           <div className="door">{t.doorsTitle}</div>
           {doorLinks.map((href, i) => (
             <Link key={href} href={href}>
-              <span>{doorIcons[i]}</span>
+              <span className="nav-ico-wrap"><NavIcon icon={doorIcons[i]} /></span>
               <span>{t.doors[i]}</span>
             </Link>
           ))}
