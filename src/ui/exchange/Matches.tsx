@@ -74,7 +74,7 @@ export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string
                   <span className="xm-fit">{i.fit}% {c.fits}</span>
                 </div>
                 <b>{i.other.title}</b>
-                <p className="muted small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{i.other.text}</p>
+                {i.other.text.trim() !== i.other.title.trim() && <p className="muted small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{i.other.text}</p>}
                 {Object.keys(i.other.details).length > 0 && <div className="small">{Object.values(i.other.details).join(" · ")}</div>}
                 <div className="xm-why">{i.why.map((w) => <span key={w} className="badge gray">{why(w)}</span>)}</div>
                 <div className="muted small">↔ {i.mine}</div>

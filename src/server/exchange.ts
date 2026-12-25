@@ -149,7 +149,7 @@ export async function intakeTurn(db: DbOrTx, raw: unknown, profile?: Profile | n
     areas: areas.filter((a) => a.open).map((a) => ({ slug: a.slug, name: pickLang(a.name, lang) })),
     closed: area ? !area.open : false,
     next: n ? { key: n.q.key, label: pickLang(n.q.label, lang), chips: pickChips(n.q.chips, lang), index: n.index, total: n.total } : null,
-    card: n ? null : { title: titleOf(v.text), details: Object.entries(details).map(([key, value]) => ({ key, value, label: label(key), fromProfile: filled.includes(key) })) },
+    card: n ? null : { title: titleOf(v.text), details: Object.entries(details).map(([key, value]) => ({ key, value, label: label(key).replace(/([?؟]).*$/s, "$1"), fromProfile: filled.includes(key) })) },
     prefilled: Object.fromEntries(filled.map((k) => [k, answers[k]])),
     profile: profile?.line ?? [],
   };
@@ -555,6 +555,8 @@ export async function exchangeBoard(db: Db, now = new Date()) {
   const areas = await listAreas(db);
   const week = new Date(now.getTime() - 7 * 864e5);
   const real = posts.filter((p) => !p.demo);
+  const realIds = new Set(real.map((p) => p.id));
+  const realIntros = intros.filter((i) => realIds.has(i.needId) && realIds.has(i.offerId));
   return {
     areas,
     posts,
@@ -563,8 +565,8 @@ export async function exchangeBoard(db: Db, now = new Date()) {
       needs: real.filter((p) => p.kind === "need" && p.status === "open").length,
       offers: real.filter((p) => p.kind === "offer" && p.status === "open").length,
       thisWeek: real.filter((p) => p.createdAt >= week).length,
-      connected: intros.filter((i) => i.status === "connected").length,
-      waiting: intros.filter((i) => i.status === "proposed").length,
+      connected: realIntros.filter((i) => i.status === "connected").length,
+      waiting: realIntros.filter((i) => i.status === "proposed").length,
     },
   };
 }

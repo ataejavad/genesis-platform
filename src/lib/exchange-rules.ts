@@ -61,7 +61,7 @@ export function cleanAnswers(area: AreaRow | undefined, door: Door, answers: Rec
 
 const STOP = new Set(["the", "and", "for", "with", "our", "you", "your", "need", "have", "want", "looking", "per", "che", "una", "con", "der", "die", "und", "für", "mit", "wir", "ein", "eine", "برای", "که", "این", "یک", "را", "می‌خواهیم", "داریم"]);
 
-export const words = (s: string) => new Set(norm(s).split(" ").filter((w) => w.length >= 3 && !STOP.has(w)));
+export const words = (s: string) => new Set(norm(s).split(" ").filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !STOP.has(w)));
 
 /** Fit 0-100 between a need and an offer, and the reasons shown to both sides. */
 export function fitOf(need: { area: string; text: string; title: string; country?: string | null; details: Record<string, string> }, offer: { area: string; text: string; title: string; country?: string | null; details: Record<string, string> }) {
