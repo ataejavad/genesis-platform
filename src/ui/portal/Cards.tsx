@@ -1,5 +1,6 @@
 "use client";
 
+import { TwoDoors } from "@/ui/exchange/TwoDoors";
 import { AppsGrid } from "./AppsCards";
 import { SharePanel } from "./SharePanel";
 import Link from "next/link";
@@ -311,6 +312,7 @@ export function CardView({ card, t, lang, onDone, onSend }: P & { card: Card; on
     // a file download is a plain link: a client-side Link would prefetch it (and log an export nobody asked for)
     case "link": return card.download ? <a className="btn sm primary" href={card.href} download>{card.label}</a> : <Link className="btn sm" href={card.href}>{card.label} →</Link>;
     case "mission": return <MissionCard need={card.data.need} lang={lang} />;
+    case "exchange": return <TwoDoors lang={lang} mode="portal" matchesHref="/portal/matches" compact initialDoor={card.data.door} initialText={card.data.text} />;
     case "choices":
     case "learned":
     case "fresh":

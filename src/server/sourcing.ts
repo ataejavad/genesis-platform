@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db";
-import { marketplaceListings, marketplaceRequests, missions, organizations, partners, sourcingLeads } from "@/db/schema";
+import { exchangeAreas, exchangePosts, marketplaceListings, marketplaceRequests, missions, organizations, partners, sourcingLeads } from "@/db/schema";
 import { SOURCING_COPY, sourcingLang } from "@/config/sourcing-copy";
 import { type CompanySearch, companySearchFromEnv } from "@/providers/company-search";
 import { type Embedder, privateEmbedder } from "@/providers/embeddings";
@@ -96,6 +96,9 @@ export async function sourceOutside(db: Db, missionId: string, deps: { search?: 
   const [m] = await db.select().from(missions).where(eq(missions.id, missionId));
   if (!m) throw notFound("mission");
   if (["completed", "canceled"].includes(m.status)) return { skipped: "closed" as const };
+  // A need posted through the two doors: only areas open to outside search are looked for outside (Cockpit › Two doors)
+  const [door] = await db.select({ outside: exchangeAreas.outsideSearch }).from(exchangePosts).innerJoin(exchangeAreas, eq(exchangeAreas.slug, exchangePosts.area)).where(eq(exchangePosts.missionId, m.id)).limit(1);
+  if (door && !door.outside && !deps.force) return { skipped: "area_inside_only" as const };
   const [org] = await db.select().from(organizations).where(eq(organizations.id, m.orgId));
   const demo = Boolean(org?.demo);
   const embedder = deps.embedder ?? privateEmbedder(demo);

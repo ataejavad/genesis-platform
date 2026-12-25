@@ -2694,6 +2694,98 @@ export const accessLog = pgTable(
   (t) => [index("access_log_grant_idx").on(t.grantId, t.at)],
 );
 
+/* ───────────── Two doors: "I have something to offer" / "I need something" (Javad 2026-12-25) ───────────── */
+
+/** One question the two-door chat asks in an area; labels and chips per language (en is the fallback). */
+export type ExchangeQuestion = {
+  key: string;
+  /** need | offer | both */
+  door: "need" | "offer" | "both";
+  label: Record<string, string>;
+  /** ready answers shown as buttons; typing is always allowed */
+  chips?: Record<string, string[]>;
+  /** answered from the company's Persona when known, so a signed-in company is not asked again (Javad 2026-12-25) */
+  from?: "country" | "industry" | "offers" | "customers";
+};
+
+// The areas a need or an offer can belong to. Data rows, not code: B2C and other business areas later are more rows
+// (audience), and each area's questions, opening and outside search are switched in Cockpit › Two doors.
+export const exchangeAreas = pgTable("exchange_areas", {
+  slug: text("slug").primaryKey(),
+  // b2b today (Javad 2026-12-25: step one is companies); b2c and others later on the same concept
+  audience: text("audience").notNull().default("b2b"),
+  name: jsonb("name").$type<Record<string, string>>().notNull(),
+  // words in any language that point a free text to this area
+  keywords: jsonb("keywords").$type<string[]>().notNull().default([]),
+  // asked in order, at most four per post, so the search is precise without a form
+  questions: jsonb("questions").$type<ExchangeQuestion[]>().notNull().default([]),
+  // posts accepted here (closed areas are logged as demand only)
+  open: boolean("open").notNull().default(true),
+  // the agent may look for the other side outside the platform; restricted areas (licences, platform rules, GDPR) stay inside
+  outsideSearch: boolean("outside_search").notNull().default(false),
+  // the supplier skill an offer here gets when it becomes a supplier application
+  skill: text("skill"),
+  sort: integer("sort").notNull().default(100),
+  updatedAt: updatedAt(),
+});
+
+// A need or an offer a company posted through the two-door chat (site, customer dashboard or supplier dashboard).
+export const exchangePosts = pgTable(
+  "exchange_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // need | offer
+    kind: text("kind").notNull(),
+    area: text("area").notNull().references(() => exchangeAreas.slug),
+    audience: text("audience").notNull().default("b2b"),
+    // the company behind it: a customer org for needs and offers; an offer also has its supplier record (applied → active)
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    // the company's own words
+    text: text("text").notNull(),
+    // answers to the area's questions (key → answer)
+    details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+    country: text("country"),
+    lang: text("lang").notNull().default("en"),
+    // unclaimed (posted from the site with an email that already has an account) → open | closed (by the company) | expired (30 days without "still needed")
+    status: text("status").notNull().default("open"),
+    // a need from a customer company also runs as a mission (suppliers invited into a request room)
+    missionId: uuid("mission_id").references(() => missions.id, { onDelete: "set null" }),
+    // site | portal | partner
+    source: text("source").notNull(),
+    demo: boolean("demo").notNull().default(false),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("exchange_posts_kind_idx").on(t.kind, t.status), index("exchange_posts_org_idx").on(t.orgId), index("exchange_posts_partner_idx").on(t.partnerId)],
+);
+
+// A match between a need and an offer. Double opt-in: each side sees the other without names and says yes or no;
+// only two yeses connect them (supplier invited into the need's request room).
+export const exchangeIntros = pgTable(
+  "exchange_intros",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    needId: uuid("need_id").notNull().references(() => exchangePosts.id, { onDelete: "cascade" }),
+    offerId: uuid("offer_id").notNull().references(() => exchangePosts.id, { onDelete: "cascade" }),
+    fit: integer("fit").notNull(),
+    // why they fit, shown to both sides (shared words, same area, same country)
+    why: jsonb("why").$type<string[]>().notNull().default([]),
+    // yes | no, per side
+    needAnswer: text("need_answer"),
+    offerAnswer: text("offer_answer"),
+    // proposed → connected | introduced (by our team, no room) | waiting_check (both yes, the supplier is still in our check) | declined | expired
+    status: text("status").notNull().default("proposed"),
+    roomId: uuid("room_id"),
+    createdAt: createdAt(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("exchange_intros_pair_idx").on(t.needId, t.offerId), index("exchange_intros_status_idx").on(t.status)],
+);
+
 /* ───────────── Buyer finder: outside buyers for a company on the platform (Javad 2026-12-25) ───────────── */
 
 // Who a company sells to, so the buyer finder can look outside the platform. Built from its confirmed package cards and

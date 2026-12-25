@@ -19,6 +19,8 @@ import { saveTurn, threadMessages } from "@/server/portal";
 import { type LinkStatus, linkTurn, salesLinkOfPartner, setLinkStatus } from "@/server/sales-links";
 import { workspaceFileReply } from "@/server/workspace";
 import { workspaceCopy } from "@/config/workspace-copy";
+import { exchangeCopy } from "@/config/exchange-copy";
+import { wantsOfferDoor } from "@/lib/exchange-rules";
 
 // Partner portal actions. The partner id always comes from the session, never from the browser.
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
@@ -38,8 +40,10 @@ export async function sendMessage(threadId: string | null, text: string) {
   const packing = building ? null : await packTurn(db, actorOf(user.id), partner.orgId, lang, msg, lastBot);
   // "My sales link": the supplier's own link for its own customers (Javad 2026-12-25)
   const linking = building || packing ? null : await linkTurn(db, actorOf(user.id), partner.id, lang, msg);
-  let reply: { text: string; cards: PartnerCard[] } = building ?? packing ?? linking ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
-  if (!building && !packing && !linking) {
+  // "We sell … / find us buyers": the two-door chat on the offer side, inside this conversation (one chat, many skills)
+  const door: { text: string; cards: PartnerCard[] } | null = !building && !packing && !linking && wantsOfferDoor(msg) ? { text: exchangeCopy(lang).skill.offer, cards: [{ type: "exchange", data: { door: "offer", text: msg } }] } : null;
+  let reply: { text: string; cards: PartnerCard[] } = building ?? packing ?? linking ?? door ?? (await partnerReply(db, partner.id, lang, msg, lastBot, transcript));
+  if (!building && !packing && !linking && !door) {
     const l = await learn(db, actorOf(user.id), partner.orgId, factsFromText(msg, lang), "chat").catch(() => null);
     if (l?.added.length) reply = { ...reply, cards: [...reply.cards, { type: "learned", data: l.added }] };
   }

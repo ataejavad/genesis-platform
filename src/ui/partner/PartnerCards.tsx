@@ -1,5 +1,6 @@
 "use client";
 
+import { TwoDoors } from "@/ui/exchange/TwoDoors";
 import Link from "next/link";
 import { BrainCardView } from "../portal/BrainCards";
 import { useState, useTransition } from "react";
@@ -155,6 +156,7 @@ export function PartnerCardView({ card, t, lang, onDone, onSend }: P & { card: P
     case "contracts": return <ContractsCard data={card.data} lang={lang} />;
     case "profile": return <ProfileCard data={card.data} lang={lang} onSend={onSend} />;
     case "service": return <ServiceCard data={card.data} lang={lang} onAdd={addServiceFromChat} onDone={onDone} />;
+    case "exchange": return <TwoDoors lang={lang} mode="partner" matchesHref="/partner/matches" compact initialDoor={card.data.door} initialText={card.data.text} />;
     case "choices":
     case "learned":
     case "fresh":

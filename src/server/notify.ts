@@ -8,7 +8,7 @@ import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
 import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
-import { rooms, trustProfiles, accessGrants, platforms } from "@/db/schema";
+import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { account, companyProfile, contacts, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
@@ -65,6 +65,15 @@ async function customerPeople(db: DbOrTx, orgId: string) {
 async function partnerPerson(db: DbOrTx, partnerId: string) {
   const [p] = await db.select().from(partners).where(eq(partners.id, partnerId));
   return p ? { audience: "partner" as const, email: p.email, locale: p.locale, name: p.name.split(" ")[0], partnerId, userId: p.userId } : null;
+}
+
+/** Who hears about a two-door post: the customer company's people, else the supplier. */
+async function postPeople(db: DbOrTx, postId: string) {
+  const [post] = await db.select({ orgId: exchangePosts.orgId, partnerId: exchangePosts.partnerId }).from(exchangePosts).where(eq(exchangePosts.id, postId));
+  if (!post) return [];
+  if (post.orgId) return customerPeople(db, post.orgId);
+  const r = post.partnerId ? await partnerPerson(db, post.partnerId) : null;
+  return r ? [r] : [];
 }
 
 /* ───────────── Invite links (set your password) ───────────── */
@@ -271,6 +280,33 @@ export async function notifyEvent(db: Db, e: Event) {
         const result = e.type === "trust.level_changed" ? `${t.title}: ${t.levels[String(p.to)] ?? p.to}` : `${t.kinds[String(p.kind)] ?? p.kind}: ${t.states[p.ok ? "ok" : "failed"]}`;
         await queue(db, r, "trustResult", { result, note: p.note ? `\n\n${String(p.note).slice(0, 500)}` : "", level: t.levels[prof?.level ?? "none"], link }, e.id);
       }
+      return;
+    }
+    // Two doors (2026-12-25): a match for each side, the connection, "still needed?", and the claim link
+    case "exchange.intro_proposed": {
+      for (const [postId, other] of [[String(p.needId), String(p.needTitle ?? "")], [String(p.offerId), String(p.offerTitle ?? "")]] as const) {
+        for (const r of await postPeople(db, postId)) await queue(db, r, "exchangeMatch", { title: other, link: `${appUrl()}/${r.audience === "partner" ? "partner" : "portal"}/matches` }, e.id);
+      }
+      return;
+    }
+    case "exchange.connected": {
+      for (const postId of [String(p.needId), String(p.offerId)]) {
+        for (const r of await postPeople(db, postId)) {
+          const base = r.audience === "partner" ? "partner" : "portal";
+          await queue(db, r, "exchangeConnected", { title: String(postId === p.needId ? p.needTitle : p.offerTitle), link: p.roomId ? `${appUrl()}/${base}/rooms/${p.roomId}` : `${appUrl()}/${base}/matches` }, e.id);
+        }
+      }
+      return;
+    }
+    case "exchange.post_expiring": {
+      for (const r of await postPeople(db, id!)) await queue(db, r, "exchangeExpiring", { title: String(p.title ?? ""), link: `${appUrl()}/${r.audience === "partner" ? "partner" : "portal"}/matches` }, e.id);
+      return;
+    }
+    case "exchange.posted": {
+      if (p.outcome !== "existing_account" || !p.userId) return;
+      const [u] = await db.select({ email: user.email, name: user.name }).from(user).where(eq(user.id, String(p.userId)));
+      const [post] = await db.select({ lang: exchangePosts.lang }).from(exchangePosts).where(eq(exchangePosts.id, id!));
+      if (u) await queue(db, { audience: "customer", email: u.email, locale: post?.lang ?? "en", name: u.name.split(" ")[0] }, "exchangeClaim", { title: String(p.title ?? ""), link: String(p.claim ?? `${appUrl()}/portal/matches`) }, e.id);
       return;
     }
     case "buyer.approved": {
