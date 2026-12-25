@@ -14,9 +14,9 @@ export default async function CockpitExchange() {
   return (
     <main className="stack">
       <PageHead
-        title="Two doors"
+        title="Supply &amp; demand"
         crumbs="Cockpit › Customers & partners"
-        sub="&quot;I need something&quot; / &quot;I have something to offer&quot; on the home page and in both dashboards. The chat asks each area's own questions, matches inside the platform, and connects two companies only after both say yes. A customer's need also runs as a mission. Posts ask &quot;still needed?&quot; before they end after 30 days. Counts leave out demo records."
+        sub="Demand and Supply on the home page and in both dashboards. The chat asks each area's own questions, matches inside the platform, and connects two companies only after both say yes. A customer's need also runs as a mission. Posts ask &quot;still needed?&quot; before they end after 30 days. Counts leave out demo records."
       />
       <div className="grid g4">
         {[["Open needs", b.kpi.needs], ["Open offers", b.kpi.offers], ["Posted this week", b.kpi.thisWeek], ["Matches waiting", b.kpi.waiting], ["Connected", b.kpi.connected]].map(([k, v]) => (
