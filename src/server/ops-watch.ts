@@ -1,4 +1,5 @@
 import { choicesWithoutOrder, quietMissions, staleHeld } from "./rooms";
+import { sourcingStuck } from "./sourcing";
 import { unseenInbound } from "./workspace";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
@@ -95,6 +96,7 @@ export async function opsWatch(db: Db, now = new Date()) {
 
   // Missions and rooms: the filter's held messages (promise: 4 working hours) and missions with no supplier or no offer.
   for (const m of await staleHeld(db, 4, now)) items.push({ key: `room_held:${m.id}`, kind: "request", text: `A message in "${m.title}" waits for our check for ${age(now, m.at)}h (customer and supplier wait). To do: release or stop it in Cockpit › Missions & rooms`, link: "/cockpit/rooms" });
+  for (const l of await sourcingStuck(db, now)) items.push({ key: `sourcing_${l.status}:${l.id}`, kind: "supply", text: l.status === "proposed" ? `Outside supplier "${l.name}" for a mission waits for your decision for over a working day. To do: approve or dismiss its first message in Cockpit › Missions & rooms` : `Outside supplier "${l.name}" was approved two days ago but not contacted. To do: call with the script (or dismiss) and mark it contacted`, link: "/cockpit/rooms" });
   for (const m of await quietMissions(db, now)) items.push({ key: `mission_quiet:${m.id}`, kind: "supply", text: `Mission "${m.title}" has ${m.roomId ? "no offer two days after the invitations" : "no supplier yet"}. To do: invite other suppliers (or recruit one) in Cockpit › Missions & rooms`, link: "/cockpit/rooms" });
   // Two doors (2026-12-25): a post nobody matched in 48 h, a yes waiting 72 h for the other side, two yeses without a room.
   // loaded here, not at the top: exchange → portal → … → ops-watch is a module cycle

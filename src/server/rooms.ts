@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzl
 import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
 import { ROOM_PACKAGE } from "@/config/delivery-seeds";
-import { jobs, milestones, missions, orders, organizations, partnerServices, partners, projects, roomMembers, roomMessages, roomOffers, rooms } from "@/db/schema";
+import { jobs, milestones, missions, orders, organizations, partners, projects, roomMembers, roomMessages, roomOffers, rooms } from "@/db/schema";
 import type { Actor } from "./actor";
 import { actorRef } from "./actor";
 import { customerCode as codeFor } from "./delivery-rules";
@@ -13,6 +13,8 @@ import { filterMessage, overLimit, type Risk } from "./room-filter";
 import { getFile, putFile } from "./files";
 import { ensureTranslations, roomAi, tKey, translateFile } from "./room-translate";
 import { activeNdaPartners, badges, ndaState } from "./trust";
+import { MATCH, matchSuppliers } from "./matching";
+import type { Embedder } from "@/providers/embeddings";
 
 /*
  * Missions and rooms: ONE place where companies work together (Javad 2026-12-15, "one platform, three modes").
@@ -71,7 +73,10 @@ const titleOf = (need: string) => {
   return (first.length > 70 ? `${first.slice(0, 67).trimEnd()}…` : first) || need.slice(0, 70);
 };
 
-/** The company starts a mission; suppliers that fit are invited at once, otherwise our team finds them. */
+/**
+ * The company starts a mission; suppliers that fit by meaning are invited at once (up to three). When fewer than
+ * MATCH.enoughFits fit, outside sourcing starts on the mission.started event (src/server/sourcing.ts).
+ */
 export async function startMission(db: Db, actor: Actor, orgId: string, input: z.input<typeof missionInput>) {
   const v = missionInput.parse(input);
   const [m] = await db.transaction(async (tx) => {
@@ -80,32 +85,18 @@ export async function startMission(db: Db, actor: Actor, orgId: string, input: z
     await audit(tx, actor, "mission.started", { type: "mission", id: rows[0].id }, null, { title: rows[0].title, maxPriceEur: rows[0].maxPriceEur });
     return rows;
   });
-  const picks = (await suggestSuppliers(db, m.id)).slice(0, 3);
+  const picks = (await suggestSuppliers(db, m.id)).filter((p) => p.fit >= MATCH.autoInviteFit).slice(0, 3);
   if (picks.length) await inviteSuppliers(db, { type: "system", id: "mission-match" }, m.id, picks.map((p) => p.partner.id));
   const [now] = await db.select().from(missions).where(eq(missions.id, m.id));
   return now;
 }
 
-const words = (s: string) => new Set(s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s-]/gu, " ").split(/[\s_-]+/).filter((w) => w.length >= 3));
-
-/** Active suppliers whose skills and services fit the need, best first (the reasons are shown to our team). */
-export async function suggestSuppliers(db: DbOrTx, missionId: string) {
+/** Active suppliers that fit the need by meaning, best first, with the reasons shown to our team (src/server/matching.ts). */
+export async function suggestSuppliers(db: DbOrTx, missionId: string, deps: { embedder?: Embedder } = {}) {
   const [m] = await db.select().from(missions).where(eq(missions.id, missionId));
   if (!m) throw notFound("mission");
-  const [org] = await db.select({ demo: organizations.demo }).from(organizations).where(eq(organizations.id, m.orgId));
-  const need = words(`${m.title} ${m.need}`);
-  const active = await db.select().from(partners).where(and(eq(partners.status, "active"), eq(partners.demo, Boolean(org?.demo))));
-  const services = active.length ? await db.select().from(partnerServices).where(and(inArray(partnerServices.partnerId, active.map((p) => p.id)), eq(partnerServices.active, true))) : [];
-  const out = [];
-  for (const p of active) {
-    const mine = services.filter((s) => s.partnerId === p.id);
-    const hits = new Set<string>();
-    for (const sk of [...p.skills, ...mine.flatMap((s) => s.skills)]) for (const w of words(sk)) if (need.has(w)) hits.add(sk);
-    for (const s of mine) for (const w of words(s.title)) if (need.has(w)) hits.add(s.title);
-    if (!hits.size) continue;
-    out.push({ partner: p, fit: Math.min(100, 40 + hits.size * 20), why: [...hits].slice(0, 4) });
-  }
-  return out.sort((a, b) => b.fit - a.fit);
+  const [org] = await db.select({ demo: organizations.demo, country: organizations.country, locale: organizations.locale }).from(organizations).where(eq(organizations.id, m.orgId));
+  return matchSuppliers(db, { text: `${m.title}. ${m.need}`, demo: Boolean(org?.demo), maxPriceEur: m.maxPriceEur, country: org?.country ?? null, lang: org?.locale?.slice(0, 2) ?? null }, deps);
 }
 
 /** Opens (or extends) the mission's request room with these suppliers, each under a letter ("Supplier A"). */

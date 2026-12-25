@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
+import { sourcingStats } from "./sourcing";
 import { mediaKpi } from "./media";
 import { appsKpi } from "./custom-apps";
 import { sharingKpi } from "./sharing";
@@ -11,6 +12,7 @@ import { investorBoard } from "./investors";
 import { marketplaceBoard } from "./marketplace";
 import { searchStats } from "./search";
 import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
+import { linkOrders30 } from "./sales-links";
 import { realOrder, realOrg, realPartner } from "./demo";
 import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
@@ -23,8 +25,7 @@ import {
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobRuns, jobs, leads, lessons, meetings, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
-  roomNdas, trustChecks, trustProfiles,
-} from "@/db/schema";
+  roomNdas, trustChecks, trustProfiles, salesLinks } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { llm, llmEnabled } from "@/providers/llm";
 import { type Env, KINDS, type ProviderKind, providerBoard, providerStatus } from "@/providers/registry";
@@ -124,6 +125,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [w] = await db.select({ live: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'live')::int`, draft: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'draft')::int` }).from(whiteLabelItems).where(realPartner(whiteLabelItems.partnerId));
     return `${o?.n ?? 0} confirmed packages · ${w?.live ?? 0} listed white-label, ${w?.draft ?? 0} waiting for our check`;
   },
+  salesLinks: async ({ db, now }) => {
+    const [l] = await db.select({ active: sql<number>`count(*) filter (where ${salesLinks.status} = 'active')::int`, visits: sql<number>`coalesce(sum(${salesLinks.visits}),0)::int` }).from(salesLinks).where(realPartner(salesLinks.partnerId));
+    return `${l?.active ?? 0} active supplier links, ${l?.visits ?? 0} page opens · ${await linkOrders30(db, now)} orders from suppliers' own customers in 30 days`;
+  },
   apps: async ({ db, now }) => {
     const k = await appsKpi(db, now);
     return `${k.live} apps live (${k.used30} opened in 30 days), ${k.waiting} being built or tested`;
@@ -149,6 +154,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [c] = await db.select({ n: count() }).from(missions).where(and(eq(missions.status, "completed"), gte(missions.updatedAt, month), realOrg(missions.orgId)));
     const [h] = await db.select({ n: count() }).from(roomMessages).where(eq(roomMessages.status, "held"));
     return `${m?.n ?? 0} missions this month, ${c?.n ?? 0} with a supplier chosen · ${h?.n ?? 0} messages held for us`;
+  },
+  sourcing: async ({ db, now }) => {
+    const k = await sourcingStats(db, now);
+    return `${k.found} outside suppliers found in 30 days · ${k.waiting} wait for your decision · ${k.contacted} contacted`;
   },
   personaModules: async ({ db }) => {
     const m = await moduleBoard(db);

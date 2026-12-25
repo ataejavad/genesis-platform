@@ -95,6 +95,9 @@ export const organizations = pgTable("organizations", {
   prospectId: uuid("prospect_id"),
   // monthly loss in € from the first check-up: the starting point every result is compared with
   baselineEur: integer("baseline_eur"),
+  // the supplier who brought this customer with its own sales link (Javad 2026-12-25): its later orders of that
+  // supplier's packages keep the sales-link share; the customer is never offered to other suppliers for them
+  broughtByPartnerId: uuid("brought_by_partner_id"),
   // demo/test data (seed scripts, QA runs): kept for the demo logins, left out of alerts, reports and KPIs
   demo: boolean("demo").notNull().default(false),
   createdAt: createdAt(),
@@ -1020,6 +1023,10 @@ export const orders = pgTable(
     monthlyEur: integer("monthly_eur"),
     // the white-label item ordered (wl-… slug), when it came from one
     itemSlug: text("item_slug"),
+    // the supplier's own sales link it came through (Javad 2026-12-25) and our share of its price in %
+    // (SALES_LINK_FEE_PCT for a customer the supplier brought itself; null = the normal share)
+    salesLinkId: uuid("sales_link_id"),
+    feePct: integer("fee_pct"),
     // demo/test order: left out of alerts, reports and KPIs
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
@@ -2210,11 +2217,49 @@ export const missions = pgTable(
     roomId: uuid("room_id"),
     // the 1:1 room opened with the supplier the company chose
     chosenRoomId: uuid("chosen_room_id"),
+    // outside sourcing (src/server/sourcing.ts): when it last looked outside the platform, and with which search words
+    sourcedAt: timestamp("sourced_at", { withTimezone: true }),
+    sourcingTerm: text("sourcing_term"),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("missions_org_idx").on(t.orgId, t.status)],
+);
+
+// Outside sourcing (2026-12-25): companies outside our supplier list that may fit a mission nobody here fits well:
+// a Persona Marketplace listing, an earlier applicant, or a business found on the map. Each carries a drafted first
+// message in its language, WITHOUT the customer's name; nothing reaches the company until our team approves it.
+// org_id = the customer whose mission it is (private table rule).
+export const sourcingLeads = pgTable(
+  "sourcing_leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    missionId: uuid("mission_id").notNull().references(() => missions.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // marketplace (listing id) | applicant (partner id) | maps (website host or place link)
+    source: text("source").notNull(),
+    ref: text("ref").notNull(),
+    name: text("name").notNull(),
+    country: text("country"),
+    city: text("city"),
+    website: text("website"),
+    phone: text("phone"),
+    category: text("category"),
+    fit: integer("fit").notNull(),
+    why: text("why").array().notNull().default(sql`'{}'::text[]`),
+    // how the first message goes once approved: marketplace (request passed on) | email (invite to apply) | phone (our team calls)
+    channel: text("channel").notNull(),
+    lang: text("lang").notNull(),
+    draft: text("draft").notNull(),
+    // proposed → approved → contacted | dismissed
+    status: text("status").notNull().default("proposed"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+    contactedAt: timestamp("contacted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("sourcing_leads_ref_idx").on(t.missionId, t.source, t.ref), index("sourcing_leads_status_idx").on(t.status, t.createdAt)],
 );
 
 export const rooms = pgTable(
@@ -2541,6 +2586,29 @@ export const whiteLabelItems = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("white_label_items_offering_idx").on(t.offeringId), index("white_label_items_status_idx").on(t.status)],
+);
+
+/* ───────────── Supplier sales links (Javad 2026-12-25) ───────────── */
+// A supplier markets itself outside our platform and sends its own customers to one link: a page with its name and
+// its checked packages, where the customer orders, signs, pays and gets the work through us. Our share is lower than
+// for customers we bring (SALES_LINK_FEE_PCT). One link per supplier.
+export const salesLinks = pgTable(
+  "sales_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    // the link: /l/<slug>
+    slug: text("slug").notNull().unique(),
+    // active | paused (by the supplier) | stopped (by our team, note says why)
+    status: text("status").notNull().default("active"),
+    note: text("note"),
+    // page opens (no personal data, no IPs)
+    visits: integer("visits").notNull().default(0),
+    lastVisitAt: timestamp("last_visit_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("sales_links_partner_idx").on(t.partnerId)],
 );
 
 /* ───────────── One profile, shared with consent (Javad 2026-12-17) ───────────── */
