@@ -11,6 +11,7 @@ import { investorBoard } from "./investors";
 import { marketplaceBoard } from "./marketplace";
 import { searchStats } from "./search";
 import { moduleBoard, personaKpi, staleSuggestions } from "./persona";
+import { linkOrders30 } from "./sales-links";
 import { realOrder, realOrg, realPartner } from "./demo";
 import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
@@ -23,8 +24,7 @@ import {
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobRuns, jobs, leads, lessons, meetings, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
   projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
-  roomNdas, trustChecks, trustProfiles,
-} from "@/db/schema";
+  roomNdas, trustChecks, trustProfiles, salesLinks } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { llm, llmEnabled } from "@/providers/llm";
 import { type Env, KINDS, type ProviderKind, providerBoard, providerStatus } from "@/providers/registry";
@@ -123,6 +123,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [o] = await db.select({ n: count() }).from(offerings).where(and(eq(offerings.status, "confirmed"), realOrg(offerings.orgId)));
     const [w] = await db.select({ live: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'live')::int`, draft: sql<number>`count(*) filter (where ${whiteLabelItems.status} = 'draft')::int` }).from(whiteLabelItems).where(realPartner(whiteLabelItems.partnerId));
     return `${o?.n ?? 0} confirmed packages · ${w?.live ?? 0} listed white-label, ${w?.draft ?? 0} waiting for our check`;
+  },
+  salesLinks: async ({ db, now }) => {
+    const [l] = await db.select({ active: sql<number>`count(*) filter (where ${salesLinks.status} = 'active')::int`, visits: sql<number>`coalesce(sum(${salesLinks.visits}),0)::int` }).from(salesLinks).where(realPartner(salesLinks.partnerId));
+    return `${l?.active ?? 0} active supplier links, ${l?.visits ?? 0} page opens · ${await linkOrders30(db, now)} orders from suppliers' own customers in 30 days`;
   },
   apps: async ({ db, now }) => {
     const k = await appsKpi(db, now);

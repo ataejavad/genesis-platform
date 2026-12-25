@@ -82,6 +82,11 @@ type PackageSeed = { slug: string; title: string; titles: Record<string, string>
 export const ROOM_PACKAGE = "room-work";
 /** Our share of a room order's price; the supplier's job pays the rest. Javad to confirm (2026-12-15). */
 export const ROOM_FEE_PCT = Number(process.env.ROOM_FEE_PCT ?? 20);
+/**
+ * Our share when the supplier brought the customer itself through its own sales link (Javad 2026-12-25): the customer
+ * pays the supplier's own price, we keep this % of it, the supplier gets the rest. Javad to confirm the figure.
+ */
+export const SALES_LINK_FEE_PCT = Number(process.env.SALES_LINK_FEE_PCT ?? 10);
 
 export const PACKAGE_SEEDS: PackageSeed[] = [
   {

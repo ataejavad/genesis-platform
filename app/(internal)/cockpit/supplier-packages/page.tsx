@@ -5,7 +5,9 @@ import { pick } from "@/mock/site";
 import { getCatalog } from "@/server/catalog";
 import { customerOfferingsMap, whiteLabelBoard } from "@/server/offerings";
 import { PageHead } from "@/ui/Shell";
-import { decide } from "./actions";
+import { linkBoard } from "@/server/sales-links";
+import { ROOM_FEE_PCT, SALES_LINK_FEE_PCT } from "@/config/delivery-seeds";
+import { decide, stopLink } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +24,12 @@ const APQC: Record<string, string> = { "1.0": "Strategy", "2.0": "Products & ser
 export default async function SupplierPackages({ searchParams }: { searchParams: Promise<{ error?: string; item?: string }> }) {
   const sp = await searchParams;
   const db = getDb();
-  const [board, map, cat] = await Promise.all([whiteLabelBoard(db), customerOfferingsMap(db), getCatalog()]);
+  const [board, map, cat, links] = await Promise.all([whiteLabelBoard(db), customerOfferingsMap(db), getCatalog(), linkBoard(db)]);
   const industries = liveOf(cat);
   return (
     <main className="stack">
       <PageHead title="Supplier packages" crumbs="Cockpit › Delivery" sub="Suppliers' packages from their Persona → white-label (no name, brand or contacts) → our check → listed under our solutions. Promise to suppliers: checked within 1 working day." />
-      {sp.error && <div className="callout bad" role="alert">Not published: {sp.error}</div>}
+      {sp.error && <div className="callout bad" role="alert">Not done: {sp.error}</div>}
 
       <h2>To check ({board.review.length})</h2>
       {!board.review.length && <div className="card muted small">Nothing waits. A supplier's confirmed package lands here.</div>}
@@ -102,6 +104,32 @@ export default async function SupplierPackages({ searchParams }: { searchParams:
         </table>
       </div>
       {board.other.length > 0 && <p className="small muted">Paused or rejected: {board.other.map((r) => `${first(r.item.name, r.item.lang)} (${r.item.status})`).join(" · ")}</p>}
+
+      <h2 id="links">Suppliers&apos; sales links ({links.length})</h2>
+      <p className="small muted">Each supplier&apos;s own link (/l/…) for the customers it brings itself: its name and its listed packages at its own price; we keep {SALES_LINK_FEE_PCT}% (normal share {ROOM_FEE_PCT}%). A link opens only for an active supplier with a signed framework agreement.</p>
+      <div className="card table-wrap">
+        <table className="table">
+          <thead><tr><th>Supplier</th><th>Link</th><th>Status</th><th>Packages</th><th>Opens</th><th>Orders</th><th>Signed</th><th>Value</th><th /></tr></thead>
+          <tbody>{links.map((r) => (
+            <tr key={r.link.id}>
+              <td>{r.supplier}{r.demo && <span className="badge gray">demo</span>}{!r.signed && <div className="muted small">agreement not signed</div>}</td>
+              <td><a href={r.url} target="_blank" rel="noopener" className="ltr">/l/{r.link.slug}</a></td>
+              <td>{r.link.status}{r.link.note && <div className="muted small">{r.link.note}</div>}</td>
+              <td className="num">{r.packages}</td>
+              <td className="num">{r.link.visits}</td>
+              <td className="num">{r.orders}</td>
+              <td className="num">{r.won}</td>
+              <td className="num">{eur(r.valueEur)}</td>
+              <td>
+                <form action={stopLink} className="row" style={{ gap: 4 }}>
+                  <input type="hidden" name="id" value={r.link.id} />
+                  {r.link.status === "stopped" ? <button className="btn sm ghost" name="to" value="active">Restart</button> : <><input name="note" placeholder="why" style={{ width: 110 }} /><button className="btn sm ghost" name="to" value="stopped">Stop</button></>}
+                </form>
+              </td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
 
       <h2 id="customers">What our customers offer ({map.total} packages, {map.companies} companies)</h2>
       <p className="small muted">Customers&apos; own packages from their Persona, for analysis only (never listed): which processes they work in, so we see where our solutions fit their own process.</p>

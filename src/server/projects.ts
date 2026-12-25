@@ -37,10 +37,12 @@ import { audit, emit } from "./events";
 import { addLesson, lessonsFor } from "./improve";
 import { SKILLS } from "./partner-rules";
 import { ALLOWED_FILES, MAX_FILE_BYTES, nameFromEmail, redact, TEXT_FILES } from "./redact";
-import { levelFor, offerJob, reviewDelivery } from "./partners";
+import { levelFor, offerJob, reviewDelivery, sendPartnerMessage } from "./partners";
 import { addSubscription, createCustomer } from "./portal";
 import { orderLost, serviceJobDone } from "./service";
 import { liveItem, orderTerms } from "./offerings";
+import { linkOrderTerms } from "./sales-links";
+import { fill, salesLinkCopy } from "@/config/sales-link-copy";
 
 /*
  * Projects, protocols and QA (step 7, doc 15 §6د/§6د2). The whole company on one line:
@@ -157,7 +159,9 @@ export async function listPackages(db: DbOrTx, all = false) {
 
 export const orderInput = z.object({
   packageSlug: z.string().min(2).max(60),
-  source: z.enum(["market", "portal", "crm", "request", "cockpit"]),
+  source: z.enum(["market", "portal", "crm", "request", "cockpit", "link"]),
+  // the supplier's own sales link the customer came through (/l/<slug>, Javad 2026-12-25)
+  link: z.string().trim().min(3).max(60).optional(),
   orgId: z.string().uuid().optional(),
   company: z.string().trim().min(2).max(200).optional(),
   email: z.string().trim().email().max(200).optional(),
@@ -172,19 +176,34 @@ export const orderInput = z.object({
 export async function createOrder(db: Db, actor: Actor, input: z.input<typeof orderInput>) {
   const v = orderInput.parse(input);
   if (!v.orgId && (!v.company || !v.email)) throw new AppError(400, "invalid", "company and email needed");
-  return db.transaction(async (tx) => {
+  const out = await db.transaction(async (tx) => {
     // a supplier's white-label package (wl-…): the room-work path with its own price, days, scope and the one supplier
     const wl = await liveItem(tx, v.packageSlug);
-    const terms = wl ? orderTerms(wl) : null;
+    if (v.link && !wl) throw new AppError(400, "bad_link", "only a supplier's listed packages are sold on its sales link");
+    // through the supplier's own sales link (or a customer it brought): its own price, our lower share
+    const own = wl ? await linkOrderTerms(tx, wl, { link: v.link, orgId: v.orgId }) : null;
+    const terms = wl ? { ...orderTerms(wl), ...(own ? { priceEur: own.priceEur, monthlyEur: own.monthlyEur } : {}) } : null;
     const [pkg] = await tx.select().from(servicePackages).where(terms ? eq(servicePackages.slug, ROOM_PACKAGE) : and(eq(servicePackages.slug, v.packageSlug), eq(servicePackages.active, true)));
     if (!pkg) throw notFound("package");
     const [org] = v.orgId ? await tx.select({ demo: organizations.demo }).from(organizations).where(eq(organizations.id, v.orgId)) : [];
-    const extra = terms ? { packageSlug: ROOM_PACKAGE, priceEur: terms.priceEur, monthlyEur: terms.monthlyEur, days: terms.days, scope: terms.scope, partnerId: terms.partnerId, itemSlug: terms.itemSlug } : {};
-    const [row] = await tx.insert(orders).values({ ...v, ...extra, country: v.country?.toUpperCase(), demo: !!org?.demo || isDemo(v.company, v.email) }).returning();
-    await emit(tx, actor, "order.created", { type: "order", id: row.id }, { package: terms?.title ?? pkg.title, source: v.source, company: v.company ?? null, orgId: v.orgId ?? null, setupEur: terms?.priceEur ?? pkg.setupEur, monthlyEur: terms?.monthlyEur ?? pkg.monthlyEur, whiteLabel: terms?.itemSlug ?? null });
+    const extra = terms ? { packageSlug: ROOM_PACKAGE, priceEur: terms.priceEur, monthlyEur: terms.monthlyEur, days: terms.days, scope: terms.scope, partnerId: terms.partnerId, itemSlug: terms.itemSlug, salesLinkId: own?.salesLinkId ?? null, feePct: own?.feePct ?? null } : {};
+    const { link: _link, ...rest } = v;
+    const [row] = await tx.insert(orders).values({ ...rest, ...extra, source: own?.salesLinkId ? "link" : v.source, country: v.country?.toUpperCase(), demo: !!org?.demo || isDemo(v.company, v.email) }).returning();
+    await emit(tx, actor, "order.created", { type: "order", id: row.id }, { package: terms?.title ?? pkg.title, source: row.source, company: v.company ?? null, orgId: v.orgId ?? null, setupEur: terms?.priceEur ?? pkg.setupEur, monthlyEur: terms?.monthlyEur ?? pkg.monthlyEur, whiteLabel: terms?.itemSlug ?? null, salesLink: own ? (v.link ?? "brought") : null, feePct: own?.feePct ?? null });
     await audit(tx, actor, "order.created", { type: "order", id: row.id }, null, v);
     return row;
   });
+  // the supplier hears at once that its own customer ordered through its link (it does the work after signing + deposit)
+  if (out.feePct != null && out.partnerId) await tellSupplier(db, actor, out).catch(() => null);
+  return out;
+}
+
+async function tellSupplier(db: Db, actor: Actor, o: typeof orders.$inferSelect) {
+  const [p] = await db.select({ locale: partners.locale }).from(partners).where(eq(partners.id, o.partnerId!));
+  const c = salesLinkCopy(p?.locale ?? "en");
+  const price = [o.priceEur ? `€${o.priceEur}` : "", o.monthlyEur ? `€${o.monthlyEur}/${c.month}` : ""].filter(Boolean).join(" + ");
+  const text = fill(c.ordered, { company: o.company ?? c.yourCustomer, title: firstLine(o.scope ?? ""), price: price || "—", pct: o.feePct ?? "" });
+  await sendPartnerMessage(db, actor, o.partnerId!, "us", text);
 }
 
 /** Orders before their project starts: new, contract sent, signed (deposit requested). */
@@ -209,8 +228,10 @@ export async function convertOrder(db: Db, actor: Actor, orderId: string, now = 
       orgId = c.org.id;
       password = c.password;
     }
+    // a customer the supplier brought with its own sales link stays "brought by" it (its later orders keep the lower share)
+    if (o.salesLinkId && o.partnerId) await tx.update(organizations).set({ broughtByPartnerId: o.partnerId }).where(and(eq(organizations.id, orgId), isNull(organizations.broughtByPartnerId)));
     // an order from a room keeps its own price, days and scope, and its job goes to the supplier the customer chose
-    const agreed = o.priceEur != null && o.partnerId ? { priceEur: o.priceEur, days: o.days ?? 14, scope: o.scope ?? "", partnerId: o.partnerId, monthlyEur: o.monthlyEur ?? undefined } : undefined;
+    const agreed = o.priceEur != null && o.partnerId ? { priceEur: o.priceEur, days: o.days ?? 14, scope: o.scope ?? "", partnerId: o.partnerId, monthlyEur: o.monthlyEur ?? undefined, feePct: o.feePct ?? undefined } : undefined;
     const p = await insertProject(tx, actor, { orgId, packageSlug: o.packageSlug, orderId, now, agreed });
     await tx.update(orders).set({ status: "converted", projectId: p.id, orgId }).where(eq(orders.id, orderId));
     await audit(tx, actor, "order.converted", { type: "order", id: orderId }, { status: "signed" }, { status: "converted", projectId: p.id });
@@ -243,10 +264,11 @@ export async function createProject(db: Db, actor: Actor, input: z.input<typeof 
 }
 
 // a white-label package order (supplier packages, 2026-12-17) also brings its own monthly fee
-type Agreed = { priceEur: number; days: number; scope: string; partnerId: string; monthlyEur?: number };
+// a sales-link order (2026-12-25) brings its own, lower share of ours
+type Agreed = { priceEur: number; days: number; scope: string; partnerId: string; monthlyEur?: number; feePct?: number };
 
-/** What the chosen supplier is paid for agreed room work: the price less our share. */
-export const supplierPay = (priceEur: number) => Math.round((priceEur * (100 - ROOM_FEE_PCT)) / 100);
+/** What the chosen supplier is paid for agreed room work: the price less our share (ROOM_FEE_PCT unless the order sets one). */
+export const supplierPay = (priceEur: number, feePct = ROOM_FEE_PCT) => Math.round((priceEur * (100 - feePct)) / 100);
 
 async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; packageSlug: string; orderId?: string; sensitiveData?: boolean; language?: string; now: Date; agreed?: Agreed }) {
   const [pkg] = await tx.select().from(servicePackages).where(eq(servicePackages.slug, v.packageSlug));
@@ -272,7 +294,7 @@ async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; pa
     .insert(projects)
     .values({
       code: `P-${1001 + n}`, orgId: v.orgId, title, packageSlug: pkg.slug, kind: v.orgId ? "customer" : "internal", risk: risk.level, riskWhy: risk.why,
-      priceEur: setupEur, monthlyEur: v.agreed?.monthlyEur ?? pkg.monthlyEur, budgetEur: v.agreed ? supplierPay(v.agreed.priceEur) : pkg.tasks.reduce((s, t) => s + t.payEur, 0), language: lang, country: org?.country ?? null, orderId: v.orderId ?? null,
+      priceEur: setupEur, monthlyEur: v.agreed?.monthlyEur ?? pkg.monthlyEur, budgetEur: v.agreed ? supplierPay(v.agreed.priceEur, v.agreed.feePct) : pkg.tasks.reduce((s, t) => s + t.payEur, 0), language: lang, country: org?.country ?? null, orderId: v.orderId ?? null,
       startedAt: v.now, dueAt: new Date(v.now.getTime() + day * DAY), createdBy: by(actor),
     })
     .returning();
@@ -302,7 +324,7 @@ async function insertProject(tx: Tx, actor: Actor, v: { orgId: string | null; pa
       .insert(jobs)
       .values({
         title, brief: v.agreed.scope, kind: "customer", customerOrgId: v.orgId, customerCode: org ? customerCode(org.id, org.industry, org.country) : null, skills: [], language: lang, country: org?.country ?? null,
-        personalData: pkg.personalData, payEur: supplierPay(v.agreed.priceEur), dueAt: new Date(v.now.getTime() + v.agreed.days * DAY), checklist: [], status: "offered", projectId: project.id, milestoneId: ms[0]?.id ?? null, createdBy: by(actor),
+        personalData: pkg.personalData, payEur: supplierPay(v.agreed.priceEur, v.agreed.feePct), dueAt: new Date(v.now.getTime() + v.agreed.days * DAY), checklist: [], status: "offered", projectId: project.id, milestoneId: ms[0]?.id ?? null, createdBy: by(actor),
       })
       .returning();
     const [offer] = await tx.insert(jobOffers).values({ jobId: job.id, partnerId: v.agreed.partnerId, fit: 100, why: [{ factor: "chosen by the customer", points: 100, max: 100 }] }).returning();
