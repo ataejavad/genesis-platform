@@ -165,6 +165,8 @@ const postBody = {
   title: z.string().trim().min(3).max(120).optional(),
   /** the company ticked "also keep it in my Persona" (private fact; signed-in companies) */
   toPersona: z.boolean().optional(),
+  /** shown in the public marketplace without the company's name (ticked by default on the card; the company can untick) */
+  listed: z.boolean().default(true),
 };
 export const postInput = z.object({ ...postBody, lang: z.string().min(2).max(5).default("en") });
 
@@ -180,7 +182,7 @@ export const sitePostInput = z.object({
   phone: z.string().max(0).optional(), // honeypot
 });
 
-type Owner = { orgId: string | null; partnerId: string | null; country: string | null; demo: boolean };
+export type Owner = { orgId: string | null; partnerId: string | null; country: string | null; demo: boolean };
 
 async function areaOrThrow(db: DbOrTx, slug: string) {
   const [a] = await db.select().from(exchangeAreas).where(eq(exchangeAreas.slug, slug));
@@ -190,14 +192,14 @@ async function areaOrThrow(db: DbOrTx, slug: string) {
 }
 
 /** Saves the post (one transaction with its event), then starts the mission for a customer's need and matches it. */
-async function createPost(db: Db, actor: Actor, owner: Owner, v: z.infer<typeof postInput>, source: "site" | "portal" | "partner", now = new Date()) {
+export async function createPost(db: Db, actor: Actor, owner: Owner, v: z.input<typeof postInput>, source: "site" | "portal" | "partner" | "market", now = new Date()) {
   const area = await areaOrThrow(db, v.area);
-  const details = cleanAnswers(area, v.door, v.answers);
+  const details = cleanAnswers(area, v.door, v.answers ?? {});
   const title = v.title ?? titleOf(v.text);
   const post = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(exchangePosts)
-      .values({ kind: v.door, area: area.slug, audience: area.audience, orgId: owner.orgId, partnerId: owner.partnerId, title, text: v.text, details, country: owner.country, lang: langOf(v.lang), source, demo: owner.demo, expiresAt: new Date(now.getTime() + POST_DAYS * 864e5) })
+      .values({ kind: v.door, area: area.slug, audience: area.audience, orgId: owner.orgId, partnerId: owner.partnerId, title, text: v.text, details, country: owner.country, lang: langOf(v.lang ?? "en"), source, listed: v.listed ?? true, demo: owner.demo, expiresAt: new Date(now.getTime() + POST_DAYS * 864e5) })
       .returning();
     await emit(tx, actor, "exchange.posted", { type: "exchange_post", id: row.id }, { kind: row.kind, area: row.area, title, country: row.country, source, orgId: row.orgId, partnerId: row.partnerId, demo: row.demo });
     await audit(tx, actor, "exchange.posted", { type: "exchange_post", id: row.id }, null, { kind: row.kind, area: row.area, title, details });
@@ -439,7 +441,7 @@ export async function myExchange(db: DbOrTx, v: Viewer, lang = "en") {
   const areas = await listAreas(db);
   const areaName = (s: string) => pickLang(areas.find((a) => a.slug === s)?.name, langOf(lang));
   return {
-    posts: posts.map((p) => ({ id: p.id, kind: p.kind as Door, title: p.title, area: areaName(p.area), status: p.status, expiresAt: p.expiresAt, createdAt: p.createdAt, missionId: p.missionId, matches: intros.filter((i) => i.needId === p.id || i.offerId === p.id).length })),
+    posts: posts.map((p) => ({ id: p.id, kind: p.kind as Door, title: p.title, area: areaName(p.area), status: p.status, listed: p.listed, expiresAt: p.expiresAt, createdAt: p.createdAt, missionId: p.missionId, matches: intros.filter((i) => i.needId === p.id || i.offerId === p.id).length })),
     intros: intros.map((i) => {
       const mineIsNeed = ids.includes(i.needId);
       const o = others.find((x) => x.id === (mineIsNeed ? i.offerId : i.needId))!;
@@ -468,6 +470,19 @@ export async function renewPost(db: Db, actor: Actor, v: Viewer, postId: string,
     if (!["open", "expired"].includes(p.status)) throw new AppError(409, "closed", "this post is closed");
     await tx.update(exchangePosts).set({ status: "open", expiresAt: new Date(now.getTime() + POST_DAYS * 864e5), remindedAt: null }).where(eq(exchangePosts.id, postId));
     await audit(tx, actor, "exchange.renewed", { type: "exchange_post", id: postId }, { status: p.status, expiresAt: p.expiresAt }, { status: "open" });
+    return { ok: true };
+  });
+}
+
+/** The company shows its post in the public marketplace (without its name) or takes it out. */
+export async function setListed(db: Db, actor: Actor, v: Viewer, postId: string, listed: boolean) {
+  return db.transaction(async (tx) => {
+    const [p] = await tx.select().from(exchangePosts).where(eq(exchangePosts.id, postId)).for("update");
+    if (!p || !owns(p, v)) throw notFound("post");
+    if (p.listed === listed) return { ok: true };
+    await tx.update(exchangePosts).set({ listed }).where(eq(exchangePosts.id, postId));
+    await emit(tx, actor, "exchange.listing_changed", { type: "exchange_post", id: postId }, { kind: p.kind, listed, demo: p.demo });
+    await audit(tx, actor, "exchange.listing_changed", { type: "exchange_post", id: postId }, { listed: p.listed }, { listed });
     return { ok: true };
   });
 }

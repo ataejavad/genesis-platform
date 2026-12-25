@@ -8,6 +8,8 @@ import { requirePartner } from "@/lib/partner-auth";
 import { roomCopy } from "@/config/room-copy";
 import { unreadRooms } from "@/server/rooms";
 import { waitingForMe } from "@/server/exchange";
+import { newHits } from "@/server/market";
+import { marketCopy } from "@/config/market-copy";
 import { exchangeCopy } from "@/config/exchange-copy";
 import { BRAND } from "@/mock/data";
 import { offersFor, workFor } from "@/server/partners";
@@ -23,10 +25,11 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   const { user, partner, lang, viewingAs } = await requirePartner();
   const db = getDb();
   const t = partnerCopy(lang);
-  const [offers, work, rooms, buyers, matches] = await Promise.all([offersFor(db, partner.id), workFor(db, partner.id), unreadRooms(db, { side: "partner", partnerId: partner.id, name: user.name }), partner.orgId ? buyersToAct(db, partner.orgId) : 0, waitingForMe(db, { partnerId: partner.id }).catch(() => 0)]);
+  const [offers, work, rooms, buyers, matches, hits] = await Promise.all([offersFor(db, partner.id), workFor(db, partner.id), unreadRooms(db, { side: "partner", partnerId: partner.id, name: user.name }), partner.orgId ? buyersToAct(db, partner.orgId) : 0, waitingForMe(db, { partnerId: partner.id }).catch(() => 0), newHits(db, { partnerId: partner.id }).catch(() => 0)]);
   const nav = [
     { href: "/partner", label: t.nav.home, icon: "💬" },
     { href: "/partner/matches", label: exchangeCopy(lang).matches.title, icon: "⇄", count: matches },
+    { href: "/partner/agent", label: marketCopy(lang).agent.nav, icon: "📡", count: hits },
     { href: "/partner/rooms", label: roomCopy(lang).nav, icon: "🤝", count: rooms },
     { href: "/partner/offers", label: t.nav.offers, icon: "📥", count: offers.length },
     { href: "/partner/work", label: t.nav.work, icon: "🛠️", count: work.filter((w) => w.job.status === "assigned").length },

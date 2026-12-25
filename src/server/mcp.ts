@@ -12,6 +12,8 @@ import { listListings, sendRequest } from "./marketplace";
 import { askPersona, publicPersona } from "./persona-public";
 import { search } from "./search";
 import { verifyCompany } from "./trust";
+import { authenticateAgent } from "./api-keys";
+import { expressInterest, keyWho, marketList, marketTenderList, postFromAgent, publicAgents } from "./market";
 
 /*
  * MCP server for outside AI assistants and buyer agents (2026-12-11, AI-modernity gap "no MCP server"): POST /api/mcp,
@@ -29,9 +31,16 @@ export const MCP_PER_HOUR = Number(process.env.MCP_PER_HOUR ?? 120);
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
-type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; writes?: boolean; run: (db: Db, args: Record<string, unknown>, ctx: { ip: string | null }) => Promise<unknown> };
+type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; writes?: boolean; run: (db: Db, args: Record<string, unknown>, ctx: { ip: string | null; auth?: string | null }) => Promise<unknown> };
 
 const str = (d: string, extra: Record<string, unknown> = {}) => ({ type: "string", description: d, ...extra });
+const LANG = { type: "string", description: "Language of area names and labels", enum: ["en", "it", "de", "fa"] };
+
+/** Marketplace writes act for one company: the key it created for its agent (Authorization: Bearer gk_…, scope market:act). */
+async function marketKey(db: Db, auth: string | null | undefined, action: string) {
+  if (!auth) throw new AppError(401, "unauthorized", "This tool acts for a company: send the marketplace key the company created in its dashboard (My agent › Connect your own AI agent) as Authorization: Bearer gk_…");
+  return keyWho(db, await authenticateAgent(db, auth, "market:act"), action);
+}
 
 const TOOLS: Tool[] = [
   {
@@ -119,6 +128,54 @@ const TOOLS: Tool[] = [
     },
   },
   {
+    name: "list_demand",
+    title: "Marketplace: open demand",
+    description: "Open demand in the marketplace: what companies need (products, services, capacity), WITHOUT company names or contact details. Each item: title, area, country, the company's short answers, dates, and the company's trust level if it made it public. Public tenders are in list_tenders.",
+    inputSchema: { type: "object", properties: { query: str("Words to match"), area: str("Area slug (from a listing's area field)"), country: str("Two-letter country code"), lang: LANG } },
+    run: async (db, a) => ({ demand: await marketList(db, { kind: "need", q: a.query, area: a.area, country: a.country, lang: a.lang ?? "en" }) }),
+  },
+  {
+    name: "list_supply",
+    title: "Marketplace: open supply",
+    description: "Open supply in the marketplace: products, services and free capacity companies offer, WITHOUT company names or contact details.",
+    inputSchema: { type: "object", properties: { query: str("Words to match"), area: str("Area slug"), country: str("Two-letter country code"), lang: LANG } },
+    run: async (db, a) => ({ supply: await marketList(db, { kind: "offer", q: a.query, area: a.area, country: a.country, lang: a.lang ?? "en" }) }),
+  },
+  {
+    name: "list_tenders",
+    title: "Marketplace: public tenders",
+    description: "Open public tenders (EU TED) in the countries and areas we cover: title, buyer, deadline and the official notice link. Answers go through the official portal, not through us.",
+    inputSchema: { type: "object", properties: { query: str("Words to match"), country: str("Two-letter country code"), lang: LANG } },
+    run: async (db, a) => ({ tenders: await marketTenderList(db, { q: a.query as string | undefined, country: a.country as string | undefined, lang: (a.lang as string | undefined) ?? "en" }) }),
+  },
+  {
+    name: "list_market_agents",
+    title: "Marketplace: agents",
+    description: "Agents companies switched on in the marketplace and chose to show: what each looks for or offers, where, the company's trade and country (never its name).",
+    inputSchema: { type: "object", properties: { lang: LANG } },
+    run: async (db, a) => ({ agents: await publicAgents(db, (a.lang as string | undefined) ?? "en") }),
+  },
+  {
+    name: "express_interest",
+    title: "Say \"interested\" for your company",
+    description: "For your company only (needs its marketplace key): say you can supply a demand, or need a supply, from list_demand / list_supply. The other company sees the interest without names and says yes or no; only two yeses connect you in a deal room. No price, commitment or contract is made here.",
+    inputSchema: { type: "object", properties: { post: str("id from list_demand or list_supply"), text: str("Optional: one line on what you can offer or need exactly (8-1000 characters)"), lang: LANG }, required: ["post"] },
+    writes: true,
+    run: async (db, a, ctx) => {
+      const who = await marketKey(db, ctx.auth, "interest");
+      const r = await expressInterest(db, who, { post: a.post, text: a.text, lang: a.lang ?? "en" }, { via: "mcp" });
+      return { status: r.status, next: "The other company answers yes or no. Your company sees it under Needs and offers; nothing was priced or agreed." };
+    },
+  },
+  {
+    name: "post_to_market",
+    title: "Post a demand or supply for your company",
+    description: "For your company only (needs its marketplace key): post what it needs (door need) or offers (door offer). Shown in the marketplace without the company's name unless listed is false; matching runs at once.",
+    inputSchema: { type: "object", properties: { door: { type: "string", enum: ["need", "offer"] }, text: str("The company's words, 8-2000 characters"), area: str("Area slug, e.g. metal, packaging, software, other"), title: str("Short title (optional)"), lang: LANG, listed: { type: "boolean", description: "Show it in the public marketplace (default true)" } }, required: ["door", "text", "area"] },
+    writes: true,
+    run: async (db, a, ctx) => postFromAgent(db, await marketKey(db, ctx.auth, "post"), a),
+  },
+  {
     name: "persona_marketplace_status",
     title: "Persona Marketplace status",
     description: "Status of the Persona Marketplace, where companies' digital twins meet, present their services and products and close deals (with each other and with AI assistants), and how a company joins.",
@@ -126,7 +183,7 @@ const TOOLS: Tool[] = [
     run: async (_db, a) => {
       const locale = typeof a.locale === "string" && /^(en-gb|it-it|de-de|fa-ir)$/.test(a.locale) ? a.locale : "en-gb";
       const c = networkCopy(locale);
-      return { status: "live", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, directory: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace`, join: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace#list` };
+      return { status: "live", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, directory: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace`, join: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace?tab=companies#list` };
     },
   },
 ];
@@ -143,7 +200,7 @@ async function underCap(db: Db, who: string, now: Date) {
   return r.n < MCP_PER_HOUR;
 }
 
-async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null; now: Date; client?: string }) {
+async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null; now: Date; client?: string; auth?: string | null }) {
   switch (msg.method) {
     case "initialize": {
       const asked = typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "";
@@ -151,7 +208,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "legend-partner-catalogue", title: `${BRAND} catalogue`, version: "1.0.0" },
-        instructions: `Access to ${BRAND}'s public catalogue (industries, industry × country hubs, offerings with EUR prices) and the Persona Marketplace, where companies list what they offer and look for. Start with search, list_packages, list_industries or list_personas. request_offer passes your user's request on to a listed company (with their consent); nothing is agreed or priced there. To buy from ${BRAND}, follow the order instructions in list_offerings; a person confirms every order.`,
+        instructions: `Access to ${BRAND}'s public catalogue (industries, industry × country hubs, offerings with EUR prices) and the Persona Marketplace, where companies list what they offer and look for. Start with search, list_packages, list_industries or list_personas. The marketplace lists open demand and supply without company names (list_demand, list_supply, list_tenders, list_market_agents); express_interest and post_to_market act for one company and need the marketplace key it created for its agent. request_offer passes your user's request on to a listed company (with their consent); nothing is agreed or priced there. To buy from ${BRAND}, follow the order instructions in list_offerings; a person confirms every order.`,
       });
     }
     case "ping":
@@ -167,7 +224,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null
       let okRun = true;
       let result: unknown;
       try {
-        const data = await tool.run(db, args, { ip: ctx.ip });
+        const data = await tool.run(db, args, { ip: ctx.ip, auth: ctx.auth });
         result = { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data as Record<string, unknown>, isError: false };
       } catch (err) {
         okRun = false;
@@ -187,7 +244,7 @@ async function handleOne(db: Db, msg: Rpc, ctx: { who: string; ip: string | null
  * One HTTP POST body (a message or a batch). Returns the JSON to send, or null for "202 Accepted, no body"
  * (only notifications or responses were sent).
  */
-export async function handleMcp(db: Db, body: unknown, ctx: { ip: string | null; client?: string; now?: Date }) {
+export async function handleMcp(db: Db, body: unknown, ctx: { ip: string | null; client?: string; now?: Date; auth?: string | null }) {
   const now = ctx.now ?? new Date();
   const who = callerHash(ctx.ip);
   const list = Array.isArray(body) ? body : [body];
@@ -202,7 +259,7 @@ export async function handleMcp(db: Db, body: unknown, ctx: { ip: string | null;
       continue;
     }
     if (p.data.id === undefined) continue; // notification (e.g. notifications/initialized)
-    out.push(await handleOne(db, p.data as Rpc, { who, ip: ctx.ip, now, client: ctx.client }));
+    out.push(await handleOne(db, p.data as Rpc, { who, ip: ctx.ip, now, client: ctx.client, auth: ctx.auth }));
   }
   if (!out.length) return null;
   return Array.isArray(body) ? out : out[0];

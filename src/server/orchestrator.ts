@@ -30,6 +30,7 @@ import { runEvals } from "./evals";
 import { reindex } from "./search";
 import { trustRefresh } from "./trust";
 import { exchangeWatch } from "./exchange";
+import { runAgents, syncTenders } from "./market";
 import { endSubscriptions, monthlyService } from "./service";
 import { autoInvite } from "./supply";
 import { sourcingDue } from "./sourcing";
@@ -68,6 +69,8 @@ export const JOBS: JobDef[] = [
   { id: "brain.sync", what: "Connected apps → Brains: each company's Gmail (senders + subjects) and Slack channel since the last read; frequent contacts become suggested facts", schedule: { every: 360 }, run: (db, _d, now) => syncBrain(db, now) },
   { id: "trust.refresh", what: "Trust hub: checks past their date expire, VAT and LEI asked again 30 days before they lapse, every level and trust score recomputed from real work", schedule: { daily: "04:30" }, run: (db, _d, now) => trustRefresh(db, now) },
   { id: "exchange.watch", what: "Supply & demand: \"still needed?\" 3 days before a need or offer ends, expire what nobody renewed (30 days), retire matches nobody answered in 14 days", schedule: { daily: "07:15" }, outward: true, run: (db, _d, now) => exchangeWatch(db, now) },
+  { id: "market.tenders", what: "Marketplace: open EU public tenders (TED, free) for every open area × every country we have a site for, shown with Demand and their official link; past deadlines leave", schedule: { daily: "06:00" }, run: (db, _d, now) => syncTenders(db, now) },
+  { id: "market.agents", what: "Marketplace: every company's agent looks at new Demand, Supply and tenders for its mission; results to the company with reasons; \"interested\" by itself only where the company allowed it (max 5 a day, never a price)", schedule: { every: 60 }, outward: true, run: (db, _d, now) => runAgents(db, now) },
   { id: "search.index", what: "Semantic search: public catalogue text (industries, hubs, offerings, pages) → vectors for site search, the public API and the MCP server; only changed text is embedded", schedule: { daily: "05:30" }, run: (db) => reindex(db) },
   { id: "agents.evals", what: "Agent quality check: golden cases for the site chat (guard, built-in answers, live model answers) and the personal-data filter; a low score goes to Needs you", schedule: { weekly: 1, at: "06:30" }, run: (db) => runEvals(db) },
   { id: "experiments", what: "Close experiment windows; mark winners ready for Javad", schedule: { daily: "07:30" }, run: (db, _d, now) => checkExperiments(db, now) },

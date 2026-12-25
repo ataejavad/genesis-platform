@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { exchangeCopy } from "@/config/exchange-copy";
+import { marketCopy } from "@/config/market-copy";
 import "./exchange.css";
 
 type Intro = {
@@ -17,7 +18,7 @@ type Intro = {
   status: string;
   roomId: string | null;
 };
-type Post = { id: string; kind: "need" | "offer"; title: string; area: string; status: string; expiresAt: string; matches: number };
+type Post = { id: string; kind: "need" | "offer"; title: string; area: string; status: string; expiresAt: string; matches: number; listed?: boolean };
 
 /** The company's needs and offers, and the matches waiting for its yes or no (double opt-in, names hidden). */
 export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string; side: "portal" | "partner"; posts: Post[]; intros: Intro[]; roomsHref: string }) {
@@ -41,7 +42,8 @@ export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string
     }
   }
 
-  const why = (w: string) => (w === "area" ? c.why.area : w === "country" ? c.why.country : w.startsWith("word:") ? `${c.why.word} «${w.slice(5)}»` : w);
+  const mk = marketCopy(lang).listed;
+  const why = (w: string) => (w === "interest" ? marketCopy(lang).agent.why.interest : w === "area" ? c.why.area : w === "country" ? c.why.country : w.startsWith("word:") ? `${c.why.word} «${w.slice(5)}»` : w);
   const state = (i: Intro) => {
     if (i.status === "connected" || i.status === "introduced") return i.roomId ? <a className="btn sm primary" href={`${roomsHref}/${i.roomId}`}>{c.openRoom}</a> : <span>✓ {c.connected} {c.byHand}</span>;
     if (i.status === "waiting_check") return <span>✓ {c.waitingCheck}</span>;
@@ -94,6 +96,7 @@ export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string
                   <span className="badge">{p.kind === "need" ? c.need : c.offer}</span>
                   <span className="badge gray">{p.area}</span>
                   <span className="badge gray">{c.status[p.status] ?? p.status}</span>
+                  {p.status === "open" && <span className={`badge ${p.listed ? "" : "gray"}`}>{p.listed ? mk.on : mk.off}</span>}
                   <span className="spacer" />
                   <span className="muted small">{c.matchesN.replace("{n}", String(p.matches))}{p.status === "open" ? ` · ${c.until.replace("{date}", day(p.expiresAt))}` : ""}</span>
                 </div>
@@ -102,6 +105,7 @@ export function Matches({ lang, side, posts, intros, roomsHref }: { lang: string
                   <div className="xd-row">
                     <button className="btn sm" disabled={busy === p.id} onClick={() => call(`/api/v1/exchange/posts/${p.id}`, { action: "renew" }, p.id)}>{c.renew}</button>
                     {p.status === "open" && <button className="btn sm" disabled={busy === p.id} onClick={() => call(`/api/v1/exchange/posts/${p.id}`, { action: "close" }, p.id)}>{c.close}</button>}
+                    {p.status === "open" && <button className="btn sm" disabled={busy === p.id} onClick={() => call(`/api/v1/exchange/posts/${p.id}`, { action: p.listed ? "unlist" : "list" }, p.id)}>{p.listed ? mk.hide : mk.show}</button>}
                   </div>
                 )}
               </article>

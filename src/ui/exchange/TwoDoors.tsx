@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { exchangeCopy } from "@/config/exchange-copy";
+import { marketCopy } from "@/config/market-copy";
 import { wantsOfferDoor } from "@/lib/exchange-rules";
 import "./exchange.css";
 
@@ -61,6 +62,8 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
   const [website, setWebsite] = useState("");
   const [consent, setConsent] = useState(false);
   const [toPersona, setToPersona] = useState(true);
+  // shown in the public marketplace without the company's name (Javad 2026-12-25); the company can untick it
+  const [listed, setListed] = useState(true);
   const [told, setTold] = useState(false);
   const [result, setResult] = useState<{ status: string; intros?: number; mission?: boolean } | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -177,8 +180,8 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
     setStage("busy");
     try {
       const body = mode === "site"
-        ? { door, text: text.trim(), area, answers, locale, country, company, email, website, consent: true, consentText: c.consent.replace("{brand}", brand), phone: "", ...extra }
-        : { door, text: text.trim(), area, answers: { ...turn?.prefilled, ...answers }, lang, side: mode, toPersona: mode === "portal" && toPersona, ...extra };
+        ? { door, text: text.trim(), area, answers, locale, country, company, email, website, consent: true, consentText: c.consent.replace("{brand}", brand), phone: "", listed, ...extra }
+        : { door, text: text.trim(), area, answers: { ...turn?.prefilled, ...answers }, lang, side: mode, toPersona: mode === "portal" && toPersona, listed, ...extra };
       const r = await fetch("/api/v1/exchange/posts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (r.status === 429) throw new Error("rate");
       if (!r.ok) throw new Error(String(r.status));
@@ -299,6 +302,9 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
             <div className="xd-card-hd"><b>{c.card[door]}</b><span className="badge gray">{turn.areaName}</span></div>
             <div className="xd-card-row"><span>{c.what}</span><span>{turn.card.title}</span></div>
             {turn.card.details.map((d) => <div key={d.key} className="xd-card-row"><span>{d.label}</span><span>{d.value}{d.fromProfile && <small className="xd-tag">{c.profileTag}</small>}</span></div>)}
+            {stage === "card" && (
+              <label className="xd-consent"><input id="xd-listed" type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} /> <span>{marketCopy(lang).listed.label}</span></label>
+            )}
             {stage === "card" && mode === "portal" && (
               <label className="xd-consent"><input id="xd-persona" type="checkbox" checked={toPersona} onChange={(e) => setToPersona(e.target.checked)} /> <span>{c.toPersona}</span></label>
             )}

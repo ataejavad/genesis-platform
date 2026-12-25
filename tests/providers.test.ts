@@ -77,8 +77,8 @@ describe("provider choice", () => {
     expect(adminChatFromEnv({})).toBeNull();
     expect(llmEnabled({}, {})).toBe(false);
     expect(llm({}).provider).toBe("mock");
-    // only the free official VAT check, the LEI register and the public news feeds work with no key at all
-    expect(providerBoard({}).filter((k) => k.active.connected).map((k) => k.kind)).toEqual(["vat_check", "company_registry", "news_feed"]);
+    // only the free official VAT check, the LEI register, the public news feeds and EU public tenders work with no key at all
+    expect(providerBoard({}).filter((k) => k.active.connected).map((k) => k.kind)).toEqual(["vat_check", "company_registry", "news_feed", "tenders"]);
   });
 
   it("a model without web search keeps research agents off", () => {

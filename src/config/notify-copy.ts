@@ -49,7 +49,8 @@ export type Template =
   | "exchangeMatch"
   | "exchangeConnected"
   | "exchangeExpiring"
-  | "exchangeClaim";
+  | "exchangeClaim"
+  | "marketAgentFound";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -57,6 +58,7 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  marketAgentFound: { subject: "Il vostro agente ha trovato {n} risultati: {agent}", body: "Ciao {name},\n\nil vostro agente nel marketplace («{agent}») ha trovato {n} annunci o gare che corrispondono, con le ragioni. Guardateli e dite \"interessati\" o \"non fa per noi\". Prezzi e impegni aspettano sempre voi.\n{link}" + sign },
   exchangeMatch: { subject: "Un'azienda fa al caso vostro: {title}", body: "Ciao {name},\n\nabbiamo trovato un'azienda che corrisponde a «{title}». Guardate cosa offre o cerca (il nome resta riservato) e rispondete sì o no. Solo se entrambe le parti dicono sì vi mettiamo in contatto.\n{link}" + sign },
   exchangeConnected: { subject: "Siete in contatto: {title}", body: "Ciao {name},\n\nentrambe le parti hanno detto sì per «{title}». Parlate nella stanza privata: traduzione automatica, contatti protetti, nessun impegno senza il vostro clic.\n{link}" + sign },
   exchangeExpiring: { subject: "Serve ancora? {title}", body: "Ciao {name},\n\nla vostra pubblicazione «{title}» scade tra pochi giorni. Se serve ancora, tenetela aperta con un clic; altrimenti non dovete fare nulla.\n{link}" + sign },
@@ -104,6 +106,7 @@ const it: T = {
 };
 
 const en: T = {
+  marketAgentFound: { subject: "Your agent found {n} results: {agent}", body: "Hi {name},\n\nyour marketplace agent (\"{agent}\") found {n} listings or tenders that fit, with its reasons. Have a look and say \"interested\" or \"not for us\". Prices and commitments always wait for you.\n{link}" + sign },
   exchangeMatch: { subject: "A company fits: {title}", body: "Hi {name},\n\nwe found a company that fits \"{title}\". See what it offers or needs (its name stays private) and say yes or no. Only when both sides say yes do we connect you.\n{link}" + sign },
   exchangeConnected: { subject: "You are connected: {title}", body: "Hi {name},\n\nboth sides said yes to \"{title}\". Talk in the private room: automatic translation, contacts protected, nothing binding without your own click.\n{link}" + sign },
   exchangeExpiring: { subject: "Still needed? {title}", body: "Hi {name},\n\nyour post \"{title}\" expires in a few days. If it is still needed, keep it open with one click; otherwise there is nothing to do.\n{link}" + sign },
@@ -151,6 +154,7 @@ const en: T = {
 };
 
 const de: T = {
+  marketAgentFound: { subject: "Ihr Agent hat {n} Treffer: {agent}", body: "Hallo {name},\n\nIhr Agent im Marktplatz („{agent}“) hat {n} passende Einträge oder Ausschreibungen gefunden, mit Begründung. Sehen Sie sie sich an und sagen Sie \"Interesse\" oder \"nichts für uns\". Preise und Zusagen warten immer auf Sie.\n{link}" + sign },
   exchangeMatch: { subject: "Ein Unternehmen passt: {title}", body: "Hallo {name},\n\nwir haben ein Unternehmen gefunden, das zu „{title}“ passt. Sehen Sie, was es anbietet oder sucht (der Name bleibt vertraulich), und sagen Sie Ja oder Nein. Erst wenn beide Seiten Ja sagen, verbinden wir Sie.\n{link}" + sign },
   exchangeConnected: { subject: "Sie sind verbunden: {title}", body: "Hallo {name},\n\nbeide Seiten haben bei „{title}“ Ja gesagt. Sprechen Sie im privaten Raum: automatische Übersetzung, geschützte Kontakte, nichts Verbindliches ohne Ihren eigenen Klick.\n{link}" + sign },
   exchangeExpiring: { subject: "Noch aktuell? {title}", body: "Hallo {name},\n\nIhr Eintrag „{title}“ läuft in wenigen Tagen ab. Wenn er noch aktuell ist, halten Sie ihn mit einem Klick offen; sonst müssen Sie nichts tun.\n{link}" + sign },
@@ -198,6 +202,7 @@ const de: T = {
 };
 
 const fa: T = {
+  marketAgentFound: { subject: "ایجنت شما {n} مورد پیدا کرد: {agent}", body: "سلام {name}،\n\nایجنت شما در مارکت‌پلیس («{agent}») {n} آگهی یا مناقصه‌ی جور پیدا کرده، همراه با دلیل. نگاهشان کنید و «علاقه دارم» یا «به کار ما نمی‌آید» را بزنید. قیمت و تعهد همیشه منتظر شماست.\n{link}" + sign },
   exchangeMatch: { subject: "یک شرکت با شما جور است: {title}", body: "سلام {name}،\n\nشرکتی پیدا کردیم که با «{title}» جور است. ببینید چه عرضه می‌کند یا چه لازم دارد (نامش محرمانه می‌ماند) و «بله» یا «نه» بگویید. فقط وقتی هر دو طرف «بله» بگویند شما را به هم وصل می‌کنیم.\n{link}" + sign },
   exchangeConnected: { subject: "وصل شدید: {title}", body: "سلام {name}،\n\nهر دو طرف برای «{title}» «بله» گفتند. در اتاق خصوصی گفت‌وگو کنید: ترجمه‌ی خودکار، راه تماس محفوظ، و هیچ تعهدی بدون کلیک خود شما.\n{link}" + sign },
   exchangeExpiring: { subject: "هنوز لازم است؟ {title}", body: "سلام {name}،\n\nثبت شما «{title}» تا چند روز دیگر منقضی می‌شود. اگر هنوز لازم است با یک کلیک بازش نگه دارید؛ وگرنه لازم نیست کاری بکنید.\n{link}" + sign },
