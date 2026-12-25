@@ -2,7 +2,7 @@ import { and, countDistinct, desc, eq, gte, like, lt, or, sql, sum } from "drizz
 import { costEur, metered } from "@/agents/meter";
 import { AGENTS, type AgentDef, agentDef, type KpiId } from "@/config/agents";
 import type { Db, DbOrTx } from "@/db";
-import { agentRuns, agentSettings, checkups, inbox, leads, lessons, marketplaceRequests, personaFacts, partners, portalMessages, portalThreads, prospects, qaReviews, radarItems } from "@/db/schema";
+import { agentRuns, agentSettings, buyerLeads, checkups, inbox, leads, lessons, marketplaceRequests, personaFacts, partners, portalMessages, portalThreads, prospects, qaReviews, radarItems } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
@@ -139,6 +139,7 @@ async function measure(db: Db, a: AgentDef, w: Window): Promise<Measure> {
       const r = await futureResults(db, w.from, w.to);
       return per(r.leads + r.checkups);
     },
+    costPerKeptBuyer: async () => per((await db.select({ n: sql<number>`count(*)::int` }).from(buyerLeads).where(inWin(buyerLeads.keptAt)))[0].n),
     costPerConversation: async () => per((await db.select({ n: countDistinct(inbox.party) }).from(inbox).where(and(eq(inbox.channel, "whatsapp"), inWin(inbox.createdAt))))[0].n),
   };
   return kpi[a.kpi.id]();

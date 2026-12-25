@@ -273,6 +273,14 @@ export async function notifyEvent(db: Db, e: Event) {
       }
       return;
     }
+    case "buyer.approved": {
+      // buyer finder: our team approved a first message; the company sends it itself (customer people, or the supplier)
+      const orgId = String(p.org ?? "");
+      const [sup] = await db.select({ id: partners.id }).from(partners).where(eq(partners.orgId, orgId)).limit(1);
+      const targets = sup ? [await partnerPerson(db, sup.id)].flatMap((r) => (r ? [{ r, link: `${appUrl()}/partner/buyers` }] : [])) : (await customerPeople(db, orgId)).map((r) => ({ r, link: `${appUrl()}/portal/buyers` }));
+      for (const { r, link } of targets) await queue(db, r, "buyersReady", { buyer: String(p.buyer ?? ""), link }, e.id);
+      return;
+    }
     case "room.invited": {
       const r = await partnerPerson(db, String(p.partnerId));
       if (r) await queue(db, r, "roomInvite", { room: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${id}` }, e.id);

@@ -2693,3 +2693,93 @@ export const accessLog = pgTable(
   },
   (t) => [index("access_log_grant_idx").on(t.grantId, t.at)],
 );
+
+/* ───────────── Buyer finder: outside buyers for a company on the platform (Javad 2026-12-25) ───────────── */
+
+// Who a company sells to, so the buyer finder can look outside the platform. Built from its confirmed package cards and
+// Persona facts (rules, or the AI model when it is on); the company corrects and confirms it. One per organization;
+// our own company (kind internal) uses the same row for our own sales.
+export const buyerProfiles = pgTable(
+  "buyer_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // draft (built for them) → confirmed (the company or our team pressed Confirm) | paused
+    status: text("status").notNull().default("draft"),
+    // what they sell, in a few short lines (first line = the main offer used in the message)
+    sells: text("sells").array().notNull().default(sql`'{}'::text[]`),
+    // kinds of buyer, each with the words a map or directory search uses: [{ label, terms: [..], why }]
+    buyerTypes: jsonb("buyer_types").$type<{ label: string; terms: string[]; why?: string }[]>().notNull().default([]),
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    // regions or cities inside those countries; empty = the whole country
+    regions: text("regions").array().notNull().default(sql`'{}'::text[]`),
+    // who decides at the buyer (role names in the buyer's language)
+    titles: text("titles").array().notNull().default(sql`'{}'::text[]`),
+    // business categories the company said are not buyers (learned from "not a fit"), never suggested again
+    avoid: text("avoid").array().notNull().default(sql`'{}'::text[]`),
+    // the language first messages are written in (the buyers' language)
+    lang: text("lang").notNull().default("en"),
+    // rules | ai | company | team
+    builtBy: text("built_by").notNull().default("rules"),
+    // our team switched the finder on for this company (pilot gate: searches spend map credit; price not set yet)
+    enabled: boolean("enabled").notNull().default(false),
+    enabledBy: text("enabled_by"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("buyer_profiles_org_idx").on(t.orgId)],
+);
+
+// One likely buyer found outside the platform for one company, with the reasons and the first contact prepared.
+// Nothing is sent by the system: the company keeps or drops it, our team approves the first contact, then the company
+// sends it from its own LinkedIn, phone or mailbox and records what happened.
+export const buyerLeads = pgTable(
+  "buyer_leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id").notNull().references(() => buyerProfiles.id, { onDelete: "cascade" }),
+    // same firm, same key (website host, else name + city), per company
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    website: text("website"),
+    phone: text("phone"),
+    country: text("country").notNull(),
+    region: text("region"),
+    city: text("city"),
+    category: text("category"),
+    rating: real("rating"),
+    reviews: integer("reviews"),
+    mapsUrl: text("maps_url"),
+    // which buyer type of the profile it matched, and the search words that found it
+    buyerType: text("buyer_type"),
+    query: text("query"),
+    score: integer("score").notNull().default(0),
+    // why it may buy, each reason with where we saw it: [{ text, source? }]
+    reasons: jsonb("reasons").$type<{ code: string; text: string; source?: string; v?: Record<string, string | number> }[]>().notNull().default([]),
+    // who to reach and how: role, LinkedIn people-search link, listed phone
+    contact: jsonb("contact").$type<{ role?: string; name?: string; linkedinSearch?: string; phone?: string }>().notNull().default({}),
+    // the first message in the buyer's language (+ Persian for our review), and the channel it suits
+    message: jsonb("message").$type<{ lang: string; subject?: string; local: string; fa?: string; by: "template" | "ai" }>().notNull(),
+    channel: text("channel").notNull().default("linkedin"),
+    // the country rule for that channel (cold email, calls), shown next to the message
+    channelNote: text("channel_note"),
+    // suggested → kept | dropped (company) → approved (our team) → contacted → replied → meeting → won | lost
+    status: text("status").notNull().default("suggested"),
+    dropReason: text("drop_reason"),
+    note: text("note"),
+    keptAt: timestamp("kept_at", { withTimezone: true }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvedBy: text("approved_by"),
+    contactedAt: timestamp("contacted_at", { withTimezone: true }),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    meetingAt: timestamp("meeting_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    // what finding and writing it cost (map results, AI tokens)
+    costEur: numeric("cost_eur", { precision: 8, scale: 4 }).notNull().default("0"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("buyer_leads_org_key_idx").on(t.orgId, t.key), index("buyer_leads_status_idx").on(t.status, t.orgId)],
+);

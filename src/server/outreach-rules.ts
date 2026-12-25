@@ -143,3 +143,10 @@ export function channelCheck(channel: Channel, r: Reach, now = new Date(), ai = 
   }
   return null;
 }
+
+/** The rules for a first contact by a company itself (buyer finder), as codes the portals translate. */
+export function firstContactRules(country: string, phone?: string | null): string[] {
+  const r = rulesFor(country);
+  const calls = !phone ? "no_phone" : r.phoneNeedsInterest ? "no_cold_calls" : r.rpo ? "rpo" : "phone_ok";
+  return ["linkedin_self", calls, r["email-cold"].risk === "high" ? "email_consent" : "email_optout"];
+}
