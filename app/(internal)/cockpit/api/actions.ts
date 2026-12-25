@@ -9,6 +9,7 @@ import { adminChatFromEnv, sendWaitingAsks } from "@/server/admin-chat";
 import { companySearchFromEnv } from "@/providers/company-search";
 import { peopleSearchFromEnv } from "@/providers/people-search";
 import { mailerFromEnv } from "@/server/mailer";
+import { inboundFromEnv } from "@/providers/inbound-email";
 import targets from "../../../../data/outreach/targets.json";
 
 // Proves a connection works right after its keys are set: one real email, one real phone message.
@@ -23,6 +24,21 @@ export async function testEmail(): Promise<Result> {
   try {
     const id = await mailer.send({ to: user.email, subject: "Genesis: test email", text: `This test email came from Genesis through ${mailer.provider}. Email works.` });
     return { ok: true, message: `Sent to ${user.email} (${mailer.provider} ${id})` };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Replies by email: asks the inbound provider to post mail for our reply domain to this app (after the MX records). */
+export async function setupInboundEmail(): Promise<Result> {
+  await requireAdmin();
+  const inbound = inboundFromEnv();
+  if (!inbound?.setup) return { ok: false, message: "Replies by email are off: add INBOUND_EMAIL_DOMAIN and INBOUND_EMAIL_SECRET (guide: business-plan/ops/reply-by-email-setup.md), then redeploy" };
+  const base = (process.env.APP_URL ?? process.env.BETTER_AUTH_URL ?? "").replace(/\/$/, "");
+  if (!base.startsWith("https://")) return { ok: false, message: "APP_URL must be the public https address of this app" };
+  try {
+    const r = await inbound.setup(`${base}/api/email/inbound?key=${encodeURIComponent(inbound.secret)}`);
+    return { ok: true, message: `Replies by email ${r} for ${inbound.domain}. Test: reply to a room email.` };
   } catch (err) {
     return fail(err);
   }

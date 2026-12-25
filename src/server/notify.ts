@@ -6,11 +6,13 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
+import { isGuest, roomLink as guestRoomLink } from "./guests";
+import { replyAddress } from "./inbound-email";
 import { account, companyProfile, contacts, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { bookingUrl, slotLabel } from "./booking";
@@ -40,11 +42,11 @@ export async function ourName(db: DbOrTx) {
 type Recipient = { audience: "customer" | "partner" | "lead"; email: string; locale: string; name: string; orgId?: string | null; partnerId?: string | null };
 
 /** Queues one message (in the caller's transaction when given one). One per event, template and address. */
-export async function queue(db: DbOrTx, to: Recipient, template: Template, vars: Record<string, string | number | null | undefined>, eventId?: number, kind: "transactional" | "marketing" = "transactional", unsubscribeUrl?: string) {
+export async function queue(db: DbOrTx, to: Recipient, template: Template, vars: Record<string, string | number | null | undefined>, eventId?: number, kind: "transactional" | "marketing" = "transactional", unsubscribeUrl?: string, replyTo?: string | null) {
   const { subject, body } = render(template, to.locale, { company: await ourName(db), name: to.name, ...vars });
   await db
     .insert(notifications)
-    .values({ audience: to.audience, orgId: to.orgId ?? null, partnerId: to.partnerId ?? null, email: to.email, locale: to.locale.slice(0, 2), template, subject, body, kind, eventId: eventId ?? null, unsubscribeUrl: unsubscribeUrl ?? null })
+    .values({ audience: to.audience, orgId: to.orgId ?? null, partnerId: to.partnerId ?? null, email: to.email, locale: to.locale.slice(0, 2), template, subject, body, kind, eventId: eventId ?? null, unsubscribeUrl: unsubscribeUrl ?? null, replyTo: replyTo ?? null })
     .onConflictDoNothing();
   // hosts without an always-on worker send it right after this request (src/server/tick-soon.ts)
   requestTick();
@@ -247,11 +249,16 @@ export async function notifyEvent(db: Db, e: Event) {
     case "room.message": {
       const [room] = await db.select({ title: rooms.title, orgId: rooms.orgId }).from(rooms).where(eq(rooms.id, String(p.roomId)));
       if (!room) return;
+      // a reply to the email lands in the room as that member (replies by email, src/server/inbound-email.ts)
+      const hint = (to: { locale: string }, replyTo: string | null) => (replyTo ? (REPLY_HINT[to.locale.slice(0, 2)] ?? REPLY_HINT.en) : "");
       for (const m of await shouldNotify(db, String(id))) {
-        if (m.side === "customer") for (const r of await customerPeople(db, room.orgId)) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/portal/rooms/${p.roomId}` }, e.id);
+        const replyTo = replyAddress(m.id);
+        if (m.side === "customer") for (const r of await customerPeople(db, room.orgId)) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/portal/rooms/${p.roomId}`, reply: hint(r, replyTo) }, e.id, "transactional", undefined, replyTo);
         if (m.side === "partner" && m.partnerId) {
           const r = await partnerPerson(db, m.partnerId);
-          if (r) await queue(db, r, "roomMessage", { room: room.title, link: `${appUrl()}/partner/rooms/${p.roomId}` }, e.id);
+          // a guest has no login: the link opens the guest door of the room (email code when the browser is new)
+          const link = (await isGuest(db, m.partnerId)) ? guestRoomLink(String(p.roomId)) : `${appUrl()}/partner/rooms/${p.roomId}`;
+          if (r) await queue(db, r, "roomMessage", { room: room.title, link, reply: hint(r, replyTo) }, e.id, "transactional", undefined, replyTo);
         }
       }
       return;
@@ -384,7 +391,7 @@ export async function sendQueued(db: Db, mailer: Mailer, limit = 20, now = new D
   const due = await db.select().from(notifications).where(and(eq(notifications.status, "queued"), lt(notifications.attempts, 5))).orderBy(asc(notifications.createdAt)).limit(limit);
   for (const n of due) {
     try {
-      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined });
+      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined });
       await db.update(notifications).set({ status: "sent", sentAt: now, attempts: n.attempts + 1, error: null }).where(eq(notifications.id, n.id));
     } catch (err) {
       const failed = n.attempts + 1 >= 5;
