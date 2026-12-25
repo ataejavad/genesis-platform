@@ -1,6 +1,9 @@
 import type { CompanySearch, Place } from ".";
 
 /** Google Maps through Apify's Maps actor (APIFY_TOKEN). One place costs about $0.004. */
+const COUNTRY: Record<string, string> = { IT: "Italia", DE: "Deutschland", AT: "Österreich", CH: "Schweiz", FR: "France", ES: "España", NL: "Nederland", BE: "Belgique", PL: "Polska", GB: "United Kingdom", IE: "Ireland", US: "United States" };
+const LANG: Record<string, string> = { IT: "it", DE: "de", AT: "de", CH: "de", FR: "fr", ES: "es", NL: "nl", PL: "pl" };
+
 export function apifyMaps(token: string, fetchImpl: typeof fetch = fetch): CompanySearch {
   return {
     provider: "apify",
@@ -9,7 +12,7 @@ export function apifyMaps(token: string, fetchImpl: typeof fetch = fetch): Compa
       const res = await fetchImpl(`https://api.apify.com/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items?token=${token}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ searchStringsArray: [term], locationQuery: `${region}, ${country === "IT" ? "Italia" : country}`, maxCrawledPlacesPerSearch: max, language: country === "IT" ? "it" : "en", skipClosedPlaces: true }),
+        body: JSON.stringify({ searchStringsArray: [term], locationQuery: [region, COUNTRY[country] ?? country].filter(Boolean).join(", "), maxCrawledPlacesPerSearch: max, language: LANG[country] ?? "en", skipClosedPlaces: true }),
         signal: AbortSignal.timeout(280_000),
       });
       if (!res.ok) throw new Error(`apify ${res.status}: ${(await res.text()).slice(0, 200)}`);

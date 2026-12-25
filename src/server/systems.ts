@@ -16,6 +16,7 @@ import { MODULES, type ModuleDef, SYSTEMS } from "@/config/modules";
 import { STEPS } from "@/config/process-map";
 import type { Db } from "@/db";
 import {
+  buyerLeads,
   offerings,
   whiteLabelItems,
   missions,
@@ -161,6 +162,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
   unlockRate: async ({ db, now }) => {
     const [r] = await db.select({ all: count(), unlocked: count(checkups.unlockedAt) }).from(checkups).where(gte(checkups.createdAt, new Date(now.getTime() - 30 * DAY)));
     return `${pct(r.unlocked, r.all)} unlocked (30 days)`;
+  },
+  buyers: async ({ db, month }) => {
+    const [r] = await db.select({ found: count(), kept: sql<number>`count(${buyerLeads.keptAt})::int`, meetings: sql<number>`count(${buyerLeads.meetingAt})::int` }).from(buyerLeads).where(gte(buyerLeads.createdAt, month));
+    return `${r?.found ?? 0} buyers found this month, ${r?.kept ?? 0} kept by companies, ${r?.meetings ?? 0} meetings`;
   },
   prospects: async ({ db, month }) => `${await n(db.select({ n: count() }).from(prospects).where(gte(prospects.createdAt, month)))} companies added this month`,
   contacts: async ({ db }) => `${await n(db.select({ n: count() }).from(contacts))} decision-makers`,

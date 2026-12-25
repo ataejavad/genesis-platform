@@ -25,6 +25,7 @@ import { overdueCustomRequests, productizeCandidates } from "./custom-requests";
 import { overdueInvestorInterests } from "./investors";
 import { APPS_WATCH, stuckApps } from "./custom-apps";
 import { expiringDocuments, staleReviews } from "./trust";
+import { buyersAwaitingApproval, buyersStalled } from "./buyer-finder";
 
 /*
  * Ops watchdog (process auditor at run time). Every hour it looks for work that stopped moving: jobs nobody
@@ -194,6 +195,11 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const d of await expiringDocuments(db, now)) items.push({ key: `trust_expiring:${d.id}`, kind: "supply", text: `${d.who}'s ${d.kind} document runs out on ${d.expiresAt.toISOString().slice(0, 10)} and no new one was sent; their badge drops then. To do: ask them to upload the new one (their trust page shows the warning too)`, link: "/cockpit/trust" });
   // 12. Supplier packages: a white-label draft waits for our check longer than the promise (1 working day).
   for (const w of await whiteLabelStuck(db, now)) items.push({ key: `wl_review:${w.id}`, kind: "approval", text: `The supplier package "${w.title}" waits ${age(now, w.at)}h for our check (promise: 1 working day). To do: publish or reject it`, link: "/cockpit/supplier-packages" });
+  // 12b. Buyer finder: a kept buyer waits for our OK; a company sits on approved messages or new suggestions.
+  for (const b of await buyersAwaitingApproval(db, now)) items.push({ key: `buyer_approve:${b.id}`, kind: "approval", text: `${b.org} kept the buyer "${b.name}" ${b.at ? age(now, b.at) : "?"}h ago and waits for our OK of the first message (promise: 1 working day). To do: approve or return it in Cockpit › Buyer finder`, link: "/cockpit/buyers" });
+  const stalled = await buyersStalled(db, now);
+  for (const u of stalled.unsent) items.push({ key: `buyer_unsent:${u.orgId}:${now.toISOString().slice(0, 10)}`, kind: "request", text: `${u.org} has ${u.n} approved first message(s) to buyers not sent for over 5 days. To do: write to them in their chat (or offer that our team sends them)`, link: "/cockpit/buyers" });
+  for (const u of stalled.unreviewed) items.push({ key: `buyer_unreviewed:${u.orgId}:${now.toISOString().slice(0, 10)}`, kind: "churn", text: `${u.org} has not looked at ${u.n} buyers we found for over a week. To do: ask them in their chat which ones fit, or tune their buyer profile`, link: "/cockpit/buyers" });
   // 13. Backups: once the nightly backup reports, a failed restore test or a missing night is flagged.
   const backup = await backupProblem(db, now);
   if (backup) items.push({ key: `backup:${now.toISOString().slice(0, 10)}`, kind: "backup", text: `${backup}. To do: open the "Backup + restore test" run in GitHub Actions and forward the error to Claude`, link: "/cockpit/systems" });

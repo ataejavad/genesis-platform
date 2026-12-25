@@ -2,7 +2,7 @@ import { unseenInbound } from "./workspace";
 import { and, count, eq, gt, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { realJob, realOrg, realOrder, realPartner, realProject } from "./demo";
-import { missions, roomMessages, rooms, trustChecks, whiteLabelItems } from "@/db/schema";
+import { buyerLeads, missions, roomMessages, rooms, trustChecks, whiteLabelItems } from "@/db/schema";
 import { approvals, complaints, contracts, customerRequests, deliveries, experiments, mediaPosts, orders, radarItems, partnerDocuments, partnerMessages, partners, payouts, projectInputs, subscriptions, supplyGaps, touches } from "@/db/schema";
 
 /*
@@ -23,6 +23,7 @@ export async function needsYou(db: Db, now = new Date()): Promise<Need[]> {
     { id: "requests", label: "Customer requests to answer", n: await c(db.select({ n: count() }).from(customerRequests).where(and(eq(customerRequests.status, "open"), notInArray(customerRequests.kind, ["solution", "change"]), realOrg(customerRequests.orgId)))), link: "/cockpit/customers", why: "answer within a working day" },
     { id: "qa", label: "Deliveries to review", n: await c(db.select({ n: count() }).from(deliveries).where(and(eq(deliveries.status, "submitted"), realPartner(deliveries.partnerId), realJob(deliveries.jobId)))), link: "/cockpit/qa", why: "the partner waits for money, the customer for the result" },
     { id: "packages", label: "Supplier packages to check before they are listed (white-label)", n: await c(db.select({ n: count() }).from(whiteLabelItems).where(and(eq(whiteLabelItems.status, "draft"), realPartner(whiteLabelItems.partnerId)))), link: "/cockpit/supplier-packages", why: "the supplier waits; promise: 1 working day" },
+    { id: "buyers", label: "First messages to buyers a company kept (approve before they send)", n: await c(db.select({ n: count() }).from(buyerLeads).where(and(eq(buyerLeads.status, "kept"), realOrg(buyerLeads.orgId)))), link: "/cockpit/buyers", why: "the company waits; promise: 1 working day" },
     { id: "files", label: "Files customers and partners sent in the chat", n: (await unseenInbound(db, now)).length, link: "/cockpit/files", why: "they wait for an answer within a working day" },
     { id: "inputs", label: "Customer files to check before partners see them", n: await c(db.select({ n: count() }).from(projectInputs).where(and(eq(projectInputs.status, "check"), realOrg(projectInputs.orgId), realProject(projectInputs.projectId)))), link: "/cockpit/projects", why: "partners are blocked until then" },
     { id: "content", label: "Website drafts to approve", n: await c(db.select({ n: count() }).from(approvals).where(eq(approvals.status, "pending"))), link: "/cockpit/approvals#content", why: "new pages and changed facts need you; news and translations publish by themselves" },

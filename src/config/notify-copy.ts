@@ -39,6 +39,7 @@ export type Template =
   | "roomMessage"
   | "roomNda"
   | "trustResult"
+  | "buyersReady"
   | "roomInvite"
   | "appLive"
   | "accessShared"
@@ -52,6 +53,7 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  buyersReady: { subject: "Primo messaggio pronto per {buyer}", body: "Ciao {name},\n\nabbiamo controllato il primo messaggio per {buyer}: potete inviarlo voi, dal vostro LinkedIn o per telefono. Poi segnate com'è andata.\n{link}" + sign },
   roomNda: { subject: "NDA da firmare: {room}", body: "Ciao {name},\n\nl'altra parte ha firmato l'accordo di riservatezza (NDA) nella stanza «{room}». Firmatelo con un clic per aprire i file riservati tra voi.\n{link}" + sign },
   trustResult: { subject: "Verifica della vostra azienda: {result}", body: "Ciao {name},\n\n{result}.{note}\n\nLivello attuale: {level}. Tutti i dettagli:\n{link}" + sign },
   roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
@@ -94,6 +96,7 @@ const it: T = {
 };
 
 const en: T = {
+  buyersReady: { subject: "First message ready for {buyer}", body: "Hi {name},\n\nwe checked the first message to {buyer}: you can send it yourself, from your own LinkedIn or by phone. Then mark what happened.\n{link}" + sign },
   roomNda: { subject: "NDA to sign: {room}", body: "Hi {name},\n\nthe other side signed the confidentiality agreement (NDA) in the room \"{room}\". Sign it with one click to open confidential files between you.\n{link}" + sign },
   trustResult: { subject: "Your company check: {result}", body: "Hi {name},\n\n{result}.{note}\n\nYour level now: {level}. All details:\n{link}" + sign },
   roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
@@ -136,6 +139,7 @@ const en: T = {
 };
 
 const de: T = {
+  buyersReady: { subject: "Erste Nachricht an {buyer} ist bereit", body: "Hallo {name},\n\nwir haben die erste Nachricht an {buyer} geprüft: Sie können sie selbst senden, über Ihr LinkedIn oder per Telefon. Dann tragen Sie ein, was passiert ist.\n{link}" + sign },
   roomNda: { subject: "NDA zu unterschreiben: {room}", body: "Hallo {name},\n\ndie andere Seite hat die Vertraulichkeitsvereinbarung (NDA) im Raum „{room}“ unterschrieben. Unterschreiben Sie mit einem Klick, um vertrauliche Dateien zwischen Ihnen zu öffnen.\n{link}" + sign },
   trustResult: { subject: "Prüfung Ihres Unternehmens: {result}", body: "Hallo {name},\n\n{result}.{note}\n\nIhre Stufe jetzt: {level}. Alle Details:\n{link}" + sign },
   roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
@@ -178,6 +182,7 @@ const de: T = {
 };
 
 const fa: T = {
+  buyersReady: { subject: "پیام اول برای {buyer} آماده است", body: "سلام {name}،\n\nپیام اول برای {buyer} را بررسی کردیم: می‌توانید خودتان از لینکدین یا تلفن خودتان بفرستید. بعد ثبت کنید چه شد.\n{link}" + sign },
   roomNda: { subject: "NDA برای امضا: {room}", body: "سلام {name}،\n\nطرف مقابل توافق‌نامه‌ی محرمانگی (NDA) را در اتاق «{room}» امضا کرد. با یک کلیک امضا کنید تا فایل‌های محرمانه بین شما باز شود.\n{link}" + sign },
   trustResult: { subject: "بررسی شرکت شما: {result}", body: "سلام {name}،\n\n{result}.{note}\n\nسطح فعلی شما: {level}. همه‌ی جزئیات:\n{link}" + sign },
   roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
