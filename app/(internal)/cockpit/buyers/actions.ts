@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { approveBuyer, ensureProfile, findBuyers, parseBuyerTypes, returnBuyer, saveProfile, setBuyerFinder, suggestProfile } from "@/server/buyer-finder";
+import { setAutoSend, setAutoSendAll, setBuyerContact } from "@/server/buyer-send";
 import { AppError } from "@/server/errors";
 
 // Cockpit › Buyer finder: our approval of first messages, the pilot switch per company, runs and profiles for any company (us too).
@@ -67,4 +68,25 @@ export async function runFor(f: FormData): Promise<void> {
     added = (await findBuyers(getDb(), { type: "user", id: user.id }, String(f.get("orgId")))).added;
   });
   redirect(`${PATH}?done=${encodeURIComponent(`${added} new buyers saved as suggestions for the company`)}`);
+}
+
+/** Javad's overall switch: the system may send approved first contacts for companies that chose it. */
+export async function autoSendAll(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await act(() => setAutoSendAll(getDb(), { type: "user", id: user.id }, f.get("on") === "1"), f.get("on") === "1" ? "Sending by the system is ON (country rules still apply to every send)" : "Sending by the system is OFF");
+}
+
+export async function autoSendFor(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await act(() => setAutoSend(getDb(), { type: "user", id: user.id }, String(f.get("orgId")), f.get("on") === "1", String(f.get("replyTo") ?? "")));
+}
+
+export async function contactFor(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const rpo = String(f.get("rpo") ?? "");
+  await act(() => setBuyerContact(getDb(), { type: "user", id: user.id }, String(f.get("id")), {
+    email: String(f.get("email") ?? "").trim(),
+    legalBasis: String(f.get("legalBasis") ?? ""),
+    ...(rpo === "clear" || rpo === "listed" ? { rpo } : {}),
+  }));
 }

@@ -22,6 +22,7 @@ import type { Mailer } from "./mailer";
 import { opsWatch } from "./ops-watch";
 import { renewalAlerts } from "./persona";
 import { sendDueEmails, startDueAiCalls } from "./outreach";
+import { sendApprovedBuyers } from "./buyer-send";
 import { deliveryWatch } from "./projects";
 import { retention } from "./retention";
 import { cachePurge } from "./llm-cache";
@@ -48,6 +49,7 @@ export type JobDef = { id: string; what: string; schedule: Schedule; /** reaches
 
 export const JOBS: JobDef[] = [
   { id: "outreach.send", what: "Approved emails that are due; AI calls where switched on", schedule: { every: 10 }, outward: true, run: async (db, d) => ({ emails: d.mailer ? await sendDueEmails(db, d.mailer) : "no mailer", calls: d.voice ? await startDueAiCalls(db, d.voice, planEnv()) : "no voice" }) },
+  { id: "buyers.send", what: "Buyer finder: approved first contacts of companies that chose sending by the system go out by email or AI call where the country rules allow (Javad's switch buyer-finder:auto-send, off by default)", schedule: { every: 10 }, outward: true, run: (db, d, now) => sendApprovedBuyers(db, { mailer: d.mailer, voice: d.voice, appUrl: planEnv().appUrl }, now) },
   { id: "outreach.autoapprove", what: "Template-only first messages of a sequence type Javad approved 20 times in a row (≤5% edited) approve themselves; 1 in 10 still goes to him", schedule: { every: 10 }, run: (db, _d, now) => autoApprove(db, now) },
   { id: "media.publish", what: "Approved LinkedIn posts, video scripts and newsletter issues whose time has come (one-tap hand-over or email)", schedule: { every: 10 }, outward: true, run: (db, _d, now) => publishDue(db, socialFromEnv(), now) },
   { id: "delivery.watch", what: "Milestones waiting on the customer, project health", schedule: { every: 60 }, run: (db, _d, now) => deliveryWatch(db, now) },
