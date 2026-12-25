@@ -95,6 +95,9 @@ export const organizations = pgTable("organizations", {
   prospectId: uuid("prospect_id"),
   // monthly loss in € from the first check-up: the starting point every result is compared with
   baselineEur: integer("baseline_eur"),
+  // the supplier who brought this customer with its own sales link (Javad 2026-12-25): its later orders of that
+  // supplier's packages keep the sales-link share; the customer is never offered to other suppliers for them
+  broughtByPartnerId: uuid("brought_by_partner_id"),
   // demo/test data (seed scripts, QA runs): kept for the demo logins, left out of alerts, reports and KPIs
   demo: boolean("demo").notNull().default(false),
   createdAt: createdAt(),
@@ -1020,6 +1023,10 @@ export const orders = pgTable(
     monthlyEur: integer("monthly_eur"),
     // the white-label item ordered (wl-… slug), when it came from one
     itemSlug: text("item_slug"),
+    // the supplier's own sales link it came through (Javad 2026-12-25) and our share of its price in %
+    // (SALES_LINK_FEE_PCT for a customer the supplier brought itself; null = the normal share)
+    salesLinkId: uuid("sales_link_id"),
+    feePct: integer("fee_pct"),
     // demo/test order: left out of alerts, reports and KPIs
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
@@ -2579,6 +2586,29 @@ export const whiteLabelItems = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("white_label_items_offering_idx").on(t.offeringId), index("white_label_items_status_idx").on(t.status)],
+);
+
+/* ───────────── Supplier sales links (Javad 2026-12-25) ───────────── */
+// A supplier markets itself outside our platform and sends its own customers to one link: a page with its name and
+// its checked packages, where the customer orders, signs, pays and gets the work through us. Our share is lower than
+// for customers we bring (SALES_LINK_FEE_PCT). One link per supplier.
+export const salesLinks = pgTable(
+  "sales_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    // the link: /l/<slug>
+    slug: text("slug").notNull().unique(),
+    // active | paused (by the supplier) | stopped (by our team, note says why)
+    status: text("status").notNull().default("active"),
+    note: text("note"),
+    // page opens (no personal data, no IPs)
+    visits: integer("visits").notNull().default(0),
+    lastVisitAt: timestamp("last_visit_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("sales_links_partner_idx").on(t.partnerId)],
 );
 
 /* ───────────── One profile, shared with consent (Javad 2026-12-17) ───────────── */

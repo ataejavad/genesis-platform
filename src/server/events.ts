@@ -16,6 +16,8 @@ export type EventType =
   | "white_label.drafted"
   | "white_label.published"
   | "white_label.withdrawn"
+  | "sales_link.created"
+  | "sales_link.changed"
   | "marketplace.listing_decided"
   | "marketplace.request_created"
   | "marketplace.request_forwarded"

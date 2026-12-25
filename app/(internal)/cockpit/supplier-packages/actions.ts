@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { AppError } from "@/server/errors";
 import { decideWhiteLabel, splitItems } from "@/server/offerings";
+import { setLinkStatus } from "@/server/sales-links";
 
 // Cockpit › Supplier packages: publish, reject or pause a supplier's white-label package, with our edits.
 export async function decide(f: FormData): Promise<void> {
@@ -33,6 +34,20 @@ export async function decide(f: FormData): Promise<void> {
     if (err instanceof AppError) {
       redirect(`/cockpit/supplier-packages?error=${encodeURIComponent(err.message)}&item=${id}`);
     }
+    throw err;
+  }
+  revalidatePath("/cockpit/supplier-packages");
+}
+
+/** Our team stops a supplier's sales link (with a note the supplier sees) or restarts it. */
+export async function stopLink(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const to = String(f.get("to") ?? "");
+  if (to !== "stopped" && to !== "active") return;
+  try {
+    await setLinkStatus(getDb(), { type: "user", id: user.id }, String(f.get("id") ?? ""), to, "team", String(f.get("note") ?? "").trim() || null);
+  } catch (err) {
+    if (err instanceof AppError) redirect(`/cockpit/supplier-packages?error=${encodeURIComponent(err.message)}#links`);
     throw err;
   }
   revalidatePath("/cockpit/supplier-packages");
