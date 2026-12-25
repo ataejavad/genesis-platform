@@ -1,0 +1,57 @@
+/* Two-door chat (2026-12-25): one card that reads like a conversation, brand black + orange, works in site and dashboards. */
+.xd { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; text-align: start; }
+.xd-log { padding: 18px; display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow-y: auto; }
+.xd-compact .xd-log { max-height: 460px; padding: 14px; }
+.xd-msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; font-size: 15.5px; line-height: 1.5; white-space: pre-wrap; }
+.xd-msg.bot { background: var(--bg); align-self: flex-start; border-end-start-radius: 4px; }
+.xd-msg.me { background: #111318; color: #fff; align-self: flex-end; border-end-end-radius: 4px; }
+.xd-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+@media (max-width: 520px) { .xd-doors { grid-template-columns: minmax(0, 1fr); } }
+.xd-door { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border-radius: 16px; border: 2px solid #111318; background: var(--panel); color: var(--fg); cursor: pointer; text-align: start; font: inherit; min-height: 44px; transition: transform .12s ease, background .12s ease; }
+.xd-door:hover, .xd-door:focus-visible { transform: translateY(-1px); }
+.xd-door.need { background: var(--brand-2); border-color: var(--brand-2); color: #fff; }
+.xd-door b { font-size: 17px; }
+.xd-door small { opacity: .85; font-size: 13.5px; }
+.xd-door-ico { font-size: 20px; line-height: 1; }
+.xd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.xd-chip { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 38px; }
+.xd-chip:hover, .xd-chip:focus-visible, .xd-chip.on { border-color: var(--brand-2); background: var(--brand-soft); }
+.xd-ask { display: flex; flex-direction: column; gap: 10px; }
+.xd-progress { display: flex; gap: 4px; }
+.xd-progress span { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+.xd-progress span.on { background: var(--brand-2); }
+.xd-link { background: none; border: 0; padding: 0; color: var(--link); font: inherit; cursor: pointer; text-decoration: underline; }
+.xd-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xd-row input { flex: 1 1 180px; min-width: 0; font-size: 16px; }
+.xd-card { border: 2px solid var(--brand-2); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.xd-card-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.xd-card-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 14.5px; }
+.xd-card-row span:first-child { color: var(--muted); }
+.xd-tag { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 12px; }
+.xd-signup { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.xd-signup p { margin: 0 0 4px; }
+.xd-signup input:not([type="checkbox"]) { font-size: 16px; }
+.xd-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin: 6px 0; }
+.xd-consent input { margin-top: 3px; flex: none; }
+.xd-done { background: var(--ok-soft); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.xd-done p { margin: 0; }
+.xd-composer { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: flex-end; }
+.xd-composer textarea { flex: 1; min-width: 0; resize: vertical; font-size: 16px; border-radius: 12px; }
+.xd-foot { padding: 8px 18px 12px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .xd-door { transition: none; } }
+
+/* home band */
+.xd-band .xd-band-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; }
+@media (max-width: 900px) { .xd-band .xd-band-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+.xd-steps { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.xd-steps li { display: flex; gap: 12px; align-items: center; }
+.xd-steps li span { width: 28px; height: 28px; border-radius: 50%; background: var(--or, #ff5a1f); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; font-size: 14px; }
+
+/* matches page */
+.xm-list { display: flex; flex-direction: column; gap: 12px; }
+.xm-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+.xm-item.wait { border-color: var(--brand-2); }
+.xm-why { display: flex; flex-wrap: wrap; gap: 6px; }
+.xm-fit { font-weight: 700; color: var(--brand); }
+.xd-mode { padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.ws-doors { width: 100%; max-width: 720px; margin: 6px auto 14px; }

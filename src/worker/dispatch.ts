@@ -115,6 +115,19 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     await sendAlert(deps.adminChat, [`${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`], "/cockpit/customers");
   }
   // The Brain tells the company's own apps what it learned (Slack channel, webhook): never managers-only facts.
+  // Two doors (2026-12-25): a new need or offer, and two yeses that need our team; a supplier activated → its waiting matches connect
+  if (event.type === "partner.activated") {
+    const { connectWaiting } = await import("@/server/exchange");
+    await connectWaiting(db, event.subjectId!);
+  }
+  if (deps.adminChat && event.type === "exchange.posted" && !event.payload.demo && event.payload.outcome !== "existing_account") {
+    const p = event.payload as { kind?: string; area?: string; title?: string; country?: string | null; source?: string };
+    await sendAlert(deps.adminChat, [`${p.kind === "offer" ? "↗ New offer" : "⌕ New need"} (${p.area}, ${p.country ?? "?"}, from ${p.source}): ${String(p.title ?? "").slice(0, 150)}`], "/cockpit/exchange");
+  }
+  if (deps.adminChat && event.type === "exchange.connected" && !event.payload.demo) {
+    const p = event.payload as { needTitle?: string; offerTitle?: string; byHand?: boolean };
+    await sendAlert(deps.adminChat, [`⇄ Both said yes: "${p.needTitle}" ↔ "${p.offerTitle}"${p.byHand ? ". No room possible: introduce them within 1 working day" : ""}`], "/cockpit/exchange");
+  }
   if (event.type === "persona.updated") await pushBrainUpdate(db, event.payload as Parameters<typeof pushBrainUpdate>[1], fetchImpl);
   // Chat workspace: a customer or partner sent us a file; promise = an answer within one working day.
   if (deps.adminChat && event.type === "workspace.file_received") {

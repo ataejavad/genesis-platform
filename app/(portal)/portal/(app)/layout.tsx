@@ -8,6 +8,8 @@ import { BRAND } from "@/mock/data";
 import { listRequests, pendingApprovals } from "@/server/portal";
 import { roomCopy } from "@/config/room-copy";
 import { unreadRooms } from "@/server/rooms";
+import { waitingForMe } from "@/server/exchange";
+import { exchangeCopy } from "@/config/exchange-copy";
 import { setLanguage } from "@/ui/portal/actions";
 import { AppShell } from "@/ui/portal/AppShell";
 
@@ -18,9 +20,10 @@ export default async function PortalLayout({ children }: { children: React.React
   const { user, org, lang, viewingAs } = await requireCustomer();
   const db = getDb();
   const t = portalCopy(lang);
-  const [waiting, requests, rooms] = await Promise.all([pendingApprovals(db, org.id), listRequests(db, org.id), unreadRooms(db, { side: "customer", orgId: org.id, name: user.name })]);
+  const [waiting, requests, rooms, matches] = await Promise.all([pendingApprovals(db, org.id), listRequests(db, org.id), unreadRooms(db, { side: "customer", orgId: org.id, name: user.name }), waitingForMe(db, { orgId: org.id }).catch(() => 0)]);
   const nav = [
     { href: "/portal", label: t.nav.home, icon: "💬", count: waiting.length },
+    { href: "/portal/matches", label: exchangeCopy(lang).matches.title, icon: "⇄", count: matches },
     { href: "/portal/rooms", label: roomCopy(lang).nav, icon: "🤝", count: rooms },
     { href: "/portal/company", label: t.nav.company, icon: "🧠" },
     { href: "/portal/trust", label: trustCopy(lang).nav, icon: "🛡️" },

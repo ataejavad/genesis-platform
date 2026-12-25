@@ -22,7 +22,7 @@ type AnyCard = Card | PartnerCard;
 type Msg = { role: "user" | "assistant"; text: string; cards?: AnyCard[] };
 type Thread = { id: string; title: string };
 type RoomLink = { id: string; title: string; kind: string; unread: number };
-type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; apps?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string }; rooms?: RoomLink[]; roomsHref?: string };
+type Common = { lang: string; name: string; threads: Thread[]; waiting?: ReactNode; /** the two-door chat (offer / need) as starter in the empty state */ doors?: ReactNode; apps?: ReactNode; autoAsk?: string; panel?: PersonaPanel & { href: string }; rooms?: RoomLink[]; roomsHref?: string };
 type Props = ({ kind: "portal"; t: PortalCopy; prefill?: string } | { kind: "partner"; t: PartnerCopy }) & Common;
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
@@ -228,6 +228,7 @@ export function PortalChat(props: Props) {
             <img src="/brand/symbol.svg" alt="" width={40} height={40} className="ws-mark" />
             <h1>{greeting(lang, name)}</h1>
             <p className="muted">{w.sub[side]}</p>
+            {props.doors && <div className="ws-doors">{props.doors}</div>}
             {composer}
             {panel && <button className="ws-build" onClick={() => send(b.build.ask)} disabled={pending}><span aria-hidden>✦</span><span><b>{side === "partner" ? b.partner.tile : b.build.tile}</b><small>{panel.completeness}% {b.panel.complete}{panel.fresh ? ` · ${b.panel.fresh.replace("{n}", String(panel.fresh))}` : ""}</small></span><span aria-hidden className="ws-build-go">→</span></button>}
             <div className="ws-tiles">

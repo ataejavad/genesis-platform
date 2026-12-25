@@ -27,6 +27,8 @@ import { ourCompanyBrief, ownFile, workspaceFileReply } from "@/server/workspace
 import { workspaceCopy } from "@/config/workspace-copy";
 import { roomCopy } from "@/config/room-copy";
 import { wantsMission } from "@/server/rooms";
+import { wantsOfferDoor } from "@/lib/exchange-rules";
+import { exchangeCopy } from "@/config/exchange-copy";
 
 const actorOf = (userId: string): Actor => ({ type: "user", id: userId });
 
@@ -46,6 +48,13 @@ export async function sendMessage(threadId: string | null, text: string) {
   if (packing) {
     const saved = await saveTurn(db, org.id, user.id, threadId, msg, { text: packing.text, cards: packing.cards });
     return { threadId: saved.threadId, text: packing.text, cards: packing.cards as Card[] };
+  }
+  // "We sell … / find us buyers": the two-door chat on the offer side, inside this conversation (one chat, many skills)
+  if (!building && !viewingAs && wantsOfferDoor(msg)) {
+    const text = exchangeCopy(lang).skill.offer;
+    const card: Card = { type: "exchange", data: { door: "offer", text: msg } };
+    const saved = await saveTurn(db, org.id, user.id, threadId, msg, { text, cards: [card] });
+    return { threadId: saved.threadId, text, cards: [card] };
   }
   // "Find me a supplier …": the mission card (need prefilled, limits as chips, the customer presses Start)
   if (!building && !viewingAs && wantsMission(msg)) {
