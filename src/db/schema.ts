@@ -2888,6 +2888,12 @@ export const buyerProfiles = pgTable(
     enabled: boolean("enabled").notNull().default(false),
     enabledBy: text("enabled_by"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // Javad 2026-12-25: the system may send approved first contacts itself (email, AI call) for this company. Off by
+    // default; it also needs Javad's overall switch "buyer-finder:auto-send" and the country rules for every send.
+    autoSend: boolean("auto_send").notNull().default(false),
+    autoSendBy: text("auto_send_by"),
+    // where the buyers' replies go (the company's own mailbox); our sender only delivers
+    replyTo: text("reply_to"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -2895,8 +2901,9 @@ export const buyerProfiles = pgTable(
 );
 
 // One likely buyer found outside the platform for one company, with the reasons and the first contact prepared.
-// Nothing is sent by the system: the company keeps or drops it, our team approves the first contact, then the company
-// sends it from its own LinkedIn, phone or mailbox and records what happened.
+// The company keeps or drops it, our team approves the first contact, then the company sends it from its own LinkedIn,
+// phone or mailbox, or (switched on per company and overall, country rules permitting) the system sends it by email or
+// AI call on its behalf.
 export const buyerLeads = pgTable(
   "buyer_leads",
   {
@@ -2941,6 +2948,21 @@ export const buyerLeads = pgTable(
     closedAt: timestamp("closed_at", { withTimezone: true }),
     // what finding and writing it cost (map results, AI tokens)
     costEur: numeric("cost_eur", { precision: 8, scale: 4 }).notNull().default("0"),
+    // where we found it: maps | web | tender | ai
+    source: text("source").notNull().default("maps"),
+    // for sending by the system: the buyer's email (from its site or typed by our team), the legal basis our team
+    // recorded, the do-not-call register check (Italy), why it cannot be sent now, and who sent it
+    email: text("email"),
+    legalBasis: text("legal_basis"),
+    rpoCheckedAt: timestamp("rpo_checked_at", { withTimezone: true }),
+    rpoListed: boolean("rpo_listed"),
+    sendBlocked: text("send_blocked"),
+    // company (it sent it itself) | system (we sent it on its behalf)
+    sentBy: text("sent_by"),
+    sentVia: text("sent_via"),
+    sentRef: text("sent_ref"),
+    // the buyer used the opt-out link: never contacted again for this company
+    optedOut: boolean("opted_out").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

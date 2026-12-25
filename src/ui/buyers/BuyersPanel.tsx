@@ -5,7 +5,7 @@ import { buyersCopy } from "@/config/buyers-copy";
 import { DROP_REASONS, OUTCOMES } from "@/config/buyer-finder";
 import { firstContactRules } from "@/server/outreach-rules";
 import type { buyersPage } from "@/server/buyer-finder";
-import { findBuyersNow, recordBuyerLead, reviewBuyerLead, saveBuyerProfile, suggestBuyerProfile } from "./actions";
+import { findBuyersNow, recordBuyerLead, reviewBuyerLead, saveBuyerProfile, setBuyerAutoSend, suggestBuyerProfile } from "./actions";
 
 type Page = Awaited<ReturnType<typeof buyersPage>>;
 type Lead = Page["toReview"][number];
@@ -79,9 +79,11 @@ export function BuyersPanel({ page, side, lang }: { page: Page; side: Side; lang
         </section>
       )}
 
+      {p.status === "confirmed" && <AutoSend page={page} side={side} t={t} pending={pending} run={run} />}
+
       <Group title={t.toReview} help={t.toReviewHelp} leads={page.toReview} t={t} render={(l) => <Review l={l} side={side} t={t} pending={pending} run={run} />} />
       <Group title={t.waiting} help={t.waitingHelp} leads={page.waiting} t={t} />
-      <Group title={t.toSend} help={t.toSendHelp} leads={page.toSend} t={t} render={(l) => <Send l={l} side={side} t={t} pending={pending} run={run} />} />
+      <Group title={t.toSend} help={t.toSendHelp} leads={page.toSend} t={t} render={(l) => <Send l={l} side={side} t={t} pending={pending} run={run} auto={p.autoSend && page.autoSendAll} />} />
       <Group title={t.open} leads={page.open} t={t} render={(l) => <Outcome l={l} side={side} t={t} pending={pending} run={run} />} />
       {page.done.length > 0 && <Group title={t.done} leads={page.done} t={t} />}
     </div>
@@ -112,6 +114,7 @@ function Group({ title, help, leads, t, render }: { title: string; help?: string
               <li key={i}>{t.reasons[r.code] ? fill(t.reasons[r.code], { ...r.v }) : r.text}{r.source && <> · <a href={r.source} target="_blank" rel="noreferrer" className="muted">{t.source}</a></>}</li>
             ))}
           </ul>
+          {l.sentBy === "system" && <div className="small">✉️ {fill(t.auto.sent, { via: t.auto.via[l.sentVia ?? "email"] ?? l.sentVia ?? "" })}</div>}
           {l.note && <div className="small">💬 {t.ourNote}: {l.note}</div>}
           {render?.(l)}
         </article>
@@ -149,10 +152,11 @@ function Review({ l, side, t, pending, run }: { l: Lead; side: Side; t: T; pendi
   );
 }
 
-function Send({ l, side, t, pending, run }: { l: Lead; side: Side; t: T; pending: boolean; run: Run }) {
+function Send({ l, side, t, pending, run, auto }: { l: Lead; side: Side; t: T; pending: boolean; run: Run; auto: boolean }) {
   return (
     <>
       <Message l={l} t={t} />
+      {auto && <div className={`callout small ${l.sendBlocked ? "" : "ok"}`}>{l.sendBlocked ? `⏸ ${t.auto.blocked}` : `⏳ ${t.auto.will}`}</div>}
       <div className="row small" style={{ gap: 12, flexWrap: "wrap" }}>
         {l.contact.linkedinSearch && <a href={l.contact.linkedinSearch} target="_blank" rel="noreferrer">🔗 {t.linkedin}{l.contact.role ? ` (${l.contact.role})` : ""}</a>}
         {l.contact.phone && <span>📞 {t.call}: {l.contact.phone}</span>}
@@ -160,6 +164,27 @@ function Send({ l, side, t, pending, run }: { l: Lead; side: Side; t: T; pending
       <p className="muted small" style={{ margin: 0 }}>{firstContactRules(l.country, l.contact.phone).map((c) => t.rules[c]).join(" ")}</p>
       <div><button className="btn primary sm" disabled={pending} onClick={() => run(() => recordBuyerLead(side, l.id, "contacted"))}>✓ {t.outcomes.contacted}</button></div>
     </>
+  );
+}
+
+/** The company's choice: we send approved first contacts for it (Javad's overall switch must also be on). */
+function AutoSend({ page, side, t, pending, run }: { page: Page; side: Side; t: T; pending: boolean; run: Run }) {
+  const p = page.profile;
+  const [replyTo, setReplyTo] = useState(p.replyTo ?? "");
+  return (
+    <section className="card stack" style={{ gap: 8 }}>
+      <div className="row-between">
+        <h3 style={{ margin: 0 }}>{t.auto.title}</h3>
+        <span className={`badge ${p.autoSend ? "ok" : "gray"}`}>{p.autoSend ? t.auto.on : t.auto.off}</span>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>{t.auto.help}</p>
+      <div className="row small" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+        <label className="field grow">{t.auto.replyTo}<input type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} placeholder="sales@…" /></label>
+        <button className={`btn sm ${p.autoSend ? "" : "primary"}`} disabled={pending} onClick={() => run(() => setBuyerAutoSend(side, !p.autoSend, replyTo))}>{p.autoSend ? t.auto.switchOff : t.auto.switchOn}</button>
+      </div>
+      {p.autoSend && !page.autoSendAll && <p className="muted small" style={{ margin: 0 }}>{t.auto.globalOff}</p>}
+      <p className="muted small" style={{ margin: 0 }}>🔎 {t.auto.sources}</p>
+    </section>
   );
 }
 

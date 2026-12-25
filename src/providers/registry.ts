@@ -26,6 +26,8 @@ export type ProviderOption = {
   note?: string;
   /** personal data may pass only when this env key is "1" (e.g. a paid tier with a DPA); unset = always allowed */
   personalData?: string;
+  /** an additional source used next to the chosen provider (buyer finder sources); never picked as "the" provider */
+  extra?: boolean;
 };
 
 export type KindDef = { kind: ProviderKind; label: string; why: string; env: string; options: ProviderOption[] };
@@ -95,6 +97,11 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "apify", label: "Apify (Google Maps)", keys: ["APIFY_TOKEN"], state: "ready" },
       { id: "import", label: "Imported list (npm run agents:outbound -- --import)", keys: [], state: "ready", fallback: true },
+      // buyer finder sources next to the map (Javad 2026-12-25); COMPANY_SEARCH_SOURCES picks them, default all that can run
+      { id: "apify-web", label: "Extra buyer source: Google web results (Apify)", keys: ["APIFY_TOKEN"], state: "ready", extra: true, note: "About $0.0035 per results page; drops directories and social sites." },
+      { id: "ted", label: "Extra buyer source: EU public tenders (TED)", keys: [], state: "ready", extra: true, note: "Free, no key, reuse allowed. Public buyers that tendered for related things in the last 2 years." },
+      { id: "ai-web", label: "Extra buyer source: AI web search (the active AI model)", keys: [], state: "ready", extra: true, note: "Only when the AI model has web search (Gemini, Claude). Names are checked against their own website." },
+      { id: "osm", label: "Extra buyer source: OpenStreetMap", keys: [], state: "planned", extra: true, note: "Free; next option if map credit runs short." },
     ],
   },
   {
@@ -258,7 +265,7 @@ const has = (o: ProviderOption, env: Env) => o.keys.every((k) => Boolean(env[k])
 export function chosen(kind: ProviderKind, env: Env = process.env): string {
   const def = KINDS.find((k) => k.kind === kind)!;
   const wanted = env[def.env]?.trim();
-  const ready = def.options.filter((o) => o.state === "ready");
+  const ready = def.options.filter((o) => o.state === "ready" && !o.extra);
   if (wanted && ready.some((o) => o.id === wanted)) return wanted;
   return (ready.find((o) => !o.fallback && has(o, env)) ?? ready.find((o) => o.fallback) ?? ready[0]).id;
 }
@@ -277,7 +284,7 @@ export function providerBoard(env: Env = process.env) {
   return KINDS.map((d) => {
     const s = providerStatus(d.kind, env);
     // keys still missing for the chosen vendor, or for the first vendor when only the fallback runs
-    const target = s.fallback ? d.options.find((o) => !o.fallback && o.state === "ready") : d.options.find((o) => o.id === s.id);
+    const target = s.fallback ? d.options.find((o) => !o.fallback && !o.extra && o.state === "ready") : d.options.find((o) => o.id === s.id);
     return { ...d, active: s, keysToConnect: s.connected ? [] : (target?.keys ?? []).filter((k) => !env[k]) };
   });
 }

@@ -171,7 +171,10 @@ export type EventType =
   | "buyers.found"
   | "buyer.kept"
   | "buyer.approved"
-  | "buyer.outcome";
+  | "buyer.outcome"
+  | "buyer_profile.auto_send"
+  | "buyer.sent"
+  | "buyer.opted_out";
 
 // Call inside the same transaction as the change it describes (transactional outbox).
 export async function emit(

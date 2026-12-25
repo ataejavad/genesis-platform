@@ -13,11 +13,11 @@ export function brevoMailer(env: Env = process.env, fetchImpl: typeof fetch = fe
         method: "POST",
         headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({
-          sender: { email: from, name },
+          sender: { email: from, name: m.fromName ?? name },
           to: [{ email: m.to }],
+          ...(m.replyTo ? { replyTo: { email: m.replyTo } } : {}),
           subject: m.subject,
           textContent: m.text,
-          ...(m.replyTo ? { replyTo: { email: m.replyTo } } : {}),
           // one-click unsubscribe in the mail client (RFC 8058), next to the link in the text
           ...(m.unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${m.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
         }),
