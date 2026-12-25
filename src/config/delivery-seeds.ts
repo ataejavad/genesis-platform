@@ -84,7 +84,7 @@ export const ROOM_PACKAGE = "room-work";
 export const ROOM_FEE_PCT = Number(process.env.ROOM_FEE_PCT ?? 20);
 /**
  * Our share when the supplier brought the customer itself through its own sales link (Javad 2026-12-25): the customer
- * pays the supplier's own price, we keep this % of it, the supplier gets the rest. Javad to confirm the figure.
+ * pays the supplier's own price, we keep this % of it, the supplier gets the rest. 10% confirmed by Javad 2026-12-25.
  */
 export const SALES_LINK_FEE_PCT = Number(process.env.SALES_LINK_FEE_PCT ?? 10);
 
