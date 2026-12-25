@@ -138,6 +138,14 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { needTitle?: string; offerTitle?: string; byHand?: boolean };
     await sendAlert(deps.adminChat, [`⇄ Both said yes: "${p.needTitle}" ↔ "${p.offerTitle}"${p.byHand ? ". No room possible: introduce them within 1 working day" : ""}`], "/cockpit/exchange");
   }
+  // Guest entry: an outside person joined a room (offers will follow), and what a company invited by itself
+  if (deps.adminChat && event.type === "guest.joined" && !event.payload.demo) {
+    const p = event.payload as { title?: string; letter?: string; roomId?: string };
+    await sendAlert(deps.adminChat, [`🚪 An outside supplier joined "${String(p.title ?? "").slice(0, 120)}" as Supplier ${p.letter} (no account yet)`], `/cockpit/rooms/${p.roomId}`);
+  }
+  if (deps.adminChat && event.type === "guest.invited" && !event.payload.demo && event.payload.source === "company") {
+    await sendAlert(deps.adminChat, ["✉️ A company invited a supplier it knows into its request (private link by email)"], `/cockpit/rooms/${String(event.payload.roomId)}`);
+  }
   if (event.type === "persona.updated") await pushBrainUpdate(db, event.payload as Parameters<typeof pushBrainUpdate>[1], fetchImpl);
   // Chat workspace: a customer or partner sent us a file; promise = an answer within one working day.
   if (deps.adminChat && event.type === "workspace.file_received") {

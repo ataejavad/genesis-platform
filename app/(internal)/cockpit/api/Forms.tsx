@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { type Result, saveChatModel, sendAsksNow, testAdminChat, testCompanySearch, testEmail, testPeopleSearch } from "./actions";
+import { type Result, saveChatModel, sendAsksNow, setupInboundEmail, testAdminChat, testCompanySearch, testEmail, testPeopleSearch } from "./actions";
 
 function TestButton({ label, run, input }: { label: string; run: (prev: Result, form: FormData) => Promise<Result>; input?: { name: string; placeholder: string } }) {
   const [state, action, pending] = useActionState<Result, FormData>(run, null);
@@ -22,6 +22,7 @@ export function TestConnections() {
       <div className="stack" style={{ gap: 8 }}>
         <TestButton label="Send test email to me" run={testEmail} />
         <TestButton label="Send test phone message (Telegram)" run={testAdminChat} />
+        <TestButton label="Turn on replies by email (after the MX records)" run={setupInboundEmail} />
         <TestButton label="Find 5 companies (lead search, ~€0.02)" run={testCompanySearch} />
         <TestButton label="Find decision makers at a website" run={testPeopleSearch} input={{ name: "domain", placeholder: "company website, e.g. brembo.com" }} />
       </div>

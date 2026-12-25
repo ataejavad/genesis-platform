@@ -29,6 +29,7 @@ import { runEvals } from "./evals";
 import { reindex } from "./search";
 import { trustRefresh } from "./trust";
 import { exchangeWatch } from "./exchange";
+import { guestWatch } from "./guests";
 import { endSubscriptions, monthlyService } from "./service";
 import { autoInvite } from "./supply";
 import { sourcingDue } from "./sourcing";
@@ -66,6 +67,7 @@ export const JOBS: JobDef[] = [
   { id: "brain.sync", what: "Connected apps → Brains: each company's Gmail (senders + subjects) and Slack channel since the last read; frequent contacts become suggested facts", schedule: { every: 360 }, run: (db, _d, now) => syncBrain(db, now) },
   { id: "trust.refresh", what: "Trust hub: checks past their date expire, VAT and LEI asked again 30 days before they lapse, every level and trust score recomputed from real work", schedule: { daily: "04:30" }, run: (db, _d, now) => trustRefresh(db, now) },
   { id: "exchange.watch", what: "Supply & demand: \"still needed?\" 3 days before a need or offer ends, expire what nobody renewed (30 days), retire matches nobody answered in 14 days", schedule: { daily: "07:15" }, outward: true, run: (db, _d, now) => exchangeWatch(db, now) },
+  { id: "guest.watch", what: "Guest entry: one reminder to an outside person who has not answered (day 3, fresh link), unanswered invitations end on day 7 (data wiped), \"still interested?\" after 25 quiet days, the guest leaves at 30, guests with nothing open for 90 days are wiped", schedule: { daily: "07:20" }, outward: true, run: (db, _d, now) => guestWatch(db, now) },
   { id: "search.index", what: "Semantic search: public catalogue text (industries, hubs, offerings, pages) → vectors for site search, the public API and the MCP server; only changed text is embedded", schedule: { daily: "05:30" }, run: (db) => reindex(db) },
   { id: "agents.evals", what: "Agent quality check: golden cases for the site chat (guard, built-in answers, live model answers) and the personal-data filter; a low score goes to Needs you", schedule: { weekly: 1, at: "06:30" }, run: (db) => runEvals(db) },
   { id: "experiments", what: "Close experiment windows; mark winners ready for Javad", schedule: { daily: "07:30" }, run: (db, _d, now) => checkExperiments(db, now) },
