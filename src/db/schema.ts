@@ -2210,11 +2210,49 @@ export const missions = pgTable(
     roomId: uuid("room_id"),
     // the 1:1 room opened with the supplier the company chose
     chosenRoomId: uuid("chosen_room_id"),
+    // outside sourcing (src/server/sourcing.ts): when it last looked outside the platform, and with which search words
+    sourcedAt: timestamp("sourced_at", { withTimezone: true }),
+    sourcingTerm: text("sourcing_term"),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("missions_org_idx").on(t.orgId, t.status)],
+);
+
+// Outside sourcing (2026-12-25): companies outside our supplier list that may fit a mission nobody here fits well:
+// a Persona Marketplace listing, an earlier applicant, or a business found on the map. Each carries a drafted first
+// message in its language, WITHOUT the customer's name; nothing reaches the company until our team approves it.
+// org_id = the customer whose mission it is (private table rule).
+export const sourcingLeads = pgTable(
+  "sourcing_leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    missionId: uuid("mission_id").notNull().references(() => missions.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // marketplace (listing id) | applicant (partner id) | maps (website host or place link)
+    source: text("source").notNull(),
+    ref: text("ref").notNull(),
+    name: text("name").notNull(),
+    country: text("country"),
+    city: text("city"),
+    website: text("website"),
+    phone: text("phone"),
+    category: text("category"),
+    fit: integer("fit").notNull(),
+    why: text("why").array().notNull().default(sql`'{}'::text[]`),
+    // how the first message goes once approved: marketplace (request passed on) | email (invite to apply) | phone (our team calls)
+    channel: text("channel").notNull(),
+    lang: text("lang").notNull(),
+    draft: text("draft").notNull(),
+    // proposed → approved → contacted | dismissed
+    status: text("status").notNull().default("proposed"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+    contactedAt: timestamp("contacted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("sourcing_leads_ref_idx").on(t.missionId, t.source, t.ref), index("sourcing_leads_status_idx").on(t.status, t.createdAt)],
 );
 
 export const rooms = pgTable(

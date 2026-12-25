@@ -125,6 +125,8 @@ export type EventType =
   | "brain.disconnected"
   | "mission.started"
   | "mission.canceled"
+  | "mission.sourced"
+  | "sourcing.decided"
   | "room.opened"
   | "room.invited"
   | "room.message"

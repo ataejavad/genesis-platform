@@ -15,6 +15,11 @@ export type Embedder = {
   /** stored next to each vector; a change means "embed again" */
   model: string;
   dims: number;
+  /**
+   * May this provider see private text (a customer's need, a supplier's profile)? Free Gemini may train on what it
+   * gets, so only with GEMINI_PAID_TIER=1; the local embedder never sends anything out. Missing = no.
+   */
+  privateOk?: boolean;
   embed(texts: string[], task: "document" | "query"): Promise<number[][]>;
 };
 
@@ -35,6 +40,15 @@ export function embedderFromEnv(env: Env = process.env): Embedder {
 }
 
 export const localEmbedder = hashingEmbedder;
+
+/**
+ * The embedder for private text: the chosen one when it may see private data (or for demo data), else the local one.
+ * Used by smart matching (src/server/matching.ts): a real customer's need never reaches a free tier.
+ */
+export function privateEmbedder(demo: boolean, env: Env = process.env): Embedder {
+  const e = embedderFromEnv(env);
+  return e.provider === "local" || e.privateOk || demo ? e : hashingEmbedder();
+}
 
 /** Cosine similarity of two normalised vectors (dot product). */
 export function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {

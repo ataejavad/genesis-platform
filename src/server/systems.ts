@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gte, inArray, gt, isNotNull, isNull, lt, sql, sum } from "drizzle-orm";
+import { sourcingStats } from "./sourcing";
 import { mediaKpi } from "./media";
 import { appsKpi } from "./custom-apps";
 import { sharingKpi } from "./sharing";
@@ -144,6 +145,10 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [c] = await db.select({ n: count() }).from(missions).where(and(eq(missions.status, "completed"), gte(missions.updatedAt, month), realOrg(missions.orgId)));
     const [h] = await db.select({ n: count() }).from(roomMessages).where(eq(roomMessages.status, "held"));
     return `${m?.n ?? 0} missions this month, ${c?.n ?? 0} with a supplier chosen · ${h?.n ?? 0} messages held for us`;
+  },
+  sourcing: async ({ db, now }) => {
+    const k = await sourcingStats(db, now);
+    return `${k.found} outside suppliers found in 30 days · ${k.waiting} wait for your decision · ${k.contacted} contacted`;
   },
   personaModules: async ({ db }) => {
     const m = await moduleBoard(db);

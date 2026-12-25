@@ -15,6 +15,8 @@ export function geminiEmbedder(env: Env = process.env, fetchImpl: typeof fetch =
     provider: "gemini",
     model: `gemini:${model}:${GEMINI_EMBED_DIMS}`,
     dims: GEMINI_EMBED_DIMS,
+    // paid tier: Google does not use what it gets (needs and supplier profiles for smart matching may go there)
+    privateOk: env.GEMINI_PAID_TIER === "1",
     async embed(texts, task) {
       const out: number[][] = [];
       // the API takes up to 100 texts per batch call
