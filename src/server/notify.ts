@@ -10,6 +10,7 @@ import { CODE_WHAT, EXPIRED_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEX
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
+import { emailCopyFor } from "@/config/email-copy";
 import { shouldNotify } from "./rooms";
 import { isGuest, roomLink as guestRoomLink } from "./guests";
 import { replyAddress } from "./inbound-email";
@@ -570,9 +571,12 @@ export async function queueCode(db: DbOrTx, to: { email: string; locale: string;
 
 export async function sendQueued(db: Db, mailer: Mailer, limit = 20, now = new Date()) {
   const due = await db.select().from(notifications).where(and(eq(notifications.status, "queued"), lt(notifications.attempts, 5))).orderBy(asc(notifications.createdAt)).limit(limit);
+  // our legal details + contact address for the footer of the branded frame (src/server/email-layout.ts)
+  const [co] = due.length ? await db.select().from(companyProfile).where(eq(companyProfile.id, "main")) : [];
+  const legal = (lang: string) => (co?.legalName ? [co.legalName, co.address, co.vatId ? `${emailCopyFor(lang).vat} ${co.vatId}` : null].filter(Boolean).join(" · ") : undefined);
   for (const n of due) {
     try {
-      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined, locale: n.locale });
+      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined, locale: n.locale, audience: n.audience, legal: legal(n.locale), helpEmail: co?.email ?? undefined });
       await db.update(notifications).set({ status: "sent", sentAt: now, attempts: n.attempts + 1, error: null }).where(eq(notifications.id, n.id));
     } catch (err) {
       const failed = n.attempts + 1 >= 5;

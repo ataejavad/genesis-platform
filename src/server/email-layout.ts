@@ -1,5 +1,5 @@
 import { BRAND, sloganFor } from "@/config/brand";
-import { emailCopyFor } from "@/config/email-copy";
+import { buttonAction, emailCopyFor } from "@/config/email-copy";
 import type { Mail, Mailer } from "@/providers/email";
 
 /*
@@ -19,6 +19,7 @@ const C = BRAND.colors;
 const appUrl = () => (process.env.APP_URL ?? process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const URL_ONLY = /^https?:\/\/\S+$/;
 const URL_IN_TEXT = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»”]/g;
+const HAS_URL = /https?:\/\//;
 const RTL_SCRIPT = /[\u0590-\u08FF]/;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -32,9 +33,16 @@ const linkify = (s: string) => {
   return out + esc(s.slice(last));
 };
 
-type Part = { kind: "text"; lines: string[] } | { kind: "list"; items: string[] } | { kind: "button"; url: string };
+type Part = { kind: "text"; lines: string[] } | { kind: "list"; items: string[] } | { kind: "button"; url: string } | { kind: "facts"; rows: [string, string][] };
+
+// "Label: value" (short label, no link): a paragraph made only of such lines (2 or more) becomes a facts box
+const FACT = /^([^:\n]{2,28}):\s+(\S.*)$/;
 
 function parts(block: string): Part[] {
+  const lines = block.split("\n").map((l) => l.trim());
+  if (lines.length >= 2 && lines.every((l) => FACT.test(l) && !HAS_URL.test(l))) {
+    return [{ kind: "facts", rows: lines.map((l) => { const m = l.match(FACT)!; return [m[1], m[2]] as [string, string]; }) }];
+  }
   const out: Part[] = [];
   for (const raw of block.split("\n")) {
     const line = raw.trimEnd();
@@ -46,7 +54,7 @@ function parts(block: string): Part[] {
   return out;
 }
 
-export type EmailFrame = { subject: string; text: string; locale?: string; unsubscribeUrl?: string };
+export type EmailFrame = { subject: string; text: string; locale?: string; unsubscribeUrl?: string; audience?: string; legal?: string; helpEmail?: string };
 
 /** The HTML version of a plain-text email, in our one branded frame. */
 export function renderEmailHtml(m: EmailFrame): string {
@@ -70,10 +78,14 @@ export function renderEmailHtml(m: EmailFrame): string {
     .flatMap(parts)
     .map((part) => {
       if (part.kind === "text") return `<p style="${p}">${part.lines.map(linkify).join("<br>")}</p>`;
+      if (part.kind === "facts")
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background:${C.paper};border-radius:8px">${part.rows
+          .map(([k, v], i) => `<tr><td style="padding:${i ? 6 : 14}px 18px ${i === part.rows.length - 1 ? 14 : 6}px;font-size:13px;color:${C.stoneDark};white-space:nowrap;vertical-align:top;width:1%">${esc(k)}</td><td style="padding:${i ? 6 : 14}px 18px ${i === part.rows.length - 1 ? 14 : 6}px;font-size:15px;font-weight:600;color:${C.ink};word-break:break-word">${esc(v)}</td></tr>`)
+          .join("")}</table>`;
       if (part.kind === "list")
         return `<ul style="margin:0 0 16px;padding-${rtl ? "right" : "left"}:20px;font-size:15px;line-height:1.65;color:${C.ink}">${part.items.map((i) => `<li style="margin:0 0 6px">${linkify(i)}</li>`).join("")}</ul>`;
       return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px"><tr><td style="border-radius:6px;background:${C.orangeDeep}">
-<a href="${esc(part.url)}" style="display:inline-block;padding:13px 28px;font-family:${font};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:6px">${esc(t.open)}&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
+<a href="${esc(part.url)}" style="display:inline-block;padding:13px 28px;font-family:${font};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:6px">${esc(t.buttons[buttonAction(part.url)])}&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
 <p style="margin:0 0 20px;font-size:12px;line-height:1.5;color:${C.stoneDark}">${esc(t.copyLink)}<br><a href="${esc(part.url)}" style="color:${C.stoneDark};word-break:break-all">${esc(part.url)}</a></p>`;
     })
     .join("\n");
@@ -81,6 +93,8 @@ export function renderEmailHtml(m: EmailFrame): string {
   // preview line in the inbox list: the first sentence after the greeting
   const preheader = blocks.slice(blocks.length > 1 ? 1 : 0).join(" ").replace(URL_IN_TEXT, "").replace(/\s+/g, " ").trim().slice(0, 140);
   const site = appUrl();
+  const help = m.helpEmail || BRAND.contactEmail;
+  const reason = t.reason[(m.audience ?? "other") as keyof typeof t.reason] ?? t.reason.other;
   const siteLabel = site.replace(/^https?:\/\//, "");
 
   return `<!DOCTYPE html>
@@ -102,6 +116,7 @@ export function renderEmailHtml(m: EmailFrame): string {
 <a href="${esc(site)}" style="text-decoration:none"><img src="${esc(site)}/brand/email-logo.png" width="200" height="24" alt="${esc(BRAND.name)}" style="display:block;border:0;width:200px;height:auto;color:${C.ink};font-size:18px;font-weight:700"></a>
 </td></tr>
 <tr><td class="lp-card" style="background:#ffffff;border-radius:10px;border-top:4px solid ${C.orange};padding:36px 40px 28px">
+<h1 style="margin:0 0 24px;font-size:22px;line-height:1.3;font-weight:700;color:${C.ink};letter-spacing:-0.01em">${esc(m.subject)}</h1>
 ${body}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;border-top:1px solid #E6E3DD"><tr><td style="padding-top:20px">
 <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:${C.ink}">${esc(signName)}</p>
@@ -111,7 +126,11 @@ ${descriptor ? `<p style="margin:2px 0 0;font-size:13px;line-height:1.5;color:${
 </td></tr>
 <tr><td style="padding:22px 8px 0;font-size:12px;line-height:1.6;color:${C.stoneDark}" align="${align}">
 <p style="margin:0 0 4px"><strong style="color:${C.ink}">${esc(BRAND.name)}</strong> &middot; <a href="${esc(site)}" style="color:${C.stoneDark};text-decoration:none">${esc(siteLabel)}</a>${m.unsubscribeUrl ? ` &middot; <a href="${esc(m.unsubscribeUrl)}" style="color:${C.stoneDark};text-decoration:underline">${esc(t.unsubscribe)}</a>` : ""}</p>
-<p style="margin:0">${esc(t.sentBy)}</p>
+<p style="margin:0 0 4px">${esc(t.help.replace("{email}", "\u0000"))
+    .split("\u0000")
+    .join(`<a href="mailto:${esc(help)}" style="color:${C.stoneDark};text-decoration:underline">${esc(help)}</a>`)}</p>
+<p style="margin:0 0 4px">${esc(reason)}</p>
+${m.legal ? `<p style="margin:8px 0 0;color:${C.stone}">${esc(m.legal)}</p>` : ""}
 </td></tr>
 </table>
 </td></tr>
