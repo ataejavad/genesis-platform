@@ -184,3 +184,20 @@ describe("white-label file cleaning", () => {
     expect(await cleanFile(txt, "a.txt")).toEqual({ bytes: txt, cleaned: false });
   });
 });
+
+describe("white-label files outside rooms", () => {
+  it("cleans a supplier's file sent through the chat and a file we send out", async () => {
+    const { receiveFile, sendFileTo } = await import("@/server/workspace");
+    const { getFile } = await import("@/server/files");
+    const { pid, orgId } = await paidProject();
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    doc.setAuthor("Supplier GmbH");
+    const bytes = await doc.save();
+    const read = async (key: string) => (await PDFDocument.load((await getFile(key))!, { updateMetadata: false })).getAuthor() ?? "";
+    const fromSupplier = await receiveFile(db, sys, { orgId, partnerId: pid }, { name: "work.pdf", type: "application/pdf", bytes });
+    expect(await read(fromSupplier.fileKey)).toBe("");
+    const out = await sendFileTo(db, sys, { orgId }, { name: "work.pdf", type: "application/pdf", bytes });
+    expect(await read(out.fileKey)).toBe("");
+  });
+});

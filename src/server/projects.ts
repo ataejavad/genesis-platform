@@ -36,6 +36,7 @@ import { customerCode, health, lessonsFrom, qaRoute, riskOf } from "./delivery-r
 import { AppError, notFound } from "./errors";
 import { putFile } from "./files";
 import { audit, emit } from "./events";
+import { cleanFile } from "./file-clean";
 import { addLesson, lessonsFor } from "./improve";
 import { SKILLS } from "./partner-rules";
 import { ALLOWED_FILES, MAX_FILE_BYTES, nameFromEmail, redact, TEXT_FILES } from "./redact";
@@ -934,6 +935,8 @@ export async function addInput(db: Db, actor: Actor, input: z.input<typeof input
   if (v.file) {
     if (!ALLOWED_FILES.includes(v.file.type)) throw new AppError(400, "file_type", "this kind of file is not accepted");
     if (v.file.bytes.byteLength > MAX_FILE_BYTES) throw new AppError(400, "file_size", "file too large (10 MB max)");
+    // the customer's material goes to a supplier: hidden author/company details go first (file-clean.ts)
+    if (!TEXT_FILES.includes(v.file.type)) v.file = { ...v.file, bytes: (await cleanFile(v.file.bytes, v.file.name)).bytes };
     fileKey = await putFile(v.file.bytes);
     if (TEXT_FILES.includes(v.file.type)) text = [text, new TextDecoder().decode(v.file.bytes)].filter(Boolean).join("\n\n");
     else status = "check";

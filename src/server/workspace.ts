@@ -7,6 +7,7 @@ import type { Actor } from "./actor";
 import { realOrg } from "./demo";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
+import { cleanFile } from "./file-clean";
 import { getFile, putFile } from "./files";
 import { publicOfferings } from "./public-catalog";
 import { ALLOWED_FILES, MAX_FILE_BYTES } from "./redact";
@@ -34,6 +35,11 @@ async function save(db: Db, actor: Actor, party: Party, direction: "in" | "out",
   check(file);
   const [org] = await db.select({ id: organizations.id, name: organizations.name, demo: organizations.demo }).from(organizations).where(eq(organizations.id, party.orgId));
   if (!org) throw new AppError(404, "not_found", "no such company");
+  // white-label (Javad 2026-12-26): a supplier's file loses its hidden author/company details on the way in, and
+  // anything we send out (often a supplier's work passed on) is cleaned again before the customer can open it
+  const clean = direction === "out" || !!party.partnerId;
+  const bytes = clean ? (await cleanFile(file.bytes, file.name)).bytes : file.bytes;
+  file = { ...file, bytes };
   const key = await putFile(file.bytes);
   return db.transaction(async (tx) => {
     const [row] = await tx
