@@ -572,7 +572,7 @@ export async function sendQueued(db: Db, mailer: Mailer, limit = 20, now = new D
   const due = await db.select().from(notifications).where(and(eq(notifications.status, "queued"), lt(notifications.attempts, 5))).orderBy(asc(notifications.createdAt)).limit(limit);
   for (const n of due) {
     try {
-      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined });
+      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined, locale: n.locale });
       await db.update(notifications).set({ status: "sent", sentAt: now, attempts: n.attempts + 1, error: null }).where(eq(notifications.id, n.id));
     } catch (err) {
       const failed = n.attempts + 1 >= 5;

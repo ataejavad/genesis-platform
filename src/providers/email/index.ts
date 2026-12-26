@@ -6,7 +6,7 @@ import { brevoMailer } from "./brevo";
  * Email, provider-agnostic. EMAIL_PROVIDER = brevo | outbox | mock (auto: brevo when its keys are set).
  * "outbox" means no mailer: approved emails wait in Cockpit › Outbox. A new company = one adapter file + one case.
  */
-export type Mail = { to: string; subject: string; text: string; unsubscribeUrl?: string; /** replies go here (e.g. a client's own mailbox when we send on its behalf) */ replyTo?: string; /** sender name shown instead of ours */ fromName?: string };
+export type Mail = { to: string; subject: string; text: string; unsubscribeUrl?: string; /** replies go here (e.g. a client's own mailbox when we send on its behalf) */ replyTo?: string; /** sender name shown instead of ours */ fromName?: string; /** HTML version next to the text (src/server/email-layout.ts fills it) */ html?: string; /** reader's language (right-to-left frame for Persian) */ locale?: string; /** "plain" = text only, looks like a person's own email */ layout?: "branded" | "plain" };
 export type Mailer = { provider: string; send: (m: Mail) => Promise<string> };
 
 /** Records every mail instead of sending it (tests, demos). */
