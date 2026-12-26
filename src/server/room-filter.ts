@@ -48,6 +48,24 @@ function hideNames(text: string, names: string[], label: string) {
   return out;
 }
 
+// legal forms and everyday words that are part of many company names: never hidden on their own
+const COMMON = new Set("gmbh srl spa snc sas sapa srls ltd limited inc llc plc corp company group holding studio digital solutions solution services service consulting agency labs lab tech systems system partners partner team italia italy germany deutschland automazioni automation software web media design marketing".split(" "));
+
+/**
+ * A name plus its distinctive words (surname, brand word), so "Anna Neri" also hides "Neri" in "Neri Automazioni"
+ * (sim test 2026-12-26: a supplier's business name passed to the customer in a white-label project room).
+ */
+export function nameParts(...names: (string | null | undefined)[]) {
+  const out = new Set<string>();
+  for (const n of names) {
+    const v = n?.trim();
+    if (!v) continue;
+    out.add(v);
+    for (const w of v.split(/[\s,.()&/+-]+/)) if (w.length >= 4 && !COMMON.has(w.toLowerCase())) out.add(w);
+  }
+  return [...out];
+}
+
 export type FilterResult = { shown: string; risk: Risk[]; hold: boolean };
 
 /**
