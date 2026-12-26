@@ -6,13 +6,14 @@ import { orderLoopCopy } from "@/config/order-loop-copy";
 import type { customerLoop } from "@/server/order-loop";
 import { decide } from "./actions";
 import { askUpdate, moreTime, rate } from "./order-actions";
+import { CancelBox, type CancelWire } from "./CancelBox";
 
 /*
  * One card per order (order loop 2026-12-26, pattern of Fiverr's order page): the status, a line of steps, the next
  * step with its date, and only the buttons that fit this moment.
  */
 type Order = Awaited<ReturnType<typeof customerLoop>>[number];
-type Wire = Omit<Order, "startedAt" | "dueAt" | "closedAt" | "review"> & { startedAt: string; dueAt: string; closedAt: string | null; review: (Omit<NonNullable<Order["review"]>, "autoOn"> & { autoOn: string | null }) | null };
+type Wire = Omit<Order, "startedAt" | "dueAt" | "closedAt" | "review"> & { startedAt: string; dueAt: string; closedAt: string | null; review: (Omit<NonNullable<Order["review"]>, "autoOn"> & { autoOn: string | null }) | null; cancel?: CancelWire | null };
 
 const ORDER = ["paid", "needs_input", "team", "in_progress", "in_review", "completed"] as const;
 const POS: Record<string, number> = { paid: 0, needs_input: 1, team: 2, in_progress: 3, in_review: 4, in_revision: 3, completed: 5, monthly: 6 };
@@ -121,6 +122,7 @@ function OrderCard({ o, lang }: { o: Wire; lang: string }) {
       )}
       {(o.stage === "completed" || o.stage === "monthly") && rated && <p className="small muted" style={{ margin: 0 }}>{t.rated}</p>}
       {msg && <p className="small" role="status" style={{ margin: 0 }}>{msg}</p>}
+      {o.cancel && <CancelBox target="project" id={o.id} c={o.cancel} lang={lang} />}
     </article>
   );
 }

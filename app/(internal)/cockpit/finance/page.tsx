@@ -4,7 +4,8 @@ import { getCompany, listInvoices, payoutBatch } from "@/server/finance";
 import { duePayouts } from "@/server/partners";
 import { paymentBoard } from "@/server/payments";
 import { PageHead } from "@/ui/Shell";
-import { BatchPaid, CompanyForm, InvoiceActions, OnlinePayForm } from "./Forms";
+import { BatchPaid, CompanyForm, InvoiceActions, OnlinePayForm, RefundSent } from "./Forms";
+import { refundsDue } from "@/server/order-cancel";
 
 const eur = (n: number) => `€${n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "–");
@@ -14,7 +15,7 @@ const BADGE: Record<string, string> = { requested: "warn", paid: "", issued: "ok
 export default async function Finance() {
   const db = getDb();
   const now = new Date();
-  const [{ rows, kpi }, co, due, batch, online] = await Promise.all([listInvoices(db, now), getCompany(db), duePayouts(db), payoutBatch(db, now), paymentBoard(db)]);
+  const [{ rows, kpi }, co, due, batch, online, refunds] = await Promise.all([listInvoices(db, now), getCompany(db), duePayouts(db), payoutBatch(db, now), paymentBoard(db), refundsDue(db)]);
   return (
     <main>
       <PageHead title="Finance" crumbs="Cockpit › Money & legal" sub="Deposit before work, each accepted milestone, then the monthly fee. Small amounts are paid online (marked paid by themselves); larger ones by bank transfer with a QR code, which you mark paid when the money is in the bank. Reminders go by date." actions={<Link className="btn" href="/cockpit/outbox">Outbox</Link>} />
@@ -25,6 +26,13 @@ export default async function Finance() {
         <div className="card"><div className="muted small">Paid, waiting for legal number</div><b style={{ fontSize: 24 }}>{kpi.waitingRegistration}</b></div>
       </section>
       {!co?.registered && <div className="callout small" style={{ marginBottom: 18 }}>Business not registered yet: payment requests work, legal invoice numbers wait. After registration, tick “registered” below; then pick an SdI e-invoice provider (adapter, no code change in the flow).</div>}
+      {refunds.length > 0 && (
+        <div className="card" style={{ marginBottom: 18 }}>
+          <h3>Refunds to send</h3>
+          <p className="muted small">The customer cancelled. Send the amount back by bank transfer within 5 working days (we promised it), then press “Refund sent”. Once the business is registered, an issued invoice also needs a credit note.</p>
+          <div className="list">{refunds.map((r) => <div className="item small" key={r.id}><span className={`badge ${r.status === "failed" ? "warn" : ""}`}>{r.status === "failed" ? "online refund failed" : "bank transfer"}</span><div className="grow">{eur(r.refundEur ?? 0)} · {r.title}<div className="muted ltr">{r.reference}{r.cancelledAt ? ` · cancelled ${day(r.cancelledAt)}` : ""}</div></div><RefundSent id={r.id} /></div>)}</div>
+        </div>
+      )}
       <div className="card table-wrap" style={{ marginBottom: 18 }}>
         <h3>Payment requests and invoices</h3>
         <table className="table"><thead><tr><th>Customer</th><th>What</th><th>Total</th><th>VAT</th><th>Reference</th><th>Due</th><th>Reminders</th><th>Status</th><th /></tr></thead>

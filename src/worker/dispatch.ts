@@ -131,6 +131,23 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const p = event.payload as { company?: string | null; code?: string; title?: string };
     await sendAlert(deps.adminChat, [`⏰ ${p.company ?? "?"} asked for an update on ${p.code} "${String(p.title ?? "").slice(0, 100)}" a working day ago and the team has not written. Write to them or nudge the supplier`], "/cockpit/projects");
   }
+  // order loop B (2026-12-26): money going back and orders that need a person
+  if (deps.adminChat && event.type === "order.deposit_stalled" && !event.payload.demo) {
+    const p = event.payload as { company?: string | null; totalEur?: number };
+    await sendAlert(deps.adminChat, [`💶 ${p.company ?? "A customer"} signed the contract 14 days ago and has not paid the deposit (€${p.totalEur ?? "?"}). Call them, or close the order in Cockpit › Projects`], "/cockpit/projects");
+  }
+  if (deps.adminChat && event.type === "order.cancel_requested" && !event.payload.demo) {
+    const p = event.payload as { company?: string | null; code?: string; reason?: string; note?: string | null; late?: boolean; paidEur?: number };
+    await sendAlert(deps.adminChat, [`🛑 ${p.company ?? "?"} asks to cancel ${p.code}${p.late ? " (we are late)" : ""}: ${p.reason}${p.note ? `, "${String(p.note).slice(0, 200)}"` : ""}. Paid €${p.paidEur ?? 0}. Answer within 1 working day: stop with a refund, or keep going`], "/cockpit/projects");
+  }
+  if (deps.adminChat && event.type === "project.cancelled" && !event.payload.demo && Number(event.payload.bankEur) > 0) {
+    const p = event.payload as { company?: string | null; code?: string; bankEur?: number };
+    await sendAlert(deps.adminChat, [`↩️ ${p.company ?? "?"} cancelled ${p.code}. Send €${p.bankEur} back by bank transfer within 5 working days, then press "Refund sent" in Cockpit › Finance`], "/cockpit/finance");
+  }
+  if (deps.adminChat && event.type === "invoice.refund_failed") {
+    const p = event.payload as { amountEur?: number; reason?: string | null };
+    await sendAlert(deps.adminChat, [`⚠️ The online refund of €${p.amountEur ?? "?"} failed (${p.reason ?? "no reason"}). Send it by bank transfer, then press "Refund sent" in Cockpit › Finance`], "/cockpit/finance");
+  }
   if (deps.adminChat && event.type === "project.rated" && !event.payload.demo && Number(event.payload.rating) <= 3) {
     const p = event.payload as { company?: string | null; code?: string; rating?: number; note?: string | null };
     await sendAlert(deps.adminChat, [`⭐ ${p.rating}/5 from ${p.company ?? "?"} for ${p.code}${p.note ? `: ${String(p.note).slice(0, 200)}` : ""}. Call them within 1 working day`], "/cockpit/projects");

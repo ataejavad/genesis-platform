@@ -85,6 +85,12 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [r] = await db.select({ n: count(milestones.rating), avg: sql<number | null>`avg(${milestones.rating})::float` }).from(milestones).where(gte(milestones.acceptedAt, month));
     return r.n ? `${Math.round((r.avg ?? 0) * 10) / 10}/5 from ${r.n} this month` : "no ratings this month";
   },
+  // order loop B (2026-12-26): orders closed for no signature/payment, and money still to send back
+  ordersExpired: async ({ db, month }) => `${await n(db.select({ n: count() }).from(events).where(and(eq(events.type, "order.expired"), gte(events.createdAt, month))))} orders closed this month without signature or payment`,
+  refundsOpen: async ({ db }) => {
+    const [r] = await db.select({ n: count(), eur: sum(invoices.refundEur) }).from(invoices).where(inArray(invoices.refundStatus, ["due", "failed"]));
+    return r.n ? `${r.n} refunds to send (€${Number(r.eur ?? 0)})` : "no refunds waiting";
+  },
   // order loop (2026-12-26): projects rated this month and their average (customers' 1-5 at the end)
   projectRatings: async ({ db, month }) => {
     const [r] = await db.select({ n: count(), avg: sql<number | null>`round(avg(${projects.rating})::numeric, 1)` }).from(projects).where(gte(projects.ratedAt, month));

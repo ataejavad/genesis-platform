@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { cancelInvoice, issuePaid, markBatchPaid, markInvoicePaid, saveCompany } from "@/server/finance";
 import { setLivePayments, setOnlineLimit } from "@/server/payments";
+import { markRefunded } from "@/server/order-cancel";
 
 // Cockpit finance actions (step 8). Money arrives in the bank; Javad marks it here (bank import later).
 export type Result = { ok: boolean; message: string } | null;
@@ -56,4 +57,9 @@ export async function onlinePay(_: Result, f: FormData): Promise<Result> {
     await setLivePayments(getDb(), a, live);
     return `Saved: online up to €${Number(str(f, "maxEur"))}, ${live ? "live keys allowed (real money)" : "test keys only"}.`;
   });
+}
+
+// order loop B (2026-12-26): Javad sent the bank transfer back
+export async function refunded(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => (await markRefunded(getDb(), a, str(f, "invoice")), "Refund marked as sent."));
 }

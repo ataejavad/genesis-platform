@@ -1099,6 +1099,11 @@ export const projects = pgTable(
     ratingNote: text("rating_note"),
     reviewPublic: boolean("review_public").notNull().default(false),
     ratedAt: timestamp("rated_at", { withTimezone: true }),
+    // cancelled by the customer (24 hours after paying, nothing delivered) or by Javad on a late-delivery request
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelReason: text("cancel_reason"),
+    // the customer asked to cancel after work started or because we are late: Javad answers within a working day
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
   },
@@ -1350,6 +1355,11 @@ export const invoices = pgTable(
     payRef: text("pay_ref"),
     // last automatic charge of a saved card that failed (the customer gets a pay link; dunning continues)
     chargeFailedAt: timestamp("charge_failed_at", { withTimezone: true }),
+    // money back after a cancellation (order loop B, 2026-12-26): due (Javad sends a bank transfer) → pending → succeeded | failed
+    refundStatus: text("refund_status"),
+    refundEur: numeric("refund_eur", { precision: 12, scale: 2, mode: "number" }),
+    refundRef: text("refund_ref"),
+    refundedAt: timestamp("refunded_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("invoices_org_idx").on(t.orgId, t.status), uniqueIndex("invoices_sub_period_idx").on(t.subscriptionId, t.period), uniqueIndex("invoices_milestone_idx").on(t.milestoneId)],

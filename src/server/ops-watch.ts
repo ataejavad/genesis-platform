@@ -1,3 +1,4 @@
+import { cancelRequests, refundsDue } from "./order-cancel";
 import { choicesWithoutOrder, quietMissions, staleHeld } from "./rooms";
 import { sourcingStuck } from "./sourcing";
 import { unseenInbound } from "./workspace";
@@ -47,6 +48,8 @@ export const WATCH = {
   inputHours: 24, // a customer file waiting for our check blocks the partners
   workspaceFileHours: 24, // a file sent into the chat workspace is opened and answered within a working day
   contractHours: 72, // a contract sent and not signed: nothing starts until it is (call them)
+  cancelRequestHours: 24, // a customer asked to cancel: Javad answers within a working day
+  refundHours: 72, // a bank refund promised within 5 working days
   payoutLeadHours: 24, // payout due tomorrow or overdue
   documentDays: 14, // partner document expires soon
   repeatHours: 24, // the same item is flagged at most once a day
@@ -165,6 +168,16 @@ export async function opsWatch(db: Db, now = new Date()) {
 
   const files = await db.select({ id: projectInputs.id, label: projectInputs.label, at: projectInputs.createdAt }).from(projectInputs).where(and(eq(projectInputs.status, "check"), lt(projectInputs.createdAt, before(WATCH.inputHours)), realOrg(projectInputs.orgId), realProject(projectInputs.projectId)));
   for (const f of files) items.push({ key: `input:${f.id}`, kind: "input", text: `Customer file "${f.label}" waits for your check ${age(now, f.at)}h and partners are blocked. To do: check it in Cockpit › Projects`, link: "/cockpit/projects" });
+
+  // order loop B (2026-12-26): cancel requests to answer and money to send back
+  for (const p of await cancelRequests(db)) {
+    if (!p.cancelRequestedAt || p.cancelRequestedAt > before(WATCH.cancelRequestHours)) continue;
+    items.push({ key: `cancel:${p.id}`, kind: "approval", text: `The customer asked to cancel ${p.code} "${p.title}" ${age(now, p.cancelRequestedAt)}h ago. To do: stop it with a refund, or answer and keep going, in Cockpit › Projects`, link: `/cockpit/projects/${p.id}` });
+  }
+  for (const r of await refundsDue(db)) {
+    if (r.cancelledAt && r.cancelledAt > before(WATCH.refundHours)) continue;
+    items.push({ key: `refund:${r.id}`, kind: "money", text: `Refund of €${r.refundEur} for "${r.title}" (${r.reference}) is not sent yet${r.status === "failed" ? " (the online refund failed)" : ""}. To do: send the bank transfer, then press "Refund sent" in Cockpit › Finance`, link: "/cockpit/finance" });
+  }
 
   // 5. Customers we wait on (milestones have their own daily reminder in deliveryWatch).
   const waiting = await db.select({ id: customerApprovals.id, title: customerApprovals.title, at: customerApprovals.createdAt }).from(customerApprovals).where(and(eq(customerApprovals.status, "pending"), isNull(customerApprovals.milestoneId), lt(customerApprovals.createdAt, before(WATCH.approvalHours)), realOrg(customerApprovals.orgId)));
