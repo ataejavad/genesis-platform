@@ -12,6 +12,7 @@ import { offerJob } from "@/server/partners";
 import { afterDelivery } from "@/server/projects";
 import { checkOrderVat } from "@/server/vies";
 import { autoContract } from "@/server/contracts";
+import { wipeProject } from "@/server/vault";
 import { pushBrainUpdate } from "@/server/brain";
 import { openProjectRoom, roomEvent } from "@/server/rooms";
 import { type AdminChat, sendAlert, sendApprovalRequest } from "@/server/admin-chat";
@@ -220,6 +221,14 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
             ? `⏳ ${p.code} ${p.title} (${p.company}) waits for the customer's OK for ${p.waitingHours}h`
             : `📝 Change request ${p.decision}`;
     await sendAlert(deps.adminChat, [line], "/cockpit/projects");
+  }
+  // Secure access: a closed or cancelled project wipes every login/key the customer gave for it (vault.ts)
+  // Secure access (vault.ts): logins are wiped when the project ends ("project.cancelled" arrives with the order-states work).
+  if (event.type === "project.closed" || (event.type as string) === "project.cancelled") await wipeProject(db, event.subjectId!, event.type === "project.closed" ? "project_closed" : "project_cancelled");
+  // The customer removed a login mid-project: the supplier's work may stop, so Javad hears it (never the secret itself).
+  if (deps.adminChat && event.type === "vault.access_revoked" && (event.payload as { reason?: string }).reason === "customer") {
+    const p = event.payload as { system?: string; label?: string; projectId?: string };
+    await sendAlert(deps.adminChat, [`🔒 The customer removed the access to ${p.system} (${p.label}); the project asks for it again. Tell the delivery team`], p.projectId ? `/cockpit/projects/${p.projectId}` : "/cockpit/projects");
   }
   // Aftercare: work waiting 3 days on the customer's material, and a 30-day answer below "good", reach Javad at once.
   if (deps.adminChat && event.type === "project.inputs_waiting") {

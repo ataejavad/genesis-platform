@@ -393,6 +393,13 @@
       "when": 1798299472345,
       "tag": "0055_order-loop",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798300642751,
+      "tag": "0056_project-vault",
+      "breakpoints": true
     }
   ]
 }

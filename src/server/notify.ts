@@ -164,6 +164,13 @@ export async function notifyEvent(db: Db, e: Event) {
       }
       return;
     }
+    case "vault.access_revoked": {
+      // the project ended: the access is wiped; the customer changes that password (removed by the customer: no email)
+      if (p.reason === "customer") return;
+      const [pr] = await db.select({ title: projects.title }).from(projects).where(eq(projects.id, String(p.projectId)));
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "accessRevoked", { title: pr?.title ?? "", system: String(p.system ?? "") }, e.id);
+      return;
+    }
     case "satisfaction.asked": {
       const [sp] = await db.select({ title: servicePackages.title, titles: servicePackages.titles }).from(servicePackages).where(eq(servicePackages.slug, String(p.product ?? "")));
       const base = `${appUrl()}/feedback/${id}?t=${satisfactionToken(id!)}`;
