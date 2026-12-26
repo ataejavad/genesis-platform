@@ -305,6 +305,13 @@ export async function notifyEvent(db: Db, e: Event) {
       }
       return;
     }
+    // Marketplace (2026-12-25): the company's agent found listings or tenders that fit its mission
+    case "market.agent_found": {
+      if (p.demo) return;
+      const people = p.orgId ? await customerPeople(db, String(p.orgId)) : p.partnerId ? [await partnerPerson(db, String(p.partnerId))].filter((r) => r !== null) : [];
+      for (const r of people) await queue(db, r, "marketAgentFound", { n: Number(p.found ?? 0), agent: String(p.name ?? ""), link: `${appUrl()}/${r.audience === "partner" ? "partner" : "portal"}/agent` }, e.id);
+      return;
+    }
     case "exchange.post_expiring": {
       for (const r of await postPeople(db, id!)) await queue(db, r, "exchangeExpiring", { title: String(p.title ?? ""), link: `${appUrl()}/${r.audience === "partner" ? "partner" : "portal"}/matches` }, e.id);
       return;

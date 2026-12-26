@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { marketplaceBoard } from "@/server/marketplace";
 import { askBoard } from "@/server/persona-public";
+import { marketBoard } from "@/server/market";
 import { PageHead } from "@/ui/Shell";
 import { decide, forwarded } from "./actions";
 
@@ -11,7 +12,7 @@ const text = (r: Record<string, string>[]) => r.map((o) => Object.values(o)[0]).
 // Persona Marketplace (Javad 2026-12-11): listings wait for your OK before they are public; requests are passed on by hand
 // for now (promise: within one working day; ops-watch flags them after 24 h).
 export default async function MarketplaceCockpit() {
-  const [b, asked] = await Promise.all([marketplaceBoard(getDb()), askBoard(getDb())]);
+  const [b, asked, m] = await Promise.all([marketplaceBoard(getDb()), askBoard(getDb()), marketBoard(getDb())]);
   return (
     <>
       <PageHead title="Persona Marketplace" crumbs="Cockpit › Growth" sub="Companies list their Persona on /persona/marketplace. A listing goes public only after you press Publish. Requests from visitors and AI assistants (MCP) are passed on to the listed company: email them the request, then mark it passed on." />
@@ -20,6 +21,23 @@ export default async function MarketplaceCockpit() {
         <div className="card stat"><div className="label">Waiting for you</div><div className="value">{b.pending}</div><div className="muted small">promise: checked in 2 working days</div></div>
         <div className="card stat"><div className="label">Open requests</div><div className="value">{b.open}</div><div className="muted small">promise: passed on in 1 working day</div></div>
         <div className="card stat"><div className="label">Requests (last 100)</div><div className="value">{b.requests.length}</div></div>
+      </section>
+      <section className="card" style={{ marginBottom: 18 }}>
+        <b>Marketplace: demand, supply, agents</b>
+        <p className="muted small">Posts companies chose to show (no names in public), EU public tenders (daily, TED) and the agents companies switched on. &quot;Interested&quot; opens the same double opt-in match as Supply &amp; demand; matches waiting 72 h show in Needs you.</p>
+        <div className="grid g4" style={{ margin: "10px 0" }}>
+          <div className="card stat"><div className="label">Open demand</div><div className="value">{m.counts.demand}</div><div className="muted small">+ {m.counts.tenders} public tenders</div></div>
+          <div className="card stat"><div className="label">Open supply</div><div className="value">{m.counts.supply}</div></div>
+          <div className="card stat"><div className="label">Agents (all)</div><div className="value">{m.agents.length}</div><div className="muted small">{m.counts.agents} public · {m.hits} results found</div></div>
+          <div className="card stat"><div className="label">&quot;Interested&quot; (30 days)</div><div className="value">{m.interest30d}</div></div>
+        </div>
+        {m.agents.length ? (
+          <table className="small" style={{ width: "100%" }}>
+            <thead><tr><th align="left">Company</th><th align="left">Agent</th><th align="left">Mission</th><th align="left">May</th><th align="left">Status</th><th align="left">Last run</th></tr></thead>
+            <tbody>{m.agents.map(({ a, org, partner }) => <tr key={a.id}><td>{org ?? partner ?? "?"}{a.demo ? " (demo)" : ""}</td><td>{a.kind === "outside" ? "outside (key)" : "ours"} · {a.name}{a.public ? " · public" : ""}</td><td>{a.mission}: {a.brief.slice(0, 80)}</td><td>{a.authority}</td><td>{a.status}</td><td>{a.lastRunAt?.toISOString().slice(0, 16).replace("T", " ") ?? "—"}</td></tr>)}</tbody>
+          </table>
+        ) : <p className="muted small">No agents yet.</p>}
+        {m.tenders.length > 0 && <p className="muted small" style={{ marginTop: 8 }}>Latest tenders: {m.tenders.slice(0, 5).map((t) => `${t.country} · ${t.title.slice(0, 60)}`).join(" | ")}</p>}
       </section>
       <section className="card" style={{ marginBottom: 18 }}>
         <b>Listings</b>

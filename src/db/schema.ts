@@ -265,6 +265,8 @@ export const apiKeys = pgTable("api_keys", {
   marketId: uuid("market_id").references(() => markets.id),
   // a customer's or partner's own key (Persona › Operations › Connections): works only on that company's Persona
   orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+  // a supplier's own key (its outside agent in the marketplace)
+  partnerId: uuid("partner_id"),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -2831,6 +2833,8 @@ export const exchangePosts = pgTable(
     missionId: uuid("mission_id").references(() => missions.id, { onDelete: "set null" }),
     // site | portal | partner
     source: text("source").notNull(),
+    // shown in the public marketplace without the company's name (the company's choice on the card; Javad 2026-12-25)
+    listed: boolean("listed").notNull().default(false),
     demo: boolean("demo").notNull().default(false),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     remindedAt: timestamp("reminded_at", { withTimezone: true }),
@@ -2861,6 +2865,84 @@ export const exchangeIntros = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("exchange_intros_pair_idx").on(t.needId, t.offerId), index("exchange_intros_status_idx").on(t.status)],
+);
+
+/* ───────────── Marketplace: demand, supply, companies, agents (Javad 2026-12-25) ───────────── */
+
+// A public tender (EU TED today) shown in the marketplace's Demand list as real demand, always with its source link.
+export const marketTenders = pgTable(
+  "market_tenders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // ted | … (provider kind `tenders`)
+    source: text("source").notNull(),
+    // the notice number at the source (unique per source)
+    ref: text("ref").notNull(),
+    title: text("title").notNull(),
+    buyer: text("buyer").notNull(),
+    country: text("country").notNull(),
+    // the exchange area whose words found it
+    area: text("area").references(() => exchangeAreas.slug, { onDelete: "set null" }),
+    url: text("url").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    deadline: timestamp("deadline", { withTimezone: true }),
+    // open → expired (deadline passed, or 60 days after publication without one)
+    status: text("status").notNull().default("open"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("market_tenders_ref_idx").on(t.source, t.ref), index("market_tenders_status_idx").on(t.status, t.country)],
+);
+
+// An agent of a company: either ours, running here for the company (kind own: a mission, limits and how far it may go),
+// or the company's own outside agent connected with a key (kind outside). Prices, commitments and contracts never.
+export const marketAgents = pgTable(
+  "market_agents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "cascade" }),
+    // own | outside
+    kind: text("kind").notNull().default("own"),
+    name: text("name").notNull(),
+    // find (looks at Supply for something the company needs) | sell (looks at Demand and tenders for the company's offer)
+    mission: text("mission").notNull(),
+    brief: text("brief").notNull(),
+    area: text("area").references(() => exchangeAreas.slug, { onDelete: "set null" }),
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    // the company's own limit in its words ("up to €2 per piece"); shown to the company, never sent as an offer
+    budget: text("budget"),
+    until: timestamp("until", { withTimezone: true }),
+    // notify (tells the company) | interest (also says "interested" for the company, capped per day; never a price)
+    authority: text("authority").notNull().default("notify"),
+    // shown in the marketplace's Agents list, without the company's name
+    public: boolean("public").notNull().default(false),
+    // active | paused | ended
+    status: text("status").notNull().default("active"),
+    apiKeyId: uuid("api_key_id").references(() => apiKeys.id, { onDelete: "set null" }),
+    demo: boolean("demo").notNull().default(false),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("market_agents_org_idx").on(t.orgId), index("market_agents_partner_idx").on(t.partnerId), index("market_agents_status_idx").on(t.status, t.kind)],
+);
+
+// What an agent found: a post of the other side or a tender, with its reasons; the company keeps or drops it.
+export const marketAgentHits = pgTable(
+  "market_agent_hits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agentId: uuid("agent_id").notNull().references(() => marketAgents.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").references(() => exchangePosts.id, { onDelete: "cascade" }),
+    tenderId: uuid("tender_id").references(() => marketTenders.id, { onDelete: "cascade" }),
+    fit: integer("fit").notNull(),
+    why: jsonb("why").$type<string[]>().notNull().default([]),
+    // new → interested (a match was opened with the company's yes) | dropped
+    status: text("status").notNull().default("new"),
+    introId: uuid("intro_id").references(() => exchangeIntros.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("market_agent_hits_post_idx").on(t.agentId, t.postId), uniqueIndex("market_agent_hits_tender_idx").on(t.agentId, t.tenderId), index("market_agent_hits_status_idx").on(t.agentId, t.status)],
 );
 
 /* ───────────── Buyer finder: outside buyers for a company on the platform (Javad 2026-12-25) ───────────── */

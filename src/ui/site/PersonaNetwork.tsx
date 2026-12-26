@@ -25,7 +25,7 @@ export function PersonaNetwork({ locale }: { locale: string }) {
             <p className="lp-net-status">{c.status}</p>
             <div className="ctas" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               <Link className="lp-btn or" href={mk}>{marketplaceCopy(locale).see} →</Link>
-              <Link className="lp-btn ghost" href={`${mk}#list`}>{c.list}</Link>
+              <Link className="lp-btn ghost" href={`${mk}?tab=companies#list`}>{c.list}</Link>
             </div>
             <p className="lp-net-trust"><Link className="lp-link" href="/portal/company" style={{ color: "inherit" }}>{c.customer}</Link></p>
             <p className="lp-net-trust">🔒 {c.trust}</p>

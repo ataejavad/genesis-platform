@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "inbound_email";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "inbound_email" | "tenders";
 
 export type ProviderOption = {
   id: string;
@@ -187,6 +187,17 @@ export const KINDS: KindDef[] = [
       { id: "rss", label: "Public RSS feeds (Product Hunt, Show HN, TechCrunch, EU-Startups, Hugging Face, The Verge AI; RADAR_FEEDS overrides)", keys: [], state: "ready", note: "Free, no key. Only titles, links and short descriptions are read; what we publish is our own analysis with a source link." },
       { id: "producthunt", label: "Product Hunt API (categories, votes)", keys: ["PRODUCT_HUNT_TOKEN"], state: "planned" },
       { id: "mock", label: "Mock (tests)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "tenders",
+    label: "Public tenders",
+    why: "marketplace: open public tenders shown as real demand, with their official page",
+    env: "TENDERS_PROVIDER",
+    options: [
+      { id: "ted", label: "EU public tenders (TED)", keys: [], state: "ready", note: "Free, no key, reuse allowed. Title, buyer, deadline and the official link only." },
+      { id: "anac", label: "Italian tenders (ANAC open data)", keys: [], state: "planned" },
+      { id: "none", label: "Off: no tenders in the marketplace", keys: [], state: "ready", fallback: true },
     ],
   },
   {
