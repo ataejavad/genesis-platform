@@ -284,7 +284,7 @@ const ALL: Record<string, T> = { it, en, de, fa };
 export const CODE_WHAT: Record<string, { sign: string; clauses: string }> = {
   it: { sign: "firmare il contratto", clauses: "approvare le clausole specifiche" },
   en: { sign: "sign the contract", clauses: "approve the specific clauses" },
-  de: { sign: "den Vertrag zu unterschreiben", clauses: "die besonderen Klauseln zu bestätigen" },
+  de: { sign: "die Unterschrift des Vertrags", clauses: "die Bestätigung der besonderen Klauseln" },
   fa: { sign: "امضای قرارداد", clauses: "تأیید بندهای ویژه" },
 };
 

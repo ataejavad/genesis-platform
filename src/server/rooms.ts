@@ -9,7 +9,7 @@ import { customerCode as codeFor } from "./delivery-rules";
 import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { realOrg } from "./demo";
-import { filterMessage, overLimit, type Risk } from "./room-filter";
+import { filterMessage, nameParts, overLimit, type Risk } from "./room-filter";
 import { getFile, putFile } from "./files";
 import { ensureTranslations, roomAi, tKey, translateFile } from "./room-translate";
 import { activeNdaPartners, badges, ndaState } from "./trust";
@@ -277,11 +277,11 @@ async function hideFor(tx: DbOrTx, room: typeof rooms.$inferSelect, v: Viewer, m
     // a sale room: the company that sells wrote to the buyer under its own name, so its name is not hidden
     if (room.kind === "sale") return [];
     const [org] = await tx.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, room.orgId));
-    return [org?.name ?? "", v.name];
+    return [org?.name ?? "", ...nameParts(v.name)];
   }
   if (v.side === "partner" && me.partnerId) {
     const [p] = await tx.select({ name: partners.name, billing: partners.billingName }).from(partners).where(eq(partners.id, me.partnerId));
-    return [p?.name ?? "", p?.billing ?? "", v.name];
+    return nameParts(p?.name, p?.billing, v.name);
   }
   return [];
 }

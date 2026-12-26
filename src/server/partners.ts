@@ -3,7 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, DbOrTx } from "@/db";
-import { account, apiKeys, deliveries, jobOffers, jobs, memberships, milestones, organizations, partnerDocuments, partnerMessages, partners, partnerServices, payouts, supplyGaps, user } from "@/db/schema";
+import { account, apiKeys, deliveries, jobOffers, jobs, memberships, milestones, orders, organizations, partnerDocuments, partnerMessages, partners, partnerServices, payouts, projects, supplyGaps, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { metric } from "./portal-metrics";
 import { isDemo } from "./demo";
@@ -217,6 +217,17 @@ export async function createJob(db: Db, actor: Actor, input: z.input<typeof jobI
 }
 
 /** Partners the job can go to, best first, each with the score and its reasons. */
+/** Work for a demo customer, project or order (demo logins, QA runs). */
+async function demoWork(db: DbOrTx, job: typeof jobs.$inferSelect) {
+  if (job.customerOrgId) {
+    const [o] = await db.select({ demo: organizations.demo }).from(organizations).where(eq(organizations.id, job.customerOrgId));
+    if (o?.demo) return true;
+  }
+  if (!job.projectId) return false;
+  const [p] = await db.select({ org: organizations.demo, order: orders.demo }).from(projects).leftJoin(organizations, eq(organizations.id, projects.orgId)).leftJoin(orders, eq(orders.id, projects.orderId)).where(eq(projects.id, job.projectId));
+  return !!(p?.org || p?.order);
+}
+
 export async function matchesFor(db: DbOrTx, jobId: string) {
   const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
   if (!job) throw notFound("job");
@@ -224,9 +235,12 @@ export async function matchesFor(db: DbOrTx, jobId: string) {
   // whoever made the work never checks it
   const maker = job.reviewsDeliveryId ? (await db.select({ p: deliveries.partnerId }).from(deliveries).where(eq(deliveries.id, job.reviewsDeliveryId)))[0]?.p : null;
   const signed = await signedPartners(db);
+  // a demo partner (demo logins, QA runs) never gets real customers' work, only demo work (sim test 2026-12-26)
+  const real = !(await demoWork(db, job));
   const out = [];
   for (const p of active) {
     if (p.id === maker || !signed.has(p.id)) continue;
+    if (p.demo && real) continue;
     const [load] = await db.select({ n: sql<number>`count(*)::int` }).from(jobs).where(and(eq(jobs.partnerId, p.id), inArray(jobs.status, ["assigned", "delivered"])));
     const [dpa] = await db.select({ n: sql<number>`count(*)::int` }).from(partnerDocuments).where(and(eq(partnerDocuments.partnerId, p.id), eq(partnerDocuments.kind, "dpa"), eq(partnerDocuments.status, "ok")));
     const m = match(job, { skills: p.skills, languages: p.languages, country: p.country, capacity: p.capacity, active: load.n, stats: await statsFor(db, p.id), dpaSigned: dpa.n > 0 });
