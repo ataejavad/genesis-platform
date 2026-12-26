@@ -1,13 +1,19 @@
 "use client";
 
 import { useActionState } from "react";
+import { LOCALES } from "@/config/locales";
 import { type Result, saveChatModel, sendAsksNow, setupInboundEmail, testAdminChat, testCompanySearch, testEmail, testPeopleSearch } from "./actions";
 
-function TestButton({ label, run, input }: { label: string; run: (prev: Result, form: FormData) => Promise<Result>; input?: { name: string; placeholder: string } }) {
+function TestButton({ label, run, input, langs }: { label: string; run: (prev: Result, form: FormData) => Promise<Result>; input?: { name: string; placeholder: string }; langs?: boolean }) {
   const [state, action, pending] = useActionState<Result, FormData>(run, null);
   return (
     <form action={action} className="row" style={{ gap: 6 }}>
       {input && <input name={input.name} placeholder={input.placeholder} className="ltr" style={{ maxWidth: 240 }} />}
+      {langs && (
+        <select name="lang" defaultValue="en" aria-label="Language">
+          {Object.values(LOCALES).map((l) => <option key={l.lang} value={l.lang}>{l.label}</option>)}
+        </select>
+      )}
       <button className="btn sm" disabled={pending}>{pending ? "Working…" : label}</button>
       {state && <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span>}
     </form>
@@ -20,7 +26,7 @@ export function TestConnections() {
       <h3>Test a connection</h3>
       <p className="muted small">After adding keys and redeploying: one real message or search each (searches save nothing). The phone test also connects the approve/reject buttons; with only the bot token set, it shows your chat id after you write to the bot.</p>
       <div className="stack" style={{ gap: 8 }}>
-        <TestButton label="Send test email to me" run={testEmail} />
+        <TestButton label="Send sample email" run={testEmail} input={{ name: "to", placeholder: "to (empty = me)" }} langs />
         <TestButton label="Send test phone message (Telegram)" run={testAdminChat} />
         <TestButton label="Turn on replies by email (after the MX records)" run={setupInboundEmail} />
         <TestButton label="Find 5 companies (lead search, ~€0.02)" run={testCompanySearch} />

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { extraOrigins } from "@/lib/platform";
 import { adminChatFromEnv } from "@/providers/admin-chat";
-import { mailerFromEnv } from "@/providers/email";
+import { mailerFromEnv } from "@/server/mailer";
 import { passwordWasReset, sendResetLink } from "@/server/team-login";
 
 function createAuth() {
