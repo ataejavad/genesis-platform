@@ -155,36 +155,24 @@ export function BuyerPreview({ locale, h, q, brand, contact, where: whereDefault
   );
 }
 
-/** The example monthly report beside the hero, in the two steps of customer finding. */
-export function HeroReport({ h }: { h: HeroCopy }) {
-  const r = h.report;
+/**
+ * Home page section after Persona (Javad 2026-12-26, third version): the first service, customer finding. Its button
+ * opens "find buyers" in the front desk chat at the top of the page (one box only).
+ */
+export function CustomerFinding({ h }: { h: HeroCopy }) {
   return (
-    <div className="lp-bp-report" aria-label={r.title}>
-      <div className="top"><b>{r.title}</b><span className="tag">{r.tag}</span></div>
-      <div className="step">
-        <div className="k">{r.step1}</div>
-        <div className="kpis">{r.kpis.map((k) => <div key={k.l} className="kpi"><b>{k.v}</b><span>{k.l}</span></div>)}</div>
-      </div>
-      <div className="step">
-        <div className="k">{r.step2}</div>
-        {r.meetings.map((m) => <div key={m.when} className="meet"><i>{m.when}</i><span>{m.who}</span></div>)}
-      </div>
-      <p className="fine">{r.note}</p>
-    </div>
-  );
-}
-
-/** Three steps right under the hero. */
-export function HeroSteps({ h }: { h: HeroCopy }) {
-  return (
-    <section className="lp-sec paper lp-bp-steps" id="customer-finding">
-      <div className="lp-wrap">
-        <h2 className="big">{h.stepsTitle}</h2>
-        <div className="grid">
-          {h.steps.map((s) => (
-            <div key={s.n} className="card"><span className="n">{s.n}</span><h3>{s.t}</h3><p>{s.d}</p></div>
-          ))}
+    <section className="lp-sec lp-cf" id="customer-finding">
+      <div className="lp-wrap lp-cf-grid">
+        <div>
+          <span className="lp-eyebrow">{h.kicker}</span>
+          <h2 className="big">{h.title[0]} <em>{h.title[1]}</em></h2>
+          <p className="lede">{h.lead}</p>
+          <a className="lp-btn or" href="#find-buyers">{h.cta} →</a>
+          <ul className="lp-cf-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
+        <ol className="lp-cf-steps">
+          {h.steps.map((s) => <li key={s.n}><span className="n">{s.n}</span><div><b>{s.t}</b><p>{s.d}</p></div></li>)}
+        </ol>
       </div>
     </section>
   );

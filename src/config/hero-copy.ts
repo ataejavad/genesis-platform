@@ -1,15 +1,20 @@
 import { LOCALES, isLocale } from "./locales";
 
 /*
- * Home page first section (Javad 2026-12-26, picked "Customer-finding hero"): the hero sells the first service,
- * two-step customer finding (1. win back the client's own open quotes and quiet customers, 2. new buyers + meetings).
- * The vision stays as one small line above the headline; Persona is explained further down the page.
- * One box: the visitor's website → possible buyers with the reason and source (src/server/buyer-preview.ts).
+ * Customer-finding section on the home page (Javad 2026-12-26, third version): the hero stays Persona, the supply and
+ * demand chat follows it, and then this section sells the first service, two-step customer finding (1. win back the
+ * client's own open quotes and quiet customers, 2. new buyers + meetings). Its box is the free buyer preview:
+ * website → who buys → where → real companies with the reason and source (src/server/buyer-preview.ts).
  * Rules: results wording, no "AI/agent/tokens", no price (not confirmed), no country named in the copy.
  */
 
 export type HeroCopy = {
-  vision: string;
+  /** the first screen: headline beside the one chat box (Javad 2026-12-26, third version) */
+  hero: { kicker: string; title: [string, string]; lead: string };
+  /** the front desk chat: four doors in one box (demand and supply come from exchange-copy) */
+  desk: { hello: string; back: string; buyers: { t: string; d: string }; check: { t: string; d: string }; checkHint: string };
+  /** the customer-finding section's button that opens "find buyers" in the chat */
+  cta: string;
   kicker: string;
   title: [string, string];
   lead: string;
@@ -45,7 +50,6 @@ export type HeroCopy = {
   };
   person: string;
   personCta: string;
-  report: { title: string; tag: string; step1: string; kpis: { v: string; l: string }[]; step2: string; meetings: { when: string; who: string }[]; note: string };
   trust: string[];
   steps: { n: string; t: string; d: string }[];
   stepsTitle: string;
@@ -54,8 +58,10 @@ export type HeroCopy = {
 };
 
 const en: HeroCopy = {
-  vision: "Your company, running on its own. We start with customers.",
-  kicker: "Customer finding for B2B companies",
+  hero: { kicker: "Buyers and suppliers for B2B companies", title: ["Tell us what you need or what you sell.", "We find the other side."], lead: "Suppliers for your needs, buyers for your products and a free check of your company, in one conversation. Real companies, checked by a person." },
+  desk: { hello: "What would you like to do? Pick one, or type it below.", back: "All options", buyers: { t: "Find buyers", d: "Real companies that may buy from you" }, check: { t: "Free company check", d: "Company name or VAT number" }, checkHint: "Enter your company name or VAT number. You see the first findings at once, free." },
+  cta: "Find my buyers",
+  kicker: "Customer finding",
   title: ["Win back the orders you already earned.", "Then meet new buyers."],
   lead: "We follow up your unanswered quotes and quiet customers first. Then we find companies that buy what you sell and book the meetings in your calendar.",
   box: {
@@ -89,15 +95,6 @@ const en: HeroCopy = {
   },
   person: "Prefer a person?",
   personCta: "Talk to our team",
-  report: {
-    title: "Customer finding · first 30 days",
-    tag: "Example",
-    step1: "Step 1 · Orders you already earned",
-    kpis: [{ v: "23", l: "open quotes followed up" }, { v: "4", l: "quotes back in talks" }, { v: "2", l: "quiet customers reordered" }],
-    step2: "Step 2 · New buyers",
-    meetings: [{ when: "Tue 10:00", who: "Meeting · purchasing manager, machine builder" }, { when: "Thu 15:30", who: "Meeting · owner, packaging line maker" }, { when: "Mon 09:00", who: "Meeting · buyer, agricultural equipment" }],
-    note: "Illustration of the monthly report. Companies and figures are an example.",
-  },
   trust: ["You approve every message before it goes out", "A person checks every list", "Data stays in the EU", "One fixed contact in your language"],
   stepsTitle: "How customer finding works",
   steps: [
@@ -109,8 +106,10 @@ const en: HeroCopy = {
 };
 
 const it: HeroCopy = {
-  vision: "La tua azienda, che va avanti da sola. Iniziamo dai clienti.",
-  kicker: "Ricerca clienti per aziende B2B",
+  hero: { kicker: "Acquirenti e fornitori per aziende B2B", title: ["Diteci cosa vi serve o cosa vendete.", "Troviamo noi la controparte."], lead: "Fornitori per le vostre necessità, acquirenti per i vostri prodotti e un check gratuito della vostra azienda, in un'unica conversazione. Aziende reali, verificate da una persona." },
+  desk: { hello: "Cosa volete fare? Sceglietene una, o scrivetelo qui sotto.", back: "Tutte le opzioni", buyers: { t: "Trova acquirenti", d: "Aziende reali che potrebbero comprare da voi" }, check: { t: "Check gratuito dell'azienda", d: "Nome dell'azienda o Partita IVA" }, checkHint: "Inserite il nome dell'azienda o la Partita IVA. Vedete subito i primi risultati, gratis." },
+  cta: "Trova i miei acquirenti",
+  kicker: "Ricerca clienti",
   title: ["Recupera gli ordini che avevi quasi chiuso.", "Poi incontra nuovi acquirenti."],
   lead: "Prima seguiamo i tuoi preventivi senza risposta e i clienti che non ordinano più. Poi troviamo le aziende che comprano quello che vendi e fissiamo gli incontri nella tua agenda.",
   box: {
@@ -144,15 +143,6 @@ const it: HeroCopy = {
   },
   person: "Preferisci una persona?",
   personCta: "Parla con il nostro team",
-  report: {
-    title: "Ricerca clienti · primi 30 giorni",
-    tag: "Esempio",
-    step1: "Fase 1 · Ordini che avevi quasi chiuso",
-    kpis: [{ v: "23", l: "preventivi aperti seguiti" }, { v: "4", l: "preventivi di nuovo in trattativa" }, { v: "2", l: "clienti fermi hanno riordinato" }],
-    step2: "Fase 2 · Nuovi acquirenti",
-    meetings: [{ when: "Mar 10:00", who: "Incontro · responsabile acquisti, costruttore di macchine" }, { when: "Gio 15:30", who: "Incontro · titolare, produttore di linee di confezionamento" }, { when: "Lun 09:00", who: "Incontro · buyer, macchine agricole" }],
-    note: "Esempio del report mensile. Aziende e cifre sono un esempio.",
-  },
   trust: ["Approvi ogni messaggio prima dell'invio", "Una persona controlla ogni lista", "Dati nell'UE", "Un referente fisso nella tua lingua"],
   stepsTitle: "Come funziona la ricerca clienti",
   steps: [
@@ -164,8 +154,10 @@ const it: HeroCopy = {
 };
 
 const de: HeroCopy = {
-  vision: "Ihr Unternehmen, das von selbst läuft. Wir beginnen mit Kunden.",
-  kicker: "Kundengewinnung für B2B-Unternehmen",
+  hero: { kicker: "Käufer und Lieferanten für B2B-Unternehmen", title: ["Sagen Sie uns, was Sie brauchen oder verkaufen.", "Wir finden die Gegenseite."], lead: "Lieferanten für Ihren Bedarf, Käufer für Ihre Produkte und ein kostenloser Check Ihres Unternehmens, in einem Gespräch. Echte Unternehmen, von einem Menschen geprüft." },
+  desk: { hello: "Was möchten Sie tun? Wählen Sie eine Option oder schreiben Sie unten.", back: "Alle Optionen", buyers: { t: "Käufer finden", d: "Echte Unternehmen, die bei Ihnen kaufen könnten" }, check: { t: "Kostenloser Unternehmens-Check", d: "Firmenname oder USt-IdNr." }, checkHint: "Geben Sie Firmennamen oder USt-IdNr. ein. Die ersten Ergebnisse sehen Sie sofort, kostenlos." },
+  cta: "Meine Käufer finden",
+  kicker: "Kundengewinnung",
   title: ["Holen Sie sich die Aufträge zurück, die Sie fast hatten.", "Dann treffen Sie neue Käufer."],
   lead: "Zuerst fassen wir bei Ihren unbeantworteten Angeboten und stillen Kunden nach. Dann finden wir Unternehmen, die kaufen, was Sie verkaufen, und legen die Termine in Ihren Kalender.",
   box: {
@@ -199,15 +191,6 @@ const de: HeroCopy = {
   },
   person: "Lieber mit einem Menschen sprechen?",
   personCta: "Mit unserem Team sprechen",
-  report: {
-    title: "Kundengewinnung · erste 30 Tage",
-    tag: "Beispiel",
-    step1: "Schritt 1 · Aufträge, die Sie fast hatten",
-    kpis: [{ v: "23", l: "offene Angebote nachgefasst" }, { v: "4", l: "Angebote wieder im Gespräch" }, { v: "2", l: "stille Kunden haben nachbestellt" }],
-    step2: "Schritt 2 · Neue Käufer",
-    meetings: [{ when: "Di 10:00", who: "Termin · Einkaufsleiter, Maschinenbauer" }, { when: "Do 15:30", who: "Termin · Inhaber, Hersteller von Verpackungslinien" }, { when: "Mo 09:00", who: "Termin · Einkäufer, Landtechnik" }],
-    note: "Beispiel des Monatsberichts. Unternehmen und Zahlen sind ein Beispiel.",
-  },
   trust: ["Sie geben jede Nachricht vor dem Versand frei", "Ein Mensch prüft jede Liste", "Daten bleiben in der EU", "Ein fester Ansprechpartner in Ihrer Sprache"],
   stepsTitle: "So funktioniert die Kundengewinnung",
   steps: [
@@ -219,8 +202,10 @@ const de: HeroCopy = {
 };
 
 const fa: HeroCopy = {
-  vision: "شرکتی که خودش می‌چرخد. ما از مشتری شروع می‌کنیم.",
-  kicker: "مشتری‌یابی برای شرکت‌های B2B",
+  hero: { kicker: "خریدار و تأمین‌کننده برای شرکت‌های B2B", title: ["بگویید چه لازم دارید یا چه می‌فروشید.", "طرف مقابل را ما پیدا می‌کنیم."], lead: "تأمین‌کننده برای نیاز شما، خریدار برای محصولات شما و بررسی رایگان شرکتتان، همه در یک گفتگو. شرکت‌های واقعی، بررسی‌شده توسط یک نفر." },
+  desk: { hello: "می‌خواهید چه کار کنید؟ یکی را انتخاب کنید، یا پایین بنویسید.", back: "همه گزینه‌ها", buyers: { t: "پیدا کردن خریدار", d: "شرکت‌های واقعی که ممکن است از شما بخرند" }, check: { t: "بررسی رایگان شرکت", d: "نام شرکت یا شماره مالیاتی" }, checkHint: "نام شرکت یا شماره مالیاتی را بنویسید. اولین نتیجه‌ها را همان لحظه می‌بینید، رایگان." },
+  cta: "خریدارهای من را پیدا کن",
+  kicker: "مشتری‌یابی",
   title: ["سفارش‌هایی را که تقریباً گرفته بودید برگردانید.", "بعد با خریدارهای تازه جلسه بگذارید."],
   lead: "اول پیش‌فاکتورهای بی‌جواب و مشتری‌های خاموش شما را پیگیری می‌کنیم. بعد شرکت‌هایی را پیدا می‌کنیم که همان چیزی را می‌خرند که شما می‌فروشید و جلسه را در تقویم شما می‌گذاریم.",
   box: {
@@ -254,15 +239,6 @@ const fa: HeroCopy = {
   },
   person: "ترجیح می‌دهید با یک نفر صحبت کنید؟",
   personCta: "با تیم ما صحبت کنید",
-  report: {
-    title: "مشتری‌یابی · ۳۰ روز اول",
-    tag: "نمونه",
-    step1: "مرحله ۱ · سفارش‌هایی که تقریباً گرفته بودید",
-    kpis: [{ v: "۲۳", l: "پیش‌فاکتور باز پیگیری شد" }, { v: "۴", l: "پیش‌فاکتور دوباره در مذاکره" }, { v: "۲", l: "مشتری خاموش دوباره سفارش داد" }],
-    step2: "مرحله ۲ · خریدارهای تازه",
-    meetings: [{ when: "سه‌شنبه ۱۰:۰۰", who: "جلسه · مدیر خرید، سازنده ماشین‌آلات" }, { when: "پنجشنبه ۱۵:۳۰", who: "جلسه · مالک، سازنده خط بسته‌بندی" }, { when: "دوشنبه ۰۹:۰۰", who: "جلسه · خریدار، تجهیزات کشاورزی" }],
-    note: "نمونه گزارش ماهانه. شرکت‌ها و عددها مثال هستند.",
-  },
   trust: ["هر پیام قبل از ارسال با تأیید شما", "هر فهرست را یک نفر بررسی می‌کند", "داده‌ها در اتحادیه اروپا می‌مانند", "یک مسئول ثابت به زبان شما"],
   stepsTitle: "مشتری‌یابی چطور کار می‌کند",
   steps: [
