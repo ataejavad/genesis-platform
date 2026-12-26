@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
-import { sendContract } from "@/server/contracts";
+import { sendContract, setAutoContract, setContractMode, startWithoutContract } from "@/server/contracts";
 import { mailerFromEnv } from "@/server/mailer";
 import { addInput, approveVersion, createOrder, createProject, decideInput, draftVersion, humanReview, quoteChange, rejectOrder, setQaBy } from "@/server/projects";
 
@@ -112,4 +112,26 @@ export async function qaBy(_: Result, f: FormData): Promise<Result> {
     await setQaBy(getDb(), a, str(f, "project"), v as "judge" | "partner" | "us");
     return "Saved. New deliveries follow it.";
   }, [`/cockpit/projects/${str(f, "project")}`]);
+}
+
+/** Javad's switch: standard package orders get their contract by themselves (turn on after contract text + prices are confirmed). */
+export async function autoContractSwitch(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await setAutoContract(getDb(), { type: "user", id: user.id }, f.get("on") === "1");
+  revalidatePath("/cockpit/projects");
+}
+
+/** No contract with this one customer (Javad 2026-12-26): the order starts now and the first payment is requested. */
+export async function noContract(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => {
+    const r = await startWithoutContract(getDb(), a, str(f, "order"), "person");
+    return r.deposit > 0 ? `Started without a contract: payment request €${r.deposit} sent; the project starts when it is paid.` : "Started without a contract: nothing to pay first, the project is running.";
+  }, ["/cockpit/projects"]);
+}
+
+/** Per package: bought like an ordinary service (no contract) or with a contract to sign first. */
+export async function contractModeSwitch(f: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await setContractMode(getDb(), { type: "user", id: user.id }, String(f.get("slug")), f.get("mode") === "direct" ? "direct" : "contract");
+  revalidatePath("/cockpit/projects");
 }

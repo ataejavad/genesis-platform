@@ -6,14 +6,15 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { isGuest, roomLink as guestRoomLink } from "./guests";
 import { replyAddress } from "./inbound-email";
-import { account, companyProfile, contacts, contracts, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
+import { ROOM_PACKAGE } from "@/config/delivery-seeds";
+import { account, companyProfile, contacts, contracts, orders, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { bookingUrl, slotLabel } from "./booking";
 import { AppError } from "./errors";
@@ -120,7 +121,26 @@ export async function notifyEvent(db: Db, e: Event) {
   const id = e.subjectId;
   switch (e.type) {
     case "customer.created": {
+      // an order confirmation already carries the set-your-password link (order.created below)
+      if (p.invite === false) return;
       for (const r of await customerPeople(db, id!)) await queue(db, r, "invite", { link: await createInvite(db, r.userId) }, e.id);
+      return;
+    }
+    case "order.created": {
+      // the buyer hears at once that the order arrived and what happens next; orders Javad types in himself do not
+      if (!p.orgId || p.source === "crm" || p.source === "cockpit") return;
+      const [o] = await db.select({ slug: orders.packageSlug, terms: orders.terms }).from(orders).where(eq(orders.id, id!));
+      const [pkg] = o ? await db.select({ title: servicePackages.title, titles: servicePackages.titles, mode: servicePackages.contractMode }).from(servicePackages).where(eq(servicePackages.slug, o.slug)) : [];
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        // a supplier's package or a room offer keeps the name on the order; a catalogue package in the reader's language
+        const title = p.whiteLabel || o?.slug === ROOM_PACKAGE ? String(p.package ?? "") : (pkg?.titles?.[r.locale.slice(0, 2)] ?? pkg?.title ?? String(p.package ?? ""));
+        const link = p.newAccount ? await createInvite(db, r.userId) : `${appUrl()}/portal/services`;
+        // a direct-purchase package with terms accepted at checkout starts without a contract (contracts.ts#autoContract)
+        const lang = r.locale.slice(0, 2);
+        const direct = pkg?.mode === "direct" && o?.slug !== ROOM_PACKAGE && !!o?.terms;
+        const next = (ORDER_NEXT[lang] ?? ORDER_NEXT.en)[direct ? "direct" : "contract"];
+        await queue(db, r, p.newAccount ? "orderReceivedNew" : "orderReceived", { title, link, next }, e.id);
+      }
       return;
     }
     case "contract.sent": {

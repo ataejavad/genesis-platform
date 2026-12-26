@@ -982,6 +982,9 @@ export const servicePackages = pgTable("service_packages", {
   // rounds of changes included per milestone (Fiverr-style cap); more is a priced change request
   revisions: integer("revisions").notNull().default(2),
   monthly: jsonb("monthly").$type<MonthlyPlan>().notNull().default({ tasks: [], costs: [] }),
+  // "contract": a contract is sent and signed first; "direct": bought like an ordinary service, the terms accepted at
+  // checkout are the agreement and the payment request follows at once (Javad 2026-12-26)
+  contractMode: text("contract_mode").notNull().default("contract"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });
@@ -1030,6 +1033,11 @@ export const orders = pgTable(
     // (SALES_LINK_FEE_PCT for a customer the supplier brought itself; null = the normal share)
     salesLinkId: uuid("sales_link_id"),
     feePct: integer("fee_pct"),
+    // what the buyer accepted at checkout (terms + data processing terms): version, the exact sentence, when, from where.
+    // For a direct purchase this is the agreement (no separate contract)
+    terms: jsonb("terms").$type<{ version: string; text: string; at: string; ip?: string | null; ua?: string | null }>(),
+    // started without a contract: "package" (direct purchase package) or "person" (Javad chose it for this order)
+    noContract: text("no_contract"),
     // demo/test order: left out of alerts, reports and KPIs
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),

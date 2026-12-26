@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { judge, qaJudgeEnabled, verdictOf } from "@/agents/qa-judge";
+import { checkoutTerms } from "@/config/checkout-terms";
+import { packFor } from "@/config/jurisdictions";
 import { ASSEMBLY_CHECKS, FIXED_RULES, inputText, PACKAGE_SEEDS, PROTOCOL_SEEDS, ROOM_FEE_PCT, ROOM_PACKAGE } from "@/config/delivery-seeds";
 import type { Db, DbOrTx, Tx } from "@/db";
 import {
@@ -38,7 +40,7 @@ import { addLesson, lessonsFor } from "./improve";
 import { SKILLS } from "./partner-rules";
 import { ALLOWED_FILES, MAX_FILE_BYTES, nameFromEmail, redact, TEXT_FILES } from "./redact";
 import { levelFor, offerJob, reviewDelivery, sendPartnerMessage } from "./partners";
-import { addSubscription, createCustomer } from "./portal";
+import { addSubscription, createCustomer, knownCustomer } from "./portal";
 import { orderLost, serviceJobDone } from "./service";
 import { liveItem, orderTerms } from "./offerings";
 import { linkOrderTerms } from "./sales-links";
@@ -170,10 +172,12 @@ export const orderInput = z.object({
   industry: z.string().trim().max(40).optional(),
   locale: z.string().min(2).max(10).default("en"),
   note: z.string().max(2000).optional(),
+  // the buyer pressed "I accept" in the order conversation; the server records which text and version (checkout-terms.ts)
+  termsAccepted: z.literal(true).optional(),
 });
 
 /** Every way in ends as one order; a customer we know needs nothing else, a new one leaves company and email. */
-export async function createOrder(db: Db, actor: Actor, input: z.input<typeof orderInput>) {
+export async function createOrder(db: Db, actor: Actor, input: z.input<typeof orderInput>, meta: { ip?: string | null; ua?: string | null } = {}) {
   const v = orderInput.parse(input);
   if (!v.orgId && (!v.company || !v.email)) throw new AppError(400, "invalid", "company and email needed");
   const out = await db.transaction(async (tx) => {
@@ -185,11 +189,22 @@ export async function createOrder(db: Db, actor: Actor, input: z.input<typeof or
     const terms = wl ? { ...orderTerms(wl), ...(own ? { priceEur: own.priceEur, monthlyEur: own.monthlyEur } : {}) } : null;
     const [pkg] = await tx.select().from(servicePackages).where(terms ? eq(servicePackages.slug, ROOM_PACKAGE) : and(eq(servicePackages.slug, v.packageSlug), eq(servicePackages.active, true)));
     if (!pkg) throw notFound("package");
-    const [org] = v.orgId ? await tx.select({ demo: organizations.demo }).from(organizations).where(eq(organizations.id, v.orgId)) : [];
+    // a new buyer gets the customer account at once (returning email → its company), so "Client login" works and
+    // the confirmation email carries the set-your-password link (funnel review 2026-12-26)
+    let orgId = v.orgId ?? null;
+    let newAccount = false;
+    if (!orgId) orgId = await knownCustomer(tx, v.email!);
+    if (!orgId) {
+      const c = await createCustomer(tx, actor, { name: v.company!, country: v.country ?? "IT", industry: v.industry || "other", locale: v.locale, email: v.email!, contactName: v.company!, invite: false });
+      orgId = c.org.id;
+      newAccount = true;
+    }
+    const [org] = await tx.select({ demo: organizations.demo }).from(organizations).where(eq(organizations.id, orgId));
     const extra = terms ? { packageSlug: ROOM_PACKAGE, priceEur: terms.priceEur, monthlyEur: terms.monthlyEur, days: terms.days, scope: terms.scope, partnerId: terms.partnerId, itemSlug: terms.itemSlug, salesLinkId: own?.salesLinkId ?? null, feePct: own?.feePct ?? null } : {};
-    const { link: _link, ...rest } = v;
-    const [row] = await tx.insert(orders).values({ ...rest, ...extra, source: own?.salesLinkId ? "link" : v.source, country: v.country?.toUpperCase(), demo: !!org?.demo || isDemo(v.company, v.email) }).returning();
-    await emit(tx, actor, "order.created", { type: "order", id: row.id }, { package: terms?.title ?? pkg.title, source: row.source, company: v.company ?? null, orgId: v.orgId ?? null, setupEur: terms?.priceEur ?? pkg.setupEur, monthlyEur: terms?.monthlyEur ?? pkg.monthlyEur, whiteLabel: terms?.itemSlug ?? null, salesLink: own ? (v.link ?? "brought") : null, feePct: own?.feePct ?? null });
+    const { link: _link, termsAccepted, ...rest } = v;
+    const accepted = termsAccepted ? { version: packFor(v.country).templateVersion, text: checkoutTerms(v.locale), at: new Date().toISOString(), ip: meta.ip ?? null, ua: meta.ua?.slice(0, 300) ?? null } : null;
+    const [row] = await tx.insert(orders).values({ ...rest, ...extra, orgId, terms: accepted, source: own?.salesLinkId ? "link" : v.source, country: v.country?.toUpperCase(), demo: !!org?.demo || isDemo(v.company, v.email) }).returning();
+    await emit(tx, actor, "order.created", { type: "order", id: row.id }, { package: terms?.title ?? pkg.title, source: row.source, company: v.company ?? null, orgId, newAccount, setupEur: terms?.priceEur ?? pkg.setupEur, monthlyEur: terms?.monthlyEur ?? pkg.monthlyEur, whiteLabel: terms?.itemSlug ?? null, salesLink: own ? (v.link ?? "brought") : null, feePct: own?.feePct ?? null });
     await audit(tx, actor, "order.created", { type: "order", id: row.id }, null, v);
     return row;
   });
@@ -209,6 +224,12 @@ async function tellSupplier(db: Db, actor: Actor, o: typeof orders.$inferSelect)
 /** Orders before their project starts: new, contract sent, signed (deposit requested). */
 export async function listOrders(db: Db, statuses = ["new", "contract", "signed"]) {
   return db.select({ order: orders, company: organizations.name }).from(orders).leftJoin(organizations, eq(organizations.id, orders.orgId)).where(inArray(orders.status, statuses)).orderBy(desc(orders.createdAt));
+}
+
+/** A customer's own orders before their project starts (Portal › My services), named in its language. */
+export async function customerOrders(db: Db, orgId: string, lang: string) {
+  const rows = await db.select({ o: orders, title: servicePackages.title, titles: servicePackages.titles }).from(orders).leftJoin(servicePackages, eq(servicePackages.slug, orders.packageSlug)).where(and(eq(orders.orgId, orgId), inArray(orders.status, ["new", "contract", "signed"]))).orderBy(desc(orders.createdAt));
+  return rows.map(({ o, title, titles }) => ({ id: o.id, status: o.status as "new" | "contract" | "signed", contractId: o.contractId, title: o.scope ? firstLine(o.scope) : (titles?.[lang.slice(0, 2)] ?? title ?? o.packageSlug), createdAt: o.createdAt }));
 }
 
 /** One click: the customer account (if new) and the project from the package; tasks go out as offers. */

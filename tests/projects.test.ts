@@ -69,8 +69,9 @@ describe("order to closed project", () => {
     await seedDelivery(db); // idempotent
     const pid = await partner("anna@example.com");
     const order = await createOrder(db, sys, { packageSlug: "phone-agent", source: "market", company: "Bianchi Impianti", email: "info@bianchi.example", country: "IT", industry: "installers", locale: "it" });
+    expect(order.orgId).toBeTruthy(); // the account opens with the order (funnel 2026-12-26)
     const { projectId, password } = await startOrder(db, javad, order.id);
-    expect(password.length).toBeGreaterThan(8);
+    expect(password).toBe("");
     const d = await projectDetail(db, projectId);
     expect(d.project).toMatchObject({ code: "P-1001", risk: "low", priceEur: 490, monthlyEur: 390, budgetEur: 310, language: "it" });
     expect(d.milestones.map((m) => [m.amountEur, m.status])).toEqual([[245, "open"], [245, "planned"]]);

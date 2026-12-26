@@ -341,10 +341,24 @@ export const customerInput = z.object({
   prospectId: z.string().uuid().optional(),
   email: z.string().email(),
   contactName: z.string().min(1).max(120),
+  // false when another message already carries the set-your-password link (an order confirmation, 2026-12-26)
+  invite: z.boolean().default(true),
 });
 
+/** A returning buyer: the customer company where this email is already a member, else null. */
+export async function knownCustomer(tx: DbOrTx, email: string) {
+  const [known] = await tx
+    .select({ orgId: memberships.orgId })
+    .from(memberships)
+    .innerJoin(user, eq(user.id, memberships.userId))
+    .innerJoin(organizations, eq(organizations.id, memberships.orgId))
+    .where(and(eq(user.email, email.toLowerCase()), eq(organizations.kind, "customer")))
+    .limit(1);
+  return known?.orgId ?? null;
+}
+
 /** Opens a customer account with its first user; returns a one-time password Javad passes on (invites by email later). */
-export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<typeof customerInput>, password = randomBytes(12).toString("base64url")) {
+export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.input<typeof customerInput>, password = randomBytes(12).toString("base64url")) {
   const v = customerInput.parse(input);
   // the brain continues from the prospect's company page: the prospect named, else the CRM company with this email
   const prospectId = v.prospectId ?? (await prospectFor(tx, v.email));
@@ -360,7 +374,7 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.infer<ty
     await tx.insert(account).values({ id: randomUUID(), accountId: u.id, providerId: "credential", userId: u.id, password: await hashPassword(password) });
   } else password = "";
   await tx.insert(memberships).values({ orgId: org.id, userId: u.id, role: "owner" }).onConflictDoNothing();
-  await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country });
+  await emit(tx, actor, "customer.created", { type: "organization", id: org.id }, { name: v.name, industry: v.industry, country: v.country, invite: v.invite });
   // every customer gets its company brain (persona) from day one, seeded from the company page we prepared
   await ensurePersona(tx, actor, org.id);
   await audit(tx, actor, "customer.created", { type: "organization", id: org.id }, null, { ...v, prospectId });

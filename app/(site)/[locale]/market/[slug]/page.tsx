@@ -55,7 +55,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </div>
           {p.faq.length > 0 && <div className="card"><h3>{t("پرسش‌های رایج", "FAQ")}</h3>{p.faq.map((f) => <details key={f.q.en} style={{ marginBottom: 8 }}><summary><b>{pick(f.q, locale)}</b></summary><p className="muted">{pick(f.a, locale)}</p></details>)}</div>}
         </div>
-        <OrderBox locale={locale} pkg={pkg ? { slug: pkg.slug, setupEur: pkg.setupEur, monthlyEur: pkg.monthlyEur } : null} industry={ind.slug} country={cc} plans={p.plans.map((pl) => ({ name: pl.name, price: pl.price, per: pick(pl.per, locale), features: pl.features.map((f) => pick(f, locale)) }))} />
+        <OrderBox locale={locale} pkg={pkg ? { slug: pkg.slug, setupEur: pkg.setupEur, monthlyEur: pkg.monthlyEur, direct: pkg.contractMode === "direct" } : null} industry={ind.slug} country={cc} plans={p.plans.map((pl) => ({ name: pl.name, price: pl.price, per: pick(pl.per, locale), features: pl.features.map((f) => pick(f, locale)) }))} />
       </div>
     </main>
   );

@@ -10,6 +10,7 @@ import { notifyEvent } from "@/server/notify";
 import { offerJob } from "@/server/partners";
 import { afterDelivery } from "@/server/projects";
 import { checkOrderVat } from "@/server/vies";
+import { autoContract } from "@/server/contracts";
 import { pushBrainUpdate } from "@/server/brain";
 import { openProjectRoom, roomEvent } from "@/server/rooms";
 import { type AdminChat, sendAlert, sendApprovalRequest } from "@/server/admin-chat";
@@ -213,6 +214,8 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   }
   // New order with a VAT number: checked in VIES (reverse charge only for valid numbers); an invalid one reaches Javad.
   if (event.type === "order.created") await checkOrderVat(db, event.subjectId!, fetchImpl);
+  // Standard package + Javad's switch on: the contract goes out by itself (a failure leaves it for Send contract)
+  if (event.type === "order.created") await autoContract(db, event.subjectId!, fetchImpl).catch((err) => console.error("auto-contract", event.subjectId, err));
   if (deps.adminChat && event.type === "order.vat_checked" && event.payload.valid === false) {
     const p = event.payload as { company?: string; vat?: string };
     await sendAlert(deps.adminChat, [`🧾 ${p.company}: VAT number ${p.vat} is not valid in VIES. Italian VAT will be charged; ask them for the right number`], "/cockpit/projects");

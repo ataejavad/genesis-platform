@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { LOSS_REASONS } from "@/config/loss-reasons";
-import { addMaterial, approveProtocol, convert, draftProtocol, newProject, qaBy, qaDecide, quote, reject, shareMaterial, type Result } from "./actions";
+import { addMaterial, approveProtocol, convert, draftProtocol, noContract, newProject, qaBy, qaDecide, quote, reject, shareMaterial, type Result } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -11,12 +11,14 @@ function Status({ state }: { state: Result }) {
 export function OrderActions({ id, email }: { id: string; email: string }) {
   const [s1, a1, p1] = useActionState<Result, FormData>(convert, null);
   const [s2, a2, p2] = useActionState<Result, FormData>(reject, null);
-  if (s1?.ok || s2?.ok) return <Status state={s1?.ok ? s1 : s2} />;
+  const [s3, a3, p3] = useActionState<Result, FormData>(noContract, null);
+  if (s1?.ok || s2?.ok || s3?.ok) return <Status state={s1?.ok ? s1 : s2?.ok ? s2 : s3} />;
   return (
     <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
       <form action={a1}><input type="hidden" name="order" value={id} /><input type="hidden" name="email" value={email} /><button className="btn sm ok" disabled={p1}>Send contract</button></form>
+      <form action={a3}><input type="hidden" name="order" value={id} /><button className="btn sm" disabled={p3} title="No contract with this customer: the terms accepted at checkout are the agreement; the payment request goes out now">Start without contract</button></form>
       <form action={a2} className="row" style={{ gap: 4 }}><input type="hidden" name="order" value={id} /><select name="reason" aria-label="Why lost" required defaultValue=""><option value="" disabled>why lost?</option>{LOSS_REASONS.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</select><button className="btn sm" disabled={p2}>Reject</button></form>
-      <Status state={s1 ?? s2} />
+      <Status state={s1 ?? s2 ?? s3} />
     </div>
   );
 }

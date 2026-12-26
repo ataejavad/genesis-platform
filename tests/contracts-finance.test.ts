@@ -25,8 +25,10 @@ describe("contract → deposit → project (step 8 gate)", () => {
   it("builds the contract from the package, signs with two codes, and starts the project only when the deposit is paid", async () => {
     await seedDelivery(db);
     const o = await order();
+    // the account opens with the order (funnel 2026-12-26): no one-time password is left to hand over at the contract
+    expect(o.orgId).toBeTruthy();
     const { contract: c, password } = await sendContract(db, javad, o.id);
-    expect(password.length).toBeGreaterThan(8);
+    expect(password).toBe("");
     expect(c).toMatchObject({ kind: "customer", language: "it", jurisdiction: "IT", amountEur: 490, monthlyEur: 390, depositEur: 245, status: "sent", reviewed: false });
     expect(c.body).toContain("Bianchi Impianti");
     expect(c.onerous.length).toBeGreaterThan(2);
@@ -169,10 +171,12 @@ describe("notifications, invites, leads, CRM, erasure", () => {
     await notifyAll();
     await notifyAll(); // once per event and template
     const mails = await db.select().from(notifications).orderBy(asc(notifications.createdAt));
-    expect(mails.map((m) => m.template).sort()).toEqual(["contract", "invite"]);
+    // a new buyer's set-password link rides on the order confirmation, not a separate invite
+    expect(mails.map((m) => m.template).sort()).toEqual(["contract", "orderReceivedNew"]);
     expect(mails.every((m) => m.locale === "it" && m.email === "info@bianchi.example")).toBe(true);
     expect(mails.find((m) => m.template === "contract")!.body).toContain("/portal/contract/");
-    expect(mails.find((m) => m.template === "invite")!.body).not.toMatch(/password[:=]\s*\S{8,}/i);
+    expect(mails.find((m) => m.template === "orderReceivedNew")!.body).toContain("/welcome?token=");
+    expect(mails.find((m) => m.template === "orderReceivedNew")!.body).not.toMatch(/password[:=]\s*\S{8,}/i);
 
     const [u] = await db.select().from(user).where(eq(user.email, "info@bianchi.example"));
     const link = await createInvite(db, u.id);

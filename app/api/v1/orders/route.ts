@@ -7,7 +7,7 @@ import { createOrder } from "@/server/projects";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const o = await createOrder(getDb(), { type: "system", id: "marketplace" }, { ...body, source: body?.link ? "link" : "market", orgId: undefined });
+    const o = await createOrder(getDb(), { type: "system", id: "marketplace" }, { ...body, source: body?.link ? "link" : "market", orgId: undefined }, { ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, ua: req.headers.get("user-agent") });
     return Response.json({ ok: true, id: o.id }, { status: 201 });
   } catch (err) {
     return errorResponse(err);

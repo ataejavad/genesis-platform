@@ -10,9 +10,11 @@ import { audit, emit } from "./events";
 import { requestInvoice } from "./finance";
 import { mailerFromEnv } from "./mailer";
 import { money, ourName, queueCode } from "./notify";
-import { createCustomer } from "./portal";
+import { createCustomer, knownCustomer } from "./portal";
 import { convertOrder } from "./projects";
 import { checkOrderVat } from "./vies";
+import { getSwitch, isStopped, setSwitch } from "./switches";
+import { ROOM_PACKAGE } from "@/config/delivery-seeds";
 
 /*
  * Contract factory (step 8, doc 15 §6ج). Contracts are assembled from the clause library of the country pack
@@ -44,6 +46,32 @@ function assemble(kind: "customer" | "partner", lang: Lang, country: string | nu
 
 /* ───────────── Customer: order → contract (Javad's click) ───────────── */
 
+type Order = typeof orders.$inferSelect;
+type Package = typeof servicePackages.$inferSelect;
+
+/** The order's customer: the one on the order, a returning buyer (same email), else a new account. */
+async function orderCustomer(tx: Tx, actor: Actor, o: Order) {
+  let orgId = o.orgId;
+  let password = "";
+  // a returning buyer (same email) gets the order on their existing company, not a second account
+  if (!orgId && o.email) orgId = await knownCustomer(tx, o.email);
+  if (!orgId) {
+    const c = await createCustomer(tx, actor, { name: o.company!, country: o.country ?? "IT", industry: o.industry ?? "other", locale: o.locale, email: o.email!, contactName: o.company! });
+    orgId = c.org.id;
+    password = c.password;
+  }
+  return { orgId, password };
+}
+
+/** Price of an order: a room order or a supplier's package brings its own; the deposit is the first milestone's amount. */
+function orderMoney(o: Order, pkg: Package) {
+  const setup = o.priceEur ?? pkg.setupEur;
+  const monthlyEur = o.monthlyEur ?? pkg.monthlyEur;
+  // each milestone is paid before it starts (marketplace lesson)
+  const deposit = pkg.milestones.length > 1 ? Math.round((setup * (pkg.milestones[0]?.sharePct ?? 50)) / 100) : setup;
+  return { setup, monthlyEur, deposit };
+}
+
 /**
  * Javad presses "Send contract" on an order: the customer account is created if new, the contract is built from
  * the package and its milestones, and the customer is asked to sign. The deposit is the first milestone's share.
@@ -57,27 +85,11 @@ export async function sendContract(db: Db, actor: Actor, orderId: string, fetchI
     if (o.status !== "new") throw new AppError(409, "already_decided", "order already handled");
     const [pkg] = await tx.select().from(servicePackages).where(eq(servicePackages.slug, o.packageSlug));
     if (!pkg) throw notFound("package");
-    let orgId = o.orgId;
-    let password = "";
-    // a returning buyer (same email) gets the order on their existing company, not a second account
-    if (!orgId && o.email) {
-      const [known] = await tx.select({ orgId: memberships.orgId }).from(memberships).innerJoin(user, eq(user.id, memberships.userId)).innerJoin(organizations, eq(organizations.id, memberships.orgId)).where(and(eq(user.email, o.email.toLowerCase()), eq(organizations.kind, "customer"))).limit(1);
-      orgId = known?.orgId ?? null;
-    }
-    if (!orgId) {
-      const c = await createCustomer(tx, actor, { name: o.company!, country: o.country ?? "IT", industry: o.industry ?? "other", locale: o.locale, email: o.email!, contactName: o.company! });
-      orgId = c.org.id;
-      password = c.password;
-    }
+    const { orgId, password } = await orderCustomer(tx, actor, o);
     const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
     const lang = contractLang(o.locale ?? org.locale);
-    // a room order brings its own price and scope (the supplier's offer the customer chose)
-    const setup = o.priceEur ?? pkg.setupEur;
-    // a white-label package order brings its own monthly fee
-    const monthlyEur = o.monthlyEur ?? pkg.monthlyEur;
+    const { setup, monthlyEur, deposit } = orderMoney(o, pkg);
     const service = o.scope ? `${pkg.titles[lang] ?? pkg.title}: ${o.scope.replace(/\s+/g, " ").slice(0, 400)}` : (pkg.titles[lang] ?? pkg.title);
-    // each milestone is paid before it starts (marketplace lesson): the deposit is the first milestone's amount
-    const deposit = pkg.milestones.length > 1 ? Math.round((setup * (pkg.milestones[0]?.sharePct ?? 50)) / 100) : setup;
     const msText = pkg.milestones.map((m, i) => `${i + 1}) ${m.titles?.[lang] ?? m.title} (${pkg.milestones.length - 1 === i ? money(setup - pkg.milestones.slice(0, -1).reduce((s, x) => s + Math.round((setup * x.sharePct) / 100), 0), lang) : money(Math.round((setup * m.sharePct) / 100), lang)})`).join("; ");
     const us = await ourName(tx);
     const pack = packFor(org.country);
@@ -100,6 +112,77 @@ export async function sendContract(db: Db, actor: Actor, orderId: string, fetchI
     await audit(tx, actor, "contract.sent", { type: "contract", id: c.id }, null, { orderId, template: built.pack.templateVersion, depositEur: deposit });
     return { contract: c, password, orgId };
   });
+}
+
+/* ───────────── Without a contract, and contracts by themselves ───────────── */
+
+export const AUTO_CONTRACT = "orders:auto-contract";
+export const autoContractOn = async (db: DbOrTx) => (await getSwitch(db, AUTO_CONTRACT))?.enabled === true;
+
+/** Javad's switch: once the contract text and prices are confirmed, standard package orders get their contract by themselves. */
+export async function setAutoContract(db: Db, actor: Actor, on: boolean) {
+  await setSwitch(db, actor, AUTO_CONTRACT, on, on ? "standard package orders get their contract by themselves" : "every order waits for Send contract");
+}
+
+/** Per package (Javad 2026-12-26): "direct" = bought like an ordinary service, no contract; "contract" = sign first. */
+export async function setContractMode(db: Db, actor: Actor, slug: string, mode: "contract" | "direct") {
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select({ mode: servicePackages.contractMode }).from(servicePackages).where(eq(servicePackages.slug, slug)).for("update");
+    if (!before) throw notFound("package");
+    if (slug === ROOM_PACKAGE) throw new AppError(400, "agreed_price", "agreed room work always has its own contract");
+    await tx.update(servicePackages).set({ contractMode: mode }).where(eq(servicePackages.slug, slug));
+    await emit(tx, actor, "package.contract_mode", { type: "package", id: slug }, { slug, mode });
+    await audit(tx, actor, "package.contract_mode", { type: "package", id: slug }, { mode: before.mode }, { mode });
+  });
+}
+
+/**
+ * Starts an order without a contract: the terms accepted at checkout are the agreement. The order is "signed" at
+ * once, the first payment is requested (IBAN + reference) and the project starts when it is paid (deposit 0: at once).
+ * by "package" = a direct-purchase package; "person" = Javad chose no contract for this one customer.
+ */
+export async function startWithoutContract(db: Db, actor: Actor, orderId: string, by: "package" | "person") {
+  const out = await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (!o) throw notFound("order");
+    if (o.status !== "new") throw new AppError(409, "already_decided", "order already handled");
+    const [pkg] = await tx.select().from(servicePackages).where(eq(servicePackages.slug, o.packageSlug));
+    if (!pkg) throw notFound("package");
+    const { orgId } = await orderCustomer(tx, actor, o);
+    const [org] = await tx.select({ locale: organizations.locale }).from(organizations).where(eq(organizations.id, orgId));
+    const { deposit } = orderMoney(o, pkg);
+    const lang = contractLang(o.locale ?? org?.locale ?? "en");
+    const title = o.scope ? `${pkg.titles[lang] ?? pkg.title}: ${firstLine(o.scope)}` : (pkg.titles[lang] ?? pkg.title);
+    await tx.update(orders).set({ status: "signed", orgId, depositEur: deposit, noContract: by }).where(eq(orders.id, orderId));
+    await emit(tx, actor, "order.direct_started", { type: "order", id: orderId }, { orgId, by, depositEur: deposit, terms: o.terms?.version ?? null, company: o.company });
+    await audit(tx, actor, "order.direct_started", { type: "order", id: orderId }, { status: "new" }, { status: "signed", by, terms: o.terms ?? null });
+    if (deposit > 0) await requestInvoice(tx, actor, { orgId, kind: "deposit", title, netEur: deposit, orderId }, new Date());
+    return { deposit };
+  });
+  if (out.deposit === 0) await convertOrder(db, actor, orderId);
+  return out;
+}
+
+const firstLine = (s: string) => s.split("\n")[0].replace(/\s+/g, " ").slice(0, 120);
+
+/**
+ * Called by the worker on order.created. A direct-purchase package with terms accepted at checkout starts at once
+ * (payment request); a catalogue package gets its contract by itself when Javad's switch is on. An agreed room
+ * price, a supplier's package and anything after the emergency stop wait for Javad as before.
+ */
+export async function autoContract(db: Db, orderId: string, fetchImpl: typeof fetch = fetch) {
+  if (await isStopped(db)) return { skipped: "emergency stop" };
+  const [o] = await db.select({ status: orders.status, slug: orders.packageSlug, partnerId: orders.partnerId, terms: orders.terms, mode: servicePackages.contractMode }).from(orders).leftJoin(servicePackages, eq(servicePackages.slug, orders.packageSlug)).where(eq(orders.id, orderId));
+  if (!o || o.status !== "new") return { skipped: "not a new order" };
+  if (o.slug === ROOM_PACKAGE || o.partnerId) return { skipped: "agreed price: Javad sends it" };
+  const actor: Actor = { type: "system", id: "auto-contract" };
+  if (o.mode === "direct") {
+    if (!o.terms) return { skipped: "no terms accepted at checkout: Javad decides" };
+    return { direct: await startWithoutContract(db, actor, orderId, "package") };
+  }
+  if (!(await autoContractOn(db))) return { skipped: "switched off" };
+  const r = await sendContract(db, actor, orderId, fetchImpl);
+  return { contractId: r.contract.id };
 }
 
 /* ───────────── Partner: framework agreement before the first offer ───────────── */

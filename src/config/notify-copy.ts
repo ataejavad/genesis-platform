@@ -8,6 +8,8 @@ import { sloganFor } from "./brand";
 export type Template =
   | "invite"
   | "contract"
+  | "orderReceived"
+  | "orderReceivedNew"
   | "code"
   | "invoice"
   | "reminder1"
@@ -84,6 +86,8 @@ const it: T = {
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
+  orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
+  orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
   code: { subject: "Codice di firma: {code}", body: "Il vostro codice per {what} è {code}.\nVale 15 minuti. Se non l'avete chiesto voi, ignorate questa email." + sign },
   invoice: { subject: "Richiesta di pagamento {amount} – {title}", body: "Buongiorno {name},\n\n{title}: {amount} entro il {due}.\nBonifico a {holder}\nIBAN {iban}\nCausale: {reference}\n\nTrovate il QR per pagare dal telefono qui: {link}" + sign },
@@ -136,6 +140,8 @@ const en: T = {
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
+  orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
+  orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
   code: { subject: "Signing code: {code}", body: "Your code to {what} is {code}.\nIt is valid for 15 minutes. If you did not ask for it, ignore this email." + sign },
   invoice: { subject: "Payment request {amount} – {title}", body: "Hello {name},\n\n{title}: {amount} by {due}.\nTransfer to {holder}\nIBAN {iban}\nReference: {reference}\n\nScan the QR code to pay from your phone: {link}" + sign },
@@ -188,6 +194,8 @@ const de: T = {
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
+  orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
+  orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
   code: { subject: "Signaturcode: {code}", body: "Ihr Code für {what} lautet {code}.\nEr gilt 15 Minuten. Falls Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail." + sign },
   invoice: { subject: "Zahlungsaufforderung {amount} – {title}", body: "Guten Tag {name},\n\n{title}: {amount} bis {due}.\nÜberweisung an {holder}\nIBAN {iban}\nVerwendungszweck: {reference}\n\nQR-Code zum Bezahlen per Handy: {link}" + sign },
@@ -240,6 +248,8 @@ const fa: T = {
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
+  orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
+  orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },
   code: { subject: "کد امضا: {code}", body: "کد شما برای {what}: {code}\n۱۵ دقیقه اعتبار دارد. اگر شما درخواست نکرده‌اید، این ایمیل را نادیده بگیرید." + sign },
   invoice: { subject: "درخواست پرداخت {amount} – {title}", body: "سلام {name}،\n\n{title}: {amount} تا {due}.\nواریز به {holder}\nIBAN {iban}\nشرح واریز: {reference}\n\nبا QR از گوشی پرداخت کنید: {link}" + sign },
@@ -292,4 +302,12 @@ export const REPLY_HINT: Record<string, string> = {
   it: "\n\nPotete anche rispondere a questa email: la risposta arriva nella stanza.",
   de: "\n\nSie können auch auf diese E-Mail antworten: Ihre Antwort landet im Raum.",
   fa: "\n\nمی‌توانید به همین ایمیل هم پاسخ دهید: پاسختان به اتاق می‌رسد.",
+};
+
+/** What happens after an order, in the order confirmation ({next}): a contract to sign first, or a direct purchase. */
+export const ORDER_NEXT: Record<string, { contract: string; direct: string }> = {
+  it: { contract: "Entro un giorno lavorativo trovate il contratto da firmare nella vostra area; il lavoro parte dopo la firma e il primo pagamento.", direct: "Le condizioni accettate nell'ordine valgono come accordo, senza contratto separato. Riceverete a parte la richiesta di pagamento (bonifico SEPA); il lavoro parte a pagamento ricevuto." },
+  en: { contract: "Within one working day you will find the contract to sign in your area; work starts after signing and the first payment.", direct: "The terms you accepted with the order are our agreement; there is no separate contract. The payment request (SEPA transfer) follows in a separate email; work starts once it is paid." },
+  de: { contract: "Innerhalb eines Werktags finden Sie den Vertrag zur Unterschrift in Ihrem Bereich; die Arbeit beginnt nach der Unterschrift und der ersten Zahlung.", direct: "Die bei der Bestellung akzeptierten Bedingungen sind unsere Vereinbarung; einen separaten Vertrag gibt es nicht. Die Zahlungsanforderung (SEPA-Überweisung) folgt in einer eigenen E-Mail; die Arbeit beginnt nach Zahlungseingang." },
+  fa: { contract: "تا یک روز کاری قرارداد را برای امضا در فضای خودتان می‌بینید؛ کار بعد از امضا و اولین پرداخت شروع می‌شود.", direct: "شرایطی که هنگام سفارش پذیرفتید توافق ما است و قرارداد جداگانه‌ای در کار نیست. درخواست پرداخت (انتقال SEPA) در ایمیل جداگانه می‌آید؛ کار بعد از پرداخت شروع می‌شود." },
 };
