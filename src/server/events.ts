@@ -9,6 +9,7 @@ export type EventType =
   | "content.published"
   | "content.rejected"
   | "lead.captured"
+  | "buyer_preview.saved"
   | "site_chat.need"
   | "marketplace.listing_submitted"
   | "offering.confirmed"

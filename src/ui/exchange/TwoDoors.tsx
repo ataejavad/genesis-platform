@@ -31,6 +31,8 @@ type Props = {
   /** the dashboard chat heard "we sell …": open on that door with the words already in */
   initialDoor?: Door;
   initialText?: string;
+  /** the door is chosen outside (home page front desk): no demand/supply switch in the header */
+  fixedDoor?: boolean;
 };
 type Line = { who: "bot" | "me"; text: string };
 type Stage = "door" | "text" | "ask" | "card" | "signup" | "busy" | "done";
@@ -45,7 +47,7 @@ const track = (name: string, props: Record<string, unknown>) => {
  * (one at a time, ready answers as buttons), confirm the card, and we find the other side. Guests sign up at the card
  * (moment of value); signed-in companies post at once. Names stay hidden until both sides say yes.
  */
-export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner", matchesHref, compact, initialDoor, initialText }: Props) {
+export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner", matchesHref, compact, initialDoor, initialText, fixedDoor }: Props) {
   const c = exchangeCopy(lang);
   const [door, setDoor] = useState<Door | null>(initialDoor ?? null);
   const [stage, setStage] = useState<Stage>(initialDoor ? ((initialText ?? "").trim().length >= 8 ? "busy" : "text") : "door");
@@ -235,7 +237,7 @@ export function TwoDoors({ lang, mode, locale, country, brand = "Legend Partner"
       <div className="xd-head">
         <span className="xd-head-mark" aria-hidden><Mark /></span>
         <span className="xd-head-meta">{c.meta}</span>
-        {door && stage !== "done" && (
+        {door && stage !== "done" && !fixedDoor && (
           <div className="xd-seg" role="group" aria-label={c.skill.label}>
             {(["need", "offer"] as Door[]).map((d) => (
               <button key={d} type="button" className={d === door ? "on" : ""} aria-pressed={d === door} onClick={() => d !== door && switchDoor()}>{d === "need" ? c.skill.need : c.skill.offerMode}</button>

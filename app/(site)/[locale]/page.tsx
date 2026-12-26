@@ -10,11 +10,9 @@ import { pick } from "@/mock/site";
 import { factsFor, hubKey, liveOf } from "@/lib/catalog";
 import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
-import { QuickCheck } from "@/ui/site/QuickCheck";
-import { heroVariant, type HeroVariant } from "@/ui/site/hero-variant";
 import { previewTrades } from "@/server/persona-preview";
 import { siteContact } from "@/config/site-media";
-import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } from "@/ui/site/Structure";
+import { ContactStrip, Groups, Levels, SiteCards } from "@/ui/site/Structure";
 import { currentVisitor } from "@/ui/site/visitor";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { ForYouCards } from "@/ui/site/ForYou";
@@ -24,8 +22,10 @@ import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from
 import { listFuture } from "@/server/future";
 import { TransformationBand } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
-import { DoorsBand } from "@/ui/exchange/DoorsBand";
 import { MarketBand } from "@/ui/market/MarketBand";
+import { heroCopy } from "@/config/hero-copy";
+import { CustomerFinding } from "@/ui/site/BuyerPreview";
+import { FrontDesk } from "@/ui/site/FrontDesk";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -53,6 +53,8 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   // The 60-second check answers every trade with research; the live industry sites come first.
   const trades = previewTrades(locale).sort((a, b) => Number(live.some((x) => x.industry === b.industry && x.country === b.country)) - Number(live.some((x) => x.industry === a.industry && x.country === a.country)));
   const contact = siteContact();
+  const h = heroCopy(locale);
+  const countries = await visitorCountries(locale);
 
   // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
   const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub" && p.type !== "future");
@@ -68,7 +70,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const v = await currentVisitor(locale, sp);
   // "View the general site" (Javad 2026-12-13): the visitor can always switch to the general home and back (header strip).
   if (!v.general && v.fy && v.trade && v.who && v.profile.industry) {
-    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={await visitorCountries(locale)} hero={await heroVariant()} />;
+    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={countries} />;
   }
 
   return (
@@ -79,32 +81,31 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       )}
 
-      <section className="lp-hero">
+      {/* First screen (Javad 2026-12-26, third version): headline + ONE chat box (demand, supply, find buyers, company check) */}
+      <section className="lp-hero lp-hero-fd">
         <div className="lp-wrap grid">
           <div>
-            <span className="lp-eyebrow">{s.home.kicker}</span>
-            <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
-            <p className="lead">{s.home.lead}</p>
-            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} variant={await heroVariant()} />
+            <span className="lp-eyebrow">{h.hero.kicker}</span>
+            <h1 className="lp-fd-h1">{h.hero.title[0]} <em>{h.hero.title[1]}</em></h1>
+            <p className="lead">{h.hero.lead}</p>
+            <ul className="lp-fd-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
-          <ResultReport s={s} />
+          <FrontDesk locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, countries[0])} country={countries[0] ?? "IT"} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} />
         </div>
         <div className="lp-wrap lp-hero-trust">
           <ContactStrip s={s} proof={s.home.proof.slice(1)} />
         </div>
       </section>
 
-      {/* Two doors (Javad 2026-12-25): "I need something" / "I have something to offer"; we find the other side */}
-      <DoorsBand locale={locale} country={(await visitorCountries(locale))[0] ?? "IT"} brand={brand} />
+      {/* Second screen: Persona, the company's digital twin */}
+      <PersonaBand s={s} locale={locale} />
+
+      {/* Then the first service: customer finding (its button opens "find buyers" in the chat above) */}
+      <CustomerFinding h={h} />
 
       {/* Marketplace (Javad 2026-12-26): its own section on the home page, live demand and supply + the company's agent */}
       <MarketBand locale={locale} />
 
-      <section className="lp-sec" id="how">
-        <div className="lp-wrap">
-          <HowItWorks s={s} locale={locale} />
-        </div>
-      </section>
 
       {/* Digital & AI transformation (Javad 2026-12-12): a basic service with its own section */}
       <section className="lp-sec" id="transformation" style={{ borderTop: "1px solid var(--line)" }}>
@@ -208,8 +209,9 @@ type PersonalProps = {
 };
 
 /** The same template as the general home, with every section filled from the visitor's trade, company and needs. */
-function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalProps & { hero: HeroVariant }) {
+function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
   const s = structureCopy(locale);
+  const h = heroCopy(locale);
   const fc = forYouCopy(locale);
   const p = v.profile;
   const contact = siteContact();
@@ -230,34 +232,23 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
   const picked = pool.slice(0, Math.max(3, Math.min(6, Math.floor(pool.length / 3) * 3)));
   return (
     <main>
-      <section className="lp-hero">
+      <section className="lp-hero lp-hero-fd">
         <div className="lp-wrap grid">
           <div>
             <span className="lp-eyebrow">{known ? fillIn(fc.check.kicker, { company: p.company!.name }) : `${v.trade} · ${new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(cc) ?? cc}`}</span>
-            <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
-            <p className="lead">{doc?.tagline ?? s.home.lead}</p>
-            <QuickCheck key={known ? "known" : "new"} locale={locale} q={s.quick} brand={brand} trades={trades} initial={{ industry: v.industry, country: cc }} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={known} fy={fc.check} variant={hero} />
+            <h1 className="lp-fd-h1">{h.hero.title[0]} <em>{h.hero.title[1]}</em></h1>
+            <p className="lead">{h.hero.lead}</p>
+            <ul className="lp-fd-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
-          <div className="lp-pack" style={{ alignSelf: "start", marginTop: 40 }}>
-            <div className="k">{fc.picked.kicker}</div>
-            <h3>{fillIn(fc.strip.for, { who: v.who })}</h3>
-            <ul>
-              {v.fy.top.map((c) => (
-                <li key={c.id}>
-                  <span className="ico" aria-hidden="true">{c.kind === "deadline" ? "⏳" : c.kind === "tender" ? "📣" : c.kind === "news" ? "📰" : "✦"}</span>
-                  <div><b>{c.id === "t:alert" ? fillIn(fc.tenderAlert.title, { trade: v.trade }) : c.title}</b><span>{c.daysLeft !== null ? fillIn(fc.daysLeft, { n: c.daysLeft }, locale) : fc.kinds[c.kind]} · {fc.why[c.why]}</span></div>
-                </li>
-              ))}
-            </ul>
-            <Link className="lp-btn or block" href="#for-you">{fc.strip.open} →</Link>
-          </div>
+          <FrontDesk locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, cc)} country={cc} trades={trades} initial={{ industry: v.industry, country: cc }} known={known} fy={fc.check} />
         </div>
         <div className="lp-wrap lp-hero-trust">
           <ContactStrip s={s} proof={s.home.proof.slice(1)} />
         </div>
       </section>
 
-      <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
+      <PersonaBand s={s} locale={locale} tagline={doc?.tagline} />
+      <CustomerFinding h={h} />
       <MarketBand locale={locale} />
 
       <section className="lp-sec paper" id="for-you">
@@ -324,5 +315,37 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
         </div>
       </section>
     </main>
+  );
+}
+
+/** The visitor's country in the page language, as the default answer to "where should buyers be?" (Persian page: none). */
+function whereName(locale: string, country?: string) {
+  if (!country || country === "IR") return "";
+  return new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(country) ?? "";
+}
+
+/**
+ * Second screen (Javad 2026-12-26): Persona, the company's digital twin, with the three steps from company file to
+ * monthly result and the two ways in (free start, learn more).
+ */
+function PersonaBand({ s, locale, tagline }: { s: ReturnType<typeof structureCopy>; locale: string; tagline?: string }) {
+  return (
+    <section className="lp-sec dark lp-persona-band" id="persona">
+      <div className="lp-wrap lp-persona-grid">
+        <div>
+          <span className="lp-eyebrow">{s.home.kicker}</span>
+          <h2 className="big">{s.home.title[0]} <em>{s.home.title[1]}</em></h2>
+          <p className="lede">{tagline ?? s.home.lead}</p>
+          <div className="ctas">
+            <Link className="lp-btn or" href={`/${locale}/persona/start`}>{s.persona.cta} →</Link>
+            <Link className="lp-btn ghost" href={`/${locale}/persona`}>{s.persona.title}</Link>
+          </div>
+        </div>
+        <div>
+          <b className="lp-persona-how">{s.home.how.title}</b>
+          <ol className="lp-pb-steps">{s.home.how.steps.map((x, i) => <li key={x.t}><span className="n">{i + 1}</span><div><b>{x.t}</b><span>{x.d}</span></div></li>)}</ol>
+        </div>
+      </div>
+    </section>
   );
 }
