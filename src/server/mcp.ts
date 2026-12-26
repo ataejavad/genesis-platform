@@ -183,7 +183,7 @@ const TOOLS: Tool[] = [
     run: async (_db, a) => {
       const locale = typeof a.locale === "string" && /^(en-gb|it-it|de-de|fa-ir)$/.test(a.locale) ? a.locale : "en-gb";
       const c = networkCopy(locale);
-      return { status: "live", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, directory: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace`, join: `${process.env.APP_URL ?? ""}/${locale}/persona/marketplace?tab=companies#list` };
+      return { status: "live", summary: c.sub, rules: c.steps.map((s) => `${s.t}: ${s.d}`), disclosure: c.trust, directory: `${process.env.APP_URL ?? ""}/${locale}/marketplace`, join: `${process.env.APP_URL ?? ""}/${locale}/marketplace?tab=companies#list` };
     },
   },
 ];

@@ -37,6 +37,7 @@ import { sloganFor } from "@/config/brand";
 import "../../ui.css";
 import "../../site.css";
 import "@/ui/site/transformation.css";
+import { marketCopy } from "@/config/market-copy";
 
 const siteName = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -55,6 +56,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const home = `/${locale}`;
   const mine = await visitorIndustry();
   const s = structureCopy(locale);
+  const mk = marketCopy(locale);
   const slogan = sloganFor(locale);
   const contact = siteContact();
   const sites = (await listIndustrySites(getDb(), locale).catch(() => [])).map((x) => ({ ...x, href: siteHref(locale, x), name: x.label }));
@@ -107,6 +109,15 @@ export default async function SiteLayout({ children, params }: { children: React
                 </div>
               </Drop>
               <Link href={`${home}/market`}>{s.nav.solutions}</Link>
+              {/* Marketplace (Javad 2026-12-26): its own section, Demand · Supply · Companies · Agents */}
+              <Drop className="lp-drop tf-drop" summary={<>{mk.eyebrow} ▾</>}>
+                <div className="panel">
+                  <Link href={`${home}/marketplace?tab=demand`}><span>{mk.tabs.demand}</span></Link>
+                  <Link href={`${home}/marketplace?tab=supply`}><span>{mk.tabs.supply}</span></Link>
+                  <Link href={`${home}/marketplace?tab=companies`}><span>{mk.tabs.companies}</span></Link>
+                  <Link href={`${home}/marketplace?tab=agents`}><span>{mk.tabs.agents}</span><span className="st">AI</span></Link>
+                </div>
+              </Drop>
               {/* Insights with its Future research sub-section (Javad 2026-12-13) */}
               <Drop className="lp-drop tf-drop" summary={<>{s.nav.insights} ▾</>}>
                 <div className="panel">
@@ -143,6 +154,7 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/consulting`}>{consultingCopy(locale).nav}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona} · L5</Link>
                 <Link href={`${home}/market`}>{s.nav.solutions}</Link>
+                <Link href={`${home}/marketplace`}>{mk.eyebrow}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
                 <Link href={`${home}/media/future`}>· {futureCopy(locale).label}</Link>
                 <Link href={`${home}/investors`}>{investorsCopy(locale).menu.label}</Link>

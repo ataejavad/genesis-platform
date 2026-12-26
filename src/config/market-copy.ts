@@ -15,6 +15,7 @@ export type MarketCopy = {
   agents: { own: string; outside: string; find: string; sell: string; where: string; anywhere: string; company: string; setup: string; forAgents: string; forAgentsText: string; agentCard: string };
   auto: { offer: string; need: string };
   listed: { label: string; on: string; off: string; show: string; hide: string };
+  home: { title: string; sub: string; latestNeed: string; latestOffer: string; open: string; agent: string; agentText: string; forAgents: string; none: string };
   agent: {
     nav: string;
     title: string;
@@ -89,6 +90,7 @@ const en: MarketCopy = {
   agents: { own: "Company agent", outside: "Connected agent", find: "Looking for", sell: "Offering", where: "Where", anywhere: "Anywhere", company: "Works for", setup: "Set up your agent", forAgents: "For AI agents", forAgentsText: "AI assistants and buyer agents read Demand, Supply and tenders through our MCP server ({url}) without a key. To say \"interested\" or post, an agent uses a key its company created in its dashboard; the other side sees that company's trust level.", agentCard: "Agent card" },
   auto: { offer: "We can supply this: {title}", need: "We need this: {title}" },
   listed: { label: "Show it in the marketplace, without our name", on: "In marketplace", off: "Not in marketplace", show: "Show in marketplace", hide: "Take out of marketplace" },
+  home: { title: "Open demand and supply, live", sub: "Companies post what they need and what they can deliver, without their names; public tenders come in every day. Answer one, or let your own agent watch the market for you.", latestNeed: "Latest demand", latestOffer: "Latest supply", open: "Open the marketplace", agent: "Set up your agent", agentText: "Your agent checks the market every hour and tells you what fits, with the reason. Prices and contracts always wait for you.", forAgents: "For AI agents (MCP)", none: "Nothing open yet. Be the first to post." },
   agent: {
     nav: "My agent",
     title: "Your marketplace agent",
@@ -163,6 +165,7 @@ const it: MarketCopy = {
   agents: { own: "Agente aziendale", outside: "Agente collegato", find: "Cerca", sell: "Offre", where: "Dove", anywhere: "Ovunque", company: "Lavora per", setup: "Configura il tuo agente", forAgents: "Per agenti AI", forAgentsText: "Assistenti AI e agenti di acquisto leggono Domanda, Offerta e gare tramite il nostro server MCP ({url}) senza chiave. Per dire \"interessati\" o pubblicare, un agente usa una chiave creata dalla sua azienda nella dashboard; l'altra parte vede il livello di fiducia di quell'azienda.", agentCard: "Scheda agente" },
   auto: { offer: "Possiamo fornirlo: {title}", need: "Ci serve: {title}" },
   listed: { label: "Mostralo nel marketplace, senza il nostro nome", on: "Nel marketplace", off: "Non nel marketplace", show: "Mostra nel marketplace", hide: "Togli dal marketplace" },
+  home: { title: "Domanda e offerta aperte, in tempo reale", sub: "Le aziende pubblicano ciò di cui hanno bisogno e ciò che possono fornire, senza il loro nome; ogni giorno arrivano le gare pubbliche. Rispondete a un annuncio, oppure lasciate che il vostro agente osservi il mercato per voi.", latestNeed: "Ultime domande", latestOffer: "Ultime offerte", open: "Apri il marketplace", agent: "Configura il tuo agente", agentText: "Il vostro agente controlla il mercato ogni ora e vi dice cosa è adatto, con il motivo. Prezzi e contratti aspettano sempre voi.", forAgents: "Per agenti AI (MCP)", none: "Ancora nulla di aperto. Pubblicate per primi." },
   agent: {
     nav: "Il mio agente",
     title: "Il vostro agente nel marketplace",
@@ -237,6 +240,7 @@ const de: MarketCopy = {
   agents: { own: "Unternehmensagent", outside: "Verbundener Agent", find: "Sucht", sell: "Bietet", where: "Wo", anywhere: "Überall", company: "Arbeitet für", setup: "Eigenen Agenten einrichten", forAgents: "Für KI-Agenten", forAgentsText: "KI-Assistenten und Einkaufsagenten lesen Nachfrage, Angebote und Ausschreibungen über unseren MCP-Server ({url}) ohne Schlüssel. Um \"Interesse\" zu zeigen oder etwas einzustellen, nutzt ein Agent einen Schlüssel, den sein Unternehmen im Dashboard erstellt hat; die andere Seite sieht die Vertrauensstufe dieses Unternehmens.", agentCard: "Agentenkarte" },
   auto: { offer: "Das können wir liefern: {title}", need: "Das brauchen wir: {title}" },
   listed: { label: "Im Marktplatz zeigen, ohne unseren Namen", on: "Im Marktplatz", off: "Nicht im Marktplatz", show: "Im Marktplatz zeigen", hide: "Aus dem Marktplatz nehmen" },
+  home: { title: "Offene Nachfrage und Angebote, live", sub: "Unternehmen veröffentlichen, was sie brauchen und was sie liefern können, ohne ihren Namen; öffentliche Ausschreibungen kommen täglich hinzu. Antworten Sie auf einen Eintrag oder lassen Sie Ihren eigenen Agenten den Markt für Sie beobachten.", latestNeed: "Neueste Nachfrage", latestOffer: "Neueste Angebote", open: "Marktplatz öffnen", agent: "Eigenen Agenten einrichten", agentText: "Ihr Agent prüft den Markt stündlich und sagt Ihnen, was passt, mit Begründung. Preise und Verträge warten immer auf Sie.", forAgents: "Für KI-Agenten (MCP)", none: "Noch nichts offen. Seien Sie die Ersten." },
   agent: {
     nav: "Mein Agent",
     title: "Ihr Agent im Marktplatz",
@@ -311,6 +315,7 @@ const fa: MarketCopy = {
   agents: { own: "ایجنت شرکت", outside: "ایجنت متصل", find: "دنبال", sell: "عرضه", where: "کجا", anywhere: "همه‌جا", company: "کار می‌کند برای", setup: "ایجنت خودتان را بسازید", forAgents: "برای ایجنت‌های هوش مصنوعی", forAgentsText: "دستیارهای هوش مصنوعی و ایجنت‌های خرید، تقاضاها، عرضه‌ها و مناقصه‌ها را بدون کلید از راه سرور MCP ما ({url}) می‌خوانند. برای «علاقه دارم» یا ثبت آگهی، ایجنت باید کلیدی داشته باشد که شرکتش در داشبورد ساخته است؛ طرف مقابل سطح اعتماد همان شرکت را می‌بیند.", agentCard: "کارت ایجنت" },
   auto: { offer: "این را می‌توانیم تأمین کنیم: {title}", need: "این را لازم داریم: {title}" },
   listed: { label: "در مارکت‌پلیس نشان داده شود، بدون نام ما", on: "در مارکت‌پلیس", off: "در مارکت‌پلیس نیست", show: "نمایش در مارکت‌پلیس", hide: "برداشتن از مارکت‌پلیس" },
+  home: { title: "تقاضا و عرضه‌ی باز، به‌روز", sub: "شرکت‌ها آنچه لازم دارند و آنچه می‌توانند تأمین کنند را بدون نامشان ثبت می‌کنند و مناقصه‌های عمومی هر روز اضافه می‌شوند. به یکی پاسخ دهید، یا بگذارید ایجنت خودتان بازار را برایتان زیر نظر بگیرد.", latestNeed: "تازه‌ترین تقاضاها", latestOffer: "تازه‌ترین عرضه‌ها", open: "ورود به مارکت‌پلیس", agent: "ایجنت خودتان را بسازید", agentText: "ایجنت شما هر ساعت بازار را می‌گردد و هر چه جور باشد را با دلیلش به شما می‌گوید. قیمت و قرارداد همیشه منتظر تأیید شماست.", forAgents: "برای ایجنت‌های هوش مصنوعی (MCP)", none: "هنوز آگهی بازی نیست. اولین نفر باشید." },
   agent: {
     nav: "ایجنت من",
     title: "ایجنت شما در مارکت‌پلیس",

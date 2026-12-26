@@ -108,7 +108,7 @@ export function MarketBoard({ c, kind, cards, tenders = [], areas, locale, lang,
       {guest && (
         <div className="mk-guest" id="mk-guest">
           <h3>{c.guest.title}</h3>
-          <p>{c.guest.text} <a className="lp-link" href={`/portal/login?next=${encodeURIComponent(`/${locale}/persona/marketplace?tab=${kind === "need" ? "demand" : "supply"}`)}`}>{c.guest.login}</a></p>
+          <p>{c.guest.text} <a className="lp-link" href={`/portal/login?next=${encodeURIComponent(`/${locale}/marketplace?tab=${kind === "need" ? "demand" : "supply"}`)}`}>{c.guest.login}</a></p>
           <TwoDoors key={guest.id} lang={lang} mode="site" locale={locale} country={country} brand={brand} matchesHref="/portal/matches" initialDoor={kind === "need" ? "offer" : "need"} initialText={(kind === "need" ? c.auto.offer : c.auto.need).replace("{title}", guest.title)} />
         </div>
       )}

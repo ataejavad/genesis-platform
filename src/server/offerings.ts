@@ -631,7 +631,7 @@ export function companyPackageCard(o: Offering, org: { name: string; country: st
     provider: { name: org.name, country: org.country, industry: org.industry, accountable: true },
     contact: listing
       ? { tool: "request_offer", persona: listing, note: `${platform} passes the request on within 1 working day; the company answers and approves any price itself` }
-      : { via: platform, url: `${base}/en-gb/persona/marketplace`, note: `ask ${platform}; we pass the request on within 1 working day` },
+      : { via: platform, url: `${base}/en-gb/marketplace`, note: `ask ${platform}; we pass the request on within 1 working day` },
   };
 }
 

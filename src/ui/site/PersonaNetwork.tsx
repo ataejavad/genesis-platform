@@ -8,7 +8,7 @@ import { networkCopy } from "@/config/network-copy";
  */
 export function PersonaNetwork({ locale }: { locale: string }) {
   const c = networkCopy(locale);
-  const mk = `/${locale}/persona/marketplace`;
+  const mk = `/${locale}/marketplace`;
   return (
     <section className="lp-sec dark lp-net" id="network" aria-labelledby="net-title">
       <div className="lp-wrap">
