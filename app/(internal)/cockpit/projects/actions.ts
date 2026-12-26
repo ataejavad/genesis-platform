@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { sendContract, setAutoContract, setContractMode, startWithoutContract } from "@/server/contracts";
 import { mailerFromEnv } from "@/server/mailer";
 import { revealAccess } from "@/server/vault";
+import { decideCancel } from "@/server/order-cancel";
 import { addInput, approveVersion, createOrder, createProject, decideInput, draftVersion, humanReview, quoteChange, rejectOrder, setQaBy } from "@/server/projects";
 
 // Cockpit actions for step 7 (orders, projects, protocols, QA). Each acts as the signed-in admin; audited in the module.
@@ -148,4 +149,14 @@ export async function revealVault(secretId: string) {
   } catch (err) {
     return { ok: false as const, error: err instanceof Error ? err.message : "failed" };
   }
+}
+
+// order loop B (2026-12-26): Javad stops a running project with the refund he picks (0 allowed), or answers a cancel request and keeps going
+export async function cancelDecide(_: Result, f: FormData): Promise<Result> {
+  const id = str(f, "project");
+  return act(async (a) => {
+    const stop = str(f, "decision") === "stop";
+    const r = await decideCancel(getDb(), a, id, { stop, refundEur: Number(str(f, "refund") || 0), note: str(f, "note") || null });
+    return r.stopped ? `Stopped. Refund €${r.refundEur}: online payments go back at once, bank transfers wait in Finance.` : "Answered: the customer got your note and the work goes on.";
+  }, [`/cockpit/projects/${id}`, "/cockpit/projects", "/cockpit/finance"]);
 }

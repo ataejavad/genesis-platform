@@ -8,7 +8,8 @@ import { PageHead } from "@/ui/Shell";
 import { vaultOf } from "@/server/vault";
 import { VaultReveal } from "@/ui/partner/VaultReveal";
 import { revealVault } from "../actions";
-import { ChangeForm, MaterialForm, QaByForm, ShareButtons } from "../Forms";
+import { CancelDecision, ChangeForm, MaterialForm, QaByForm, ShareButtons } from "../Forms";
+import { cancelOption } from "@/server/order-cancel";
 
 const eur = (n: number) => `€${n.toLocaleString("en-GB")}`;
 const badge = (s: string) => (["accepted", "approved", "closed"].includes(s) ? "ok" : ["ready", "delivered", "quoted", "offered"].includes(s) ? "warn" : s === "changes" || s === "rejected" ? "bad" : "gray");
@@ -20,7 +21,7 @@ export default async function Project({ params }: { params: Promise<{ id: string
     throw err;
   });
   const p = d.project;
-  const [inputs, needs, vault] = await Promise.all([projectInputsFor(getDb(), id), projectNeeds(getDb(), id), vaultOf(getDb(), id)]);
+  const [inputs, needs, cancel, vault] = await Promise.all([projectInputsFor(getDb(), id), projectNeeds(getDb(), id), cancelOption(getDb(), id), vaultOf(getDb(), id)]);
   return (
     <main className="stack">
       <PageHead title={`${p.code} · ${p.title}`} crumbs="Cockpit › Projects" sub={`${d.company ? `${d.company} (white-label)` : "Internal"} · ${p.packageSlug ?? "custom"} · risk ${p.risk} (${p.riskWhy.join(", ")}) · due ${p.dueAt.toISOString().slice(0, 10)} · ${p.status}`} />
@@ -31,6 +32,7 @@ export default async function Project({ params }: { params: Promise<{ id: string
         <div className="card stat"><div className="label">Expected margin</div><div className="value num">{Math.round(d.health.marginPct * 100)}%</div></div>
       </section>
       {d.health.flags.length > 0 && <div className="callout warn">⚠️ {d.health.flags.join(" · ")}</div>}
+      {cancel.requested && <div className="card" style={{ borderColor: "var(--warn)" }}><h3>Cancel request (answer within a working day)</h3><CancelDecision id={p.id} requested paidEur={cancel.refundEur} reason={p.cancelReason} late={cancel.late} /></div>}
 
       <section className="grid g2">
         <div className="card">

@@ -32,6 +32,12 @@ export type Template =
   | "projectDone"
   | "ratingReminder"
   | "reviewExtended"
+  | "contractReminder"
+  | "orderExpired"
+  | "orderCancelled"
+  | "cancelRequested"
+  | "cancelDeclined"
+  | "jobCancelled"
   | "offer"
   | "accepted"
   | "changes"
@@ -104,12 +110,18 @@ const it: T = {
   updateAsked: { subject: "Il cliente chiede un aggiornamento: {title}", body: "Ciao {name},\n\nil cliente di «{title}» chiede a che punto siete. Scrivete due righe nella stanza del progetto entro un giorno lavorativo (cosa è fatto, cosa manca, la data):\n{link}" + sign },
   projectDone: { subject: "Progetto completato: {title}", body: "Buongiorno {name},\n\n{title} è completato. Il riepilogo (cosa abbiamo consegnato, i file, le date) è nella vostra area.\n\nCom'è andata? Un voto da 1 a 5 ci aiuta a migliorare:\n{link}{next}" + sign },
   ratingReminder: { subject: "Com'è andata con {title}?", body: "Buongiorno {name},\n\nbasta un clic: un voto da 1 a 5 per {title} ci dice cosa migliorare.\n{link}" + sign },
+  contractReminder: { subject: "Promemoria: il contratto per {title} aspetta la vostra firma", body: "Buongiorno {name},\n\nil contratto per {title} non è ancora firmato. Bastano due minuti con un codice via email:\n{link}\n\nSenza firma chiudiamo l'ordine il {date}, senza alcun costo." + sign },
+  orderExpired: { subject: "Abbiamo chiuso l'ordine {title}", body: "Buongiorno {name},\n\nl'ordine {title} è rimasto senza {what} per 14 giorni, quindi l'abbiamo chiuso. Non vi è stato addebitato nulla.\nPotete riordinare quando volete: {link}" + sign },
+  orderCancelled: { subject: "Ordine annullato: {title}", body: "Buongiorno {name},\n\nabbiamo annullato {title} come richiesto.{refund}\n\nSe è stato un errore, rispondete a questa email." + sign },
+  cancelRequested: { subject: "Richiesta di annullamento ricevuta: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto la richiesta di annullare {title}. Vi rispondiamo entro un giorno lavorativo con la proposta di rimborso.\n{link}" + sign },
+  cancelDeclined: { subject: "Sulla vostra richiesta di annullamento: {title}", body: "Buongiorno {name},\n\nabbiamo esaminato la richiesta di annullare {title} e continuiamo il lavoro.{note}\n\nSe volete parlarne, rispondete a questa email.\n{link}" + sign },
+  jobCancelled: { subject: "Incarico annullato: {title}", body: "Buongiorno {name},\n\nil cliente ha annullato il progetto {title}: l'incarico non è più attivo. Il lavoro già consegnato e accettato vi viene pagato come previsto.\n{link}" + sign },
   reviewExtended: { subject: "Più tempo per la verifica: {title}", body: "Buongiorno {name},\n\navete 7 giorni in più per verificare {title}: ora fino al {auto}.\n{link}" + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   projectStarted: { subject: "Pagamento ricevuto: il progetto «{title}» è partito", body: "Buongiorno {name},\n\ngrazie, abbiamo ricevuto il pagamento. Il progetto «{title}» ({code}) è partito; pronto previsto entro il {due}.\n\n{needs}\n\nLo seguite e ci scrivete qui:\n{link}" + sign },
   inputsReminder: { subject: "Ci serve ancora qualcosa per «{title}»", body: "Buongiorno {name},\n\nper andare avanti con «{title}» ci manca ancora:\n{needs}\n\nFinché non arriva, il lavoro resta fermo. Basta scriverlo o caricarlo nella chat della vostra area:\n{link}" + sign },
   satisfaction: { subject: "Un mese con «{product}»: siete soddisfatti?", body: "Buongiorno {name},\n\n«{product}» lavora per voi da un mese. Basta un clic:\n\n👍 Sì, va bene: {good}\n😐 Così così: {ok}\n👎 No: {bad}\n\nSe qualcosa non va, lo sistemiamo." + sign },
-  accessRevoked: { subject: "Accesso a {system} cancellato: cambiate la password", body: "Buongiorno {name},\n\nil progetto «{title}» è chiuso. L'accesso a {system} che ci avevate dato è stato cancellato dalla nostra cassaforte digitale.\n\nPer sicurezza, cambiate ora quella password o chiave." + sign },
+  accessRevoked: { subject: "Accesso a {system} cancellato: cambiate la password", body: "Buongiorno {name},\n\nil lavoro su «{title}» è terminato. L'accesso a {system} che ci avevate dato è stato cancellato dalla nostra cassaforte digitale.\n\nPer sicurezza, cambiate ora quella password o chiave." + sign },
   orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
   orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
@@ -170,12 +182,18 @@ const en: T = {
   updateAsked: { subject: "The customer asks for an update: {title}", body: "Hi {name},\n\nthe customer of \"{title}\" asks where things stand. Write two lines in the project room within one working day (what is done, what is left, the date):\n{link}" + sign },
   projectDone: { subject: "Project complete: {title}", body: "Hello {name},\n\n{title} is complete. The summary (what we delivered, the files, the dates) is in your area.\n\nHow did it go? A rating from 1 to 5 helps us improve:\n{link}{next}" + sign },
   ratingReminder: { subject: "How did {title} go?", body: "Hello {name},\n\none click is enough: a rating from 1 to 5 for {title} tells us what to improve.\n{link}" + sign },
+  contractReminder: { subject: "Reminder: the contract for {title} is waiting for your signature", body: "Hello {name},\n\nthe contract for {title} is not signed yet. It takes two minutes with a code by email:\n{link}\n\nWithout a signature we close the order on {date}, at no cost." + sign },
+  orderExpired: { subject: "We closed your order {title}", body: "Hello {name},\n\nyour order {title} has waited 14 days without {what}, so we closed it. Nothing was charged.\nYou can order again any time: {link}" + sign },
+  orderCancelled: { subject: "Order cancelled: {title}", body: "Hello {name},\n\nwe cancelled {title} as you asked.{refund}\n\nIf this was a mistake, just reply to this email." + sign },
+  cancelRequested: { subject: "We received your cancel request: {title}", body: "Hello {name},\n\nwe received your request to cancel {title}. We answer within one working day with what we refund.\n{link}" + sign },
+  cancelDeclined: { subject: "About your cancel request: {title}", body: "Hello {name},\n\nwe looked at your request to cancel {title} and are continuing the work.{note}\n\nIf you want to talk about it, just reply to this email.\n{link}" + sign },
+  jobCancelled: { subject: "Job cancelled: {title}", body: "Hello {name},\n\nthe customer cancelled the project {title}, so the job is no longer active. Work you already delivered and we accepted is paid as agreed.\n{link}" + sign },
   reviewExtended: { subject: "More time to check: {title}", body: "Hello {name},\n\nyou have 7 more days to check {title}: now until {auto}.\n{link}" + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   projectStarted: { subject: "Payment received: your project \"{title}\" has started", body: "Hello {name},\n\nthank you, we have received your payment. Your project \"{title}\" ({code}) has started; planned ready by {due}.\n\n{needs}\n\nFollow it and write to us here:\n{link}" + sign },
   inputsReminder: { subject: "We still need something for \"{title}\"", body: "Hello {name},\n\nto move on with \"{title}\" we still need:\n{needs}\n\nUntil it arrives the work stays on hold. Just write it or upload it in the chat of your area:\n{link}" + sign },
   satisfaction: { subject: "One month of \"{product}\": are you happy with it?", body: "Hello {name},\n\n\"{product}\" has been working for you for a month. One click is enough:\n\n👍 Yes, it works well: {good}\n😐 So-so: {ok}\n👎 No: {bad}\n\nIf something is wrong, we fix it." + sign },
-  accessRevoked: { subject: "Access to {system} deleted: please change the password", body: "Hello {name},\n\nthe project \"{title}\" has ended. The access to {system} you gave us has been deleted from our secure vault.\n\nFor your safety, please change that password or key now." + sign },
+  accessRevoked: { subject: "Access to {system} deleted: please change the password", body: "Hello {name},\n\nthe work on \"{title}\" has ended. The access to {system} you gave us has been deleted from our secure vault.\n\nFor your safety, please change that password or key now." + sign },
   orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
   orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
@@ -236,12 +254,18 @@ const de: T = {
   updateAsked: { subject: "Der Kunde bittet um einen Zwischenstand: {title}", body: "Hallo {name},\n\nder Kunde von „{title}“ fragt nach dem Stand. Schreiben Sie innerhalb eines Werktags zwei Zeilen in den Projektraum (was erledigt ist, was fehlt, der Termin):\n{link}" + sign },
   projectDone: { subject: "Projekt abgeschlossen: {title}", body: "Guten Tag {name},\n\n{title} ist abgeschlossen. Die Zusammenfassung (was wir geliefert haben, die Dateien, die Termine) finden Sie in Ihrem Bereich.\n\nWie lief es? Eine Bewertung von 1 bis 5 hilft uns, besser zu werden:\n{link}{next}" + sign },
   ratingReminder: { subject: "Wie lief {title}?", body: "Guten Tag {name},\n\nein Klick genügt: eine Bewertung von 1 bis 5 für {title} zeigt uns, was wir verbessern sollen.\n{link}" + sign },
+  contractReminder: { subject: "Erinnerung: Der Vertrag für {title} wartet auf Ihre Unterschrift", body: "Guten Tag {name},\n\nder Vertrag für {title} ist noch nicht unterschrieben. Das dauert zwei Minuten mit einem Code per E-Mail:\n{link}\n\nOhne Unterschrift schließen wir den Auftrag am {date}, ohne Kosten." + sign },
+  orderExpired: { subject: "Wir haben Ihren Auftrag {title} geschlossen", body: "Guten Tag {name},\n\nIhr Auftrag {title} hat 14 Tage ohne {what} gewartet, daher haben wir ihn geschlossen. Es wurde nichts berechnet.\nSie können jederzeit neu bestellen: {link}" + sign },
+  orderCancelled: { subject: "Auftrag storniert: {title}", body: "Guten Tag {name},\n\nwir haben {title} wie gewünscht storniert.{refund}\n\nFalls das ein Versehen war, antworten Sie einfach auf diese E-Mail." + sign },
+  cancelRequested: { subject: "Ihre Stornoanfrage ist eingegangen: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Anfrage erhalten, {title} zu stornieren. Wir antworten innerhalb eines Arbeitstages mit der Erstattung.\n{link}" + sign },
+  cancelDeclined: { subject: "Zu Ihrer Stornoanfrage: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Anfrage, {title} zu stornieren, geprüft und arbeiten weiter.{note}\n\nWenn Sie darüber sprechen möchten, antworten Sie einfach auf diese E-Mail.\n{link}" + sign },
+  jobCancelled: { subject: "Auftrag storniert: {title}", body: "Guten Tag {name},\n\nder Kunde hat das Projekt {title} storniert, der Auftrag ist nicht mehr aktiv. Bereits gelieferte und abgenommene Arbeit wird wie vereinbart bezahlt.\n{link}" + sign },
   reviewExtended: { subject: "Mehr Zeit zur Prüfung: {title}", body: "Guten Tag {name},\n\nSie haben 7 Tage mehr, um {title} zu prüfen: jetzt bis zum {auto}.\n{link}" + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   projectStarted: { subject: "Zahlung erhalten: Ihr Projekt „{title}“ hat begonnen", body: "Guten Tag {name},\n\nvielen Dank, wir haben Ihre Zahlung erhalten. Ihr Projekt „{title}“ ({code}) hat begonnen; geplant fertig bis {due}.\n\n{needs}\n\nHier verfolgen Sie es und schreiben uns:\n{link}" + sign },
   inputsReminder: { subject: "Für „{title}“ fehlt noch etwas", body: "Guten Tag {name},\n\ndamit es mit „{title}“ weitergeht, fehlt uns noch:\n{needs}\n\nBis es da ist, ruht die Arbeit. Schreiben oder laden Sie es einfach im Chat Ihres Bereichs hoch:\n{link}" + sign },
   satisfaction: { subject: "Ein Monat „{product}“: sind Sie zufrieden?", body: "Guten Tag {name},\n\n„{product}“ arbeitet seit einem Monat für Sie. Ein Klick genügt:\n\n👍 Ja, läuft gut: {good}\n😐 Geht so: {ok}\n👎 Nein: {bad}\n\nWenn etwas nicht passt, bringen wir es in Ordnung." + sign },
-  accessRevoked: { subject: "Zugang zu {system} gelöscht: bitte Passwort ändern", body: "Guten Tag {name},\n\ndas Projekt „{title}“ ist abgeschlossen. Der Zugang zu {system}, den Sie uns gegeben haben, wurde aus unserem sicheren Tresor gelöscht.\n\nÄndern Sie zur Sicherheit jetzt dieses Passwort oder diesen Schlüssel." + sign },
+  accessRevoked: { subject: "Zugang zu {system} gelöscht: bitte Passwort ändern", body: "Guten Tag {name},\n\ndie Arbeit an „{title}“ ist beendet. Der Zugang zu {system}, den Sie uns gegeben haben, wurde aus unserem sicheren Tresor gelöscht.\n\nÄndern Sie zur Sicherheit jetzt dieses Passwort oder diesen Schlüssel." + sign },
   orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
   orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
@@ -302,12 +326,18 @@ const fa: T = {
   updateAsked: { subject: "مشتری گزارش کار می‌خواهد: {title}", body: "سلام {name}،\n\nمشتری «{title}» می‌پرسد کار کجاست. تا یک روز کاری دو خط در اتاق پروژه بنویسید (چه انجام شده، چه مانده، تاریخ):\n{link}" + sign },
   projectDone: { subject: "پروژه تکمیل شد: {title}", body: "سلام {name}،\n\n{title} تکمیل شد. خلاصه (چه تحویل دادیم، فایل‌ها، تاریخ‌ها) در پنل شماست.\n\nچطور بود؟ یک امتیاز ۱ تا ۵ به ما کمک می‌کند بهتر شویم:\n{link}{next}" + sign },
   ratingReminder: { subject: "{title} چطور بود؟", body: "سلام {name}،\n\nیک کلیک کافی است: امتیاز ۱ تا ۵ برای {title} به ما می‌گوید چه چیزی را بهتر کنیم.\n{link}" + sign },
+  contractReminder: { subject: "یادآوری: قرارداد {title} منتظر امضای شماست", body: "سلام {name}،\n\nقرارداد {title} هنوز امضا نشده است. با یک کد ایمیلی دو دقیقه طول می‌کشد:\n{link}\n\nاگر امضا نشود، سفارش را {date} بدون هیچ هزینه‌ای می‌بندیم." + sign },
+  orderExpired: { subject: "سفارش {title} را بستیم", body: "سلام {name}،\n\nسفارش {title} چهارده روز بدون {what} مانده بود، برای همین آن را بستیم. هیچ مبلغی از شما گرفته نشد.\nهر وقت خواستید می‌توانید دوباره سفارش دهید: {link}" + sign },
+  orderCancelled: { subject: "سفارش لغو شد: {title}", body: "سلام {name}،\n\n{title} را طبق درخواست شما لغو کردیم.{refund}\n\nاگر اشتباهی پیش آمده، کافی است به همین ایمیل جواب دهید." + sign },
+  cancelRequested: { subject: "درخواست لغو شما رسید: {title}", body: "سلام {name}،\n\nدرخواست لغو {title} به دست ما رسید. تا یک روز کاری با مبلغ بازپرداخت جواب می‌دهیم.\n{link}" + sign },
+  cancelDeclined: { subject: "درباره‌ی درخواست لغو: {title}", body: "سلام {name}،\n\nدرخواست لغو {title} را بررسی کردیم و کار ادامه پیدا می‌کند.{note}\n\nاگر می‌خواهید درباره‌اش صحبت کنیم، به همین ایمیل جواب دهید.\n{link}" + sign },
+  jobCancelled: { subject: "کار لغو شد: {title}", body: "سلام {name}،\n\nمشتری پروژه‌ی {title} را لغو کرد و این کار دیگر فعال نیست. کاری که تحویل داده‌اید و پذیرفته شده، طبق توافق پرداخت می‌شود.\n{link}" + sign },
   reviewExtended: { subject: "زمان بیشتر برای بررسی: {title}", body: "سلام {name}،\n\n۷ روز بیشتر برای بررسی {title} دارید: حالا تا {auto}.\n{link}" + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   projectStarted: { subject: "پرداخت رسید: پروژه «{title}» شروع شد", body: "سلام {name}،\n\nممنون، پرداخت شما رسید. پروژه «{title}» ({code}) شروع شد؛ تاریخ آماده شدن: {due}.\n\n{needs}\n\nپیگیری و پیام به ما از اینجا:\n{link}" + sign },
   inputsReminder: { subject: "برای «{title}» هنوز چیزی لازم داریم", body: "سلام {name}،\n\nبرای ادامه «{title}» هنوز این‌ها را لازم داریم:\n{needs}\n\nتا نرسد، کار متوقف می‌ماند. کافی است در چت فضای خودتان بنویسید یا بارگذاری کنید:\n{link}" + sign },
   satisfaction: { subject: "یک ماه با «{product}»: راضی هستید؟", body: "سلام {name}،\n\n«{product}» یک ماه است برای شما کار می‌کند. یک کلیک کافی است:\n\n👍 بله، خوب است: {good}\n😐 متوسط: {ok}\n👎 نه: {bad}\n\nاگر چیزی درست نیست، درستش می‌کنیم." + sign },
-  accessRevoked: { subject: "دسترسی {system} پاک شد: لطفاً رمز را عوض کنید", body: "سلام {name}،\n\nپروژه «{title}» تمام شد. دسترسی {system} که به ما داده بودید از صندوق امن ما پاک شد.\n\nبرای امنیت، همین حالا آن رمز یا کلید را عوض کنید." + sign },
+  accessRevoked: { subject: "دسترسی {system} پاک شد: لطفاً رمز را عوض کنید", body: "سلام {name}،\n\nکار روی «{title}» تمام شد. دسترسی {system} که به ما داده بودید از صندوق امن ما پاک شد.\n\nبرای امنیت، همین حالا آن رمز یا کلید را عوض کنید." + sign },
   orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
   orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },
@@ -387,3 +417,17 @@ export const MONTHLY_NEXT: Record<string, string> = {
   fa: "\n\nخدمت ماهانه‌ی شما از همین حالا شروع می‌شود؛ اولین گزارش نتیجه اول ماه بعد می‌رسد.",
 };
 export const NEXT_NONE: Record<string, string> = { en: "the final check", it: "il controllo finale", de: "die Endkontrolle", fa: "بررسی نهایی" };
+
+// order loop B (2026-12-26): the refund line under "order cancelled", and what an expired order waited for
+export const REFUND_LINE: Record<string, { online: string; bank: string; none: string }> = {
+  it: { online: "\n\nVi rimborsiamo {amount} sullo stesso metodo di pagamento; la banca lo mostra di solito in 5-10 giorni.", bank: "\n\nVi rimborsiamo {amount} con un bonifico entro 5 giorni lavorativi.", none: "" },
+  en: { online: "\n\nWe refund {amount} to the same payment method; your bank usually shows it within 5-10 days.", bank: "\n\nWe send {amount} back to your account by bank transfer within 5 working days.", none: "" },
+  de: { online: "\n\nWir erstatten {amount} auf dieselbe Zahlungsart; Ihre Bank zeigt es meist innerhalb von 5-10 Tagen.", bank: "\n\nWir überweisen {amount} innerhalb von 5 Arbeitstagen zurück.", none: "" },
+  fa: { online: "\n\nمبلغ {amount} به همان روش پرداخت برمی‌گردد؛ بانک معمولاً ظرف ۵ تا ۱۰ روز نشانش می‌دهد.", bank: "\n\nمبلغ {amount} را ظرف ۵ روز کاری با حواله‌ی بانکی به حسابتان برمی‌گردانیم.", none: "" },
+};
+export const EXPIRED_WHAT: Record<string, { contract: string; payment: string }> = {
+  it: { contract: "firma", payment: "pagamento" },
+  en: { contract: "a signature", payment: "payment" },
+  de: { contract: "Unterschrift", payment: "Zahlung" },
+  fa: { contract: "امضا", payment: "پرداخت" },
+};

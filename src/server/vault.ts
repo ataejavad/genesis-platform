@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { jobs, projectInputs, projects, projectSecrets, projectSecretViews } from "@/db/schema";
+import { jobs, projectInputs, projects, projectSecrets, projectSecretViews, subscriptions } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
@@ -14,8 +14,9 @@ import { seal, unseal } from "./secret-box";
  *  - sealed at once (AES-256-GCM, secret-box.ts); the project input row only points here, so the order moves on by itself
  *  - only the supplier working on the project now (job assigned or delivered) and our team can look; every look is logged
  *    and the customer sees when the delivery team looked (white-label: never who it is)
- *  - the customer can remove it any time; when the project closes or is cancelled it is wiped and the customer is asked
- *    to change those passwords (notify accessRevoked)
+ *  - the customer can remove it any time; when the project is cancelled it is wiped and the customer is asked to change
+ *    those passwords (notify accessRevoked). When the project closes but its monthly service runs on, the access stays
+ *    (the monthly jobs need it) and is wiped when that service ends (Javad 2026-12-26)
  * Secrets never enter events, audit rows, notifications or logs.
  */
 
@@ -47,6 +48,20 @@ export async function giveAccess(db: Db, actor: Actor, orgId: string, input: z.i
   });
 }
 
+const OPEN_JOB = ["assigned", "delivered"];
+
+/**
+ * Does this supplier work on the secret's project now? A job on the project itself, or a monthly job of the
+ * customer's running service for the project's package (monthly jobs carry the subscription, not the project).
+ */
+async function supplierMay(db: Db, partnerId: string, projectId: string) {
+  const [p] = await db.select({ orgId: projects.orgId, pkg: projects.packageSlug }).from(projects).where(eq(projects.id, projectId));
+  if (!p) return false;
+  const subs = p.orgId && p.pkg ? (await db.select({ id: subscriptions.id }).from(subscriptions).where(and(eq(subscriptions.orgId, p.orgId), eq(subscriptions.product, p.pkg), eq(subscriptions.status, "active")))).map((x) => x.id) : [];
+  const [j] = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.partnerId, partnerId), inArray(jobs.status, OPEN_JOB), subs.length ? or(eq(jobs.projectId, projectId), inArray(jobs.subscriptionId, subs)) : eq(jobs.projectId, projectId))).limit(1);
+  return !!j;
+}
+
 type Viewer = { kind: "supplier"; partnerId: string } | { kind: "team"; userId: string };
 
 /** Opens one secret for the delivery team (only while its job on the project is open) or our team; logged every time. */
@@ -54,8 +69,7 @@ export async function revealAccess(db: Db, secretId: string, who: Viewer, meta: 
   const [s] = await db.select().from(projectSecrets).where(eq(projectSecrets.id, secretId));
   if (!s || s.revokedAt || !s.sealed) throw notFound("access");
   if (who.kind === "supplier") {
-    const [j] = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.projectId, s.projectId), eq(jobs.partnerId, who.partnerId), inArray(jobs.status, ["assigned", "delivered"])));
-    if (!j) throw new AppError(403, "not_yours", "only the team working on this project now can open it");
+    if (!(await supplierMay(db, who.partnerId, s.projectId))) throw new AppError(403, "not_yours", "only the team working on this project now can open it");
   }
   const viewerId = who.kind === "supplier" ? who.partnerId : who.userId;
   const actor: Actor = who.kind === "supplier" ? { type: "user", id: `partner:${who.partnerId}` } : { type: "user", id: who.userId };
@@ -68,11 +82,13 @@ export async function revealAccess(db: Db, secretId: string, who: Viewer, meta: 
   return { system: s.system, label: s.label, note: s.note, username, secret };
 }
 
+type Reason = "customer" | "project_closed" | "project_cancelled" | "service_ended";
+
 /**
  * Wipes a secret: the customer removed it (the need opens again while the project runs), or the project ended
  * (project_closed / project_cancelled: the customer is asked to change the password).
  */
-export async function revokeAccess(db: Db, actor: Actor, secretId: string, reason: "customer" | "project_closed" | "project_cancelled", orgId?: string) {
+export async function revokeAccess(db: Db, actor: Actor, secretId: string, reason: Reason, orgId?: string) {
   return db.transaction(async (tx) => {
     const [s] = await tx.select().from(projectSecrets).where(and(eq(projectSecrets.id, secretId), orgId ? eq(projectSecrets.orgId, orgId) : undefined)).for("update");
     if (!s) throw notFound("access");
@@ -85,10 +101,29 @@ export async function revokeAccess(db: Db, actor: Actor, secretId: string, reaso
   });
 }
 
-/** Project closed or cancelled: every secret of it is wiped (dispatch on project.closed / project.cancelled). */
+/**
+ * Project closed or cancelled (dispatch on project.closed / project.cancelled). A closed project whose monthly service
+ * still runs keeps its access: it is wiped when that service ends (wipeService).
+ */
 export async function wipeProject(db: Db, projectId: string, reason: "project_closed" | "project_cancelled") {
+  if (reason === "project_closed") {
+    const [p] = await db.select({ orgId: projects.orgId, pkg: projects.packageSlug }).from(projects).where(eq(projects.id, projectId));
+    if (p?.orgId && p.pkg) {
+      const [running] = await db.select({ id: subscriptions.id }).from(subscriptions).where(and(eq(subscriptions.orgId, p.orgId), eq(subscriptions.product, p.pkg), eq(subscriptions.status, "active"))).limit(1);
+      if (running) return { wiped: 0, kept: true };
+    }
+  }
   const open = await db.select({ id: projectSecrets.id }).from(projectSecrets).where(and(eq(projectSecrets.projectId, projectId), isNull(projectSecrets.revokedAt)));
   for (const s of open) await revokeAccess(db, { type: "system", id: "vault" }, s.id, reason);
+  return { wiped: open.length, kept: false };
+}
+
+/** The monthly service ended (dispatch on subscription.ended): the access of its closed projects is wiped now. */
+export async function wipeService(db: Db, orgId: string, product: string) {
+  const ps = await db.select({ id: projects.id }).from(projects).where(and(eq(projects.orgId, orgId), eq(projects.packageSlug, product), inArray(projects.status, ["closed", "cancelled"])));
+  if (!ps.length) return { wiped: 0 };
+  const open = await db.select({ id: projectSecrets.id }).from(projectSecrets).where(and(inArray(projectSecrets.projectId, ps.map((p) => p.id)), isNull(projectSecrets.revokedAt)));
+  for (const s of open) await revokeAccess(db, { type: "system", id: "vault" }, s.id, "service_ended");
   return { wiped: open.length };
 }
 
@@ -105,9 +140,17 @@ export async function vaultOf(db: Db, projectId: string, orgId?: string) {
 
 /** The open secrets a supplier may open for its job's project (no secret values). */
 export async function supplierVault(db: Db, partnerId: string, projectId: string) {
-  const [j] = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.projectId, projectId), eq(jobs.partnerId, partnerId), inArray(jobs.status, ["assigned", "delivered"])));
-  if (!j) return [];
+  if (!(await supplierMay(db, partnerId, projectId))) return [];
   return db.select({ id: projectSecrets.id, label: projectSecrets.label, system: projectSecrets.system }).from(projectSecrets).where(and(eq(projectSecrets.projectId, projectId), isNull(projectSecrets.revokedAt))).orderBy(asc(projectSecrets.createdAt));
+}
+
+/** The projects a supplier's job may hold access for: its own project, or for a monthly job the service's projects. */
+export async function projectsOfJob(db: Db, job: { projectId: string | null; subscriptionId: string | null; customerOrgId: string | null }) {
+  if (job.projectId) return [job.projectId];
+  if (!job.subscriptionId || !job.customerOrgId) return [];
+  const [sub] = await db.select({ product: subscriptions.product }).from(subscriptions).where(and(eq(subscriptions.id, job.subscriptionId), eq(subscriptions.status, "active")));
+  if (!sub) return [];
+  return (await db.select({ id: projects.id }).from(projects).where(and(eq(projects.orgId, job.customerOrgId), eq(projects.packageSlug, sub.product)))).map((p) => p.id);
 }
 
 /** Needs that are access to a system: the order page offers the vault for these (others are answered in the chat). */

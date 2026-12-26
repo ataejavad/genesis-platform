@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { auditLog, events, jobs, notifications, projectInputs, projectSecrets } from "@/db/schema";
+import { auditLog, events, jobs, notifications, projectInputs, projects, projectSecrets, subscriptions } from "@/db/schema";
 import { applyPartner, decideApplication } from "@/server/partners";
 import { notifyEvent } from "@/server/notify";
-import { createCustomer } from "@/server/portal";
+import { addSubscription, createCustomer } from "@/server/portal";
 import { createProject, projectNeeds, seedDelivery } from "@/server/projects";
-import { giveAccess, isAccessNeed, revealAccess, revokeAccess, supplierVault, vaultOf, wipeProject } from "@/server/vault";
+import { giveAccess, isAccessNeed, revealAccess, revokeAccess, projectsOfJob, supplierVault, vaultOf, wipeProject, wipeService } from "@/server/vault";
 import { javad, useTestDb } from "./helpers";
 
 /* Secure access (2026-12-26): logins the customer gives at "needs your input", encrypted, logged, wiped at the end. */
@@ -85,6 +85,33 @@ describe("secure access vault", () => {
     expect(mail.email).toBe("anna@verdi.test");
     expect(mail.body).toContain("Gmail");
     expect(mail.body).not.toContain("Luca");
+  });
+
+  it("keeps the access while the monthly service runs after the project closes, then wipes it when the service ends", async () => {
+    const { org, p, partnerId, need } = await setup();
+    const s = await giveAccess(db, javad, org.id, { projectId: p.id, label: need, system: "Gmail", secret: SECRET });
+    const sub = await db.transaction((tx) => addSubscription(tx, javad, org.id, "followup-agent", "Standard", 190, new Date()));
+    await db.update(projects).set({ status: "closed" }).where(eq(projects.id, p.id));
+    expect(await wipeProject(db, p.id, "project_closed")).toMatchObject({ wiped: 0, kept: true });
+    // a monthly job (it carries the subscription, not the project) reaches the access
+    const [subRow] = await db.select().from(subscriptions).where(eq(subscriptions.orgId, org.id));
+    const [j] = await db.select().from(jobs).where(eq(jobs.projectId, p.id));
+    await db.update(jobs).set({ projectId: null, subscriptionId: subRow.id, customerOrgId: org.id, partnerId, status: "assigned" }).where(eq(jobs.id, j.id));
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, j.id));
+    expect(await projectsOfJob(db, job)).toEqual([p.id]);
+    expect((await revealAccess(db, s.id, { kind: "supplier", partnerId })).secret).toBe(SECRET);
+    // the service ends: wiped, the monthly supplier can no longer open it
+    await db.update(subscriptions).set({ status: "cancelled" }).where(eq(subscriptions.id, subRow.id));
+    expect(await wipeService(db, org.id, "followup-agent")).toEqual({ wiped: 1 });
+    await expect(revealAccess(db, s.id, { kind: "supplier", partnerId })).rejects.toThrow();
+    expect(sub).toBeTruthy();
+  });
+
+  it("wipes at once when the project is cancelled, even with a service running", async () => {
+    const { org, p, need } = await setup();
+    await giveAccess(db, javad, org.id, { projectId: p.id, label: need, system: "Gmail", secret: SECRET });
+    await db.transaction((tx) => addSubscription(tx, javad, org.id, "followup-agent", "Standard", 190, new Date()));
+    expect(await wipeProject(db, p.id, "project_cancelled")).toMatchObject({ wiped: 1 });
   });
 
   it("recognises access needs in every language", () => {
