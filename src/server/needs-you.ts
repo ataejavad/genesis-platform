@@ -1,3 +1,4 @@
+import { waitingOnCustomer } from "./aftercare";
 import { unseenInbound } from "./workspace";
 import { and, count, eq, gt, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
@@ -21,6 +22,7 @@ export async function needsYou(db: Db, now = new Date()): Promise<Need[]> {
     { id: "notices", label: "Customers who gave notice (call before it ends)", n: await c(db.select({ n: count() }).from(subscriptions).where(and(eq(subscriptions.status, "active"), gt(subscriptions.endsAt, now), realOrg(subscriptions.orgId)))), link: "/cockpit/customers#notices", why: "30 days to win them back" },
     { id: "quotes", label: "Prices promised within 24 hours", n: await c(db.select({ n: count() }).from(customerRequests).where(and(eq(customerRequests.status, "open"), inArray(customerRequests.kind, ["solution", "change"]), realOrg(customerRequests.orgId)))), link: "/cockpit/customers", why: "we promised a price within 24 hours" },
     { id: "requests", label: "Customer requests to answer", n: await c(db.select({ n: count() }).from(customerRequests).where(and(eq(customerRequests.status, "open"), notInArray(customerRequests.kind, ["solution", "change"]), realOrg(customerRequests.orgId)))), link: "/cockpit/customers", why: "answer within a working day" },
+    { id: "waiting_customer", label: "Projects waiting 3+ days on the customer's material (reminders sent: call them)", n: (await waitingOnCustomer(db, now)).filter((w) => w.days >= 3 && !w.demo).length, link: "/cockpit/projects", why: "the work is on hold until the material arrives" },
     { id: "qa", label: "Deliveries to review", n: await c(db.select({ n: count() }).from(deliveries).where(and(eq(deliveries.status, "submitted"), realPartner(deliveries.partnerId), realJob(deliveries.jobId)))), link: "/cockpit/qa", why: "the partner waits for money, the customer for the result" },
     { id: "packages", label: "Supplier packages to check before they are listed (white-label)", n: await c(db.select({ n: count() }).from(whiteLabelItems).where(and(eq(whiteLabelItems.status, "draft"), realPartner(whiteLabelItems.partnerId)))), link: "/cockpit/supplier-packages", why: "the supplier waits; promise: 1 working day" },
     { id: "buyers", label: "First messages to buyers a company kept (approve before they send)", n: await c(db.select({ n: count() }).from(buyerLeads).where(and(eq(buyerLeads.status, "kept"), realOrg(buyerLeads.orgId)))), link: "/cockpit/buyers", why: "the company waits; promise: 1 working day" },

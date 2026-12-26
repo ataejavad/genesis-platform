@@ -549,6 +549,23 @@ export const inbox = pgTable(
 // Every table here is private to one customer: org_id on each row (RLS with slice D hardening).
 
 // A service the customer pays for, described by its result; the monthly fee is fixed (we sell results, not usage).
+// "Are you happy with it?" 30 days after a monthly service starts (aftercare, 2026-12-26): one click in the email
+// (good / ok / bad), then an optional line on what to improve. A score below good reaches Javad at once.
+export const satisfactionChecks = pgTable(
+  "satisfaction_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    subscriptionId: uuid("subscription_id").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+    // good | ok | bad (null = not answered yet)
+    score: text("score"),
+    note: text("note"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("satisfaction_checks_sub_idx").on(t.subscriptionId)],
+);
+
 export const subscriptions = pgTable(
   "subscriptions",
   {
