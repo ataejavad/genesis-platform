@@ -97,7 +97,7 @@ describe("MCP server", () => {
     expect(bad.result.isError).toBe(true);
     const net = (await call({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "persona_marketplace_status", arguments: { locale: "de-de" } } })) as { result: { structuredContent: { status: string; join: string } } };
     expect(net.result.structuredContent).toMatchObject({ status: "live" });
-    expect(net.result.structuredContent.join).toContain("/de-de/persona/marketplace?tab=companies#list");
+    expect(net.result.structuredContent.join).toContain("/de-de/marketplace?tab=companies#list");
     // batches answer in one array
     const batch = (await call([{ jsonrpc: "2.0", id: 8, method: "ping" }, { jsonrpc: "2.0", method: "notifications/x" }])) as unknown[];
     expect(batch).toHaveLength(1);

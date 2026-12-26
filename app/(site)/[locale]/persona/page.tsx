@@ -20,7 +20,7 @@ export default async function PersonaPage({ params }: Props) {
   const p = s.persona;
   // Persona is the paid fifth level (Javad 2026-12-13): the request starts with the check-up, tagged so the team sees it
   const start = `/${locale}/checkup?from=persona`;
-  const market = `/${locale}/persona/marketplace`;
+  const market = `/${locale}/marketplace`;
   return (
     <main>
       <section className="lp-hero">

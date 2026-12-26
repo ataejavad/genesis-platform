@@ -54,7 +54,7 @@ export default async function CompanyPersona({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <section className="lp-sec dark lp-mk-hero">
         <div className="lp-wrap">
-          <Link className="lp-link back" href={`/${locale}/persona/marketplace`}>{dir === "rtl" ? "→" : "←"} {c.back}</Link>
+          <Link className="lp-link back" href={`/${locale}/marketplace`}>{dir === "rtl" ? "→" : "←"} {c.back}</Link>
           <span className="lp-eyebrow">{c.eyebrow}</span>
           <div className="lp-pp-head">
             <span className="mono" aria-hidden="true">{initials}</span>

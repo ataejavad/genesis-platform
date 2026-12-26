@@ -25,6 +25,7 @@ import { listFuture } from "@/server/future";
 import { TransformationBand } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
 import { DoorsBand } from "@/ui/exchange/DoorsBand";
+import { MarketBand } from "@/ui/market/MarketBand";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -95,6 +96,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
 
       {/* Two doors (Javad 2026-12-25): "I need something" / "I have something to offer"; we find the other side */}
       <DoorsBand locale={locale} country={(await visitorCountries(locale))[0] ?? "IT"} brand={brand} />
+
+      {/* Marketplace (Javad 2026-12-26): its own section on the home page, live demand and supply + the company's agent */}
+      <MarketBand locale={locale} />
 
       <section className="lp-sec" id="how">
         <div className="lp-wrap">
@@ -254,6 +258,7 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
       </section>
 
       <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
+      <MarketBand locale={locale} />
 
       <section className="lp-sec paper" id="for-you">
         <div className="lp-wrap">

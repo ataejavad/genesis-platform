@@ -19,7 +19,7 @@ export async function AgentPage({ db, viewer, lang, side, home }: { db: Db; view
     <main className="stack" style={{ gap: 20, maxWidth: 980 }}>
       <div>
         <h1>{c.agent.nav}</h1>
-        <p className="muted">{c.agent.sub} <a className="link" href={`/${locale}/persona/marketplace`}>{c.eyebrow} ↗</a></p>
+        <p className="muted">{c.agent.sub} <a className="link" href={`/${locale}/marketplace`}>{c.eyebrow} ↗</a></p>
       </div>
       <AgentPanel c={c} lang={lang} side={side} agents={mine.agents} hits={mine.hits} areas={areaRows.filter((a) => a.open).map((a) => ({ slug: a.slug, name: pickLang(a.name, lang) }))} countries={codes.map((code) => ({ code, label: `${flagOf(code)} ${names.of(code) ?? code}` }))} mcpUrl={`${base}/api/mcp`} apiUrl={`${base}/api/v1/market`} />
     </main>
