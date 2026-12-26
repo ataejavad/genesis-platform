@@ -6,6 +6,7 @@
  *   Group B  This path, L0–L5: how much of the company runs on its own. L0 = free check-up, L3 = recommended,
  *            L5 = Persona (paid, never free).
  *
+ * Level names describe the state the company reaches (market benchmark, 2026-12-26 proposal; Javad has not confirmed yet).
  * A level is defined by HOW MUCH of the company's work is automated and connected, measured on 12 core processes
  * (APQC Process Classification Framework, cross-industry categories). Each process scores
  *   0 by hand · 1 with software, typed by hand · 2 prepared automatically, a person approves · 3 runs on its own,
@@ -77,8 +78,8 @@ export type PathLevel = {
 export const PATH: PathLevel[] = [
   {
     id: "checkup", level: "L0", share: "0%", bar: 0, min: 0, free: true,
-    name: { en: "Free check-up", it: "Check-up gratuito", de: "Gratis-Check", fa: "چک‌آپ رایگان" },
-    short: { en: "Check-up", it: "Check-up", de: "Check", fa: "چک‌آپ" },
+    name: { en: "Known", it: "Conosciuta", de: "Erfasst", fa: "شناخته‌شده" },
+    short: { en: "Known", it: "Conosciuta", de: "Erfasst", fa: "شناخته‌شده" },
     desc: { en: "Where your company loses time and money, your automation score today and what to fix first, plus a free file of your company.", it: "Dove l'azienda perde tempo e denaro, il vostro punteggio di automazione oggi e cosa sistemare per primo, più un fascicolo gratuito dell'azienda.", de: "Wo Ihr Unternehmen Zeit und Geld verliert, Ihr heutiger Automatisierungsgrad und was zuerst zu tun ist, dazu eine kostenlose Firmenakte.", fa: "شرکت شما کجا وقت و پول از دست می‌دهد، امتیاز اتوماسیون امروز شما و اولین کارهایی که باید انجام شود، به‌علاوه‌ی پرونده‌ی رایگان شرکت." },
     processes: { en: "All 12 core processes mapped and scored", it: "Tutti i 12 processi chiave mappati e valutati", de: "Alle 12 Kernprozesse erfasst und bewertet", fa: "هر ۱۲ فرایند اصلی نقشه‌برداری و نمره‌دهی می‌شوند" },
     depth: { en: "Measured, nothing changed yet", it: "Misurato, ancora nulla cambiato", de: "Gemessen, noch nichts verändert", fa: "سنجیده می‌شود، هنوز چیزی تغییر نکرده" },
@@ -92,8 +93,8 @@ export const PATH: PathLevel[] = [
   },
   {
     id: "one", level: "L1", share: "~10%", bar: 10, min: 1,
-    name: { en: "One solution", it: "Una soluzione", de: "Eine Lösung", fa: "یک راهکار" },
-    short: { en: "One solution", it: "Una soluzione", de: "Eine Lösung", fa: "یک راهکار" },
+    name: { en: "First result", it: "Primo risultato", de: "Erstes Ergebnis", fa: "نخستین نتیجه" },
+    short: { en: "First result", it: "Primo risultato", de: "Erstes Ergebnis", fa: "نخستین نتیجه" },
     desc: { en: "One result solved and kept solved, for example quotes out within the hour. Fixed monthly fee.", it: "Un risultato raggiunto e mantenuto, per esempio preventivi inviati entro un'ora. Canone mensile fisso.", de: "Ein Ergebnis erreicht und gehalten, zum Beispiel Angebote innerhalb einer Stunde. Feste Monatsgebühr.", fa: "یک نتیجه حل می‌شود و حل‌شده می‌ماند، مثلاً پیش‌فاکتور ظرف یک ساعت. هزینه‌ی ماهانه‌ی ثابت." },
     processes: { en: "1 of 12", it: "1 su 12", de: "1 von 12", fa: "۱ از ۱۲" },
     depth: { en: "Prepared automatically, you approve", it: "Preparato in automatico, voi approvate", de: "Automatisch vorbereitet, Sie geben frei", fa: "خودکار آماده می‌شود، شما تأیید می‌کنید" },
@@ -107,8 +108,8 @@ export const PATH: PathLevel[] = [
   },
   {
     id: "start", level: "L2", share: "~25%", bar: 25, min: 3,
-    name: { en: "Start", it: "Start", de: "Start", fa: "شروع" },
-    short: { en: "Start", it: "Start", de: "Start", fa: "شروع" },
+    name: { en: "One whole area", it: "Un'area intera", de: "Ein ganzer Bereich", fa: "یک حوزه‌ی کامل" },
+    short: { en: "One whole area", it: "Un'area intera", de: "Ein ganzer Bereich", fa: "یک حوزه‌ی کامل" },
     desc: { en: "One whole area runs from start to finish. You approve; we report the result every month.", it: "Un'area intera funziona dall'inizio alla fine. Voi approvate, noi vi mostriamo il risultato ogni mese.", de: "Ein ganzer Bereich läuft von Anfang bis Ende. Sie geben frei, wir berichten jeden Monat das Ergebnis.", fa: "یک حوزه‌ی کامل از اول تا آخر کار می‌کند. شما تأیید می‌کنید و ما هر ماه نتیجه را گزارش می‌دهیم." },
     processes: { en: "3 of 12: one whole area", it: "3 su 12: un'area intera", de: "3 von 12: ein ganzer Bereich", fa: "۳ از ۱۲: یک حوزه‌ی کامل" },
     depth: { en: "Prepared automatically; routine steps run on their own", it: "Preparato in automatico; i passaggi di routine vanno da soli", de: "Automatisch vorbereitet; Routineschritte laufen von selbst", fa: "خودکار آماده می‌شود؛ مراحل تکراری خودشان اجرا می‌شوند" },
@@ -122,8 +123,8 @@ export const PATH: PathLevel[] = [
   },
   {
     id: "grow", level: "L3", share: "~50%", bar: 50, min: 6, recommended: true,
-    name: { en: "Grow", it: "Crescita", de: "Wachstum", fa: "رشد" },
-    short: { en: "Grow", it: "Crescita", de: "Wachstum", fa: "رشد" },
+    name: { en: "Whole company in view", it: "Tutta l'azienda sotto controllo", de: "Ganzes Unternehmen im Blick", fa: "کل شرکت زیر نظر" },
+    short: { en: "Whole company in view", it: "Tutta l'azienda sotto controllo", de: "Ganzes Unternehmen im Blick", fa: "کل شرکت زیر نظر" },
     desc: { en: "Several areas work together on one picture of your company, with a 12-month transformation map and new technology checked for you.", it: "Più aree lavorano insieme su un unico quadro dell'azienda, con una mappa di trasformazione a 12 mesi e le nuove tecnologie valutate per voi.", de: "Mehrere Bereiche arbeiten zusammen mit einem Bild Ihres Unternehmens, mit einer 12-Monats-Transformationskarte und geprüften neuen Technologien.", fa: "چند حوزه روی یک تصویر واحد از شرکت با هم کار می‌کنند، با نقشه‌ی تحول ۱۲ماهه و بررسی فناوری‌های تازه برای شما." },
     processes: { en: "6 of 12, across areas", it: "6 su 12, in più aree", de: "6 von 12, über Bereiche hinweg", fa: "۶ از ۱۲، در چند حوزه" },
     depth: { en: "Routine work runs on its own", it: "Il lavoro di routine va da solo", de: "Routinearbeit läuft von selbst", fa: "کارهای تکراری خودشان اجرا می‌شوند" },
@@ -137,8 +138,8 @@ export const PATH: PathLevel[] = [
   },
   {
     id: "autopilot", level: "L4", share: "~80%", bar: 80, min: 10,
-    name: { en: "Autopilot", it: "Pilota automatico", de: "Autopilot", fa: "خلبان خودکار" },
-    short: { en: "Autopilot", it: "Autopilota", de: "Autopilot", fa: "خلبان خودکار" },
+    name: { en: "Runs itself", it: "Va da sola", de: "Läuft von selbst", fa: "خودگردان" },
+    short: { en: "Runs itself", it: "Va da sola", de: "Läuft von selbst", fa: "خودگردان" },
     desc: { en: "Daily running handled across the company. You see exceptions and decisions only, with one fixed contact.", it: "La gestione quotidiana di tutta l'azienda è fatta. Vedete solo eccezioni e decisioni, con un referente fisso.", de: "Der Alltag im ganzen Unternehmen läuft. Sie sehen nur Ausnahmen und Entscheidungen, mit einem festen Ansprechpartner.", fa: "کار روزانه‌ی کل شرکت می‌چرخد. شما فقط استثناها و تصمیم‌ها را می‌بینید، با یک مسئول ثابت." },
     processes: { en: "10 or more of 12", it: "10 o più su 12", de: "10 oder mehr von 12", fa: "۱۰ یا بیشتر از ۱۲" },
     depth: { en: "Runs on its own; only exceptions reach a person", it: "Va da solo; solo le eccezioni arrivano a una persona", de: "Läuft von selbst; nur Ausnahmen gehen an einen Menschen", fa: "خودش اجرا می‌شود؛ فقط استثناها به یک نفر می‌رسد" },
@@ -152,8 +153,8 @@ export const PATH: PathLevel[] = [
   },
   {
     id: "persona", level: "L5", share: "80%+", bar: 100, min: 10,
-    name: { en: "Persona", it: "Persona", de: "Persona", fa: "پرسونا" },
-    short: { en: "Persona", it: "Persona", de: "Persona", fa: "پرسونا" },
+    name: { en: "Represents itself", it: "Si rappresenta da sola", de: "Vertritt sich selbst", fa: "نماینده‌ی خود در بیرون" },
+    short: { en: "Represents itself", it: "Si rappresenta da sola", de: "Vertritt sich selbst", fa: "نماینده‌ی خود در بیرون" },
     desc: { en: "The digital twin of your company, built on the areas already running. It represents your company outside, answers buyers and their AI assistants, and brings every request to you. Fixed monthly fee.", it: "Il gemello digitale della vostra azienda, costruito sulle aree già avviate. Rappresenta l'azienda all'esterno, risponde agli acquirenti e ai loro assistenti AI e vi porta ogni richiesta. Canone mensile fisso.", de: "Der digitale Zwilling Ihres Unternehmens, aufgebaut auf den Bereichen, die schon laufen. Er vertritt Ihr Unternehmen nach außen, antwortet Einkäufern und ihren KI-Assistenten und bringt Ihnen jede Anfrage. Feste Monatsgebühr.", fa: "همزاد دیجیتال شرکت شما، ساخته‌شده روی بخش‌هایی که از قبل راه افتاده‌اند. نماینده‌ی شرکت در بیرون است، به خریداران و دستیارهای هوش مصنوعی‌شان جواب می‌دهد و هر درخواست را به شما می‌رساند. هزینه‌ی ماهانه‌ی ثابت." },
     processes: { en: "10 or more of 12, plus work with other companies", it: "10 o più su 12, più il lavoro con altre aziende", de: "10 oder mehr von 12, plus Arbeit mit anderen Unternehmen", fa: "۱۰ یا بیشتر از ۱۲، به‌علاوه‌ی کار با شرکت‌های دیگر" },
     depth: { en: "Runs on its own, within limits you set", it: "Va da solo, nei limiti che fissate", de: "Läuft von selbst, in den Grenzen, die Sie setzen", fa: "خودش اجرا می‌شود، در حدودی که شما تعیین می‌کنید" },
