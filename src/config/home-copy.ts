@@ -1,402 +1,1352 @@
 /*
- * Home page and service presentation, redesign of 2026-12-26 (thread "Critique site and service architecture").
- * One promise, one path in three stages (Grow → Run → Independent), one way in (the free company check),
- * Persona as the thread through every stage and the marketplace as the network beside it. Levels 0–5 stay the ruler.
- * English is the master text; Italian, German and Persian are rewritten for the reader, not translated word by word.
- * Voice: confident, precise, business language; no chat phrasing, no tool names in headlines (sell results, not tools).
+ * Home page and service presentation (Javad 2026-12-26, thread "Critique site and service architecture").
+ * Structure he asked for: the AI transformation path L0–L5 is the backbone of the home page and of all services, and
+ * Persona is the thread that joins the levels. The visitor first sees the whole journey (where a company starts with us,
+ * what changes at each level, where it arrives) with our services placed inside the level where they help; only then the
+ * three ways to work with us: the whole path, one level, or a single service.
+ * Level names, shares and roles come from src/config/path.ts; this file adds what each level reaches, what Persona gains
+ * and which services help there. English is the master text; Italian, German and Persian are rewritten, not translated.
+ * No promises that are not decided (no result-based pay); services Javad rejected are not listed.
  */
 import { isLocale, LOCALES } from "./locales";
 
-/** A service on the path. `to` is a site path after the locale ("" = home), or "#anchor" on the home page. */
+/** A service on the path. `to` is a site path after the locale, or "#anchor" on the home page. */
 export type PathService = { name: string; to: string; start?: boolean; soon?: boolean };
-export type Stage = { id: "grow" | "run" | "independent"; n: string; name: string; q: string; outcome: string; levels: string; services: PathService[] };
-export type Door = { kicker: string; title: string; text: string; points: string[]; cta: string; to: string };
+export type JourneyLevel = { reach: string; value: string; persona: string; services: PathService[] };
+export type Way = { k: string; t: string; d: string; cta: string; to: string };
 
 export type HomeCopy = {
-  hero: { kicker: string; title: [string, string]; lead: string };
-  path: {
+  hero: { kicker: string; title: string[]; lead: string };
+  journey: {
     eyebrow: string;
     title: string;
     sub: string;
-    entry: { k: string; t: string; d: string; cta: string };
-    stages: Stage[];
-    startHere: string;
+    spine: string;
+    automated: string;
+    processes: string;
+    data: string;
+    value: string;
+    modes: string;
+    role: string;
+    helps: string;
+    persona: string;
+    recommended: string;
+    free: string;
+    start: string;
     soon: string;
-    spine: { k: string; t: string; d: string };
-    network: { k: string; t: string; d: string; cta: string };
-    ruler: { t: string; cta: string };
-    all: string;
+    /** one per level of PATH, L0 … L5 */
+    levels: JourneyLevel[];
+    end: string;
+    cta: string;
   };
-  doors: { eyebrow: string; title: string; sub: string; a: Door; b: Door };
+  ways: { eyebrow: string; title: string; sub: string; items: Way[] };
   how: { eyebrow: string; title: string; items: { t: string; d: string }[] };
   hubs: { eyebrow: string; title: string; sub: string };
   band: { title: string; sub: string; cta: string };
-  nav: { services: string; about: string; check: string; all: string };
-  page: { title: string; sub: string; solutions: string; solutionsSub: string; ruler: string; rulerSub: string };
+  nav: { services: string; about: string; check: string; all: string; journey: string; single: string };
+  page: { title: string; sub: string; single: string; singleSub: string; custom: string };
+  /** single services, each placed on its level; rejected services are not listed */
+  single: { name: string; d: string; lv: string; to: string }[];
 };
 
 const en: HomeCopy = {
   hero: {
-    kicker: "Growth partner for B2B companies",
-    title: ["New customers today.", "A company that runs on its own tomorrow."],
-    lead: "We find the buyers and suppliers your business needs. Then we automate the work behind every deal, one area at a time, paid for results.",
+    kicker: "AI transformation for B2B companies, step by step",
+    title: ["From your first check", "to a company that runs on its own."],
+    lead: "Six levels, one thread. We show you where your company stands today, what changes at each level and where it can arrive. Start with the whole path or with a single step.",
   },
-  path: {
-    eyebrow: "One path, three stages",
-    title: "Every service moves your company one step further.",
-    sub: "Start where the need is greatest. Each step builds on the last, and everything we learn about your company stays in one place: your Persona.",
-    entry: { k: "Start", t: "Free company check", d: "A clear picture of where your company stands, and the first opportunity worth acting on. Two minutes.", cta: "Check my company" },
-    stages: [
+  journey: {
+    eyebrow: "The path, L0 to L5",
+    title: "Where your company starts with us, and where it can arrive.",
+    sub: "Each level automates a larger share of your company's work. Your Persona connects every level: it learns at each step, so the next one starts faster.",
+    spine: "Persona · the thread through every level",
+    automated: "automated",
+    role: "Your role",
+    helps: "Services at this level",
+    persona: "Persona",
+    recommended: "Recommended",
+    free: "Free",
+    start: "Start here",
+    soon: "Coming",
+    levels: [
       {
-        id: "grow", n: "01", name: "Grow", q: "Where does the next customer come from?", outcome: "New customers, suppliers and contracts.", levels: "Levels 1–2",
+        reach: "Your company is known: 12 core processes scored and the first three priorities set.",
+        value: "Clarity",
+        persona: "Your company file is created.",
         services: [
-          { name: "Customer finding", to: "#customer-finding", start: true },
-          { name: "Quote follow-up", to: "market/followup-agent" },
-          { name: "Marketplace and public tenders", to: "marketplace" },
-          { name: "Quotes from technical drawings", to: "market/drawing-quote" },
+          {
+            name: "Free company check",
+            to: "checkup",
+          },
+          {
+            name: "Free company file",
+            to: "persona/start",
+          },
+          {
+            name: "AI diagnosis and roadmap",
+            to: "consulting",
+          },
         ],
       },
       {
-        id: "run", n: "02", name: "Run", q: "Who handles the routine work?", outcome: "Daily operations that run reliably, without extra staff.", levels: "Levels 3–4",
+        reach: "One or two processes deliver a better number, for example quotes out within the hour.",
+        value: "More revenue or lower cost",
+        persona: "Learns how that process works in your company.",
         services: [
-          { name: "Customer service", to: "market/phone-agent" },
-          { name: "Finance and incentives", to: "market/incentive-docs" },
-          { name: "Compliance and documents", to: "market/compliance-pack" },
-          { name: "Dedicated solutions", to: "transformation#custom" },
-          { name: "Technology scouting", to: "technology-scouting" },
+          {
+            name: "Customer finding",
+            to: "#find-buyers",
+            start: true,
+          },
+          {
+            name: "Quotes in minutes",
+            to: "market/quote-agent",
+          },
+          {
+            name: "Quotes from technical drawings",
+            to: "market/drawing-quote",
+          },
+          {
+            name: "Quote follow-up",
+            to: "market/followup-agent",
+          },
+          {
+            name: "Job reports and documentation",
+            to: "market/field-reports",
+          },
+          {
+            name: "Incentive applications",
+            to: "market/incentive-docs",
+          },
+          {
+            name: "Compliance pack",
+            to: "market/compliance-pack",
+          },
         ],
       },
       {
-        id: "independent", n: "03", name: "Independent", q: "Does the company run without me?", outcome: "A company that operates, decides within your limits and trades on its own.", levels: "Level 5",
+        reach: "One whole area runs end to end, with all your data in one place.",
+        value: "More revenue",
+        persona: "Holds all your company data in one place.",
         services: [
-          { name: "Your company's Persona", to: "persona" },
-          { name: "Monthly management report", to: "persona", soon: true },
-          { name: "Persona-to-Persona trading", to: "persona/marketplace", soon: true },
+          {
+            name: "Sales area, end to end",
+            to: "transformation#path",
+          },
+          {
+            name: "Service area, end to end",
+            to: "transformation#path",
+          },
+          {
+            name: "Finance area, end to end",
+            to: "transformation#path",
+          },
+          {
+            name: "Compliance area, end to end",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "The whole company in view: linked areas and a dashboard with forecasts.",
+        value: "More profit",
+        persona: "Connects sales, operations and finance.",
+        services: [
+          {
+            name: "Linked areas",
+            to: "transformation#path",
+          },
+          {
+            name: "Management dashboard with forecasts",
+            to: "transformation#path",
+          },
+          {
+            name: "Monthly management report",
+            to: "transformation#path",
+          },
+          {
+            name: "Team planning",
+            to: "transformation#path",
+            soon: true,
+          },
+          {
+            name: "Technology scouting",
+            to: "technology-scouting",
+          },
+          {
+            name: "12-month transformation map",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "Daily running is handled. You see exceptions and decisions only.",
+        value: "A company that runs without you",
+        persona: "Runs the company's routine.",
+        services: [
+          {
+            name: "Managed operations, one fixed contact",
+            to: "transformation#path",
+          },
+          {
+            name: "Technology scouting, ongoing",
+            to: "technology-scouting",
+          },
+        ],
+      },
+      {
+        reach: "Your company represents itself outside: it deals with buyers, suppliers and their AI agents.",
+        value: "New revenue",
+        persona: "Represents your company within the limits you set.",
+        services: [
+          {
+            name: "Public Persona",
+            to: "persona",
+          },
+          {
+            name: "Marketplace and public tenders",
+            to: "marketplace",
+          },
+          {
+            name: "Persona Marketplace",
+            to: "persona/marketplace",
+          },
+          {
+            name: "Agent catalogue for AI buyers",
+            to: "persona",
+          },
+          {
+            name: "Secure sale rooms",
+            to: "persona",
+          },
         ],
       },
     ],
-    startHere: "Start here",
-    soon: "Coming",
-    spine: { k: "The thread", t: "Persona", d: "Built from the first step. Every service adds to it, so each next step starts faster and fits better." },
-    network: { k: "Alongside", t: "Network", d: "The marketplace, verified companies and AI agents connect you with buyers and suppliers at every stage.", cta: "Open the marketplace" },
-    ruler: { t: "Progress is measured from level 0 to 5: the share of your company's work that runs on its own.", cta: "See the levels" },
-    all: "All services",
+    end: "You can stop at any level. Each level stands on its own and prepares the next.",
+    cta: "Find your level: free check",
+    processes: "Processes",
+    data: "Data",
+    value: "Value",
+    modes: "At every level: AI consulting · Dedicated solutions · Your industry hub",
   },
-  doors: {
-    eyebrow: "Two ways to start",
-    title: "Begin with growth, or transform the whole company.",
-    sub: "Both follow the same path. The difference is how much of it you take on at once.",
-    a: {
-      kicker: "Most companies start here",
-      title: "Customer finding",
-      text: "We recover revenue from quotes that went unanswered and customers who stopped ordering. Then we identify new buyers and arrange meetings in your calendar.",
-      points: ["Open quotes and dormant customers followed up", "New buyers identified, each with reason and source", "Meetings only with buyers who said yes"],
-      cta: "Find my buyers",
-      to: "#find-buyers",
-    },
-    b: {
-      kicker: "For the whole company",
-      title: "AI transformation",
-      text: "A complete programme across all three stages. It starts with a diagnosis of your processes and a roadmap, then we implement area by area against agreed results.",
-      points: ["Diagnosis and roadmap", "Implementation, one area at a time", "Monthly report on results"],
-      cta: "See the programme",
-      to: "transformation",
-    },
+  ways: {
+    eyebrow: "Three ways to work with us",
+    title: "Take the whole path, one level, or a single service.",
+    sub: "Whatever you choose fits into the same path and builds on what came before.",
+    items: [
+      {
+        k: "The whole path",
+        t: "AI transformation",
+        d: "From L0 to the level you choose: a diagnosis, a roadmap and implementation, one area at a time.",
+        cta: "See the programme",
+        to: "transformation",
+      },
+      {
+        k: "One level",
+        t: "Level by level",
+        d: "Reach the next level first, then decide on the one after. Most companies begin with L1.",
+        cta: "Find your level",
+        to: "checkup",
+      },
+      {
+        k: "One service",
+        t: "A single service",
+        d: "Order one service on its own, such as customer finding. It still counts towards your level.",
+        cta: "Browse services",
+        to: "services#single",
+      },
+    ],
   },
   how: {
     eyebrow: "How we work",
     title: "One partner, accountable for the result.",
     items: [
-      { t: "One accountable partner", d: "A single contact in your language, from the first conversation to results." },
-      { t: "Paid for results", d: "Fixed monthly fees tied to agreed outcomes. No hourly billing." },
-      { t: "Independent of vendors", d: "We select and integrate the best provider for each task, and replace it when a better one appears." },
-      { t: "Your data, under EU law", d: "Data stays in the EU. Nothing is sent on your behalf without your approval." },
+      {
+        t: "One accountable partner",
+        d: "A single contact in your language, from the first conversation to results.",
+      },
+      {
+        t: "Measured every month",
+        d: "One page each month shows what changed, which numbers moved and what comes next.",
+      },
+      {
+        t: "Independent of vendors",
+        d: "We select and integrate the best provider for each task, and replace it when a better one appears.",
+      },
+      {
+        t: "Your data, under EU law",
+        d: "Data stays in the EU. Nothing is sent on your behalf without your approval.",
+      },
     ],
   },
-  hubs: { eyebrow: "Your industry", title: "Built for your industry and country.", sub: "Deadlines, incentives, tenders and solutions for your trade, in one place." },
-  band: { title: "Start with a clear picture of your company.", sub: "Free, in two minutes, with no obligation.", cta: "Check my company" },
-  nav: { services: "Services", about: "About us", check: "Free company check", all: "All services" },
+  hubs: {
+    eyebrow: "Your industry",
+    title: "Built for your industry and country.",
+    sub: "Deadlines, incentives, tenders and solutions for your trade, in one place.",
+  },
+  band: {
+    title: "Find out where your company stands today.",
+    sub: "Free, in two minutes, with no obligation.",
+    cta: "Check my company",
+  },
+  nav: {
+    services: "Services",
+    about: "About us",
+    check: "Free company check",
+    all: "All services",
+    journey: "The path, L0–L5",
+    single: "Single services",
+  },
   page: {
     title: "Our services",
-    sub: "One path in three stages. Start at any stage; each service builds on the one before.",
-    solutions: "Ready solutions",
-    solutionsSub: "Each solution can be ordered on its own. If your problem is not listed, we build a dedicated solution.",
-    ruler: "How we measure progress",
-    rulerSub: "Six levels, from the free check to your own Persona. Each level is a share of your company's work that runs on its own.",
+    sub: "Every service sits on the path from L0 to L5. Take the whole path, one level, or a single service.",
+    single: "Single services",
+    singleSub: "Each service can be ordered on its own and counts towards your level. Not listed? We build a dedicated solution.",
+    custom: "Request a dedicated solution",
   },
+  single: [
+    {
+      name: "Dedicated solution",
+      d: "A problem not in our list, diagnosed and solved for a fixed price.",
+      lv: "L0–L5",
+      to: "transformation#custom",
+    },
+    {
+      name: "AI consultation and diagnosis",
+      d: "A clear view of where AI helps your company, with a plan.",
+      lv: "L0–L5",
+      to: "consulting",
+    },
+    {
+      name: "Customer finding",
+      d: "Unanswered quotes and dormant customers first, then new buyers and meetings in your calendar.",
+      lv: "L1",
+      to: "#find-buyers",
+    },
+    {
+      name: "Quote follow-up",
+      d: "Every open quote followed up until it is won, lost or closed.",
+      lv: "L1",
+      to: "market/followup-agent",
+    },
+    {
+      name: "Quotes from technical drawings",
+      d: "Drawings read and priced, the quote ready for your approval.",
+      lv: "L1",
+      to: "market/drawing-quote",
+    },
+    {
+      name: "Incentive applications",
+      d: "Grants and incentives you qualify for, prepared and filed.",
+      lv: "L1",
+      to: "market/incentive-docs",
+    },
+    {
+      name: "Job reports and documentation",
+      d: "Every job documented and invoiced the same day.",
+      lv: "L1",
+      to: "market/field-reports",
+    },
+    {
+      name: "Compliance and documents",
+      d: "Certificates, rules and deadlines kept current.",
+      lv: "L1",
+      to: "market/compliance-pack",
+    },
+    {
+      name: "Technology scouting",
+      d: "New technology screened monthly; adopted only when it pays.",
+      lv: "L3–L4",
+      to: "technology-scouting",
+    },
+    {
+      name: "Marketplace and public tenders",
+      d: "Live demand, supply and public tenders matched to your company.",
+      lv: "L5",
+      to: "marketplace",
+    },
+    {
+      name: "Your company's Persona",
+      d: "Your company's digital twin: it operates and trades within your limits.",
+      lv: "L5",
+      to: "persona",
+    },
+  ],
 };
 
 const it: HomeCopy = {
   hero: {
-    kicker: "Partner di crescita per aziende B2B",
-    title: ["Nuovi clienti oggi.", "Un'azienda che funziona da sola domani."],
-    lead: "Troviamo gli acquirenti e i fornitori di cui la vostra azienda ha bisogno. Poi automatizziamo il lavoro dietro ogni commessa, un'area alla volta, con compenso legato ai risultati.",
+    kicker: "Trasformazione AI per aziende B2B, passo dopo passo",
+    title: ["Dal primo check", "a un'azienda che funziona da sola."],
+    lead: "Sei livelli, un unico filo. Vi mostriamo dove si trova oggi la vostra azienda, cosa cambia a ogni livello e dove può arrivare. Iniziate con l'intero percorso o con un solo passo.",
   },
-  path: {
-    eyebrow: "Un percorso, tre fasi",
-    title: "Ogni servizio porta la vostra azienda un passo avanti.",
-    sub: "Partite da dove il bisogno è maggiore. Ogni passo si basa sul precedente e tutto ciò che sappiamo della vostra azienda resta in un unico luogo: la vostra Persona.",
-    entry: { k: "Inizio", t: "Check gratuito dell'azienda", d: "Un quadro chiaro di dove si trova la vostra azienda e la prima opportunità su cui agire. Due minuti.", cta: "Verifica la mia azienda" },
-    stages: [
+  journey: {
+    eyebrow: "Il percorso, da L0 a L5",
+    title: "Da dove parte la vostra azienda con noi, e dove può arrivare.",
+    sub: "Ogni livello automatizza una quota maggiore del lavoro aziendale. La vostra Persona collega tutti i livelli: impara a ogni passo, così il successivo parte prima.",
+    spine: "Persona · il filo che unisce ogni livello",
+    automated: "automatizzato",
+    role: "Il vostro ruolo",
+    helps: "Servizi a questo livello",
+    persona: "Persona",
+    recommended: "Consigliato",
+    free: "Gratuito",
+    start: "Iniziate qui",
+    soon: "In arrivo",
+    levels: [
       {
-        id: "grow", n: "01", name: "Crescere", q: "Da dove arriva il prossimo cliente?", outcome: "Nuovi clienti, fornitori e contratti.", levels: "Livelli 1–2",
+        reach: "La vostra azienda è conosciuta: 12 processi chiave valutati e le prime tre priorità fissate.",
+        value: "Chiarezza",
+        persona: "Nasce il fascicolo della vostra azienda.",
         services: [
-          { name: "Ricerca clienti", to: "#customer-finding", start: true },
-          { name: "Follow-up dei preventivi", to: "market/followup-agent" },
-          { name: "Marketplace e gare pubbliche", to: "marketplace" },
-          { name: "Preventivi da disegni tecnici", to: "market/drawing-quote" },
+          {
+            name: "Check gratuito dell'azienda",
+            to: "checkup",
+          },
+          {
+            name: "Fascicolo aziendale gratuito",
+            to: "persona/start",
+          },
+          {
+            name: "Diagnosi AI e roadmap",
+            to: "consulting",
+          },
         ],
       },
       {
-        id: "run", n: "02", name: "Gestire", q: "Chi si occupa del lavoro di routine?", outcome: "Operatività quotidiana affidabile, senza personale aggiuntivo.", levels: "Livelli 3–4",
+        reach: "Uno o due processi danno un numero migliore, per esempio preventivi inviati entro un'ora.",
+        value: "Più fatturato o meno costi",
+        persona: "Impara come funziona quel processo nella vostra azienda.",
         services: [
-          { name: "Servizio clienti", to: "market/phone-agent" },
-          { name: "Finanza e incentivi", to: "market/incentive-docs" },
-          { name: "Conformità e documenti", to: "market/compliance-pack" },
-          { name: "Soluzioni dedicate", to: "transformation#custom" },
-          { name: "Technology scouting", to: "technology-scouting" },
+          {
+            name: "Ricerca clienti",
+            to: "#find-buyers",
+            start: true,
+          },
+          {
+            name: "Preventivi in pochi minuti",
+            to: "market/quote-agent",
+          },
+          {
+            name: "Preventivi da disegni tecnici",
+            to: "market/drawing-quote",
+          },
+          {
+            name: "Follow-up dei preventivi",
+            to: "market/followup-agent",
+          },
+          {
+            name: "Rapporti di lavoro e documentazione",
+            to: "market/field-reports",
+          },
+          {
+            name: "Domande di incentivo",
+            to: "market/incentive-docs",
+          },
+          {
+            name: "Pacchetto conformità",
+            to: "market/compliance-pack",
+          },
         ],
       },
       {
-        id: "independent", n: "03", name: "Autonomia", q: "L'azienda funziona anche senza di me?", outcome: "Un'azienda che opera, decide entro i vostri limiti e negozia da sola.", levels: "Livello 5",
+        reach: "Un'intera area funziona dall'inizio alla fine, con tutti i dati in un unico luogo.",
+        value: "Più fatturato",
+        persona: "Raccoglie tutti i dati aziendali in un unico luogo.",
         services: [
-          { name: "La Persona della vostra azienda", to: "persona" },
-          { name: "Report direzionale mensile", to: "persona", soon: true },
-          { name: "Trattative tra Persona", to: "persona/marketplace", soon: true },
+          {
+            name: "Area vendite, completa",
+            to: "transformation#path",
+          },
+          {
+            name: "Area servizio, completa",
+            to: "transformation#path",
+          },
+          {
+            name: "Area finanza, completa",
+            to: "transformation#path",
+          },
+          {
+            name: "Area conformità, completa",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "Tutta l'azienda sotto controllo: aree collegate e una dashboard con previsioni.",
+        value: "Più utile",
+        persona: "Collega vendite, operatività e finanza.",
+        services: [
+          {
+            name: "Aree collegate",
+            to: "transformation#path",
+          },
+          {
+            name: "Dashboard direzionale con previsioni",
+            to: "transformation#path",
+          },
+          {
+            name: "Report direzionale mensile",
+            to: "transformation#path",
+          },
+          {
+            name: "Pianificazione della squadra",
+            to: "transformation#path",
+            soon: true,
+          },
+          {
+            name: "Technology scouting",
+            to: "technology-scouting",
+          },
+          {
+            name: "Mappa di trasformazione a 12 mesi",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "La gestione quotidiana è assicurata. Vedete solo eccezioni e decisioni.",
+        value: "Un'azienda che funziona senza di voi",
+        persona: "Gestisce la routine aziendale.",
+        services: [
+          {
+            name: "Gestione operativa, un referente fisso",
+            to: "transformation#path",
+          },
+          {
+            name: "Technology scouting continuo",
+            to: "technology-scouting",
+          },
+        ],
+      },
+      {
+        reach: "La vostra azienda si rappresenta da sola: tratta con acquirenti, fornitori e i loro agenti AI.",
+        value: "Nuovo fatturato",
+        persona: "Rappresenta la vostra azienda entro i limiti che stabilite.",
+        services: [
+          {
+            name: "Persona pubblica",
+            to: "persona",
+          },
+          {
+            name: "Marketplace e gare pubbliche",
+            to: "marketplace",
+          },
+          {
+            name: "Persona Marketplace",
+            to: "persona/marketplace",
+          },
+          {
+            name: "Catalogo per agenti AI acquirenti",
+            to: "persona",
+          },
+          {
+            name: "Stanze di vendita sicure",
+            to: "persona",
+          },
         ],
       },
     ],
-    startHere: "Iniziate qui",
-    soon: "In arrivo",
-    spine: { k: "Il filo conduttore", t: "Persona", d: "Nasce dal primo passo. Ogni servizio la arricchisce, così ogni passo successivo parte prima e si adatta meglio." },
-    network: { k: "In parallelo", t: "Rete", d: "Il marketplace, le aziende verificate e gli agenti AI vi collegano ad acquirenti e fornitori in ogni fase.", cta: "Apri il marketplace" },
-    ruler: { t: "I progressi si misurano dal livello 0 al 5: la quota di lavoro aziendale che procede da sola.", cta: "Vedi i livelli" },
-    all: "Tutti i servizi",
+    end: "Potete fermarvi a qualsiasi livello. Ogni livello è completo in sé e prepara il successivo.",
+    cta: "Trovate il vostro livello: check gratuito",
+    processes: "Processi",
+    data: "Dati",
+    value: "Valore",
+    modes: "A ogni livello: consulenza AI · Soluzioni dedicate · L'hub del vostro settore",
   },
-  doors: {
-    eyebrow: "Due modi per iniziare",
-    title: "Partite dalla crescita, o trasformate l'intera azienda.",
-    sub: "Entrambi seguono lo stesso percorso. Cambia quanto ne affrontate in una volta.",
-    a: {
-      kicker: "Quasi tutte le aziende iniziano qui",
-      title: "Ricerca clienti",
-      text: "Recuperiamo il fatturato dei preventivi rimasti senza risposta e dei clienti che hanno smesso di ordinare. Poi individuiamo nuovi acquirenti e fissiamo gli incontri nella vostra agenda.",
-      points: ["Preventivi aperti e clienti inattivi ricontattati", "Nuovi acquirenti, ciascuno con motivo e fonte", "Incontri solo con chi ha detto sì"],
-      cta: "Trova i miei acquirenti",
-      to: "#find-buyers",
-    },
-    b: {
-      kicker: "Per tutta l'azienda",
-      title: "Trasformazione AI",
-      text: "Un programma completo nelle tre fasi. Inizia con una diagnosi dei processi e una roadmap, poi realizziamo area per area su risultati concordati.",
-      points: ["Diagnosi e roadmap", "Realizzazione, un'area alla volta", "Report mensile sui risultati"],
-      cta: "Scopri il programma",
-      to: "transformation",
-    },
+  ways: {
+    eyebrow: "Tre modi di lavorare con noi",
+    title: "L'intero percorso, un livello o un singolo servizio.",
+    sub: "Qualunque scelta facciate rientra nello stesso percorso e si basa su quanto fatto prima.",
+    items: [
+      {
+        k: "L'intero percorso",
+        t: "Trasformazione AI",
+        d: "Da L0 al livello che scegliete: diagnosi, roadmap e realizzazione, un'area alla volta.",
+        cta: "Scopri il programma",
+        to: "transformation",
+      },
+      {
+        k: "Un livello",
+        t: "Livello per livello",
+        d: "Raggiungete prima il livello successivo, poi decidete il prossimo. Quasi tutte le aziende iniziano da L1.",
+        cta: "Trova il tuo livello",
+        to: "checkup",
+      },
+      {
+        k: "Un servizio",
+        t: "Un singolo servizio",
+        d: "Ordinate un servizio da solo, per esempio la ricerca clienti. Conta comunque per il vostro livello.",
+        cta: "Sfoglia i servizi",
+        to: "services#single",
+      },
+    ],
   },
   how: {
     eyebrow: "Come lavoriamo",
     title: "Un solo partner, responsabile del risultato.",
     items: [
-      { t: "Un partner responsabile", d: "Un unico referente nella vostra lingua, dalla prima conversazione ai risultati." },
-      { t: "Compenso sui risultati", d: "Canone mensile fisso legato a obiettivi concordati. Nessuna fatturazione a ore." },
-      { t: "Indipendenti dai fornitori", d: "Scegliamo e integriamo il miglior fornitore per ogni compito e lo sostituiamo quando ne arriva uno migliore." },
-      { t: "Dati sotto la legge UE", d: "I dati restano nell'UE. Nulla viene inviato a vostro nome senza la vostra approvazione." },
+      {
+        t: "Un partner responsabile",
+        d: "Un unico referente nella vostra lingua, dalla prima conversazione ai risultati.",
+      },
+      {
+        t: "Misurato ogni mese",
+        d: "Ogni mese una pagina mostra cosa è cambiato, quali numeri si sono mossi e cosa viene dopo.",
+      },
+      {
+        t: "Indipendenti dai fornitori",
+        d: "Scegliamo e integriamo il miglior fornitore per ogni compito e lo sostituiamo quando ne arriva uno migliore.",
+      },
+      {
+        t: "Dati sotto la legge UE",
+        d: "I dati restano nell'UE. Nulla viene inviato a vostro nome senza la vostra approvazione.",
+      },
     ],
   },
-  hubs: { eyebrow: "Il vostro settore", title: "Pensato per il vostro settore e il vostro paese.", sub: "Scadenze, incentivi, gare e soluzioni per il vostro mestiere, in un unico luogo." },
-  band: { title: "Iniziate con un quadro chiaro della vostra azienda.", sub: "Gratuito, in due minuti, senza impegno.", cta: "Verifica la mia azienda" },
-  nav: { services: "Servizi", about: "Chi siamo", check: "Check gratuito", all: "Tutti i servizi" },
+  hubs: {
+    eyebrow: "Il vostro settore",
+    title: "Pensato per il vostro settore e il vostro paese.",
+    sub: "Scadenze, incentivi, gare e soluzioni per il vostro mestiere, in un unico luogo.",
+  },
+  band: {
+    title: "Scoprite dove si trova oggi la vostra azienda.",
+    sub: "Gratuito, in due minuti, senza impegno.",
+    cta: "Verifica la mia azienda",
+  },
+  nav: {
+    services: "Servizi",
+    about: "Chi siamo",
+    check: "Check gratuito dell'azienda",
+    all: "Tutti i servizi",
+    journey: "Il percorso, L0–L5",
+    single: "Servizi singoli",
+  },
   page: {
     title: "I nostri servizi",
-    sub: "Un percorso in tre fasi. Si può iniziare da qualsiasi fase; ogni servizio si basa sul precedente.",
-    solutions: "Soluzioni pronte",
-    solutionsSub: "Ogni soluzione si può ordinare da sola. Se il vostro problema non è in elenco, realizziamo una soluzione dedicata.",
-    ruler: "Come misuriamo i progressi",
-    rulerSub: "Sei livelli, dal check gratuito alla vostra Persona. Ogni livello è una quota del lavoro aziendale che procede da sola.",
+    sub: "Ogni servizio ha il suo posto sul percorso da L0 a L5. Scegliete l'intero percorso, un livello o un singolo servizio.",
+    single: "Servizi singoli",
+    singleSub: "Ogni servizio si può ordinare da solo e conta per il vostro livello. Non è in elenco? Realizziamo una soluzione dedicata.",
+    custom: "Richiedi una soluzione dedicata",
   },
+  single: [
+    {
+      name: "Soluzione dedicata",
+      d: "Un problema non in elenco, diagnosticato e risolto a prezzo fisso.",
+      lv: "L0–L5",
+      to: "transformation#custom",
+    },
+    {
+      name: "Consulenza e diagnosi AI",
+      d: "Un quadro chiaro di dove l'AI aiuta la vostra azienda, con un piano.",
+      lv: "L0–L5",
+      to: "consulting",
+    },
+    {
+      name: "Ricerca clienti",
+      d: "Prima preventivi senza risposta e clienti inattivi, poi nuovi acquirenti e incontri in agenda.",
+      lv: "L1",
+      to: "#find-buyers",
+    },
+    {
+      name: "Follow-up dei preventivi",
+      d: "Ogni preventivo aperto seguito fino a quando è vinto, perso o chiuso.",
+      lv: "L1",
+      to: "market/followup-agent",
+    },
+    {
+      name: "Preventivi da disegni tecnici",
+      d: "Disegni letti e quotati, il preventivo pronto per la vostra approvazione.",
+      lv: "L1",
+      to: "market/drawing-quote",
+    },
+    {
+      name: "Domande di incentivo",
+      d: "Contributi e incentivi a cui avete diritto, preparati e presentati.",
+      lv: "L1",
+      to: "market/incentive-docs",
+    },
+    {
+      name: "Rapporti di lavoro e documentazione",
+      d: "Ogni lavoro documentato e fatturato in giornata.",
+      lv: "L1",
+      to: "market/field-reports",
+    },
+    {
+      name: "Conformità e documenti",
+      d: "Certificazioni, norme e scadenze sempre aggiornate.",
+      lv: "L1",
+      to: "market/compliance-pack",
+    },
+    {
+      name: "Technology scouting",
+      d: "Nuove tecnologie valutate ogni mese; adottate solo quando convengono.",
+      lv: "L3–L4",
+      to: "technology-scouting",
+    },
+    {
+      name: "Marketplace e gare pubbliche",
+      d: "Domanda, offerta e gare pubbliche in tempo reale, abbinate alla vostra azienda.",
+      lv: "L5",
+      to: "marketplace",
+    },
+    {
+      name: "La Persona della vostra azienda",
+      d: "Il gemello digitale della vostra azienda: opera e negozia entro i vostri limiti.",
+      lv: "L5",
+      to: "persona",
+    },
+  ],
 };
 
 const de: HomeCopy = {
   hero: {
-    kicker: "Wachstumspartner für B2B-Unternehmen",
-    title: ["Neue Kunden heute.", "Ein Unternehmen, das morgen von selbst läuft."],
-    lead: "Wir finden die Käufer und Lieferanten, die Ihr Unternehmen braucht. Dann automatisieren wir die Arbeit hinter jedem Auftrag, Bereich für Bereich, vergütet nach Ergebnis.",
+    kicker: "KI-Transformation für B2B-Unternehmen, Schritt für Schritt",
+    title: ["Vom ersten Check", "zum Unternehmen, das von selbst läuft."],
+    lead: "Sechs Stufen, ein roter Faden. Wir zeigen Ihnen, wo Ihr Unternehmen heute steht, was sich auf jeder Stufe ändert und wohin es kommen kann. Beginnen Sie mit dem ganzen Weg oder mit einem einzelnen Schritt.",
   },
-  path: {
-    eyebrow: "Ein Weg, drei Stufen",
-    title: "Jede Leistung bringt Ihr Unternehmen einen Schritt weiter.",
-    sub: "Beginnen Sie dort, wo der Bedarf am größten ist. Jeder Schritt baut auf dem vorigen auf, und alles, was wir über Ihr Unternehmen wissen, bleibt an einem Ort: Ihrer Persona.",
-    entry: { k: "Start", t: "Kostenloser Unternehmens-Check", d: "Ein klares Bild, wo Ihr Unternehmen steht, und die erste Chance, die sich lohnt. Zwei Minuten.", cta: "Mein Unternehmen prüfen" },
-    stages: [
+  journey: {
+    eyebrow: "Der Weg, von L0 bis L5",
+    title: "Wo Ihr Unternehmen mit uns beginnt und wohin es kommen kann.",
+    sub: "Jede Stufe automatisiert einen größeren Teil Ihrer Arbeit. Ihre Persona verbindet alle Stufen: Sie lernt bei jedem Schritt, so beginnt der nächste schneller.",
+    spine: "Persona · der rote Faden durch alle Stufen",
+    automated: "automatisiert",
+    role: "Ihre Rolle",
+    helps: "Leistungen auf dieser Stufe",
+    persona: "Persona",
+    recommended: "Empfohlen",
+    free: "Kostenlos",
+    start: "Hier starten",
+    soon: "Bald",
+    levels: [
       {
-        id: "grow", n: "01", name: "Wachsen", q: "Woher kommt der nächste Kunde?", outcome: "Neue Kunden, Lieferanten und Aufträge.", levels: "Stufe 1–2",
+        reach: "Ihr Unternehmen ist erfasst: 12 Kernprozesse bewertet und die ersten drei Prioritäten gesetzt.",
+        value: "Klarheit",
+        persona: "Ihre Firmenakte entsteht.",
         services: [
-          { name: "Kundengewinnung", to: "#customer-finding", start: true },
-          { name: "Angebotsnachverfolgung", to: "market/followup-agent" },
-          { name: "Marktplatz und öffentliche Ausschreibungen", to: "marketplace" },
-          { name: "Angebote aus technischen Zeichnungen", to: "market/drawing-quote" },
+          {
+            name: "Kostenloser Unternehmens-Check",
+            to: "checkup",
+          },
+          {
+            name: "Kostenlose Firmenakte",
+            to: "persona/start",
+          },
+          {
+            name: "KI-Diagnose und Roadmap",
+            to: "consulting",
+          },
         ],
       },
       {
-        id: "run", n: "02", name: "Betreiben", q: "Wer erledigt die Routinearbeit?", outcome: "Ein Tagesgeschäft, das verlässlich läuft, ohne zusätzliches Personal.", levels: "Stufe 3–4",
+        reach: "Ein oder zwei Prozesse liefern eine bessere Zahl, zum Beispiel Angebote innerhalb einer Stunde.",
+        value: "Mehr Umsatz oder weniger Kosten",
+        persona: "Lernt, wie dieser Prozess in Ihrem Unternehmen läuft.",
         services: [
-          { name: "Kundenservice", to: "market/phone-agent" },
-          { name: "Finanzen und Förderungen", to: "market/incentive-docs" },
-          { name: "Compliance und Unterlagen", to: "market/compliance-pack" },
-          { name: "Individuelle Lösungen", to: "transformation#custom" },
-          { name: "Technology Scouting", to: "technology-scouting" },
+          {
+            name: "Kundengewinnung",
+            to: "#find-buyers",
+            start: true,
+          },
+          {
+            name: "Angebote in Minuten",
+            to: "market/quote-agent",
+          },
+          {
+            name: "Angebote aus technischen Zeichnungen",
+            to: "market/drawing-quote",
+          },
+          {
+            name: "Angebotsnachverfolgung",
+            to: "market/followup-agent",
+          },
+          {
+            name: "Arbeitsberichte und Dokumentation",
+            to: "market/field-reports",
+          },
+          {
+            name: "Förderanträge",
+            to: "market/incentive-docs",
+          },
+          {
+            name: "Compliance-Paket",
+            to: "market/compliance-pack",
+          },
         ],
       },
       {
-        id: "independent", n: "03", name: "Unabhängig", q: "Läuft das Unternehmen auch ohne mich?", outcome: "Ein Unternehmen, das arbeitet, innerhalb Ihrer Grenzen entscheidet und selbst verhandelt.", levels: "Stufe 5",
+        reach: "Ein ganzer Bereich läuft durchgängig, mit allen Daten an einem Ort.",
+        value: "Mehr Umsatz",
+        persona: "Hält alle Unternehmensdaten an einem Ort.",
         services: [
-          { name: "Die Persona Ihres Unternehmens", to: "persona" },
-          { name: "Monatlicher Management-Bericht", to: "persona", soon: true },
-          { name: "Verhandlungen zwischen Personas", to: "persona/marketplace", soon: true },
+          {
+            name: "Vertrieb, durchgängig",
+            to: "transformation#path",
+          },
+          {
+            name: "Service, durchgängig",
+            to: "transformation#path",
+          },
+          {
+            name: "Finanzen, durchgängig",
+            to: "transformation#path",
+          },
+          {
+            name: "Compliance, durchgängig",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "Das ganze Unternehmen im Blick: verbundene Bereiche und ein Dashboard mit Prognosen.",
+        value: "Mehr Gewinn",
+        persona: "Verbindet Vertrieb, Betrieb und Finanzen.",
+        services: [
+          {
+            name: "Verbundene Bereiche",
+            to: "transformation#path",
+          },
+          {
+            name: "Management-Dashboard mit Prognosen",
+            to: "transformation#path",
+          },
+          {
+            name: "Monatlicher Management-Bericht",
+            to: "transformation#path",
+          },
+          {
+            name: "Teamplanung",
+            to: "transformation#path",
+            soon: true,
+          },
+          {
+            name: "Technology Scouting",
+            to: "technology-scouting",
+          },
+          {
+            name: "12-Monats-Transformationskarte",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "Der Alltag läuft. Sie sehen nur Ausnahmen und Entscheidungen.",
+        value: "Ein Unternehmen, das ohne Sie läuft",
+        persona: "Steuert die Routine des Unternehmens.",
+        services: [
+          {
+            name: "Betriebsführung, ein fester Ansprechpartner",
+            to: "transformation#path",
+          },
+          {
+            name: "Laufendes Technology Scouting",
+            to: "technology-scouting",
+          },
+        ],
+      },
+      {
+        reach: "Ihr Unternehmen vertritt sich selbst: Es verhandelt mit Käufern, Lieferanten und deren KI-Agenten.",
+        value: "Neuer Umsatz",
+        persona: "Vertritt Ihr Unternehmen innerhalb der Grenzen, die Sie setzen.",
+        services: [
+          {
+            name: "Öffentliche Persona",
+            to: "persona",
+          },
+          {
+            name: "Marktplatz und öffentliche Ausschreibungen",
+            to: "marketplace",
+          },
+          {
+            name: "Persona-Marktplatz",
+            to: "persona/marketplace",
+          },
+          {
+            name: "Agentenkatalog für KI-Einkäufer",
+            to: "persona",
+          },
+          {
+            name: "Sichere Verkaufsräume",
+            to: "persona",
+          },
         ],
       },
     ],
-    startHere: "Hier starten",
-    soon: "Bald",
-    spine: { k: "Der rote Faden", t: "Persona", d: "Entsteht mit dem ersten Schritt. Jede Leistung ergänzt sie, so startet jeder nächste Schritt schneller und passt besser." },
-    network: { k: "Begleitend", t: "Netzwerk", d: "Marktplatz, geprüfte Unternehmen und KI-Agenten verbinden Sie in jeder Stufe mit Käufern und Lieferanten.", cta: "Marktplatz öffnen" },
-    ruler: { t: "Der Fortschritt wird von Stufe 0 bis 5 gemessen: der Anteil Ihrer Arbeit, der von selbst läuft.", cta: "Stufen ansehen" },
-    all: "Alle Leistungen",
+    end: "Sie können auf jeder Stufe anhalten. Jede Stufe ist in sich vollständig und bereitet die nächste vor.",
+    cta: "Ihre Stufe finden: Gratis-Check",
+    processes: "Prozesse",
+    data: "Daten",
+    value: "Wert",
+    modes: "Auf jeder Stufe: KI-Beratung · Individuelle Lösungen · Ihr Branchen-Hub",
   },
-  doors: {
-    eyebrow: "Zwei Wege zum Start",
-    title: "Mit Wachstum beginnen oder das ganze Unternehmen transformieren.",
-    sub: "Beide folgen demselben Weg. Der Unterschied ist, wie viel davon Sie auf einmal angehen.",
-    a: {
-      kicker: "Die meisten Unternehmen starten hier",
-      title: "Kundengewinnung",
-      text: "Wir holen Umsatz aus unbeantworteten Angeboten und von Kunden zurück, die nicht mehr bestellen. Dann identifizieren wir neue Käufer und vereinbaren Termine in Ihrem Kalender.",
-      points: ["Offene Angebote und inaktive Kunden nachverfolgt", "Neue Käufer, jeweils mit Grund und Quelle", "Termine nur mit Käufern, die zugesagt haben"],
-      cta: "Meine Käufer finden",
-      to: "#find-buyers",
-    },
-    b: {
-      kicker: "Für das ganze Unternehmen",
-      title: "KI-Transformation",
-      text: "Ein vollständiges Programm über alle drei Stufen. Es beginnt mit einer Diagnose Ihrer Prozesse und einer Roadmap, dann setzen wir Bereich für Bereich nach vereinbarten Ergebnissen um.",
-      points: ["Diagnose und Roadmap", "Umsetzung, Bereich für Bereich", "Monatlicher Ergebnisbericht"],
-      cta: "Programm ansehen",
-      to: "transformation",
-    },
+  ways: {
+    eyebrow: "Drei Wege der Zusammenarbeit",
+    title: "Der ganze Weg, eine Stufe oder eine einzelne Leistung.",
+    sub: "Was Sie auch wählen: Es liegt auf demselben Weg und baut auf dem Bisherigen auf.",
+    items: [
+      {
+        k: "Der ganze Weg",
+        t: "KI-Transformation",
+        d: "Von L0 bis zur gewünschten Stufe: Diagnose, Roadmap und Umsetzung, Bereich für Bereich.",
+        cta: "Programm ansehen",
+        to: "transformation",
+      },
+      {
+        k: "Eine Stufe",
+        t: "Stufe für Stufe",
+        d: "Erreichen Sie zuerst die nächste Stufe und entscheiden Sie dann über die folgende. Die meisten Unternehmen beginnen mit L1.",
+        cta: "Ihre Stufe finden",
+        to: "checkup",
+      },
+      {
+        k: "Eine Leistung",
+        t: "Eine einzelne Leistung",
+        d: "Bestellen Sie eine Leistung einzeln, etwa die Kundengewinnung. Sie zählt trotzdem für Ihre Stufe.",
+        cta: "Leistungen ansehen",
+        to: "services#single",
+      },
+    ],
   },
   how: {
     eyebrow: "So arbeiten wir",
     title: "Ein Partner, verantwortlich für das Ergebnis.",
     items: [
-      { t: "Ein verantwortlicher Partner", d: "Ein fester Ansprechpartner in Ihrer Sprache, vom ersten Gespräch bis zum Ergebnis." },
-      { t: "Vergütung nach Ergebnis", d: "Feste Monatsgebühr, gekoppelt an vereinbarte Ziele. Keine Stundenabrechnung." },
-      { t: "Anbieterunabhängig", d: "Wir wählen und integrieren für jede Aufgabe den besten Anbieter und ersetzen ihn, sobald es einen besseren gibt." },
-      { t: "Ihre Daten unter EU-Recht", d: "Daten bleiben in der EU. Nichts wird ohne Ihre Freigabe in Ihrem Namen versendet." },
+      {
+        t: "Ein verantwortlicher Partner",
+        d: "Ein fester Ansprechpartner in Ihrer Sprache, vom ersten Gespräch bis zum Ergebnis.",
+      },
+      {
+        t: "Jeden Monat gemessen",
+        d: "Jeden Monat zeigt eine Seite, was sich geändert hat, welche Zahlen sich bewegt haben und was als Nächstes kommt.",
+      },
+      {
+        t: "Anbieterunabhängig",
+        d: "Wir wählen und integrieren für jede Aufgabe den besten Anbieter und ersetzen ihn, sobald es einen besseren gibt.",
+      },
+      {
+        t: "Ihre Daten unter EU-Recht",
+        d: "Daten bleiben in der EU. Nichts wird ohne Ihre Freigabe in Ihrem Namen versendet.",
+      },
     ],
   },
-  hubs: { eyebrow: "Ihre Branche", title: "Gemacht für Ihre Branche und Ihr Land.", sub: "Fristen, Förderungen, Ausschreibungen und Lösungen für Ihr Gewerk, an einem Ort." },
-  band: { title: "Beginnen Sie mit einem klaren Bild Ihres Unternehmens.", sub: "Kostenlos, in zwei Minuten, unverbindlich.", cta: "Mein Unternehmen prüfen" },
-  nav: { services: "Leistungen", about: "Über uns", check: "Gratis-Check", all: "Alle Leistungen" },
+  hubs: {
+    eyebrow: "Ihre Branche",
+    title: "Gemacht für Ihre Branche und Ihr Land.",
+    sub: "Fristen, Förderungen, Ausschreibungen und Lösungen für Ihr Gewerk, an einem Ort.",
+  },
+  band: {
+    title: "Finden Sie heraus, wo Ihr Unternehmen heute steht.",
+    sub: "Kostenlos, in zwei Minuten, unverbindlich.",
+    cta: "Mein Unternehmen prüfen",
+  },
+  nav: {
+    services: "Leistungen",
+    about: "Über uns",
+    check: "Kostenloser Unternehmens-Check",
+    all: "Alle Leistungen",
+    journey: "Der Weg, L0–L5",
+    single: "Einzelne Leistungen",
+  },
   page: {
     title: "Unsere Leistungen",
-    sub: "Ein Weg in drei Stufen. Sie können in jeder Stufe beginnen; jede Leistung baut auf der vorigen auf.",
-    solutions: "Fertige Lösungen",
-    solutionsSub: "Jede Lösung ist einzeln bestellbar. Steht Ihr Problem nicht in der Liste, bauen wir eine individuelle Lösung.",
-    ruler: "Wie wir Fortschritt messen",
-    rulerSub: "Sechs Stufen, vom Gratis-Check bis zu Ihrer eigenen Persona. Jede Stufe ist ein Anteil Ihrer Arbeit, der von selbst läuft.",
+    sub: "Jede Leistung hat ihren Platz auf dem Weg von L0 bis L5. Wählen Sie den ganzen Weg, eine Stufe oder eine einzelne Leistung.",
+    single: "Einzelne Leistungen",
+    singleSub: "Jede Leistung ist einzeln bestellbar und zählt für Ihre Stufe. Nicht dabei? Wir bauen eine individuelle Lösung.",
+    custom: "Individuelle Lösung anfragen",
   },
+  single: [
+    {
+      name: "Individuelle Lösung",
+      d: "Ein Problem, das nicht in der Liste steht, diagnostiziert und zum Festpreis gelöst.",
+      lv: "L0–L5",
+      to: "transformation#custom",
+    },
+    {
+      name: "KI-Beratung und Diagnose",
+      d: "Ein klares Bild, wo KI Ihrem Unternehmen hilft, mit einem Plan.",
+      lv: "L0–L5",
+      to: "consulting",
+    },
+    {
+      name: "Kundengewinnung",
+      d: "Zuerst unbeantwortete Angebote und inaktive Kunden, dann neue Käufer und Termine in Ihrem Kalender.",
+      lv: "L1",
+      to: "#find-buyers",
+    },
+    {
+      name: "Angebotsnachverfolgung",
+      d: "Jedes offene Angebot nachverfolgt, bis es gewonnen, verloren oder geschlossen ist.",
+      lv: "L1",
+      to: "market/followup-agent",
+    },
+    {
+      name: "Angebote aus technischen Zeichnungen",
+      d: "Zeichnungen gelesen und kalkuliert, das Angebot bereit zur Freigabe.",
+      lv: "L1",
+      to: "market/drawing-quote",
+    },
+    {
+      name: "Förderanträge",
+      d: "Zuschüsse und Förderungen, die Ihnen zustehen, vorbereitet und eingereicht.",
+      lv: "L1",
+      to: "market/incentive-docs",
+    },
+    {
+      name: "Arbeitsberichte und Dokumentation",
+      d: "Jeder Auftrag am selben Tag dokumentiert und abgerechnet.",
+      lv: "L1",
+      to: "market/field-reports",
+    },
+    {
+      name: "Compliance und Unterlagen",
+      d: "Nachweise, Vorschriften und Fristen immer aktuell.",
+      lv: "L1",
+      to: "market/compliance-pack",
+    },
+    {
+      name: "Technology Scouting",
+      d: "Neue Technologie monatlich geprüft; eingeführt nur, wenn sie sich lohnt.",
+      lv: "L3–L4",
+      to: "technology-scouting",
+    },
+    {
+      name: "Marktplatz und öffentliche Ausschreibungen",
+      d: "Aktuelle Nachfrage, Angebote und Ausschreibungen, passend zu Ihrem Unternehmen.",
+      lv: "L5",
+      to: "marketplace",
+    },
+    {
+      name: "Die Persona Ihres Unternehmens",
+      d: "Der digitale Zwilling Ihres Unternehmens: Er arbeitet und verhandelt innerhalb Ihrer Grenzen.",
+      lv: "L5",
+      to: "persona",
+    },
+  ],
 };
 
 const fa: HomeCopy = {
   hero: {
-    kicker: "شریک رشد شرکت‌های B2B",
-    title: ["امروز، مشتری تازه.", "فردا، شرکتی که روی پای خودش می‌ایستد."],
-    lead: "خریداران و تأمین‌کنندگانی را که کسب‌وکار شما به آن‌ها نیاز دارد پیدا می‌کنیم. سپس کارِ پشت هر معامله را، حوزه‌به‌حوزه و با پرداخت بر اساس نتیجه، خودکار می‌کنیم.",
+    kicker: "تحول هوش مصنوعی برای شرکت‌های B2B، گام‌به‌گام",
+    title: ["از نخستین بررسی", "تا شرکتی که روی پای خودش می‌ایستد."],
+    lead: "شش سطح، یک نخ پیوند. نشان می‌دهیم شرکت شما امروز کجاست، در هر سطح چه تغییری می‌کند و به کجا می‌تواند برسد. با کل مسیر شروع کنید یا با یک گام.",
   },
-  path: {
-    eyebrow: "یک مسیر، سه مرحله",
-    title: "هر خدمت، شرکت شما را یک گام جلوتر می‌برد.",
-    sub: "از جایی شروع کنید که نیاز بیشتر است. هر گام بر پایه‌ی گام قبل ساخته می‌شود و هرچه از شرکت شما می‌دانیم در یک جا می‌ماند: پرسونای شرکت شما.",
-    entry: { k: "شروع", t: "بررسی رایگان شرکت", d: "تصویری روشن از جایگاه شرکت شما و نخستین فرصتی که ارزش اقدام دارد. در دو دقیقه.", cta: "بررسی شرکت من" },
-    stages: [
+  journey: {
+    eyebrow: "مسیر، از L0 تا L5",
+    title: "شرکت شما با ما از کجا شروع می‌کند و به کجا می‌رسد.",
+    sub: "هر سطح سهم بیشتری از کار شرکت را خودکار می‌کند. پرسونای شرکت شما همه‌ی سطح‌ها را به هم وصل می‌کند: در هر گام یاد می‌گیرد، پس گام بعدی سریع‌تر آغاز می‌شود.",
+    spine: "پرسونا · نخ پیوند همه‌ی سطح‌ها",
+    automated: "خودکار",
+    role: "نقش شما",
+    helps: "خدمات این سطح",
+    persona: "پرسونا",
+    recommended: "پیشنهاد ما",
+    free: "رایگان",
+    start: "نقطه‌ی شروع",
+    soon: "به‌زودی",
+    levels: [
       {
-        id: "grow", n: "۰۱", name: "رشد", q: "مشتری بعدی از کجا می‌آید؟", outcome: "مشتری، تأمین‌کننده و قرارداد تازه.", levels: "سطح ۱ تا ۲",
+        reach: "شرکت شما شناخته می‌شود: ۱۲ فرایند اصلی نمره‌دهی و سه اولویت نخست تعیین می‌شود.",
+        value: "وضوح",
+        persona: "پرونده‌ی شرکت شما ساخته می‌شود.",
         services: [
-          { name: "مشتری‌یابی", to: "#customer-finding", start: true },
-          { name: "پیگیری پیش‌فاکتورها", to: "market/followup-agent" },
-          { name: "بازارگاه و مناقصه‌های عمومی", to: "marketplace" },
-          { name: "پیش‌فاکتور از روی نقشه‌ی فنی", to: "market/drawing-quote" },
+          {
+            name: "بررسی رایگان شرکت",
+            to: "checkup",
+          },
+          {
+            name: "پرونده‌ی رایگان شرکت",
+            to: "persona/start",
+          },
+          {
+            name: "تشخیص و نقشه‌ی راه هوش مصنوعی",
+            to: "consulting",
+          },
         ],
       },
       {
-        id: "run", n: "۰۲", name: "اجرا", q: "کارهای تکراری را چه کسی انجام می‌دهد؟", outcome: "عملیات روزانه‌ای که بدون نیروی اضافه، منظم و قابل‌اتکا انجام می‌شود.", levels: "سطح ۳ تا ۴",
+        reach: "یک یا دو فرایند عدد بهتری می‌دهند؛ مثلاً ارسال پیش‌فاکتور ظرف یک ساعت.",
+        value: "درآمد بیشتر یا هزینه‌ی کمتر",
+        persona: "یاد می‌گیرد آن فرایند در شرکت شما چگونه کار می‌کند.",
         services: [
-          { name: "خدمات مشتریان", to: "market/phone-agent" },
-          { name: "مالی و مشوق‌ها", to: "market/incentive-docs" },
-          { name: "انطباق و مدارک", to: "market/compliance-pack" },
-          { name: "راه‌حل اختصاصی", to: "transformation#custom" },
-          { name: "رصد فناوری", to: "technology-scouting" },
+          {
+            name: "مشتری‌یابی",
+            to: "#find-buyers",
+            start: true,
+          },
+          {
+            name: "پیش‌فاکتور در چند دقیقه",
+            to: "market/quote-agent",
+          },
+          {
+            name: "پیش‌فاکتور از روی نقشه‌ی فنی",
+            to: "market/drawing-quote",
+          },
+          {
+            name: "پیگیری پیش‌فاکتورها",
+            to: "market/followup-agent",
+          },
+          {
+            name: "گزارش کار و مستندسازی",
+            to: "market/field-reports",
+          },
+          {
+            name: "درخواست مشوق‌ها",
+            to: "market/incentive-docs",
+          },
+          {
+            name: "بسته‌ی انطباق",
+            to: "market/compliance-pack",
+          },
         ],
       },
       {
-        id: "independent", n: "۰۳", name: "استقلال", q: "شرکت بدون من هم می‌چرخد؟", outcome: "شرکتی که در چارچوب تعیین‌شده‌ی شما کار می‌کند، تصمیم می‌گیرد و معامله می‌کند.", levels: "سطح ۵",
+        reach: "یک حوزه‌ی کامل از ابتدا تا انتها کار می‌کند و همه‌ی داده‌ها در یک جاست.",
+        value: "درآمد بیشتر",
+        persona: "همه‌ی داده‌های شرکت را در یک جا نگه می‌دارد.",
         services: [
-          { name: "پرسونای شرکت شما", to: "persona" },
-          { name: "گزارش مدیریتی ماهانه", to: "persona", soon: true },
-          { name: "معامله‌ی پرسونا با پرسونا", to: "persona/marketplace", soon: true },
+          {
+            name: "حوزه‌ی فروش، کامل",
+            to: "transformation#path",
+          },
+          {
+            name: "حوزه‌ی خدمات، کامل",
+            to: "transformation#path",
+          },
+          {
+            name: "حوزه‌ی مالی، کامل",
+            to: "transformation#path",
+          },
+          {
+            name: "حوزه‌ی انطباق، کامل",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "کل شرکت زیر نظر: حوزه‌های به‌هم‌پیوسته و داشبوردی با پیش‌بینی.",
+        value: "سود بیشتر",
+        persona: "فروش، عملیات و مالی را به هم وصل می‌کند.",
+        services: [
+          {
+            name: "پیوند حوزه‌ها",
+            to: "transformation#path",
+          },
+          {
+            name: "داشبورد مدیریتی با پیش‌بینی",
+            to: "transformation#path",
+          },
+          {
+            name: "گزارش مدیریتی ماهانه",
+            to: "transformation#path",
+          },
+          {
+            name: "برنامه‌ریزی تیم",
+            to: "transformation#path",
+            soon: true,
+          },
+          {
+            name: "رصد فناوری",
+            to: "technology-scouting",
+          },
+          {
+            name: "نقشه‌ی تحول ۱۲ماهه",
+            to: "transformation#path",
+          },
+        ],
+      },
+      {
+        reach: "کار روزانه می‌چرخد. شما فقط استثناها و تصمیم‌ها را می‌بینید.",
+        value: "شرکتی که بدون شما می‌چرخد",
+        persona: "کارهای روزمره‌ی شرکت را اداره می‌کند.",
+        services: [
+          {
+            name: "اداره‌ی عملیات، با یک مسئول ثابت",
+            to: "transformation#path",
+          },
+          {
+            name: "رصد مستمر فناوری",
+            to: "technology-scouting",
+          },
+        ],
+      },
+      {
+        reach: "شرکت شما در بیرون نماینده‌ی خودش است: با خریداران، تأمین‌کنندگان و ایجنت‌های هوش مصنوعی آن‌ها معامله می‌کند.",
+        value: "درآمد تازه",
+        persona: "شرکت شما را در چارچوبی که تعیین می‌کنید نمایندگی می‌کند.",
+        services: [
+          {
+            name: "پرسونای عمومی",
+            to: "persona",
+          },
+          {
+            name: "بازارگاه و مناقصه‌های عمومی",
+            to: "marketplace",
+          },
+          {
+            name: "بازارگاه پرسونا",
+            to: "persona/marketplace",
+          },
+          {
+            name: "کاتالوگ ایجنت برای خریداران هوش مصنوعی",
+            to: "persona",
+          },
+          {
+            name: "اتاق‌های امن فروش",
+            to: "persona",
+          },
         ],
       },
     ],
-    startHere: "نقطه‌ی شروع",
-    soon: "به‌زودی",
-    spine: { k: "نخ پیوند", t: "پرسونا", d: "از نخستین گام ساخته می‌شود. هر خدمت آن را کامل‌تر می‌کند، پس هر گام بعدی سریع‌تر و دقیق‌تر آغاز می‌شود." },
-    network: { k: "در کنار مسیر", t: "شبکه", d: "بازارگاه، شرکت‌های تأییدشده و ایجنت‌های هوش مصنوعی، در هر مرحله شما را به خریداران و تأمین‌کنندگان وصل می‌کنند.", cta: "ورود به بازارگاه" },
-    ruler: { t: "پیشرفت از سطح ۰ تا ۵ سنجیده می‌شود: سهمی از کار شرکت که خودکار انجام می‌شود.", cta: "سطح‌ها را ببینید" },
-    all: "همه‌ی خدمات",
+    end: "در هر سطحی می‌توانید توقف کنید. هر سطح به‌تنهایی کامل است و زمینه‌ی سطح بعد را می‌سازد.",
+    cta: "سطح خود را پیدا کنید: بررسی رایگان",
+    processes: "فرایندها",
+    data: "داده",
+    value: "ارزش",
+    modes: "در همه‌ی سطح‌ها: مشاوره‌ی هوش مصنوعی · راه‌حل اختصاصی · هاب صنعت شما",
   },
-  doors: {
-    eyebrow: "دو راه شروع",
-    title: "با رشد آغاز کنید، یا کل شرکت را متحول کنید.",
-    sub: "هر دو راه روی همین مسیرند. تفاوت در این است که چه مقدار از آن را یک‌جا انجام می‌دهید.",
-    a: {
-      kicker: "بیشتر شرکت‌ها از اینجا شروع می‌کنند",
-      title: "مشتری‌یابی",
-      text: "درآمدِ پیش‌فاکتورهای بی‌پاسخ و مشتریانی را که دیگر سفارش نمی‌دهند بازمی‌گردانیم. سپس خریداران تازه را شناسایی می‌کنیم و جلسه‌ها را در تقویم شما ثبت می‌کنیم.",
-      points: ["پیگیری پیش‌فاکتورهای باز و مشتریان غیرفعال", "خریداران تازه، هر کدام با دلیل و منبع", "جلسه فقط با خریدارانی که پاسخ مثبت داده‌اند"],
-      cta: "خریداران من را پیدا کنید",
-      to: "#find-buyers",
-    },
-    b: {
-      kicker: "برای کل شرکت",
-      title: "تحول هوش مصنوعی",
-      text: "برنامه‌ای کامل در هر سه مرحله. با تشخیص فرایندها و نقشه‌ی راه آغاز می‌شود و سپس حوزه‌به‌حوزه، بر اساس نتایج توافق‌شده اجرا می‌شود.",
-      points: ["تشخیص و نقشه‌ی راه", "اجرا، حوزه‌به‌حوزه", "گزارش ماهانه‌ی نتایج"],
-      cta: "برنامه‌ی تحول را ببینید",
-      to: "transformation",
-    },
+  ways: {
+    eyebrow: "سه راه همکاری با ما",
+    title: "کل مسیر، یک سطح، یا یک خدمت.",
+    sub: "هر کدام را انتخاب کنید، در همین مسیر قرار می‌گیرد و بر پایه‌ی گام‌های قبلی ساخته می‌شود.",
+    items: [
+      {
+        k: "کل مسیر",
+        t: "تحول هوش مصنوعی",
+        d: "از L0 تا سطحی که انتخاب می‌کنید: تشخیص، نقشه‌ی راه و اجرا، حوزه‌به‌حوزه.",
+        cta: "برنامه‌ی تحول را ببینید",
+        to: "transformation",
+      },
+      {
+        k: "یک سطح",
+        t: "سطح‌به‌سطح",
+        d: "ابتدا به سطح بعدی برسید و سپس درباره‌ی سطح پس از آن تصمیم بگیرید. بیشتر شرکت‌ها از L1 شروع می‌کنند.",
+        cta: "سطح خود را پیدا کنید",
+        to: "checkup",
+      },
+      {
+        k: "یک خدمت",
+        t: "یک خدمت جداگانه",
+        d: "یک خدمت را به‌تنهایی سفارش دهید، مثلاً مشتری‌یابی. همین هم در سطح شما به حساب می‌آید.",
+        cta: "مرور خدمات",
+        to: "services#single",
+      },
+    ],
   },
   how: {
     eyebrow: "شیوه‌ی کار ما",
     title: "یک شریک، پاسخگوی نتیجه.",
     items: [
-      { t: "یک شریک پاسخگو", d: "یک مسئول ثابت به زبان شما، از نخستین گفتگو تا نتیجه." },
-      { t: "پرداخت بر اساس نتیجه", d: "هزینه‌ی ماهانه‌ی ثابت، وابسته به نتایج توافق‌شده. بدون صورت‌حساب ساعتی." },
-      { t: "مستقل از فروشندگان", d: "برای هر کار بهترین تأمین‌کننده را انتخاب و یکپارچه می‌کنیم و هر زمان گزینه‌ی بهتری بیاید، جایگزین می‌کنیم." },
-      { t: "داده‌ها تحت قانون اروپا", d: "داده‌ها در اتحادیه‌ی اروپا می‌مانند. هیچ پیامی بدون تأیید شما از طرف شما ارسال نمی‌شود." },
+      {
+        t: "یک شریک پاسخگو",
+        d: "یک مسئول ثابت به زبان شما، از نخستین گفتگو تا نتیجه.",
+      },
+      {
+        t: "سنجش در هر ماه",
+        d: "هر ماه یک صفحه نشان می‌دهد چه تغییر کرد، کدام عددها جابه‌جا شدند و گام بعدی چیست.",
+      },
+      {
+        t: "مستقل از فروشندگان",
+        d: "برای هر کار بهترین تأمین‌کننده را انتخاب و یکپارچه می‌کنیم و هر زمان گزینه‌ی بهتری بیاید، جایگزین می‌کنیم.",
+      },
+      {
+        t: "داده‌ها تحت قانون اروپا",
+        d: "داده‌ها در اتحادیه‌ی اروپا می‌مانند. هیچ پیامی بدون تأیید شما از طرف شما ارسال نمی‌شود.",
+      },
     ],
   },
-  hubs: { eyebrow: "صنعت شما", title: "ساخته‌شده برای صنعت و کشور شما.", sub: "مهلت‌ها، مشوق‌ها، مناقصه‌ها و راه‌حل‌های صنف شما، در یک جا." },
-  band: { title: "با تصویری روشن از شرکت خود شروع کنید.", sub: "رایگان، در دو دقیقه، بدون تعهد.", cta: "بررسی شرکت من" },
-  nav: { services: "خدمات", about: "درباره‌ی ما", check: "بررسی رایگان", all: "همه‌ی خدمات" },
+  hubs: {
+    eyebrow: "صنعت شما",
+    title: "ساخته‌شده برای صنعت و کشور شما.",
+    sub: "مهلت‌ها، مشوق‌ها، مناقصه‌ها و راه‌حل‌های صنف شما، در یک جا.",
+  },
+  band: {
+    title: "ببینید شرکت شما امروز کجا ایستاده است.",
+    sub: "رایگان، در دو دقیقه، بدون تعهد.",
+    cta: "بررسی شرکت من",
+  },
+  nav: {
+    services: "خدمات",
+    about: "درباره‌ی ما",
+    check: "بررسی رایگان",
+    all: "همه‌ی خدمات",
+    journey: "مسیر L0 تا L5",
+    single: "خدمات جداگانه",
+  },
   page: {
     title: "خدمات ما",
-    sub: "یک مسیر در سه مرحله. از هر مرحله‌ای می‌توانید شروع کنید؛ هر خدمت بر پایه‌ی خدمت قبلی ساخته می‌شود.",
-    solutions: "راه‌حل‌های آماده",
-    solutionsSub: "هر راه‌حل را می‌توان جداگانه سفارش داد. اگر مسئله‌ی شما در فهرست نیست، راه‌حل اختصاصی می‌سازیم.",
-    ruler: "پیشرفت را چگونه می‌سنجیم",
-    rulerSub: "شش سطح، از بررسی رایگان تا پرسونای شرکت شما. هر سطح سهمی از کار شرکت است که خودکار انجام می‌شود.",
+    sub: "هر خدمت جایی روی مسیر L0 تا L5 دارد. کل مسیر، یک سطح، یا یک خدمت را انتخاب کنید.",
+    single: "خدمات جداگانه",
+    singleSub: "هر خدمت را می‌توان جداگانه سفارش داد و در سطح شما به حساب می‌آید. در فهرست نیست؟ راه‌حل اختصاصی می‌سازیم.",
+    custom: "درخواست راه‌حل اختصاصی",
   },
+  single: [
+    {
+      name: "راه‌حل اختصاصی",
+      d: "مسئله‌ای که در فهرست ما نیست، با قیمت ثابت تشخیص داده و حل می‌شود.",
+      lv: "L0–L5",
+      to: "transformation#custom",
+    },
+    {
+      name: "مشاوره و تشخیص هوش مصنوعی",
+      d: "تصویری روشن از جایی که هوش مصنوعی به شرکت شما کمک می‌کند، همراه با برنامه.",
+      lv: "L0–L5",
+      to: "consulting",
+    },
+    {
+      name: "مشتری‌یابی",
+      d: "اول پیش‌فاکتورهای بی‌پاسخ و مشتریان غیرفعال، سپس خریداران تازه و جلسه در تقویم شما.",
+      lv: "L1",
+      to: "#find-buyers",
+    },
+    {
+      name: "پیگیری پیش‌فاکتورها",
+      d: "هر پیش‌فاکتور باز تا برنده‌شدن، باختن یا بسته‌شدن پیگیری می‌شود.",
+      lv: "L1",
+      to: "market/followup-agent",
+    },
+    {
+      name: "پیش‌فاکتور از روی نقشه‌ی فنی",
+      d: "نقشه خوانده و قیمت‌گذاری می‌شود و پیش‌فاکتور برای تأیید شما آماده است.",
+      lv: "L1",
+      to: "market/drawing-quote",
+    },
+    {
+      name: "درخواست مشوق‌ها",
+      d: "کمک‌ها و مشوق‌هایی که شامل شما می‌شود، آماده و ثبت می‌شود.",
+      lv: "L1",
+      to: "market/incentive-docs",
+    },
+    {
+      name: "گزارش کار و مستندسازی",
+      d: "هر کار همان روز مستند و فاکتور می‌شود.",
+      lv: "L1",
+      to: "market/field-reports",
+    },
+    {
+      name: "انطباق و مدارک",
+      d: "گواهی‌ها، مقررات و مهلت‌ها همیشه به‌روز.",
+      lv: "L1",
+      to: "market/compliance-pack",
+    },
+    {
+      name: "رصد فناوری",
+      d: "فناوری‌های تازه هر ماه بررسی می‌شوند و فقط وقتی به‌صرفه‌اند به کار گرفته می‌شوند.",
+      lv: "L3–L4",
+      to: "technology-scouting",
+    },
+    {
+      name: "بازارگاه و مناقصه‌های عمومی",
+      d: "تقاضا، عرضه و مناقصه‌های زنده، متناسب با شرکت شما.",
+      lv: "L5",
+      to: "marketplace",
+    },
+    {
+      name: "پرسونای شرکت شما",
+      d: "همزاد دیجیتال شرکت شما: در چارچوب تعیین‌شده کار و معامله می‌کند.",
+      lv: "L5",
+      to: "persona",
+    },
+  ],
 };
 
 const ALL: Record<string, HomeCopy> = { en, it, de, fa };

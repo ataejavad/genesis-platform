@@ -91,8 +91,9 @@ export default async function SiteLayout({ children, params }: { children: React
               <Drop className="lp-drop tf-drop" summary={<>{hc.nav.services} ▾</>}>
                 <div className="panel">
                   <Link href={`${home}/checkup`}><span>{hc.nav.check}</span></Link>
-                  {hc.path.stages.map((x) => <Link key={x.id} href={`${home}/services#${x.id}`}><span>{x.name}</span><span className="st">{x.levels}</span></Link>)}
-                  <Link href={`${home}/transformation`}><span>{hc.doors.b.title}</span></Link>
+                  <Link href={`${home}/services#path`}><span>{hc.nav.journey}</span><span className="st">L0–L5</span></Link>
+                  <Link href={`${home}/transformation`}><span>{hc.ways.items[0].t}</span></Link>
+                  <Link href={`${home}/services#single`}><span>{hc.nav.single}</span></Link>
                   <Link href={`${home}/marketplace`}><span>{mk.eyebrow}</span></Link>
                   <Link className="all" href={`${home}/services`}>{hc.nav.all} →</Link>
                 </div>
@@ -134,8 +135,9 @@ export default async function SiteLayout({ children, params }: { children: React
                 {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
                 <span className="grp">{siteName}</span>
                 <Link href={`${home}/services`}>{hc.nav.services}</Link>
-                {hc.path.stages.map((x) => <Link key={x.id} href={`${home}/services#${x.id}`}>· {x.name}</Link>)}
-                <Link href={`${home}/transformation`}>· {hc.doors.b.title}</Link>
+                <Link href={`${home}/services#path`}>· {hc.nav.journey}</Link>
+                <Link href={`${home}/transformation`}>· {hc.ways.items[0].t}</Link>
+                <Link href={`${home}/services#single`}>· {hc.nav.single}</Link>
                 <Link href={`${home}/marketplace`}>· {mk.eyebrow}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/media`}>{s.nav.insights}</Link>
@@ -183,8 +185,9 @@ export default async function SiteLayout({ children, params }: { children: React
               <div className="col">
                 <b>{hc.nav.services}</b>
                 <Link href={`${home}/checkup`}>{hc.nav.check}</Link>
-                {hc.path.stages.map((x) => <Link key={x.id} href={`${home}/services#${x.id}`}>{x.name}</Link>)}
-                <Link href={`${home}/transformation`}>{hc.doors.b.title}</Link>
+                <Link href={`${home}/services#path`}>{hc.nav.journey}</Link>
+                <Link href={`${home}/transformation`}>{hc.ways.items[0].t}</Link>
+                <Link href={`${home}/services#single`}>{hc.nav.single}</Link>
                 <Link href={`${home}/consulting`}>{consultingCopy(locale).hero.kicker}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
                 <Link href={`${home}/services`}>{hc.nav.all}</Link>

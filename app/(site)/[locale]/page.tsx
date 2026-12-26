@@ -21,7 +21,7 @@ import { futureInsight, hubInsight, newsInsight, pageInsight, postInsight } from
 import { listFuture } from "@/server/future";
 import { heroCopy } from "@/config/hero-copy";
 import { homeCopy } from "@/config/home-copy";
-import { HomeDoors, HomeHow, HomePath } from "@/ui/site/HomePath";
+import { HomeHow, Journey, Ways } from "@/ui/site/HomePath";
 import { FrontDesk } from "@/ui/site/FrontDesk";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
@@ -95,9 +95,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
         </div>
       </section>
 
-      {/* Redesign 2026-12-26: one path in three stages (every service on it), then the two ways in, then how we work */}
-      <HomePath c={hc} locale={locale} />
-      <HomeDoors c={hc} locale={locale} />
+      {/* Javad 2026-12-26: the journey L0–L5 first (Persona as the thread, services inside their level), then the three ways in */}
+      <Journey c={hc} locale={locale} />
+      <Ways c={hc} locale={locale} />
       <HomeHow c={hc} />
 
       <section className="lp-sec" id="industries">
@@ -186,8 +186,8 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
         </div>
       </section>
 
-      <HomePath c={hc} locale={locale} />
-      <HomeDoors c={hc} locale={locale} />
+      <Journey c={hc} locale={locale} />
+      <Ways c={hc} locale={locale} />
 
       <section className="lp-sec paper" id="for-you">
         <div className="lp-wrap">
