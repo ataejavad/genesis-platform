@@ -8,9 +8,9 @@ import { becomeAccount, declineInvite, requestCode, requestRoomCode, verifyCode,
 const code = (e: unknown) => (e instanceof AppError ? e.code : "failed");
 
 /** "Interested": name + terms → code by email. The code itself comes back only for a demo/test invitation. */
-export async function guestInterested(token: string, name: string, consent: boolean) {
+export async function guestInterested(token: string, name: string, consent: boolean, email?: string) {
   try {
-    const r = await requestCode(getDb(), token, { name, consent: consent as true });
+    const r = await requestCode(getDb(), token, { name, consent: consent as true, ...(email ? { email } : {}) });
     return { ok: true as const, demoCode: r.demo ? r.code : null };
   } catch (e) {
     return { error: code(e) };

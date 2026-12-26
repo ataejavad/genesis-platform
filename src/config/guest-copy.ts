@@ -29,6 +29,8 @@ const en = {
   expires: "This link works until {date}.",
   privacyNote: "We use your name and email only for this request. Say \"not for me\" and we delete them; we keep only a code so we never write to you about it again.",
   errors: {
+    email_needed: "Your email is needed for the code.",
+    email_in_use: "This address already has a record with us. Use another address or write to us.",
     wrong_code: "That code is not right. Check the email and try again.",
     code_expired: "The code has expired. Ask for a new one.",
     too_many_tries: "Too many tries. Ask for a new code.",
@@ -79,6 +81,19 @@ const en = {
   sourceCall: "We spoke with you on the phone and you agreed to receive this link.",
   sourceNote: "We found your contact here: {note}.",
   sourcePublic: "your company's public listing",
+  // a buyer the company's buyer finder found (sale room): the company is named, it wrote first
+  buyer: {
+    pageTitle: "A message for your company",
+    lead: "{seller} would like to talk with you about what it offers.",
+    offers: "What {seller} offers",
+    private: "Messages pass through Legend Partner: contact details stay hidden until you decide to share them.",
+    steps: ["Say you are interested and confirm your email with a code.", "Ask {seller} your questions in a private room. No account needed.", "Take it further only if it fits you."],
+    emailLabel: "Your work email (the code goes there)",
+    banner: "You are talking with {seller} through Legend Partner. No account needed.",
+    declinedPage: "Done. {seller} will not contact you about this again through us, and your details are deleted.",
+    privacyNote: "We use your name and email only for this conversation. Say \"not for me\" and we delete them.",
+  },
+  sourceBuyer: "{seller} found your company in public business listings and sent you this link. Legend Partner hosts the conversation.",
 };
 export type GuestCopy = typeof en;
 
@@ -109,6 +124,8 @@ const it: GuestCopy = {
   expires: "Questo link vale fino al {date}.",
   privacyNote: "Usiamo nome ed email solo per questa richiesta. Se scegliete \"non fa per me\" li cancelliamo; teniamo solo un codice per non scrivervi più a riguardo.",
   errors: {
+    email_needed: "Serve la vostra email per il codice.",
+    email_in_use: "Questo indirizzo è già registrato da noi. Usatene un altro o scriveteci.",
     wrong_code: "Il codice non è corretto. Controllate l'email e riprovate.",
     code_expired: "Il codice è scaduto. Chiedetene uno nuovo.",
     too_many_tries: "Troppi tentativi. Chiedete un nuovo codice.",
@@ -155,6 +172,18 @@ const it: GuestCopy = {
   sourceCall: "Ci siamo sentiti al telefono e avete accettato di ricevere questo link.",
   sourceNote: "Abbiamo trovato il vostro contatto qui: {note}.",
   sourcePublic: "la scheda pubblica della vostra azienda",
+  buyer: {
+    pageTitle: "Un messaggio per la vostra azienda",
+    lead: "{seller} vorrebbe parlarvi di ciò che offre.",
+    offers: "Cosa offre {seller}",
+    private: "I messaggi passano da Legend Partner: i contatti restano nascosti finché non decidete di condividerli.",
+    steps: ["Dite che vi interessa e confermate l'email con un codice.", "Fate le vostre domande a {seller} in una stanza riservata. Senza account.", "Andate avanti solo se fa per voi."],
+    emailLabel: "La vostra email di lavoro (il codice arriva lì)",
+    banner: "State parlando con {seller} tramite Legend Partner. Senza account.",
+    declinedPage: "Fatto. {seller} non vi contatterà più per questo tramite noi e i vostri dati sono cancellati.",
+    privacyNote: "Usiamo nome ed email solo per questa conversazione. Se scegliete \"non fa per me\" li cancelliamo.",
+  },
+  sourceBuyer: "{seller} ha trovato la vostra azienda negli elenchi pubblici delle imprese e vi ha inviato questo link. Legend Partner ospita la conversazione.",
 };
 
 const de: GuestCopy = {
@@ -184,6 +213,8 @@ const de: GuestCopy = {
   expires: "Dieser Link gilt bis {date}.",
   privacyNote: "Wir nutzen Namen und E-Mail nur für diese Anfrage. Sagen Sie \"nichts für mich\", löschen wir sie; wir behalten nur einen Code, damit wir Ihnen dazu nie wieder schreiben.",
   errors: {
+    email_needed: "Für den Code brauchen wir Ihre E-Mail.",
+    email_in_use: "Diese Adresse ist bei uns schon vorhanden. Nutzen Sie eine andere oder schreiben Sie uns.",
     wrong_code: "Der Code stimmt nicht. Prüfen Sie die E-Mail und versuchen Sie es erneut.",
     code_expired: "Der Code ist abgelaufen. Fordern Sie einen neuen an.",
     too_many_tries: "Zu viele Versuche. Fordern Sie einen neuen Code an.",
@@ -230,6 +261,18 @@ const de: GuestCopy = {
   sourceCall: "Wir haben telefoniert, und Sie waren einverstanden, diesen Link zu erhalten.",
   sourceNote: "Wir haben Ihren Kontakt hier gefunden: {note}.",
   sourcePublic: "der öffentliche Eintrag Ihres Unternehmens",
+  buyer: {
+    pageTitle: "Eine Nachricht für Ihr Unternehmen",
+    lead: "{seller} möchte mit Ihnen über sein Angebot sprechen.",
+    offers: "Was {seller} anbietet",
+    private: "Nachrichten laufen über Legend Partner: Kontaktdaten bleiben verborgen, bis Sie sie teilen möchten.",
+    steps: ["Sagen Sie, dass Sie interessiert sind, und bestätigen Sie Ihre E-Mail mit einem Code.", "Stellen Sie {seller} Ihre Fragen in einem privaten Raum. Ohne Konto.", "Machen Sie nur weiter, wenn es passt."],
+    emailLabel: "Ihre geschäftliche E-Mail (dorthin geht der Code)",
+    banner: "Sie sprechen mit {seller} über Legend Partner. Ohne Konto.",
+    declinedPage: "Erledigt. {seller} wird Sie darüber nicht mehr über uns kontaktieren, und Ihre Daten sind gelöscht.",
+    privacyNote: "Wir nutzen Name und E-Mail nur für dieses Gespräch. Mit \"Nicht für mich\" löschen wir sie.",
+  },
+  sourceBuyer: "{seller} hat Ihr Unternehmen in öffentlichen Firmenverzeichnissen gefunden und Ihnen diesen Link geschickt. Legend Partner stellt den Raum für das Gespräch.",
 };
 
 const fa: GuestCopy = {
@@ -259,6 +302,8 @@ const fa: GuestCopy = {
   expires: "این لینک تا {date} اعتبار دارد.",
   privacyNote: "نام و ایمیل شما را فقط برای این درخواست به کار می‌بریم. اگر «مناسب من نیست» را بزنید پاکشان می‌کنیم و فقط یک کد نگه می‌داریم تا دیگر در این باره به شما پیام ندهیم.",
   errors: {
+    email_needed: "برای کد به ایمیل شما نیاز داریم.",
+    email_in_use: "این نشانی قبلاً نزد ما ثبت شده است. نشانی دیگری وارد کنید یا به ما پیام دهید.",
     wrong_code: "این کد درست نیست. ایمیل را دوباره ببینید و امتحان کنید.",
     code_expired: "اعتبار کد تمام شده. یک کد تازه بخواهید.",
     too_many_tries: "دفعات تلاش زیاد شد. یک کد تازه بخواهید.",
@@ -305,6 +350,18 @@ const fa: GuestCopy = {
   sourceCall: "با شما تلفنی صحبت کردیم و موافقت کردید این لینک را دریافت کنید.",
   sourceNote: "اطلاعات تماس شما را اینجا پیدا کردیم: {note}.",
   sourcePublic: "صفحه‌ی عمومی شرکت شما",
+  buyer: {
+    pageTitle: "پیامی برای شرکت شما",
+    lead: "{seller} دوست دارد درباره‌ی آنچه عرضه می‌کند با شما صحبت کند.",
+    offers: "آنچه {seller} عرضه می‌کند",
+    private: "پیام‌ها از طریق Legend Partner رد و بدل می‌شود: اطلاعات تماس پنهان می‌ماند تا خودتان تصمیم به اشتراک‌گذاری بگیرید.",
+    steps: ["بگویید علاقه‌مندید و ایمیلتان را با یک کد تأیید کنید.", "سؤال‌هایتان را در یک اتاق خصوصی از {seller} بپرسید. بدون نیاز به حساب.", "فقط اگر مناسبتان بود ادامه دهید."],
+    emailLabel: "ایمیل کاری شما (کد به آن فرستاده می‌شود)",
+    banner: "شما از طریق Legend Partner با {seller} صحبت می‌کنید. بدون نیاز به حساب.",
+    declinedPage: "انجام شد. {seller} دیگر از طریق ما در این باره با شما تماس نمی‌گیرد و اطلاعاتتان پاک شد.",
+    privacyNote: "نام و ایمیل شما را فقط برای همین گفتگو به کار می‌بریم. اگر «مناسب من نیست» را بزنید، پاکشان می‌کنیم.",
+  },
+  sourceBuyer: "{seller} شرکت شما را در فهرست‌های عمومی کسب‌وکارها پیدا کرد و این لینک را برایتان فرستاد. Legend Partner میزبان این گفتگوست.",
 };
 
 const ALL: Record<string, GuestCopy> = { en, it, de, fa };

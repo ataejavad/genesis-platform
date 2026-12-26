@@ -6,7 +6,7 @@ import { SKILLS } from "@/server/partner-rules";
 import { guestCreateAccount } from "./actions";
 
 /** On top of the guest's room: what they can do as a guest, and "create my account" at the deal. */
-export function GuestBanner({ lang, status, chosen, country }: { lang: string; status: "guest" | "applied"; chosen: boolean; country: string }) {
+export function GuestBanner({ lang, status, chosen, country, seller }: { lang: string; status: "guest" | "applied"; chosen: boolean; country: string; seller?: string | null }) {
   const c = guestCopy(lang);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(status === "applied");
@@ -15,6 +15,8 @@ export function GuestBanner({ lang, status, chosen, country }: { lang: string; s
   const [cc, setCc] = useState(country);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // a buyer talking with a company that sells: no supplier account here (a buyer's account comes with an order)
+  if (seller) return <div className="guest-banner"><p>👋 {c.buyer.banner.replace("{seller}", seller)}</p></div>
   if (done) return <div className="guest-banner"><p>⏳ {status === "applied" ? c.bannerApplied : c.accountDone}</p></div>;
   return (
     <div className={`guest-banner${chosen ? " chosen" : ""}`}>

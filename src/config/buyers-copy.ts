@@ -75,7 +75,8 @@ const en = {
     sources: "Sources: map, web results, EU public tenders, AI web search.",
   },
   source: "source",
-  errors: { not_confirmed: "Confirm who your buyers are first.", not_enabled: "The search is not switched on for your company yet.", monthly_cap: "This month's searches are used.", no_search: "The search is not available right now.", incomplete: "Say what you sell and add at least one kind of buyer.", agent_paused: "Suggestions are paused right now; fill it in yourself.", read_only: "Admin view is read-only.", failed: "Something went wrong. Try again.", reply_to: "Add a valid email address for the replies." } as Record<string, string>,
+  room: { make: "Make a private room link", lead: "Add this link to your message: the buyer talks with you here, without an account, through our filter.", copy: "Copy link", copied: "Link copied", joined: "The buyer is in your room", open: "Open the room", declined: "The buyer said it is not interested", expired: "The link expired: make a new one" },
+  errors: { not_confirmed: "Confirm who your buyers are first.", not_enabled: "The search is not switched on for your company yet.", monthly_cap: "This month's searches are used.", no_search: "The search is not available right now.", incomplete: "Say what you sell and add at least one kind of buyer.", agent_paused: "Suggestions are paused right now; fill it in yourself.", read_only: "Admin view is read-only.", failed: "Something went wrong. Try again.", customer_only: "Rooms with buyers open from the customer portal for now.", not_approved: "Our team approves the first contact before a room link.", declined_before: "This buyer said it is not interested.", reply_to: "Add a valid email address for the replies." } as Record<string, string>,
 };
 
 type Copy = typeof en;
@@ -145,7 +146,8 @@ const it: Copy = {
     sources: "Fonti: mappa, risultati web, gare pubbliche UE, ricerca web con IA.",
   },
   source: "fonte",
-  errors: { not_confirmed: "Confermate prima chi sono i vostri clienti.", not_enabled: "La ricerca non è ancora attiva per la vostra azienda.", monthly_cap: "Le ricerche di questo mese sono finite.", no_search: "La ricerca ora non è disponibile.", incomplete: "Dite cosa vendete e aggiungete almeno un tipo di cliente.", agent_paused: "I suggerimenti sono in pausa; compilate voi.", read_only: "Vista admin: sola lettura.", failed: "Qualcosa è andato storto. Riprovate.", reply_to: "Inserite un indirizzo email valido per le risposte." },
+  room: { make: "Crea un link alla stanza riservata", lead: "Aggiungete questo link al vostro messaggio: l'acquirente vi parla qui, senza account, attraverso il nostro filtro.", copy: "Copia link", copied: "Link copiato", joined: "L'acquirente è nella vostra stanza", open: "Apri la stanza", declined: "L'acquirente ha detto che non è interessato", expired: "Il link è scaduto: createne uno nuovo" },
+  errors: { not_confirmed: "Confermate prima chi sono i vostri clienti.", not_enabled: "La ricerca non è ancora attiva per la vostra azienda.", monthly_cap: "Le ricerche di questo mese sono finite.", no_search: "La ricerca ora non è disponibile.", incomplete: "Dite cosa vendete e aggiungete almeno un tipo di cliente.", agent_paused: "I suggerimenti sono in pausa; compilate voi.", read_only: "Vista admin: sola lettura.", failed: "Qualcosa è andato storto. Riprovate.", customer_only: "Per ora le stanze con gli acquirenti si aprono dall'area clienti.", not_approved: "Il nostro team approva il primo contatto prima del link alla stanza.", declined_before: "Questo acquirente ha detto che non è interessato.", reply_to: "Inserite un indirizzo email valido per le risposte." },
 };
 
 const de: Copy = {
@@ -213,7 +215,8 @@ const de: Copy = {
     sources: "Quellen: Karte, Web-Ergebnisse, öffentliche EU-Ausschreibungen, KI-Websuche.",
   },
   source: "Quelle",
-  errors: { not_confirmed: "Bestätigen Sie zuerst, wer Ihre Kunden sind.", not_enabled: "Die Suche ist für Ihre Firma noch nicht freigeschaltet.", monthly_cap: "Die Suchen dieses Monats sind aufgebraucht.", no_search: "Die Suche ist gerade nicht verfügbar.", incomplete: "Sagen Sie, was Sie verkaufen, und nennen Sie mindestens eine Kundenart.", agent_paused: "Vorschläge sind gerade pausiert; bitte selbst ausfüllen.", read_only: "Admin-Ansicht: nur lesen.", failed: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", reply_to: "Bitte eine gültige E-Mail-Adresse für Antworten angeben." },
+  room: { make: "Privaten Raum-Link erstellen", lead: "Fügen Sie diesen Link Ihrer Nachricht hinzu: Der Käufer spricht hier mit Ihnen, ohne Konto, über unseren Filter.", copy: "Link kopieren", copied: "Link kopiert", joined: "Der Käufer ist in Ihrem Raum", open: "Raum öffnen", declined: "Der Käufer hat kein Interesse", expired: "Der Link ist abgelaufen: erstellen Sie einen neuen" },
+  errors: { not_confirmed: "Bestätigen Sie zuerst, wer Ihre Kunden sind.", not_enabled: "Die Suche ist für Ihre Firma noch nicht freigeschaltet.", monthly_cap: "Die Suchen dieses Monats sind aufgebraucht.", no_search: "Die Suche ist gerade nicht verfügbar.", incomplete: "Sagen Sie, was Sie verkaufen, und nennen Sie mindestens eine Kundenart.", agent_paused: "Vorschläge sind gerade pausiert; bitte selbst ausfüllen.", read_only: "Admin-Ansicht: nur lesen.", failed: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", customer_only: "Räume mit Käufern öffnen vorerst im Kundenbereich.", not_approved: "Unser Team gibt den Erstkontakt frei, bevor es einen Raum-Link gibt.", declined_before: "Dieser Käufer hat kein Interesse.", reply_to: "Bitte eine gültige E-Mail-Adresse für Antworten angeben." },
 };
 
 const fa: Copy = {
@@ -281,7 +284,8 @@ const fa: Copy = {
     sources: "منبع‌ها: نقشه، نتایج وب، مناقصه‌های دولتی اروپا، جست‌وجوی وب با هوش مصنوعی.",
   },
   source: "منبع",
-  errors: { not_confirmed: "اول تأیید کنید خریدارهایتان چه کسانی هستند.", not_enabled: "جست‌وجو هنوز برای شرکت شما روشن نشده است.", monthly_cap: "جست‌وجوهای این ماه تمام شده است.", no_search: "جست‌وجو الان در دسترس نیست.", incomplete: "بگویید چه می‌فروشید و دست‌کم یک نوع خریدار اضافه کنید.", agent_paused: "پیشنهادها فعلاً متوقف است؛ خودتان پر کنید.", read_only: "نمای ادمین فقط خواندنی است.", failed: "مشکلی پیش آمد. دوباره امتحان کنید.", reply_to: "یک ایمیل معتبر برای جواب‌ها وارد کنید." },
+  room: { make: "ساخت لینک اتاق خصوصی", lead: "این لینک را به پیامتان اضافه کنید: خریدار همین‌جا، بدون حساب و از طریق فیلتر ما، با شما گفتگو می‌کند.", copy: "کپی لینک", copied: "لینک کپی شد", joined: "خریدار در اتاق شماست", open: "باز کردن اتاق", declined: "خریدار گفت علاقه‌ای ندارد", expired: "لینک منقضی شد: لینک تازه بسازید" },
+  errors: { not_confirmed: "اول تأیید کنید خریدارهایتان چه کسانی هستند.", not_enabled: "جست‌وجو هنوز برای شرکت شما روشن نشده است.", monthly_cap: "جست‌وجوهای این ماه تمام شده است.", no_search: "جست‌وجو الان در دسترس نیست.", incomplete: "بگویید چه می‌فروشید و دست‌کم یک نوع خریدار اضافه کنید.", agent_paused: "پیشنهادها فعلاً متوقف است؛ خودتان پر کنید.", read_only: "نمای ادمین فقط خواندنی است.", failed: "مشکلی پیش آمد. دوباره امتحان کنید.", customer_only: "فعلاً اتاق با خریدار فقط از پنل مشتری باز می‌شود.", not_approved: "تیم ما اول تماس اول را تأیید می‌کند، بعد لینک اتاق ساخته می‌شود.", declined_before: "این خریدار گفته علاقه‌ای ندارد.", reply_to: "یک ایمیل معتبر برای جواب‌ها وارد کنید." },
 };
 
 const ALL: Record<string, Copy> = { en, it, de, fa };
