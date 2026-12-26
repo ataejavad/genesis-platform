@@ -29,7 +29,7 @@ export async function publicOfferings(db: Db) {
       monthlyEur: p.monthlyEur,
       milestones: p.milestones,
       guaranteed: p.tasks.flatMap((t) => criteria(t.protocol)),
-      order: { method: "POST", url: `${base()}/api/v1/orders`, body: { packageSlug: p.slug, company: "…", email: "…", country: "IT" } },
+      order: { method: "POST", url: `${base()}/api/v1/orders`, body: { packageSlug: p.slug, company: "…", email: "…", country: "IT", termsAccepted: true } },
     })),
     // packages from our partners, sold and guaranteed by us (white-label, after our check): agent-readable package cards
     packages: cards,

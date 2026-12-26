@@ -29,7 +29,7 @@ describe("order funnel", () => {
     expect(o.orgId).toBeTruthy();
     expect(o.terms?.version).toBe("IT-2026.2");
     expect(o.terms?.ip).toBe("203.0.113.9");
-    expect(o.terms?.text).toContain("DPA");
+    expect(o.terms?.text).toBe("Accetto le condizioni di servizio e l'accordo sul trattamento dei dati (DPA).");
     const created = await db.select().from(events).where(eq(events.type, "customer.created"));
     expect(created).toHaveLength(1);
     await notifyEvent(db, created[0]);
@@ -108,5 +108,8 @@ describe("order funnel", () => {
     expect(after).toMatchObject({ status: "signed", noContract: "person" });
     await expect(startWithoutContract(db, javad, o.id, "person")).rejects.toThrow(/already handled/);
     await expect(setContractMode(db, javad, "room-work", "direct")).rejects.toThrow(/own contract/);
+    // no ticked terms (an order typed in from the CRM): no payment request without a contract
+    const crm = await createOrder(db, javad, { packageSlug: "followup-agent", source: "crm", company: "Vetreria Neri", email: "n@neri.test", country: "IT", locale: "it" });
+    await expect(startWithoutContract(db, javad, crm.id, "person")).rejects.toThrow(/ticked the terms/);
   });
 });

@@ -146,6 +146,8 @@ export async function startWithoutContract(db: Db, actor: Actor, orderId: string
     const [o] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
     if (!o) throw notFound("order");
     if (o.status !== "new") throw new AppError(409, "already_decided", "order already handled");
+    // without a contract the ticked checkout terms are the only agreement: no payment request without them
+    if (!o.terms) throw new AppError(409, "no_terms", "this customer has not ticked the terms at checkout: send the contract, or ask them to order on the site");
     const [pkg] = await tx.select().from(servicePackages).where(eq(servicePackages.slug, o.packageSlug));
     if (!pkg) throw notFound("package");
     const { orgId } = await orderCustomer(tx, actor, o);

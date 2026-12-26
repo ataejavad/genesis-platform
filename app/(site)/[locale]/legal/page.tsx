@@ -27,6 +27,16 @@ export default async function Legal({ params }: { params: Promise<{ locale: stri
           <li>{t("قراردادها و فاکتورها: ۱۰ سال (الزام قانونی)", "Contracts and invoices: 10 years (required by law)")}</li>
           <li>{t("حذف زودتر: هر زمان از بخش داده‌ها در حساب خود یا با ایمیل بخواهید (حداکثر ظرف ۳۰ روز)", "Earlier deletion: ask any time from Data in your account or by email (within 30 days)")}</li>
         </ul>
+        <h3 id="terms">{t("شرایط خدمات", "Terms of service")}</h3>
+        <ul className="muted" style={{ margin: 0 }}>
+          <li>{t("فقط برای شرکت‌ها (B2B).", "For businesses only (B2B).")}</li>
+          <li>{t("خدمت، نتیجه و قیمت همان است که هنگام سفارش در صفحه خدمت دیدید.", "The service, result and price are those shown on the service page when you order.")}</li>
+          <li>{t("پرداخت با انتقال SEPA، پیش از شروع کار؛ هزینه ماهانه هر ماه از پیش.", "Payment by SEPA transfer before work starts; monthly fees each month in advance.")}</li>
+          <li>{t("تعداد دورهای اصلاح هر مرحله در صفحه خدمت آمده؛ بیشتر از آن اول قیمت داده می‌شود.", "The rounds of changes per step are shown on the service page; more is quoted first.")}</li>
+          <li>{t("خدمات ماهانه با ۳۰ روز اطلاع قبلی لغو می‌شوند.", "Monthly services can be cancelled with 30 days' notice.")}</li>
+        </ul>
+        <h3 id="dpa">{t("قرارداد پردازش داده (DPA)", "Data processing agreement (DPA)")}</h3>
+        <p className="muted">{t("وقتی خدمتی با داده‌های شخصی مشتریان یا کارکنان شما کار می‌کند، ما فقط طبق دستور شما و به‌عنوان پردازشگر (ماده ۲۸ GDPR) آن را پردازش می‌کنیم: داده در اتحادیه اروپا، پردازشگرهای فرعی به‌صورت عمومی فهرست‌شده، تدابیر امنیتی، کمک در درخواست‌های صاحبان داده، و حذف یا بازگرداندن داده در پایان.", "When a service handles personal data of your customers or staff, we process it only on your instructions, as processor (GDPR art. 28): data kept in the EU, sub-processors listed by type, security measures, help with data-subject requests, and deletion or return at the end.")}</p>
         <h3>{t("هوش مصنوعی (AI Act)", "Artificial intelligence (AI Act)")}</h3><p className="muted">{t("کجا با AI صحبت می‌کنید و انسان کجا تصمیم می‌گیرد.", "Where you talk to AI and where a human decides.")}</p>
         <h3>{t("دسترس‌پذیری", "Accessibility")}</h3><p className="muted">{t("هدف ما WCAG 2.2 سطح AA است (قانون دسترس‌پذیری اروپا).", "We target WCAG 2.2 level AA (European Accessibility Act).")}</p>
         <h3>{t("کوکی‌ها", "Cookies")}</h3><p className="muted">{t("فقط با رضایت شما؛ تنظیمات در پایین هر صفحه.", "Only with your consent; settings at the bottom of every page.")}</p>

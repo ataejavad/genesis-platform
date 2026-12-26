@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { isEmail } from "@/lib/chat-match";
 import { track } from "@/ui/site/track";
-import { checkoutTerms } from "@/config/checkout-terms";
+import { checkoutCopy } from "@/config/checkout-terms";
 
 type Pkg = { slug: string; setupEur: number; monthlyEur: number; direct?: boolean } | null;
 type Step = "pick" | "company" | "email" | "vat" | "consent" | "busy" | "done";
 
 const C = {
-  en: { sentDirect: "Ordered. We have emailed you the confirmation, the link to your area and the payment request; work starts once it is paid.", terms: "Read the terms", login: "Client login", plans: "Plans & pricing", setup: "one-off setup", order: "Start", ask: "Ask the chat", noLock: "No long-term contract · cancel monthly", interest: "Tell me when it is available", hello: "Great choice. Three short questions and you are done. Your company name?", email: "Where do we send the confirmation? (email)", badEmail: "That email looks incomplete. Again?", vat: "Your VAT number, for the invoice? (or skip)", skip: "Skip", agree: "I accept", sent: "Ordered. We have emailed you the confirmation and the link to your area; within one working day the contract to sign is waiting there.", error: "Something went wrong. Please try again.", placeholder: "Write here…", notYet: "This one is not orderable online yet: ask the chat and we set it up with you." },
-  it: { sentDirect: "Ordinato. Vi abbiamo inviato per email la conferma, il link alla vostra area e la richiesta di pagamento; i lavori partono a pagamento ricevuto.", terms: "Leggi le condizioni", login: "Area clienti", plans: "Piani e prezzi", setup: "attivazione una tantum", order: "Avvia", ask: "Chiedi in chat", noLock: "Nessun vincolo · disdetta mensile", interest: "Avvisatemi quando è disponibile", hello: "Ottima scelta. Tre domande brevi e avete finito. Nome dell'azienda?", email: "Dove inviamo la conferma? (email)", badEmail: "L'email sembra incompleta. Di nuovo?", vat: "Partita IVA per la fattura? (o salta)", skip: "Salta", agree: "Accetto", sent: "Ordinato. Vi abbiamo inviato per email la conferma e il link alla vostra area; entro un giorno lavorativo lì trovate il contratto da firmare.", error: "Qualcosa è andato storto. Riprovate.", placeholder: "Scrivete qui…", notYet: "Questo non si ordina ancora online: chiedete in chat e lo impostiamo con voi." },
-  de: { sentDirect: "Bestellt. Wir haben Ihnen die Bestätigung, den Link zu Ihrem Bereich und die Zahlungsanforderung gemailt; die Arbeit beginnt nach Zahlungseingang.", terms: "Bedingungen lesen", login: "Kundenlogin", plans: "Pakete & Preise", setup: "einmalige Einrichtung", order: "Starten", ask: "Im Chat fragen", noLock: "Keine Mindestlaufzeit · monatlich kündbar", interest: "Sagen Sie mir, wenn es verfügbar ist", hello: "Gute Wahl. Drei kurze Fragen, dann sind Sie fertig. Name Ihrer Firma?", email: "Wohin schicken wir die Bestätigung? (E-Mail)", badEmail: "Die E-Mail wirkt unvollständig. Noch einmal?", vat: "Ihre USt-IdNr. für die Rechnung? (oder überspringen)", skip: "Überspringen", agree: "Ich stimme zu", sent: "Bestellt. Wir haben Ihnen die Bestätigung und den Link zu Ihrem Bereich gemailt; innerhalb eines Werktags liegt dort der Vertrag zur Unterschrift.", error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", placeholder: "Hier schreiben…", notYet: "Das ist noch nicht online bestellbar: fragen Sie im Chat, wir richten es mit Ihnen ein." },
-  fa: { sentDirect: "سفارش ثبت شد. تأیید، لینک فضای شما و درخواست پرداخت را ایمیل کردیم؛ کار بعد از پرداخت شروع می‌شود.", terms: "خواندن شرایط", login: "ورود مشتریان", plans: "پلن‌ها و قیمت", setup: "راه‌اندازی یک‌باره", order: "شروع", ask: "از چت بپرسید", noLock: "بدون قرارداد بلندمدت · لغو ماهانه", interest: "وقتی آماده شد خبرم کنید", hello: "انتخاب خوبی است. سه سؤال کوتاه و تمام. نام شرکت؟", email: "تأیید را به کجا بفرستیم؟ (ایمیل)", badEmail: "ایمیل ناقص به نظر می‌رسد. دوباره؟", vat: "شماره مالیاتی برای فاکتور؟ (یا رد شوید)", skip: "رد شو", agree: "می‌پذیرم", sent: "سفارش ثبت شد. تأیید و لینک فضای شما را ایمیل کردیم؛ تا یک روز کاری قرارداد برای امضا آنجا منتظر شماست.", error: "مشکلی پیش آمد. دوباره امتحان کنید.", placeholder: "اینجا بنویسید…", notYet: "این هنوز آنلاین سفارش داده نمی‌شود: از چت بپرسید تا با شما راه بیندازیم." },
+  en: { sentDirect: "Ordered. We have emailed you the confirmation, the link to your area and the payment request; work starts once it is paid.", login: "Client login", plans: "Plans & pricing", setup: "one-off setup", order: "Start", ask: "Ask the chat", noLock: "No long-term contract · cancel monthly", interest: "Tell me when it is available", hello: "Great choice. Three short questions and you are done. Your company name?", email: "Where do we send the confirmation? (email)", badEmail: "That email looks incomplete. Again?", vat: "Your VAT number, for the invoice? (or skip)", skip: "Skip", sent: "Ordered. We have emailed you the confirmation and the link to your area; within one working day the contract to sign is waiting there.", error: "Something went wrong. Please try again.", placeholder: "Write here…", notYet: "This one is not orderable online yet: ask the chat and we set it up with you." },
+  it: { sentDirect: "Ordinato. Vi abbiamo inviato per email la conferma, il link alla vostra area e la richiesta di pagamento; i lavori partono a pagamento ricevuto.", login: "Area clienti", plans: "Piani e prezzi", setup: "attivazione una tantum", order: "Avvia", ask: "Chiedi in chat", noLock: "Nessun vincolo · disdetta mensile", interest: "Avvisatemi quando è disponibile", hello: "Ottima scelta. Tre domande brevi e avete finito. Nome dell'azienda?", email: "Dove inviamo la conferma? (email)", badEmail: "L'email sembra incompleta. Di nuovo?", vat: "Partita IVA per la fattura? (o salta)", skip: "Salta", sent: "Ordinato. Vi abbiamo inviato per email la conferma e il link alla vostra area; entro un giorno lavorativo lì trovate il contratto da firmare.", error: "Qualcosa è andato storto. Riprovate.", placeholder: "Scrivete qui…", notYet: "Questo non si ordina ancora online: chiedete in chat e lo impostiamo con voi." },
+  de: { sentDirect: "Bestellt. Wir haben Ihnen die Bestätigung, den Link zu Ihrem Bereich und die Zahlungsanforderung gemailt; die Arbeit beginnt nach Zahlungseingang.", login: "Kundenlogin", plans: "Pakete & Preise", setup: "einmalige Einrichtung", order: "Starten", ask: "Im Chat fragen", noLock: "Keine Mindestlaufzeit · monatlich kündbar", interest: "Sagen Sie mir, wenn es verfügbar ist", hello: "Gute Wahl. Drei kurze Fragen, dann sind Sie fertig. Name Ihrer Firma?", email: "Wohin schicken wir die Bestätigung? (E-Mail)", badEmail: "Die E-Mail wirkt unvollständig. Noch einmal?", vat: "Ihre USt-IdNr. für die Rechnung? (oder überspringen)", skip: "Überspringen", sent: "Bestellt. Wir haben Ihnen die Bestätigung und den Link zu Ihrem Bereich gemailt; innerhalb eines Werktags liegt dort der Vertrag zur Unterschrift.", error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", placeholder: "Hier schreiben…", notYet: "Das ist noch nicht online bestellbar: fragen Sie im Chat, wir richten es mit Ihnen ein." },
+  fa: { sentDirect: "سفارش ثبت شد. تأیید، لینک فضای شما و درخواست پرداخت را ایمیل کردیم؛ کار بعد از پرداخت شروع می‌شود.", login: "ورود مشتریان", plans: "پلن‌ها و قیمت", setup: "راه‌اندازی یک‌باره", order: "شروع", ask: "از چت بپرسید", noLock: "بدون قرارداد بلندمدت · لغو ماهانه", interest: "وقتی آماده شد خبرم کنید", hello: "انتخاب خوبی است. سه سؤال کوتاه و تمام. نام شرکت؟", email: "تأیید را به کجا بفرستیم؟ (ایمیل)", badEmail: "ایمیل ناقص به نظر می‌رسد. دوباره؟", vat: "شماره مالیاتی برای فاکتور؟ (یا رد شوید)", skip: "رد شو", sent: "سفارش ثبت شد. تأیید و لینک فضای شما را ایمیل کردیم؛ تا یک روز کاری قرارداد برای امضا آنجا منتظر شماست.", error: "مشکلی پیش آمد. دوباره امتحان کنید.", placeholder: "اینجا بنویسید…", notYet: "این هنوز آنلاین سفارش داده نمی‌شود: از چت بپرسید تا با شما راه بیندازیم." },
 };
 
 /**
@@ -23,7 +23,10 @@ const C = {
 export function OrderBox({ locale, plans, pkg, industry, country, link }: { locale: string; plans: { name: string; price: number; per: string; features: string[] }[]; pkg: Pkg; industry: string; country: string; link?: string }) {
   const lang = locale.slice(0, 2) as keyof typeof C;
   const t = C[lang] ?? C.en;
-  const consent = checkoutTerms(lang);
+  const tc = checkoutCopy(lang);
+  const consent = tc.intro;
+  // the terms box starts unticked; the order cannot be sent until it is ticked (Javad 2026-12-26)
+  const [agreed, setAgreed] = useState(false);
   const [step, setStep] = useState<Step>("pick");
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [a, setA] = useState<{ company?: string; email?: string; vat?: string }>({});
@@ -43,7 +46,7 @@ export function OrderBox({ locale, plans, pkg, industry, country, link }: { loca
 
   async function submit() {
     setStep("busy");
-    const res = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang, link, termsAccepted: true }) }).catch(() => null);
+    const res = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang, link, termsAccepted: agreed }) }).catch(() => null);
     setMsgs((m) => [...m, { role: "assistant", text: res?.ok ? (pkg?.direct ? t.sentDirect : t.sent) : t.error }]);
     ev(res?.ok ? "order_placed" : "order_failed", res?.ok ? {} : { status: res?.status ?? 0 });
     setStep(res?.ok ? "done" : "consent");
@@ -84,9 +87,17 @@ export function OrderBox({ locale, plans, pkg, industry, country, link }: { loca
       </div>
       <div className="row chips" style={{ flexWrap: "wrap", gap: 6 }}>
         {step === "vat" && <button type="button" className="chip" onClick={() => { say(t.skip, consent); setStep("consent"); ev("order_vat", { skipped: true }); }}>{t.skip}</button>}
-        {step === "consent" && <button type="button" className="chip" onClick={() => { say(t.agree); ev("order_consent"); void submit(); }}>✓ {t.agree}</button>}
-        {step === "consent" && <a className="chip" href={`/${locale}/legal`} target="_blank" rel="noopener">{t.terms}</a>}
+
       </div>
+      {step === "consent" && (
+        <div className="stack" style={{ gap: 8 }}>
+          <label className="row small" style={{ alignItems: "flex-start", gap: 8 }}>
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
+            <span>{tc.label} <a href={`/${locale}/legal#terms`} target="_blank" rel="noopener">{tc.terms}</a> · <a href={`/${locale}/legal#dpa`} target="_blank" rel="noopener">{tc.dpa}</a></span>
+          </label>
+          <button type="button" className="btn primary" disabled={!agreed} onClick={() => { if (!agreed) return; say(`✓ ${tc.label}`); ev("order_consent"); void submit(); }}>{tc.confirm}</button>
+        </div>
+      )}
       {typing && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); typed(input); }}>
           <label className="sr-only" htmlFor="order-input">{t.placeholder}</label>
