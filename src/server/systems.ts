@@ -25,7 +25,7 @@ import {
   roomMessages,
   agentRuns, apiKeys, checkups, companyPages, complaints, contacts, contentItems, contentRevisions, contracts, customerApprovals, customerHealth, customerRequests, deliveries, events,
   experiments, invoices, orders, inviteTokens, jobRuns, jobs, leads, lessons, meetings, milestones, notifications, outcomes, partnerDocuments, partnerMessages, partners, payouts, portalMessages,
-  projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
+  agentOrders, webhookDeliveries, projectInputs, projects, prospects, protocols, subscriptions, supplyGaps, touches,
   roomNdas, trustChecks, trustProfiles, salesLinks } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
 import { llm, llmEnabled } from "@/providers/llm";
@@ -85,6 +85,13 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [r] = await db.select({ n: count(milestones.rating), avg: sql<number | null>`avg(${milestones.rating})::float` }).from(milestones).where(gte(milestones.acceptedAt, month));
     return r.n ? `${Math.round((r.avg ?? 0) * 10) / 10}/5 from ${r.n} this month` : "no ratings this month";
   },
+  // order loop C (2026-12-26): what buying agents asked for this month, and webhooks that could not be delivered
+  agentOrders: async ({ db, month }) => {
+    const rows = await db.select({ status: agentOrders.status, n: count() }).from(agentOrders).where(gte(agentOrders.createdAt, month)).groupBy(agentOrders.status);
+    const by = Object.fromEntries(rows.map((r) => [r.status, r.n]));
+    return `${rows.reduce((a, r) => a + r.n, 0)} agent orders this month, ${by.confirmed ?? 0} confirmed by a person`;
+  },
+  webhooksFailed: async ({ db }) => `${await n(db.select({ n: count() }).from(webhookDeliveries).where(eq(webhookDeliveries.status, "failed")))} webhook messages failed`,
   // order loop B (2026-12-26): orders closed for no signature/payment, and money still to send back
   ordersExpired: async ({ db, month }) => `${await n(db.select({ n: count() }).from(events).where(and(eq(events.type, "order.expired"), gte(events.createdAt, month))))} orders closed this month without signature or payment`,
   refundsOpen: async ({ db }) => {

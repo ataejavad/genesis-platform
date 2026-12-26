@@ -1,3 +1,4 @@
+import { queueWebhook } from "@/server/agent-buy";
 import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
 import { MATCH } from "@/server/matching";
 import { sourceOutside } from "@/server/sourcing";
@@ -300,6 +301,8 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   }
   // Step 8: everyone outside hears about what concerns them, in their language (queued; sent when a mailer is set).
   await notifyEvent(db, event);
+  // Order loop C: a buying agent's order news goes to its webhook (queued here, sent every 10 minutes)
+  await queueWebhook(db, event).catch((err) => console.error("webhook queue", event.id, err));
   // Accepted milestone or approved change → the next milestone is billed before it starts; confirmed hub lead → CRM.
   if (event.type === "milestone.accepted" || (event.type === "change_request.decided" && event.payload.decision === "approved")) await billNext(db, String(event.payload.projectId));
   // A saved card pays the next milestone and the monthly fee by itself (src/server/payments.ts); a failure mails a pay link.

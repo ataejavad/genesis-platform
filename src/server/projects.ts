@@ -162,7 +162,7 @@ export async function listPackages(db: DbOrTx, all = false) {
 
 export const orderInput = z.object({
   packageSlug: z.string().min(2).max(60),
-  source: z.enum(["market", "portal", "crm", "request", "cockpit", "link"]),
+  source: z.enum(["market", "portal", "crm", "request", "cockpit", "link", "agent"]),
   // the supplier's own sales link the customer came through (/l/<slug>, Javad 2026-12-25)
   link: z.string().trim().min(3).max(60).optional(),
   orgId: z.string().uuid().optional(),

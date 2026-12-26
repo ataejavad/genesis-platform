@@ -10,6 +10,8 @@ import { OrderLoop } from "@/ui/portal/OrderLoop";
 import { customerLoop } from "@/server/order-loop";
 import { cancelOption } from "@/server/order-cancel";
 import { CancelBox } from "@/ui/portal/CancelBox";
+import { pendingAgentOrders } from "@/server/agent-buy";
+import { AgentOrders } from "@/ui/portal/AgentBuy";
 import { RequestForm } from "@/ui/portal/RequestForm";
 import { PageHead } from "@/ui/Shell";
 
@@ -28,9 +30,12 @@ export default async function PortalServices() {
     return { ...o, startedAt: o.startedAt.toISOString(), dueAt: o.dueAt.toISOString(), closedAt: o.closedAt?.toISOString() ?? null, review: o.review ? { ...o.review, autoOn: o.review.autoOn?.toISOString() ?? null } : null, cancel: c.kind === "none" ? null : { kind: c.kind, refundEur: c.refundEur, until: c.until?.toISOString() ?? null, late: c.late, requested: c.requested } };
   });
   const os = orderStatusCopy(lang);
+  // order loop C: what the company's buying agent asked for, waiting for a person here
+  const agentAsks = (await pendingAgentOrders(db, org.id)).map((a) => ({ id: a.id, title: a.titles?.[lang.slice(0, 2)] ?? a.title ?? a.packageSlug, note: a.note, setupEur: a.setupEur, monthlyEur: a.monthlyEur, key: a.key }));
   return (
     <main className="stack" style={{ maxWidth: 900 }}>
       <PageHead title={t.page.services.title} sub={t.page.services.sub} />
+      <AgentOrders data={agentAsks} lang={lang} />
       {orders.length > 0 && (
         <section className="card stack">
           <h3 style={{ margin: 0 }}>🧾 {os.title}</h3>

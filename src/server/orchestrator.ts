@@ -26,6 +26,7 @@ import { sendApprovedBuyers } from "./buyer-send";
 import { deliveryWatch } from "./projects";
 import { loopWatch } from "./order-loop";
 import { cancelWatch } from "./order-cancel";
+import { expireAgentOrders, sendWebhooks } from "./agent-buy";
 import { askSatisfaction, inputsWatch } from "./aftercare";
 import { retention } from "./retention";
 import { cachePurge } from "./llm-cache";
@@ -54,11 +55,12 @@ type Schedule = { every: number } | { daily: string } | { weekly: number; at: st
 export type JobDef = { id: string; what: string; schedule: Schedule; /** reaches people outside: held by the emergency stop */ outward?: boolean; run: (db: Db, deps: JobDeps, now: Date, /** started by hand (cockpit "Run now", ?run=) */ manual: boolean) => Promise<unknown> };
 
 export const JOBS: JobDef[] = [
+  { id: "agent.webhooks", what: "Order news for buying agents: signed POST to the webhook each company set on its key, retried up to 5 times", schedule: { every: 10 }, outward: true, run: async (db) => ({ sent: await sendWebhooks(db) }) },
   { id: "outreach.send", what: "Approved emails that are due; AI calls where switched on", schedule: { every: 10 }, outward: true, run: async (db, d) => ({ emails: d.mailer ? await sendDueEmails(db, d.mailer) : "no mailer", calls: d.voice ? await startDueAiCalls(db, d.voice, planEnv()) : "no voice" }) },
   { id: "buyers.send", what: "Buyer finder: approved first contacts of companies that chose sending by the system go out by email or AI call where the country rules allow (Javad's switch buyer-finder:auto-send, off by default)", schedule: { every: 10 }, outward: true, run: (db, d, now) => sendApprovedBuyers(db, { mailer: d.mailer, voice: d.voice, appUrl: planEnv().appUrl }, now) },
   { id: "outreach.autoapprove", what: "Template-only first messages of a sequence type Javad approved 20 times in a row (≤5% edited) approve themselves; 1 in 10 still goes to him", schedule: { every: 10 }, run: (db, _d, now) => autoApprove(db, now) },
   { id: "media.publish", what: "Approved LinkedIn posts, video scripts and newsletter issues whose time has come (one-tap hand-over or email)", schedule: { every: 10 }, outward: true, run: (db, _d, now) => publishDue(db, socialFromEnv(), now) },
-  { id: "delivery.watch", what: "Milestones waiting on the customer, project health, order loop (progress mails, unanswered update asks, rating reminders), unsigned contracts and unpaid orders (reminders, closing on day 14)", schedule: { every: 60 }, run: async (db, _d, now) => ({ ...(await deliveryWatch(db, now)), ...(await loopWatch(db, now)), ...(await cancelWatch(db, now)) }) },
+  { id: "delivery.watch", what: "Milestones waiting on the customer, project health, order loop (progress mails, unanswered update asks, rating reminders), unsigned contracts and unpaid orders (reminders, closing on day 14)", schedule: { every: 60 }, run: async (db, _d, now) => ({ ...(await deliveryWatch(db, now)), ...(await loopWatch(db, now)), ...(await cancelWatch(db, now)), agentOrdersExpired: await expireAgentOrders(db, now) }) },
   { id: "inputs.watch", what: "Projects waiting on the customer's material: email reminder day 1 and 3, Javad told on day 3", schedule: { every: 60 }, outward: true, run: (db, _d, now) => inputsWatch(db, now) },
   { id: "satisfaction.ask", what: "30 days after a monthly service starts: one-click 'are you happy with it?' email", schedule: { daily: "09:30" }, outward: true, run: (db, _d, now) => askSatisfaction(db, now) },
   { id: "ops.watch", what: "Work that stopped moving (process auditor at run time)", schedule: { every: 60 }, run: async (db, _d, now) => { const { items: _items, ...r } = await opsWatch(db, now); return r; } },

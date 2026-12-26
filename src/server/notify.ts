@@ -6,7 +6,7 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, EXPIRED_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEXT, REFUND_LINE, REPLY_HINT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, EXPIRED_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEXT, PER_MONTH, REFUND_LINE, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
@@ -245,6 +245,15 @@ export async function notifyEvent(db: Db, e: Event) {
         if (!pid) continue;
         const r = await partnerPerson(db, pid);
         if (r) await queue(db, r, "updateAsked", { title: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${roomIds[i]}` }, e.id);
+      }
+      return;
+    }
+    // order loop C (2026-12-26): a buying agent asked for an order; a person of the company confirms it
+    case "agent.order_requested": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const monthly = Number(p.monthlyEur ?? 0) > 0 ? (PER_MONTH[r.locale.slice(0, 2)] ?? PER_MONTH.en).replace("{amount}", money(Number(p.monthlyEur), r.locale)) : "";
+        await queue(db, r, "agentOrderConfirm", { title: String(p.package ?? ""), key: String(p.key ?? "").replace(/^buy:/, ""), setup: money(Number(p.setupEur ?? 0), r.locale), monthly, note: p.note ? `\n\n“${String(p.note).slice(0, 300)}”` : "", link: `${appUrl()}/portal/services#agent-orders` }, e.id);
       }
       return;
     }
