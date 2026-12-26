@@ -5,6 +5,9 @@ import { projectDetail, projectInputsFor, projectNeeds } from "@/server/projects
 import { notFound } from "next/navigation";
 import { Progress } from "@/ui/bits";
 import { PageHead } from "@/ui/Shell";
+import { vaultOf } from "@/server/vault";
+import { VaultReveal } from "@/ui/partner/VaultReveal";
+import { revealVault } from "../actions";
 import { CancelDecision, ChangeForm, MaterialForm, QaByForm, ShareButtons } from "../Forms";
 import { cancelOption } from "@/server/order-cancel";
 
@@ -18,7 +21,7 @@ export default async function Project({ params }: { params: Promise<{ id: string
     throw err;
   });
   const p = d.project;
-  const [inputs, needs, cancel] = await Promise.all([projectInputsFor(getDb(), id), projectNeeds(getDb(), id), cancelOption(getDb(), id)]);
+  const [inputs, needs, cancel, vault] = await Promise.all([projectInputsFor(getDb(), id), projectNeeds(getDb(), id), cancelOption(getDb(), id), vaultOf(getDb(), id)]);
   return (
     <main className="stack">
       <PageHead title={`${p.code} · ${p.title}`} crumbs="Cockpit › Projects" sub={`${d.company ? `${d.company} (white-label)` : "Internal"} · ${p.packageSlug ?? "custom"} · risk ${p.risk} (${p.riskWhy.join(", ")}) · due ${p.dueAt.toISOString().slice(0, 10)} · ${p.status}`} />
@@ -71,6 +74,23 @@ export default async function Project({ params }: { params: Promise<{ id: string
           <p className="muted small">Several partners on one milestone → an assembler (skill "assembly": a person, a company or an AI agent) makes one hand-over before the customer sees it.</p>
         </div>
       </section>
+
+      {vault.length > 0 && (
+        <div className="card stack">
+          <h3>🔒 Secure access from the customer</h3>
+          <p className="muted small">Encrypted; the supplier sees these on its work page only while its job runs. Every look (theirs or ours) is logged and shown to the customer as &quot;delivery team&quot; or &quot;our team&quot;. Wiped when the project closes or is cancelled.</p>
+          <div className="list">
+            {vault.map((v) => (
+              <div key={v.id} className="item small">
+                <div className="grow"><b>{v.system}</b> <span className="muted">· {v.label} · given {v.givenAt.toISOString().slice(0, 10)}</span>{v.note && <div className="muted">{v.note}</div>}</div>
+                <span className="muted">{v.views.length} look{v.views.length === 1 ? "" : "s"}{v.views[0] ? ` · last ${v.views[0].viewer} ${v.views[0].at.toISOString().slice(0, 16).replace("T", " ")}` : ""}</span>
+                <span className={`badge ${v.revokedAt ? "gray" : "ok"}`}>{v.revokedAt ? `wiped (${v.revokedReason})` : "active"}</span>
+              </div>
+            ))}
+          </div>
+          <VaultReveal items={vault.filter((v) => !v.revokedAt).map((v) => ({ id: v.id, label: v.label, system: v.system }))} t={{ title: "Open a login (logged as our team)", show: "Show", hide: "Hide", logged: "Open only when the work needs it." }} reveal={revealVault} />
+        </div>
+      )}
 
       <div className="card table-wrap">
         <h3>Tasks</h3>

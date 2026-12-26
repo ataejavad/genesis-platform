@@ -9,6 +9,7 @@ export type Template =
   | "invite"
   | "contract"
   | "orderReceived"
+  | "accessRevoked"
   | "projectStarted"
   | "inputsReminder"
   | "satisfaction"
@@ -120,6 +121,7 @@ const it: T = {
   projectStarted: { subject: "Pagamento ricevuto: il progetto «{title}» è partito", body: "Buongiorno {name},\n\ngrazie, abbiamo ricevuto il pagamento. Il progetto «{title}» ({code}) è partito; pronto previsto entro il {due}.\n\n{needs}\n\nLo seguite e ci scrivete qui:\n{link}" + sign },
   inputsReminder: { subject: "Ci serve ancora qualcosa per «{title}»", body: "Buongiorno {name},\n\nper andare avanti con «{title}» ci manca ancora:\n{needs}\n\nFinché non arriva, il lavoro resta fermo. Basta scriverlo o caricarlo nella chat della vostra area:\n{link}" + sign },
   satisfaction: { subject: "Un mese con «{product}»: siete soddisfatti?", body: "Buongiorno {name},\n\n«{product}» lavora per voi da un mese. Basta un clic:\n\n👍 Sì, va bene: {good}\n😐 Così così: {ok}\n👎 No: {bad}\n\nSe qualcosa non va, lo sistemiamo." + sign },
+  accessRevoked: { subject: "Accesso a {system} cancellato: cambiate la password", body: "Buongiorno {name},\n\nil lavoro su «{title}» è terminato. L'accesso a {system} che ci avevate dato è stato cancellato dalla nostra cassaforte digitale.\n\nPer sicurezza, cambiate ora quella password o chiave." + sign },
   orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
   orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
@@ -191,6 +193,7 @@ const en: T = {
   projectStarted: { subject: "Payment received: your project \"{title}\" has started", body: "Hello {name},\n\nthank you, we have received your payment. Your project \"{title}\" ({code}) has started; planned ready by {due}.\n\n{needs}\n\nFollow it and write to us here:\n{link}" + sign },
   inputsReminder: { subject: "We still need something for \"{title}\"", body: "Hello {name},\n\nto move on with \"{title}\" we still need:\n{needs}\n\nUntil it arrives the work stays on hold. Just write it or upload it in the chat of your area:\n{link}" + sign },
   satisfaction: { subject: "One month of \"{product}\": are you happy with it?", body: "Hello {name},\n\n\"{product}\" has been working for you for a month. One click is enough:\n\n👍 Yes, it works well: {good}\n😐 So-so: {ok}\n👎 No: {bad}\n\nIf something is wrong, we fix it." + sign },
+  accessRevoked: { subject: "Access to {system} deleted: please change the password", body: "Hello {name},\n\nthe work on \"{title}\" has ended. The access to {system} you gave us has been deleted from our secure vault.\n\nFor your safety, please change that password or key now." + sign },
   orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
   orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
@@ -262,6 +265,7 @@ const de: T = {
   projectStarted: { subject: "Zahlung erhalten: Ihr Projekt „{title}“ hat begonnen", body: "Guten Tag {name},\n\nvielen Dank, wir haben Ihre Zahlung erhalten. Ihr Projekt „{title}“ ({code}) hat begonnen; geplant fertig bis {due}.\n\n{needs}\n\nHier verfolgen Sie es und schreiben uns:\n{link}" + sign },
   inputsReminder: { subject: "Für „{title}“ fehlt noch etwas", body: "Guten Tag {name},\n\ndamit es mit „{title}“ weitergeht, fehlt uns noch:\n{needs}\n\nBis es da ist, ruht die Arbeit. Schreiben oder laden Sie es einfach im Chat Ihres Bereichs hoch:\n{link}" + sign },
   satisfaction: { subject: "Ein Monat „{product}“: sind Sie zufrieden?", body: "Guten Tag {name},\n\n„{product}“ arbeitet seit einem Monat für Sie. Ein Klick genügt:\n\n👍 Ja, läuft gut: {good}\n😐 Geht so: {ok}\n👎 Nein: {bad}\n\nWenn etwas nicht passt, bringen wir es in Ordnung." + sign },
+  accessRevoked: { subject: "Zugang zu {system} gelöscht: bitte Passwort ändern", body: "Guten Tag {name},\n\ndie Arbeit an „{title}“ ist beendet. Der Zugang zu {system}, den Sie uns gegeben haben, wurde aus unserem sicheren Tresor gelöscht.\n\nÄndern Sie zur Sicherheit jetzt dieses Passwort oder diesen Schlüssel." + sign },
   orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
   orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
@@ -333,6 +337,7 @@ const fa: T = {
   projectStarted: { subject: "پرداخت رسید: پروژه «{title}» شروع شد", body: "سلام {name}،\n\nممنون، پرداخت شما رسید. پروژه «{title}» ({code}) شروع شد؛ تاریخ آماده شدن: {due}.\n\n{needs}\n\nپیگیری و پیام به ما از اینجا:\n{link}" + sign },
   inputsReminder: { subject: "برای «{title}» هنوز چیزی لازم داریم", body: "سلام {name}،\n\nبرای ادامه «{title}» هنوز این‌ها را لازم داریم:\n{needs}\n\nتا نرسد، کار متوقف می‌ماند. کافی است در چت فضای خودتان بنویسید یا بارگذاری کنید:\n{link}" + sign },
   satisfaction: { subject: "یک ماه با «{product}»: راضی هستید؟", body: "سلام {name}،\n\n«{product}» یک ماه است برای شما کار می‌کند. یک کلیک کافی است:\n\n👍 بله، خوب است: {good}\n😐 متوسط: {ok}\n👎 نه: {bad}\n\nاگر چیزی درست نیست، درستش می‌کنیم." + sign },
+  accessRevoked: { subject: "دسترسی {system} پاک شد: لطفاً رمز را عوض کنید", body: "سلام {name}،\n\nکار روی «{title}» تمام شد. دسترسی {system} که به ما داده بودید از صندوق امن ما پاک شد.\n\nبرای امنیت، همین حالا آن رمز یا کلید را عوض کنید." + sign },
   orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
   orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },

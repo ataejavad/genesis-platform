@@ -6,6 +6,7 @@ import { orderLoopCopy } from "@/config/order-loop-copy";
 import type { customerLoop } from "@/server/order-loop";
 import { decide } from "./actions";
 import { askUpdate, moreTime, rate } from "./order-actions";
+import { VaultCard, type VaultWire } from "./VaultCard";
 import { CancelBox, type CancelWire } from "./CancelBox";
 
 /*
@@ -21,18 +22,18 @@ const POS: Record<string, number> = { paid: 0, needs_input: 1, team: 2, in_progr
 const fmt = (iso: string | null, lang: string) => (iso ? new Intl.DateTimeFormat({ it: "it-IT", de: "de-DE", fa: "fa-IR" }[lang] ?? "en-GB", { dateStyle: "medium" }).format(new Date(iso)) : "");
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-export function OrderLoop({ data, lang }: { data: Wire[]; lang: string }) {
+export function OrderLoop({ data, lang, vault = {}, accessNeeds = {} }: { data: Wire[]; lang: string; vault?: Record<string, VaultWire[]>; accessNeeds?: Record<string, string[]> }) {
   const t = orderLoopCopy(lang);
   if (!data.length) return null;
   return (
     <section className="stack">
       <h2 style={{ margin: 0 }}>{t.title}</h2>
-      {data.map((o) => <OrderCard key={o.id} o={o} lang={lang} />)}
+      {data.map((o) => <OrderCard key={o.id} o={o} lang={lang} vault={vault[o.id] ?? []} accessNeeds={accessNeeds[o.id] ?? []} />)}
     </section>
   );
 }
 
-function OrderCard({ o, lang }: { o: Wire; lang: string }) {
+function OrderCard({ o, lang, vault, accessNeeds }: { o: Wire; lang: string; vault: VaultWire[]; accessNeeds: string[] }) {
   const t = orderLoopCopy(lang);
   const [busy, go] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -79,6 +80,7 @@ function OrderCard({ o, lang }: { o: Wire; lang: string }) {
           <Link className="btn sm primary" href="/portal">{t.giveNeeds}</Link>
         </div>
       )}
+      {(o.stage === "needs_input" ? accessNeeds.length > 0 : false) || vault.length > 0 ? <VaultCard projectId={o.id} needs={o.stage === "needs_input" ? accessNeeds : []} given={vault} lang={lang} /> : null}
       {o.review && (
         <div className="stack small">
           <b>{t.handover}: {o.review.title}{o.review.round > 0 ? ` (${fill(t.round, { n: o.review.round + 1 })})` : ""}</b>

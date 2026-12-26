@@ -1127,6 +1127,47 @@ export const customerRatings = pgTable(
 );
 
 // What the customer (or we, from a meeting) gave for a project. Partners only ever see the cleaned version.
+// Access a customer hands over for a project (secure access, 2026-12-26): logins and API keys sealed (AES-256-GCM,
+// secret-box.ts), seen only by the supplier working on the project now and by our team, every look logged; wiped when
+// the project ends or the customer removes it. The project input row points here and never holds the secret.
+export const projectSecrets = pgTable(
+  "project_secrets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    // the protocol input it answers ("CRM access")
+    label: text("label").notNull(),
+    // which system, in the customer's words ("Gmail", "HubSpot"); not secret
+    system: text("system").notNull(),
+    // sealed JSON { username, secret }; "" once wiped
+    sealed: text("sealed").notNull(),
+    note: text("note"),
+    inputId: uuid("input_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    // customer | project_closed | project_cancelled
+    revokedReason: text("revoked_reason"),
+  },
+  (t) => [index("project_secrets_project_idx").on(t.projectId)],
+);
+
+export const projectSecretViews = pgTable(
+  "project_secret_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    secretId: uuid("secret_id").notNull().references(() => projectSecrets.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // supplier (delivery team) or team (us)
+    viewer: text("viewer").notNull(),
+    viewerId: text("viewer_id").notNull(),
+    ip: text("ip"),
+    at: createdAt(),
+  },
+  (t) => [index("project_secret_views_secret_idx").on(t.secretId)],
+);
+
 export const projectInputs = pgTable(
   "project_inputs",
   {
