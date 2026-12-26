@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { batchPaid, cancel, company, onlinePay, paid, type Result } from "./actions";
+import { batchPaid, cancel, company, onlinePay, paid, refunded, type Result } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -17,6 +17,18 @@ export function InvoiceActions({ id }: { id: string }) {
       <form action={a2}><input type="hidden" name="invoice" value={id} /><button className="btn sm" disabled={p2}>Cancel</button></form>
       <Status state={s1 ?? s2} />
     </div>
+  );
+}
+
+export function RefundSent({ id }: { id: string }) {
+  const [s, a, p] = useActionState<Result, FormData>(refunded, null);
+  if (s?.ok) return <Status state={s} />;
+  return (
+    <form action={a} className="row" style={{ gap: 6 }}>
+      <input type="hidden" name="invoice" value={id} />
+      <button className="btn sm ok" disabled={p}>Refund sent</button>
+      <Status state={s} />
+    </form>
   );
 }
 

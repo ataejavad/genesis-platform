@@ -194,8 +194,11 @@ export function reminderLevel(dueAt: Date, createdAt: Date, now: Date) {
 export async function dunning(db: Db, now = new Date()) {
   const open = await db.select().from(invoices).where(eq(invoices.status, "requested"));
   let sent = 0;
+  // a direct purchase that was never paid closes on day 14 (order-cancel.ts): no interest or pause warnings for it
+  const direct = new Set((await db.select({ id: orders.id }).from(orders).where(and(eq(orders.status, "signed"), isNotNull(orders.noContract)))).map((o) => o.id));
   for (const i of open) {
-    const level = reminderLevel(i.dueAt, i.createdAt, now);
+    const cap = i.kind === "deposit" && i.orderId && direct.has(i.orderId) ? 2 : 4;
+    const level = Math.min(cap, reminderLevel(i.dueAt, i.createdAt, now));
     if (level <= i.reminderLevel) continue;
     await db.transaction(async (tx) => {
       await tx.update(invoices).set({ reminderLevel: level }).where(eq(invoices.id, i.id));
