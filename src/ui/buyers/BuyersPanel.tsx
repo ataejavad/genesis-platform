@@ -5,7 +5,7 @@ import { buyersCopy } from "@/config/buyers-copy";
 import { DROP_REASONS, OUTCOMES } from "@/config/buyer-finder";
 import { firstContactRules } from "@/server/outreach-rules";
 import type { buyersPage } from "@/server/buyer-finder";
-import { findBuyersNow, recordBuyerLead, reviewBuyerLead, saveBuyerProfile, setBuyerAutoSend, suggestBuyerProfile } from "./actions";
+import { buyerRoomLinkFor, findBuyersNow, recordBuyerLead, reviewBuyerLead, saveBuyerProfile, setBuyerAutoSend, suggestBuyerProfile } from "./actions";
 
 type Page = Awaited<ReturnType<typeof buyersPage>>;
 type Lead = Page["toReview"][number];
@@ -83,8 +83,8 @@ export function BuyersPanel({ page, side, lang }: { page: Page; side: Side; lang
 
       <Group title={t.toReview} help={t.toReviewHelp} leads={page.toReview} t={t} render={(l) => <Review l={l} side={side} t={t} pending={pending} run={run} />} />
       <Group title={t.waiting} help={t.waitingHelp} leads={page.waiting} t={t} />
-      <Group title={t.toSend} help={t.toSendHelp} leads={page.toSend} t={t} render={(l) => <Send l={l} side={side} t={t} pending={pending} run={run} auto={p.autoSend && page.autoSendAll} />} />
-      <Group title={t.open} leads={page.open} t={t} render={(l) => <Outcome l={l} side={side} t={t} pending={pending} run={run} />} />
+      <Group title={t.toSend} help={t.toSendHelp} leads={page.toSend} t={t} render={(l) => <><Send l={l} side={side} t={t} pending={pending} run={run} auto={p.autoSend && page.autoSendAll} />{side === "customer" && <RoomLink l={l} link={page.links[l.id]} t={t} onError={(e) => setMsg(t.errors[e] ?? t.errors.failed)} />}</>} />
+      <Group title={t.open} leads={page.open} t={t} render={(l) => <>{side === "customer" && <RoomLink l={l} link={page.links[l.id]} t={t} onError={(e) => setMsg(t.errors[e] ?? t.errors.failed)} />}<Outcome l={l} side={side} t={t} pending={pending} run={run} /></>} />
       {page.done.length > 0 && <Group title={t.done} leads={page.done} t={t} />}
     </div>
   );
@@ -195,6 +195,35 @@ function Outcome({ l, side, t, pending, run }: { l: Lead; side: Side; t: T; pend
   return (
     <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
       {next.map((o) => <button key={o} className={`btn sm ${o === "won" ? "primary" : ""}`} disabled={pending} onClick={() => run(() => recordBuyerLead(side, l.id, o))}>{t.outcomes[o]}</button>)}
+    </div>
+  );
+}
+
+/** Guest entry for buyers: a private room link the company adds to its own message; the buyer talks there without an account. */
+function RoomLink({ l, link, t, onError }: { l: Lead; link?: { link: string | null; status: string; roomId: string }; t: T; onError: (e: string) => void }) {
+  const [made, setMade] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [pending, start] = useTransition();
+  const url = made ?? link?.link ?? null;
+  if (link?.status === "joined") return <div className="callout small ok">✅ {t.room.joined} · <a href={`/portal/rooms/${link.roomId}`}>{t.room.open}</a></div>;
+  if (link?.status === "declined") return <p className="muted small" style={{ margin: 0 }}>{t.room.declined}</p>;
+  return (
+    <div className="stack small" style={{ gap: 6 }}>
+      {url ? (
+        <>
+          <span className="muted">{t.room.lead}</span>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+            <input readOnly value={url} dir="ltr" style={{ flex: 1, minWidth: 220 }} onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="btn sm" onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true))}>🔗 {copied ? t.room.copied : t.room.copy}</button>
+            {link?.roomId && <a className="btn sm ghost" href={`/portal/rooms/${link.roomId}`}>{t.room.open}</a>}
+          </div>
+        </>
+      ) : (
+        <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {link?.status === "expired" && <span className="muted">{t.room.expired}</span>}
+          <button type="button" className="btn sm" disabled={pending} onClick={() => start(async () => { const r = await buyerRoomLinkFor("customer", l.id); if ("error" in r) onError(r.error as string); else setMade(r.link ?? null); })}>🚪 {t.room.make}</button>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { requireCustomer } from "@/lib/portal-auth";
 import type { Actor } from "@/server/actor";
 import { findBuyers, parseBuyerTypes, recordBuyerOutcome, reviewBuyer, saveProfile, suggestProfile } from "@/server/buyer-finder";
 import { setAutoSend } from "@/server/buyer-send";
+import { buyerRoomLink } from "@/server/guests";
 import { AppError } from "@/server/errors";
 import type { OUTCOMES } from "@/config/buyer-finder";
 
@@ -85,6 +86,19 @@ export async function recordBuyerLead(side: Side, id: string, outcome: (typeof O
     await recordBuyerOutcome(getDb(), w.actor, w.orgId, id, outcome);
     revalidatePath(w.path);
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** A private room link for an approved buyer: the company adds it to the message it sends itself. Customer portal only. */
+export async function buyerRoomLinkFor(side: Side, id: string) {
+  try {
+    if (side !== "customer") throw new AppError(409, "customer_only", "rooms with buyers open from the customer portal");
+    const w = await who(side);
+    const r = await buyerRoomLink(getDb(), w.actor, w.orgId, id);
+    revalidatePath(w.path);
+    return { ok: true, link: r.link };
   } catch (e) {
     return fail(e);
   }

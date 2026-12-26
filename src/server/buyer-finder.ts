@@ -533,6 +533,8 @@ export async function buyersPage(db: Db, actor: Actor, orgId: string, now = new 
     open: by(["contacted", "replied", "meeting"]),
     done: by(["won", "lost"]),
     dropped: by(["dropped"]).length,
+    // private room links for approved buyers (guest entry, sale rooms); loaded late: guests → rooms → … is a cycle risk
+    links: await (await import("./guests")).buyerLinks(db, orgId, now),
   };
 }
 

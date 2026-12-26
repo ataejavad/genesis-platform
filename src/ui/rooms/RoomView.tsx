@@ -18,6 +18,7 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 function label(raw: string, t: ReturnType<typeof roomCopy>, name?: string | null) {
   if (raw === "you") return name ? `${name} (${t.you.toLowerCase()})` : t.you;
   if (raw === "team") return t.team;
+  if (raw === "buyer") return t.buyer;
   if (raw === "Legend Partner") return t.us;
   if (raw.startsWith("supplier:")) return fill(t.supplier, { x: raw.slice(9) });
   if (raw.startsWith("C-")) return fill(t.client, { code: raw });
@@ -116,6 +117,7 @@ export function RoomView({ initial, side: act, lang, base, banner, ndaLocked }: 
     const vars: Record<string, string | number> = {
       need: String(d.need ?? ""), letter: String(d.letter ?? ""), title: String(d.title ?? ""), days: Number(d.days ?? 0),
       price: d.priceEur != null ? fmtEur(Number(d.priceEur), lang) : "", basis: t.basis[String(d.basis ?? "")] ?? "", note: d.note ? ` ${String(d.note)}` : "",
+      buyer: String(d.buyer ?? ""), name: String(d.name ?? ""),
     };
     if (tc.roomEvents[e]) return fill(tc.roomEvents[e], { letter: String(d.letter ?? ""), with: d.letter ? ` · ${fill(t.supplier, { x: String(d.letter) })}` : "" });
     return fill(t.events[e] ?? e, vars);

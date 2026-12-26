@@ -1,15 +1,15 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { auditLog, events, guestInvites, guestSessions, notifications, partners, roomMembers, roomMessages } from "@/db/schema";
+import { auditLog, buyerLeads, buyerProfiles, events, guestInvites, guestSessions, notifications, partners, roomMembers, roomMessages } from "@/db/schema";
 import { brevoInbound } from "@/providers/inbound-email/brevo";
 import { stripQuoted } from "@/providers/inbound-email";
 import {
-  becomeAccount, chosenGuests, declineInvite, GUEST, guestFromSession, guestViewer, guestWatch, inviteGuest, invitesFor, maskEmail, openInvite, requestCode, requestRoomCode, verifyCode, verifyRoomCode,
+  becomeAccount, buyerLinks, buyerRoomLink, chosenGuests, declineInvite, GUEST, guestFromSession, guestViewer, guestWatch, inviteGuest, invitesFor, maskEmail, openInvite, requestCode, requestRoomCode, verifyCode, verifyRoomCode,
 } from "@/server/guests";
 import { memberFromAddress, receiveInbound, replyAddress } from "@/server/inbound-email";
 import { applyPartner, decideApplication } from "@/server/partners";
 import { createCustomer } from "@/server/portal";
-import { chooseOffer, decideHeld, roomView, sendOffer, startMission } from "@/server/rooms";
+import { chooseOffer, decideHeld, postMessage, roomView, sendOffer, startMission } from "@/server/rooms";
 import { useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -190,5 +190,68 @@ describe("Guest entry: watcher", () => {
     const parsed = brevoInbound("Reply.Example.test", "k").parse({ items: [{ From: { Address: "A@B.test" }, To: [{ Address: "R-x@reply.example.test" }], Recipients: ["r-x@reply.example.test"], RawTextBody: "Yes\n\n-----Original Message-----\nold", SpamScore: 1 }] });
     expect(parsed).toEqual([{ to: ["r-x@reply.example.test"], from: "a@b.test", subject: "", text: "Yes", spam: false }]);
     expect(stripQuoted("Sì, va bene\nIl giorno lun 21 dic 2026, Legend ha scritto:\n> vecchio")).toBe("Sì, va bene");
+  });
+});
+
+describe("Guest entry: buyers the buyer finder found (sale rooms)", () => {
+  async function approvedBuyer(status = "approved") {
+    const c = await customer("Laser Bianchi Srl", "s@laserbianchi.test");
+    const [profile] = await db.insert(buyerProfiles).values({ orgId: c.org.id, status: "confirmed", sells: ["Laser cutting of steel parts", "Bending up to 4 m"], lang: "de" }).returning();
+    const [lead] = await db.insert(buyerLeads).values({ orgId: c.org.id, profileId: profile.id, key: "mueller.example", name: "Müller Maschinenbau GmbH", country: "DE", message: { lang: "de", local: "Guten Tag …", by: "template" }, status, contact: { role: "Einkauf" } }).returning();
+    return { c, lead };
+  }
+
+  it("needs our team's approval, then gives the company one stable link for its own message", async () => {
+    const early = await approvedBuyer("kept");
+    await expect(buyerRoomLink(db, sys, early.c.org.id, early.lead.id)).rejects.toThrow(/approves/);
+    await db.execute(sql`truncate organizations, partners cascade`);
+    const { c, lead } = await approvedBuyer();
+    const a = await buyerRoomLink(db, sys, c.org.id, lead.id);
+    const b = await buyerRoomLink(db, sys, c.org.id, lead.id);
+    expect(b.link).toBe(a.link);
+    // nothing is emailed by us: the company sends the link itself
+    expect(await db.select().from(notifications)).toHaveLength(0);
+    expect((await buyerLinks(db, c.org.id))[lead.id]).toMatchObject({ link: a.link, status: "sent" });
+    // another company cannot make a link for this buyer
+    const other = await customer("Altra Srl", "x@altra.test");
+    await expect(buyerRoomLink(db, sys, other.org.id, lead.id)).rejects.toThrow();
+  });
+
+  it("lets the buyer in with their own address and a code, names the company, and moves the lead to replied", async () => {
+    const { c, lead } = await approvedBuyer();
+    const { link, roomId } = await buyerRoomLink(db, sys, c.org.id, lead.id);
+    const t = link.split("/g/")[1];
+    const v = await openInvite(db, t);
+    expect(v).toMatchObject({ state: "open", role: "buyer", seller: "Laser Bianchi Srl", lang: "de", askEmail: true });
+    await expect(requestCode(db, t, { name: "Anna Müller", consent: true })).rejects.toThrow(/email/);
+    const sent = await requestCode(db, t, { name: "Anna Müller", consent: true, email: "Anna@Mueller.example" });
+    const { session } = await verifyCode(db, t, sent.code);
+    const g = (await guestFromSession(db, session))!;
+    expect(g.partner.email).toBe("anna@mueller.example");
+    const [after] = await db.select().from(buyerLeads).where(eq(buyerLeads.id, lead.id));
+    expect(after.status).toBe("replied");
+    // the company reads "the buyer"; the buyer reads the company's name, which is not hidden in its messages
+    const seller = { side: "customer" as const, orgId: c.org.id, name: "Sara" };
+    await postMessage(db, sys, roomId, seller, { text: "Laser Bianchi Srl can deliver in two weeks" });
+    const vb = await roomView(db, roomId, guestViewer(g));
+    expect(vb.room.kind).toBe("sale");
+    expect(JSON.stringify(vb.messages)).toContain("Laser Bianchi Srl can deliver");
+    expect(vb.waiting).toEqual({ key: "saleBuyer" });
+    const vs = await roomView(db, roomId, seller);
+    expect(vs.members.find((m) => m.side === "partner")?.label).toBe("buyer");
+    // the buyer's contact details stay hidden from the company
+    const held = await postMessage(db, { type: "guest", id: g.partner.id }, roomId, guestViewer(g), { text: "Call me on +49 151 2345678" });
+    expect(held.status).toBe("held");
+    // a buyer does not become a supplier applicant
+    await expect(becomeAccount(db, g, { password: "a-long-guest-password", skills: ["industry"], country: "de" })).rejects.toThrow(/buyer/);
+    expect((await buyerLinks(db, c.org.id))[lead.id]).toMatchObject({ status: "joined", link: null });
+  });
+
+  it("keeps a buyer's no: the company cannot invite that firm again", async () => {
+    const { c, lead } = await approvedBuyer();
+    const { link } = await buyerRoomLink(db, sys, c.org.id, lead.id);
+    await declineInvite(db, link.split("/g/")[1]);
+    await expect(buyerRoomLink(db, sys, c.org.id, lead.id)).rejects.toThrow(/not interested/);
+    expect((await buyerLinks(db, c.org.id))[lead.id]).toMatchObject({ status: "declined" });
   });
 });

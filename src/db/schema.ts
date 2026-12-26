@@ -2272,6 +2272,7 @@ export const rooms = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     // request (1 customer, n suppliers) | direct (1:1 after a choice) | project (1:1 after an order)
+    // | sale (the company sells: 1:1 with an outside buyer its buyer finder found, the buyer on the partner side as a guest)
     kind: text("kind").notNull(),
     // the customer company
     orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
@@ -2391,9 +2392,13 @@ export const guestInvites = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    missionId: uuid("mission_id").notNull().references(() => missions.id, { onDelete: "cascade" }),
+    // the company's request (supplier guests); null for a buyer guest, who comes from a buyer-finder lead
+    missionId: uuid("mission_id").references(() => missions.id, { onDelete: "cascade" }),
     roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
     partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "set null" }),
+    // supplier (joins a request room to offer) | buyer (joins a sale room to talk with the company that sells)
+    role: text("role").notNull().default("supplier"),
+    buyerLeadId: uuid("buyer_lead_id").references(() => buyerLeads.id, { onDelete: "set null" }),
     // the room member once they joined
     memberId: uuid("member_id").references(() => roomMembers.id, { onDelete: "set null" }),
     // null once the invitation ended without joining (declined, expired): only the hash stays, so "not for me" is kept
@@ -2403,6 +2408,7 @@ export const guestInvites = pgTable(
     company: text("company"),
     lang: text("lang").notNull().default("en"),
     // company (the customer invited a supplier it knows) | team (our team) | sourcing (after our call to a business found outside)
+    // | buyer (a buyer the company's buyer finder found; the company sends the link itself)
     source: text("source").notNull(),
     // where the contact came from, told to the person in the first message (GDPR art. 14)
     sourceNote: text("source_note"),
@@ -2428,7 +2434,7 @@ export const guestInvites = pgTable(
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("guest_invites_room_idx").on(t.roomId), index("guest_invites_email_idx").on(t.emailHash), index("guest_invites_status_idx").on(t.status, t.createdAt), index("guest_invites_partner_idx").on(t.partnerId)],
+  (t) => [index("guest_invites_room_idx").on(t.roomId), index("guest_invites_email_idx").on(t.emailHash), index("guest_invites_status_idx").on(t.status, t.createdAt), index("guest_invites_partner_idx").on(t.partnerId), index("guest_invites_lead_idx").on(t.buyerLeadId)],
 );
 
 // A guest's signed-in browser (7 days on the same device; then a new email code). Cookie holds the token, we the hash.
