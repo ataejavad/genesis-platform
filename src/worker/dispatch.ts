@@ -5,6 +5,7 @@ import type { Db } from "@/db";
 import { events } from "@/db/schema";
 import { prospectFromLead } from "@/server/crm";
 import { billNext } from "@/server/finance";
+import { autoCharge } from "@/server/payments";
 import { askForStory } from "@/server/health";
 import { notifyEvent } from "@/server/notify";
 import { offerJob } from "@/server/partners";
@@ -271,6 +272,14 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
   await notifyEvent(db, event);
   // Accepted milestone or approved change → the next milestone is billed before it starts; confirmed hub lead → CRM.
   if (event.type === "milestone.accepted" || (event.type === "change_request.decided" && event.payload.decision === "approved")) await billNext(db, String(event.payload.projectId));
+  // A saved card pays the next milestone and the monthly fee by itself (src/server/payments.ts); a failure mails a pay link.
+  if (event.type === "invoice.requested") await autoCharge(db, event.subjectId!).catch((err) => console.error("auto-charge", event.subjectId, err));
+  // Money that does not fit (unknown reference, wrong amount, paid twice) and failed card charges reach Javad at once.
+  if (deps.adminChat && (event.type === "payment.unmatched" || event.type === "invoice.charge_failed")) {
+    const p = event.payload as { why?: string; reference?: string; amountEur?: number | null; title?: string | null; totalEur?: number; reason?: string; provider?: string };
+    const line = event.type === "payment.unmatched" ? `⚠️ Online payment needs a look (${p.provider}): ${p.why} · ${p.reference ?? "no reference"}${p.title ? ` · ${p.title}` : ""}` : `💳 Card charge failed: ${p.title} €${p.totalEur} (${p.reason}); the customer got a pay link`;
+    await sendAlert(deps.adminChat, [line], "/cockpit/finance");
+  }
   if (event.type === "lead.confirmed") await db.transaction((tx) => prospectFromLead(tx, { type: "system", id: "double-opt-in" }, event.subjectId!));
   if (deps.adminChat && (event.type === "contract.signed" || event.type === "invoice.paid" || (event.type === "invoice.reminded" && Number(event.payload.level) >= 3))) {
     const p = event.payload as { kind?: string; totalEur?: number; title?: string; level?: number; daysLate?: number; independenceFlags?: string[] };
@@ -278,7 +287,7 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
       event.type === "contract.signed"
         ? `✍️ ${p.kind === "partner" ? "Partner" : "Customer"} contract signed${p.independenceFlags?.length ? ` · ⚠️ dependent-work signs: ${p.independenceFlags.join(", ")}` : ""}`
         : event.type === "invoice.paid"
-          ? `💶 Paid: €${p.totalEur} (${p.kind})`
+          ? `💶 Paid: €${p.totalEur} (${p.kind}${(p as { via?: string }).via && (p as { via?: string }).via !== "bank_transfer" ? `, ${(p as { via?: string }).via}` : ""})`
           : `⏰ ${p.title}: €${p.totalEur} is ${p.daysLate} days late${p.level === 4 ? " (pause warning sent)" : ""}`;
     await sendAlert(deps.adminChat, [line], event.type === "contract.signed" ? "/cockpit/contracts" : "/cockpit/finance");
   }

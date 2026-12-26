@@ -92,17 +92,18 @@ export async function requestInvoice(tx: Tx, actor: Actor, v: InvoiceInput, now 
 }
 
 /**
- * The money arrived (Javad marks it from the bank statement; bank import later). The invoice gets its legal
+ * The money arrived: Javad marks a bank transfer from the statement (bank import later), or the payments module
+ * marks an online payment from the provider's webhook / a saved-card charge (src/server/payments.ts). The invoice gets its legal
  * number when the business is registered; a paid deposit starts the project.
  */
-export async function markInvoicePaid(db: Db, actor: Actor, invoiceId: string, now = new Date()) {
+export async function markInvoicePaid(db: Db, actor: Actor, invoiceId: string, now = new Date(), via: { paidVia: "bank_transfer" | "online" | "saved"; payProvider?: string | null; payRef?: string | null } = { paidVia: "bank_transfer" }) {
   const inv = await db.transaction(async (tx) => {
     const [i] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId)).for("update");
     if (!i) throw notFound("invoice");
     if (i.status !== "requested") throw new AppError(409, "not_open", "invoice is not waiting for payment");
-    await tx.update(invoices).set({ status: "paid", paidAt: now }).where(eq(invoices.id, invoiceId));
-    await emit(tx, actor, "invoice.paid", { type: "invoice", id: invoiceId }, { orgId: i.orgId, kind: i.kind, totalEur: i.totalEur });
-    await audit(tx, actor, "invoice.paid", { type: "invoice", id: invoiceId }, { status: i.status }, { status: "paid" });
+    await tx.update(invoices).set({ status: "paid", paidAt: now, paidVia: via.paidVia, payProvider: via.payProvider ?? null, payRef: via.payRef ?? null }).where(eq(invoices.id, invoiceId));
+    await emit(tx, actor, "invoice.paid", { type: "invoice", id: invoiceId }, { orgId: i.orgId, kind: i.kind, totalEur: i.totalEur, via: via.paidVia });
+    await audit(tx, actor, "invoice.paid", { type: "invoice", id: invoiceId }, { status: i.status }, { status: "paid", via: via.paidVia, payRef: via.payRef ?? null });
     await issue(tx, actor, i, now);
     return i;
   });

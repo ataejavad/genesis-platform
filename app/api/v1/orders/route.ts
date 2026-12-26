@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { AppError } from "@/server/errors";
 import { errorResponse } from "@/server/http";
+import { orderPayUrl } from "@/server/payments";
 import { createOrder, publicOrderGuard } from "@/server/projects";
 
 // Public: the marketplace order conversation posts here (only with the terms box ticked). The order waits in Cockpit › Projects, where one
@@ -13,9 +14,11 @@ export async function POST(req: Request) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
     // a double click or an agent retrying gets the first order back, not a second account email
     const { duplicate } = await publicOrderGuard(getDb(), body, ip);
-    if (duplicate) return Response.json({ ok: true, id: duplicate, duplicate: true }, { status: 200 });
+    // direct purchase + online payment on: the order screen shows "Pay now" (signed link; the request is made on the spot)
+    if (duplicate) return Response.json({ ok: true, id: duplicate, duplicate: true, payUrl: await orderPayUrl(getDb(), duplicate).catch(() => null) }, { status: 200 });
     const o = await createOrder(getDb(), { type: "system", id: "marketplace" }, { ...body, source: body?.link ? "link" : "market", orgId: undefined }, { ip, ua: req.headers.get("user-agent") });
-    return Response.json({ ok: true, id: o.id }, { status: 201 });
+    const payUrl = await orderPayUrl(getDb(), o.id).catch(() => null);
+    return Response.json({ ok: true, id: o.id, payUrl }, { status: 201 });
   } catch (err) {
     return errorResponse(err);
   }

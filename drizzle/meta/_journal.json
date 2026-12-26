@@ -379,6 +379,13 @@
       "when": 1798292318457,
       "tag": "0053_aftercare",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798298260705,
+      "tag": "0054_online-payment",
+      "breakpoints": true
     }
   ]
 }

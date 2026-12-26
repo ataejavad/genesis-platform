@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { isEmail } from "@/lib/chat-match";
 import { track } from "@/ui/site/track";
 import { checkoutCopy } from "@/config/checkout-terms";
+import { payCopy } from "@/config/pay-copy";
 
 type Pkg = { slug: string; setupEur: number; monthlyEur: number; direct?: boolean } | null;
 type Step = "pick" | "company" | "email" | "vat" | "consent" | "busy" | "done";
@@ -27,6 +28,7 @@ export function OrderBox({ locale, plans, pkg, industry, country, link }: { loca
   const consent = tc.intro;
   // the terms box starts unticked; the order cannot be sent until it is ticked (Javad 2026-12-26)
   const [agreed, setAgreed] = useState(false);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("pick");
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [a, setA] = useState<{ company?: string; email?: string; vat?: string }>({});
@@ -46,7 +48,10 @@ export function OrderBox({ locale, plans, pkg, industry, country, link }: { loca
 
   async function submit() {
     setStep("busy");
-    const res = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang, link, termsAccepted: agreed }) }).catch(() => null);
+    const res: Response | null = await fetch("/api/v1/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageSlug: pkg!.slug, company: a.company, email: a.email, vat: a.vat, country: country.toUpperCase(), industry, locale: lang, link, termsAccepted: agreed }) }).catch(() => null);
+    // direct purchase with online payment on: the answer carries the pay link, so the customer pays right here
+    const body = res?.ok ? ((await res.json().catch(() => ({}))) as { payUrl?: string | null }) : {};
+    if (body.payUrl) setPayUrl(`${body.payUrl}&lang=${lang}`);
     setMsgs((m) => [...m, { role: "assistant", text: res?.ok ? (pkg?.direct ? t.sentDirect : t.sent) : t.error }]);
     ev(res?.ok ? "order_placed" : "order_failed", res?.ok ? {} : { status: res?.status ?? 0 });
     setStep(res?.ok ? "done" : "consent");
@@ -105,7 +110,8 @@ export function OrderBox({ locale, plans, pkg, industry, country, link }: { loca
           <button className="btn primary">→</button>
         </form>
       )}
-      {step === "done" && <a className="btn primary" href="/portal/services">→ {t.login}</a>}
+      {step === "done" && payUrl && <a className="btn primary" href={payUrl}>💳 {payCopy(lang).orderPay}</a>}
+      {step === "done" && <a className={payUrl ? "btn" : "btn primary"} href="/portal/services">→ {t.login}</a>}
     </aside>
   );
 }

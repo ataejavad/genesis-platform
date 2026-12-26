@@ -15,6 +15,9 @@ export type Template =
   | "orderReceivedNew"
   | "code"
   | "invoice"
+  | "invoiceOnline"
+  | "chargeFailed"
+  | "paymentReceived"
   | "reminder1"
   | "reminder2"
   | "reminder3"
@@ -67,6 +70,9 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  invoiceOnline: { subject: "Richiesta di pagamento {amount} – {title}", body: "Buongiorno {name},\n\n{title}: {amount} entro il {due}.\n\nPagate online in un minuto (carta, Apple Pay, Google Pay):\n{pay}\n\nOppure con bonifico a {holder}, IBAN {iban}, causale {reference}." + sign },
+  chargeFailed: { subject: "Pagamento non riuscito: {amount}", body: "Buongiorno {name},\n\nnon siamo riusciti ad addebitare {amount} ({title}) sulla carta salvata. Pagate online qui:\n{pay}\n\nOppure con bonifico a {holder}, IBAN {iban}, causale {reference}." + sign },
+  paymentReceived: { subject: "Pagamento ricevuto: {amount}", body: "Buongiorno {name},\n\ngrazie: abbiamo ricevuto {amount} per «{title}» (riferimento {reference}). La fattura segue nella vostra area.\n{link}" + sign },
   marketAgentFound: { subject: "Il vostro agente ha trovato {n} risultati: {agent}", body: "Ciao {name},\n\nil vostro agente nel marketplace («{agent}») ha trovato {n} annunci o gare che corrispondono, con le ragioni. Guardateli e dite \"interessati\" o \"non fa per noi\". Prezzi e impegni aspettano sempre voi.\n{link}" + sign },
   exchangeMatch: { subject: "Un'azienda fa al caso vostro: {title}", body: "Ciao {name},\n\nabbiamo trovato un'azienda che corrisponde a «{title}». Guardate cosa offre o cerca (il nome resta riservato) e rispondete sì o no. Solo se entrambe le parti dicono sì vi mettiamo in contatto.\n{link}" + sign },
   exchangeConnected: { subject: "Siete in contatto: {title}", body: "Ciao {name},\n\nentrambe le parti hanno detto sì per «{title}». Parlate nella stanza privata: traduzione automatica, contatti protetti, nessun impegno senza il vostro clic.\n{link}" + sign },
@@ -124,6 +130,9 @@ const it: T = {
 };
 
 const en: T = {
+  invoiceOnline: { subject: "Payment request {amount} – {title}", body: "Hello {name},\n\n{title}: {amount} by {due}.\n\nPay online in a minute (card, Apple Pay, Google Pay):\n{pay}\n\nOr by bank transfer to {holder}, IBAN {iban}, reference {reference}." + sign },
+  chargeFailed: { subject: "Payment did not go through: {amount}", body: "Hello {name},\n\nwe could not charge {amount} ({title}) to your saved card. Please pay online here:\n{pay}\n\nOr by bank transfer to {holder}, IBAN {iban}, reference {reference}." + sign },
+  paymentReceived: { subject: "Payment received: {amount}", body: "Hello {name},\n\nthank you: we received {amount} for \"{title}\" (reference {reference}). The invoice follows in your area.\n{link}" + sign },
   marketAgentFound: { subject: "Your agent found {n} results: {agent}", body: "Hi {name},\n\nyour marketplace agent (\"{agent}\") found {n} listings or tenders that fit, with its reasons. Have a look and say \"interested\" or \"not for us\". Prices and commitments always wait for you.\n{link}" + sign },
   exchangeMatch: { subject: "A company fits: {title}", body: "Hi {name},\n\nwe found a company that fits \"{title}\". See what it offers or needs (its name stays private) and say yes or no. Only when both sides say yes do we connect you.\n{link}" + sign },
   exchangeConnected: { subject: "You are connected: {title}", body: "Hi {name},\n\nboth sides said yes to \"{title}\". Talk in the private room: automatic translation, contacts protected, nothing binding without your own click.\n{link}" + sign },
@@ -181,6 +190,9 @@ const en: T = {
 };
 
 const de: T = {
+  invoiceOnline: { subject: "Zahlungsaufforderung {amount} – {title}", body: "Guten Tag {name},\n\n{title}: {amount} bis {due}.\n\nIn einer Minute online bezahlen (Karte, Apple Pay, Google Pay):\n{pay}\n\nOder per Überweisung an {holder}, IBAN {iban}, Verwendungszweck {reference}." + sign },
+  chargeFailed: { subject: "Zahlung fehlgeschlagen: {amount}", body: "Guten Tag {name},\n\nwir konnten {amount} ({title}) nicht von Ihrer gespeicherten Karte abbuchen. Bitte hier online bezahlen:\n{pay}\n\nOder per Überweisung an {holder}, IBAN {iban}, Verwendungszweck {reference}." + sign },
+  paymentReceived: { subject: "Zahlung erhalten: {amount}", body: "Guten Tag {name},\n\ndanke: Wir haben {amount} für „{title}“ erhalten (Referenz {reference}). Die Rechnung folgt in Ihrem Bereich.\n{link}" + sign },
   marketAgentFound: { subject: "Ihr Agent hat {n} Treffer: {agent}", body: "Hallo {name},\n\nIhr Agent im Marktplatz („{agent}“) hat {n} passende Einträge oder Ausschreibungen gefunden, mit Begründung. Sehen Sie sie sich an und sagen Sie \"Interesse\" oder \"nichts für uns\". Preise und Zusagen warten immer auf Sie.\n{link}" + sign },
   exchangeMatch: { subject: "Ein Unternehmen passt: {title}", body: "Hallo {name},\n\nwir haben ein Unternehmen gefunden, das zu „{title}“ passt. Sehen Sie, was es anbietet oder sucht (der Name bleibt vertraulich), und sagen Sie Ja oder Nein. Erst wenn beide Seiten Ja sagen, verbinden wir Sie.\n{link}" + sign },
   exchangeConnected: { subject: "Sie sind verbunden: {title}", body: "Hallo {name},\n\nbeide Seiten haben bei „{title}“ Ja gesagt. Sprechen Sie im privaten Raum: automatische Übersetzung, geschützte Kontakte, nichts Verbindliches ohne Ihren eigenen Klick.\n{link}" + sign },
@@ -238,6 +250,9 @@ const de: T = {
 };
 
 const fa: T = {
+  invoiceOnline: { subject: "درخواست پرداخت {amount} – {title}", body: "سلام {name}،\n\n{title}: {amount} تا {due}.\n\nدر یک دقیقه آنلاین پرداخت کنید (کارت، Apple Pay، Google Pay):\n{pay}\n\nیا با انتقال بانکی به {holder}، IBAN {iban}، کد پیگیری {reference}." + sign },
+  chargeFailed: { subject: "پرداخت انجام نشد: {amount}", body: "سلام {name}،\n\nبرداشت {amount} ({title}) از کارت ذخیره‌شده شما انجام نشد. لطفاً از اینجا آنلاین پرداخت کنید:\n{pay}\n\nیا با انتقال بانکی به {holder}، IBAN {iban}، کد پیگیری {reference}." + sign },
+  paymentReceived: { subject: "پرداخت رسید: {amount}", body: "سلام {name}،\n\nممنون: {amount} بابت «{title}» رسید (کد پیگیری {reference}). فاکتور در فضای شما قرار می‌گیرد.\n{link}" + sign },
   marketAgentFound: { subject: "ایجنت شما {n} مورد پیدا کرد: {agent}", body: "سلام {name}،\n\nایجنت شما در مارکت‌پلیس («{agent}») {n} آگهی یا مناقصه‌ی جور پیدا کرده، همراه با دلیل. نگاهشان کنید و «علاقه دارم» یا «به کار ما نمی‌آید» را بزنید. قیمت و تعهد همیشه منتظر شماست.\n{link}" + sign },
   exchangeMatch: { subject: "یک شرکت با شما جور است: {title}", body: "سلام {name}،\n\nشرکتی پیدا کردیم که با «{title}» جور است. ببینید چه عرضه می‌کند یا چه لازم دارد (نامش محرمانه می‌ماند) و «بله» یا «نه» بگویید. فقط وقتی هر دو طرف «بله» بگویند شما را به هم وصل می‌کنیم.\n{link}" + sign },
   exchangeConnected: { subject: "وصل شدید: {title}", body: "سلام {name}،\n\nهر دو طرف برای «{title}» «بله» گفتند. در اتاق خصوصی گفت‌وگو کنید: ترجمه‌ی خودکار، راه تماس محفوظ، و هیچ تعهدی بدون کلیک خود شما.\n{link}" + sign },

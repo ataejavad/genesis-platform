@@ -87,6 +87,8 @@ export type EventType =
   | "invoice.paid"
   | "invoice.issued"
   | "invoice.reminded"
+  | "invoice.charge_failed"
+  | "payment.unmatched"
   | "lead.confirmed"
   | "data.erased"
   | "data.exported"
