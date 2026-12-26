@@ -2,12 +2,27 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { agentRuns, contacts, events, leads, notifications, prospects } from "@/db/schema";
 import type { CompanySearch } from "@/providers/company-search";
-import { parseWhere, previewBuyers, rankPreview, saveBuyerPreview, siteHost, verifyPreview } from "@/server/buyer-preview";
+import type { Llm } from "@/providers/llm";
+import { countryLang, keepRelevant, localTerms, parseWhere, previewBuyers, rankPreview, saveBuyerPreview, siteHost, verifyPreview } from "@/server/buyer-preview";
 import { notifyEvent } from "@/server/notify";
 import { opsWatch } from "@/server/ops-watch";
 import { useTestDb } from "./helpers";
 
 const site = { type: "system", id: "public-site" } as const;
+
+/** A model that translates the buyer type and keeps the companies whose numbers it is given. */
+const fakeModel = (keep: number[], local = ["Maschinenbauer"]): Llm & { prompts: string[] } => {
+  const prompts: string[] = [];
+  return {
+    provider: "fake", model: "fake", webSearch: false, prompts,
+    async complete(req) {
+      const text = req.messages[0].content;
+      prompts.push(text);
+      const out = text.includes("Google Maps search terms") ? { local, words: ["maschinenbau", "anlagenbau"] } : { keep };
+      return { text: JSON.stringify(out), stop: "end", usage: { inputTokens: 1, outputTokens: 1 } as never, model: "fake" };
+    },
+  };
+};
 
 const maps = (): CompanySearch & { calls: string[] } => {
   const calls: string[] = [];
@@ -61,20 +76,24 @@ describe("buyer preview flow", () => {
 
   it("shows real companies, signs them, and caps per visitor", async () => {
     const f = maps();
-    const r = await previewBuyers(db, ask, { ip: "1.2.3.4", visitor: null }, { finders: [f] });
+    const model = fakeModel([1, 2]);
+    const r = await previewBuyers(db, ask, { ip: "1.2.3.4", visitor: null }, { finders: [f], model });
     expect(r.status).toBe("ok");
     expect(r).toMatchObject({ site: "rossi-metal.it", country: "DE", region: "Bavaria" });
     expect(r.buyers).toHaveLength(2);
-    expect(f.calls).toEqual(["Maschinenbau|Bavaria|DE"]);
+    expect(r.buyers.every((b) => !("tender" in b))).toBe(true);
+    // searched in the country's language first, then the visitor's own words
+    expect(f.calls).toEqual(["Maschinenbauer|Bavaria|DE", "Maschinenbau|Bavaria|DE"]);
+    expect(model.prompts[0]).toContain('language "de"');
     const { sig, ...body } = r;
     expect(verifyPreview(body, sig)).toBe(true);
     expect(verifyPreview({ ...body, buyers: [{ name: "Spam", reason: "x" }] }, sig)).toBe(false);
     const [run] = await db.select().from(agentRuns).where(eq(agentRuns.agent, "buyer-preview"));
     expect(run.meta).toMatchObject({ site: "rossi-metal.it", country: "DE" });
-    await previewBuyers(db, ask, { ip: "1.2.3.4", visitor: null }, { finders: [f] });
+    await previewBuyers(db, ask, { ip: "1.2.3.4", visitor: null }, { finders: [f], model: null });
     const third = await previewBuyers(db, ask, { ip: "1.2.3.4", visitor: null }, { finders: [f] });
     expect(third.status).toBe("busy");
-    expect(f.calls).toHaveLength(2);
+    expect(f.calls).toHaveLength(3) // 2 words on the first run, 1 on the second (no model), none on the third;
   });
 
   it("without a search source the visitor can still ask for the list", async () => {
@@ -88,7 +107,7 @@ describe("buyer preview flow", () => {
   });
 
   it("saving makes a lead + CRM company and emails the list with a booking link", async () => {
-    const preview = await previewBuyers(db, ask, { ip: "9.9.9.9", visitor: null }, { finders: [maps()] });
+    const preview = await previewBuyers(db, ask, { ip: "9.9.9.9", visitor: null }, { finders: [maps()], model: fakeModel([1, 2]) });
     const out = await saveBuyerPreview(db, site, { locale: "de-de", email: "Anna@Rossi-Metal.it", consent: true, consentText: "I agree that we email the list.", who: "Maschinenbau", preview });
     expect(out.found).toBe(2);
     expect(out.bookUrl).toContain("/de-de/book/");
@@ -123,5 +142,33 @@ describe("buyer preview flow", () => {
     expect(mail.body).toContain("within one working day");
     const { items } = await opsWatch(db);
     expect(items.some((i) => i.key.startsWith("buyer_preview_hand:"))).toBe(true);
+  });
+});
+
+describe("buyer preview relevance (live test 2026-12-26: unrelated trades came up)", () => {
+  const found = [
+    { name: "Krones AG", category: "Industrieanlagenanbieter", reason: "x" },
+    { name: "TUXEDO Computers GmbH", category: "Hersteller von Computerhardware", reason: "x" },
+    { name: "Stadtwerke", category: "Versorger", reason: "Bought through a public tender", tender: true },
+  ];
+
+  it("knows the search language of a country", () => {
+    expect(countryLang("DE")).toBe("de");
+    expect(countryLang("IT")).toBe("it");
+    expect(countryLang("FR")).toBe("fr");
+  });
+
+  it("keeps only what the model judges to fit, fewer rather than weak", async () => {
+    expect((await keepRelevant(found, "packaging machine builders", [], fakeModel([1]))).map((b) => b.name)).toEqual(["Krones AG"]);
+  });
+
+  it("without a model keeps word matches and tender buyers only", async () => {
+    const { words } = await localTerms("Anlagen", "DE", null);
+    expect((await keepRelevant(found, "Anlagen", words, null)).map((b) => b.name)).toEqual(["Krones AG", "Stadtwerke"]);
+  });
+
+  it("a failing model falls back to the visitor's words", async () => {
+    const broken = { ...fakeModel([]), complete: async () => { throw new Error("quota"); } } as Llm;
+    expect(await localTerms("hotels, wholesalers", "IT", broken)).toEqual({ terms: ["hotels", "wholesalers"], words: ["hote", "wholesale"] });
   });
 });

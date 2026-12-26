@@ -722,7 +722,8 @@ a.lp-cc:hover { border-color: var(--fg); }
 :lang(fa) .lp-hero h1.lp-fd-h1 { font-size: 40px; line-height: 1.4; }
 .lp-fd-trust { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 8px; font-size: 15px; color: var(--ink-fg); }
 .lp-fd-trust li::before { content: "✓"; color: var(--or); font-weight: 700; margin-inline-end: 8px; }
-.lp-fd { position: relative; min-width: 0; }
+/* the chat panel keeps its light colours on a dark-mode device too (dark text on white was unreadable) */
+.lp-fd { position: relative; min-width: 0; --bg: #f4f2ee; --panel: #ffffff; --fg: #111318; --muted: #5e636c; --line: #e4e1db; color-scheme: light; }
 .lp-fd-back { position: absolute; top: -30px; inset-inline-start: 0; background: none; border: 0; font: inherit; font-size: 14px; color: var(--ink-muted); cursor: pointer; padding: 4px 0; }
 .lp-fd-back:hover { color: #fff; }
 .lp-fd-box { color: var(--fg); }
