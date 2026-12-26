@@ -2,10 +2,11 @@ import { cancelRequests, refundsDue } from "./order-cancel";
 import { choicesWithoutOrder, quietMissions, staleHeld } from "./rooms";
 import { sourcingStuck } from "./sourcing";
 import { unseenInbound } from "./workspace";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, leads, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
 import { MAX_ATTEMPTS } from "@/worker/dispatch";
+import { BUYER_PREVIEW } from "@/config/buyer-preview";
 import { MEDIA } from "@/config/media";
 import { RADAR } from "@/config/radar";
 import type { Actor } from "./actor";
@@ -122,6 +123,9 @@ export async function opsWatch(db: Db, now = new Date()) {
   // Site chat "talk to a person": flagged after a working day, for two days (no "answered" mark on leads yet).
   const asked = await db.select({ id: leads.id, industry: leads.industry, country: leads.country, at: leads.createdAt }).from(leads).where(and(eq(leads.hook, "chat-human"), lt(leads.createdAt, before(WATCH.chatHumanHours)), gte(leads.createdAt, before(WATCH.chatHumanHours * 3)), isNull(leads.unsubscribedAt)));
   for (const l of asked) items.push({ key: `chat_human:${l.id}`, kind: "request", text: `A site-chat visitor (${l.industry}, ${l.country}) asked to talk to a person ${age(now, l.at)}h ago. To do: email them from Cockpit › Leads`, link: "/cockpit/leads" });
+  // Hero buyer preview with no automatic list: our team emails the list by hand within a working day (flagged for two days).
+  const hand = await db.select({ id: leads.id, country: leads.country, answers: leads.answers, at: leads.createdAt }).from(leads).where(and(eq(leads.hook, BUYER_PREVIEW.hook), sql`(${leads.answers}->>'found')::int = 0`, lt(leads.createdAt, before(BUYER_PREVIEW.handHours)), gte(leads.createdAt, before(BUYER_PREVIEW.handHours * 3)), isNull(leads.unsubscribedAt)));
+  for (const l of hand) items.push({ key: `buyer_preview_hand:${l.id}`, kind: "request", text: `${String((l.answers as Record<string, unknown>).site ?? "A visitor")} (${l.country}) asked for a buyer list on the home page ${age(now, l.at)}h ago and none was made automatically. To do: run Buyer finder for them and email the list (Cockpit › Leads)`, link: "/cockpit/leads" });
   // Dedicated solution requests: our promise is an answer within one working day; repeated patterns become products.
   for (const r of await overdueCustomRequests(db, now)) items.push({ key: `custom:${r.id}`, kind: "request", text: `A dedicated solution request (${r.industry}, ${r.country}, ${r.area}) is waiting ${age(now, r.createdAt)}h for our answer. To do: offer a diagnosis, point to a listed solution or decline in Cockpit › Dedicated requests`, link: "/cockpit/custom" });
   for (const c of await productizeCandidates(db)) items.push({ key: `custom_pattern:${c.pattern}:${now.toISOString().slice(0, 7)}`, kind: "supply", text: `${c.n} similar dedicated requests (${c.industry}, ${c.area} → ${c.outcome}) and no catalogue product yet. To do: make it a product (service package) or mark it done`, link: "/cockpit/custom#patterns" });

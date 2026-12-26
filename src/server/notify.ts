@@ -19,6 +19,9 @@ import { projectNeeds } from "./projects";
 import { account, companyProfile, contacts, contracts, orders, projects, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { bookingUrl, slotLabel } from "./booking";
+import { listText, type PreviewBuyer } from "./buyer-preview";
+import { heroCopy } from "@/config/hero-copy";
+import { BUYER_PREVIEW } from "@/config/buyer-preview";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
 import type { Mailer } from "./mailer";
@@ -516,7 +519,17 @@ export async function notifyEvent(db: Db, e: Event) {
       const [l] = await db.select().from(leads).where(eq(leads.id, id!));
       // a dedicated-solution request gets its own transactional email (custom_request.created), no newsletter opt-in
       if (!l || l.confirmedAt || l.unsubscribedAt || l.hook === CUSTOM_HOOK) return;
-      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: buySellWhat(l.hook, l.locale) ?? (l.hook === NETWORK_HOOK ? networkCopy(l.locale).what : l.hook), link: leadConfirmUrl(l.id) }, e.id);
+      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "leadConfirm", { what: buySellWhat(l.hook, l.locale) ?? (l.hook === NETWORK_HOOK ? networkCopy(l.locale).what : l.hook === BUYER_PREVIEW.hook ? heroCopy(l.locale).listWhat : l.hook), link: leadConfirmUrl(l.id) }, e.id);
+      return;
+    }
+    // Hero buyer preview (process map buyer_preview.list): the list and a private booking link go out at once.
+    case "buyer_preview.saved": {
+      const [l] = await db.select().from(leads).where(eq(leads.id, String(p.leadId ?? id)));
+      const [pr] = p.prospectId ? await db.select().from(prospects).where(eq(prospects.id, String(p.prospectId))) : [];
+      if (!l || !pr || l.unsubscribedAt) return;
+      const buyers = ((pr.signals as { buyerPreview?: { buyers?: PreviewBuyer[] } }).buyerPreview?.buyers ?? []);
+      const list = buyers.length ? listText(buyers, l.locale) : heroCopy(l.locale).box.handList;
+      await queue(db, { audience: "lead", email: l.email, locale: l.locale, name: "" }, "buyerList", { site: pr.website ?? pr.name, list, link: bookingUrl(l.locale, pr.id, "call-request") }, e.id);
       return;
     }
     // Speed to lead without waiting for Javad (process map checkup.call): the person gets a booking link at once.
