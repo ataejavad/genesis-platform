@@ -50,7 +50,11 @@ export type Template =
   | "exchangeConnected"
   | "exchangeExpiring"
   | "exchangeClaim"
-  | "marketAgentFound";
+  | "marketAgentFound"
+  | "guestInvite"
+  | "guestReminder"
+  | "guestCode"
+  | "guestQuiet";
 
 type T = Record<Template, { subject: string; body: string }>;
 
@@ -63,10 +67,14 @@ const it: T = {
   exchangeConnected: { subject: "Siete in contatto: {title}", body: "Ciao {name},\n\nentrambe le parti hanno detto sì per «{title}». Parlate nella stanza privata: traduzione automatica, contatti protetti, nessun impegno senza il vostro clic.\n{link}" + sign },
   exchangeExpiring: { subject: "Serve ancora? {title}", body: "Ciao {name},\n\nla vostra pubblicazione «{title}» scade tra pochi giorni. Se serve ancora, tenetela aperta con un clic; altrimenti non dovete fare nulla.\n{link}" + sign },
   exchangeClaim: { subject: "Confermate la vostra pubblicazione: {title}", body: "Ciao {name},\n\nqualcuno ha pubblicato «{title}» sul nostro sito con questa email. Se siete stati voi, accedete con il vostro account e confermatela qui; altrimenti ignorate questa email e verrà cancellata.\n{link}" + sign },
+  guestInvite: { subject: "Richiesta per voi: {title}", body: "Buongiorno {name},\n\nun'azienda cerca un fornitore e pensa che possiate aiutarla:\n\n«{need}»\n\nSe vi interessa, aprite il link: fate domande e inviate la vostra offerta senza creare un account. Il nome dell'azienda resta riservato fino all'accordo, come il vostro. Se non fa per voi, un clic e non vi scriviamo più.\n{link}\n\nIl link vale {days} giorni.\nPerché ricevete questa email: {source}" + sign },
+  guestReminder: { subject: "Ancora interessati? {title}", body: "Buongiorno {name},\n\nqualche giorno fa vi abbiamo inviato questa richiesta: «{title}». L'azienda aspetta ancora offerte. Se vi interessa, aprite il link (nuovo); se non fa per voi, un clic e non vi scriviamo più.\n{link}\n\nPerché ricevete questa email: {source}" + sign },
+  guestCode: { subject: "Il vostro codice: {code}", body: "Buongiorno {name},\n\nil vostro codice per entrare nella stanza è {code}. Vale {minutes} minuti. Se non l'avete chiesto voi, ignorate questa email." + sign },
+  guestQuiet: { subject: "Ancora interessati? {title}", body: "Buongiorno {name},\n\nnella stanza «{title}» nessuno scrive da un po'. Se vi interessa ancora, scrivete un messaggio; altrimenti tra {days} giorni la stanza si chiude per voi e i vostri dati vengono cancellati.\n{link}" + sign },
   buyersReady: { subject: "Primo messaggio pronto per {buyer}", body: "Ciao {name},\n\nabbiamo controllato il primo messaggio per {buyer}: potete inviarlo voi, dal vostro LinkedIn o per telefono. Poi segnate com'è andata.\n{link}" + sign },
   roomNda: { subject: "NDA da firmare: {room}", body: "Ciao {name},\n\nl'altra parte ha firmato l'accordo di riservatezza (NDA) nella stanza «{room}». Firmatelo con un clic per aprire i file riservati tra voi.\n{link}" + sign },
   trustResult: { subject: "Verifica della vostra azienda: {result}", body: "Ciao {name},\n\n{result}.{note}\n\nLivello attuale: {level}. Tutti i dettagli:\n{link}" + sign },
-  roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}" + sign },
+  roomMessage: { subject: "Nuovo messaggio: {room}", body: "Ciao {name},\n\navete un nuovo messaggio nella stanza «{room}».\n{link}{reply}" + sign },
   roomInvite: { subject: "Nuova richiesta di offerta: {room}", body: "Ciao {name},\n\nun'azienda cerca: «{room}». Se potete farlo, inviate la vostra offerta nella stanza (prezzo, tipo, giorni, cosa include). Il nome dell'azienda resta riservato, come il vostro.\n{link}" + sign },
   appLive: { subject: "È pronta: {app}", body: "Ciao {name},\n\n«{app}» è pronta per voi. La trovate in «Le mie app» e si apre con il vostro accesso di sempre. Se volete cambiare qualcosa, scriveteci in chat.\n{link}" + sign },
   accessShared: { subject: "{from} condivide dei dati con voi", body: "Buongiorno,\n\n{from} vi dà accesso in sola lettura ai dati che vi servono per: {purpose}.\nIl link è privato e vale fino al {date}:\n{link}\n\nNon serve creare un account. Se non vi riguarda, ignorate questa email." + sign },
@@ -111,10 +119,14 @@ const en: T = {
   exchangeConnected: { subject: "You are connected: {title}", body: "Hi {name},\n\nboth sides said yes to \"{title}\". Talk in the private room: automatic translation, contacts protected, nothing binding without your own click.\n{link}" + sign },
   exchangeExpiring: { subject: "Still needed? {title}", body: "Hi {name},\n\nyour post \"{title}\" expires in a few days. If it is still needed, keep it open with one click; otherwise there is nothing to do.\n{link}" + sign },
   exchangeClaim: { subject: "Confirm your post: {title}", body: "Hi {name},\n\nsomeone posted \"{title}\" on our site with this email. If it was you, sign in with your account and confirm it here; otherwise ignore this email and it will be deleted.\n{link}" + sign },
+  guestInvite: { subject: "A request for you: {title}", body: "Hello {name},\n\na company is looking for a supplier and thinks you can help:\n\n\"{need}\"\n\nIf you are interested, open the link: ask questions and send your offer without making an account. The company's name stays private until a deal, and so does yours. If it is not for you, one click and we will not write again.\n{link}\n\nThe link works for {days} days.\nWhy you get this email: {source}" + sign },
+  guestReminder: { subject: "Still interested? {title}", body: "Hello {name},\n\na few days ago we sent you this request: \"{title}\". The company is still waiting for offers. If you are interested, open the (new) link; if it is not for you, one click and we will not write again.\n{link}\n\nWhy you get this email: {source}" + sign },
+  guestCode: { subject: "Your code: {code}", body: "Hello {name},\n\nyour code to open the room is {code}. It works for {minutes} minutes. If you did not ask for it, ignore this email." + sign },
+  guestQuiet: { subject: "Still interested? {title}", body: "Hello {name},\n\nnobody has written in the room \"{title}\" for a while. If you are still interested, write a message; otherwise the room closes for you in {days} days and your details are deleted.\n{link}" + sign },
   buyersReady: { subject: "First message ready for {buyer}", body: "Hi {name},\n\nwe checked the first message to {buyer}: you can send it yourself, from your own LinkedIn or by phone. Then mark what happened.\n{link}" + sign },
   roomNda: { subject: "NDA to sign: {room}", body: "Hi {name},\n\nthe other side signed the confidentiality agreement (NDA) in the room \"{room}\". Sign it with one click to open confidential files between you.\n{link}" + sign },
   trustResult: { subject: "Your company check: {result}", body: "Hi {name},\n\n{result}.{note}\n\nYour level now: {level}. All details:\n{link}" + sign },
-  roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}" + sign },
+  roomMessage: { subject: "New message: {room}", body: "Hi {name},\n\nyou have a new message in the room \"{room}\".\n{link}{reply}" + sign },
   roomInvite: { subject: "New request for offers: {room}", body: "Hi {name},\n\na company is looking for: \"{room}\". If you can do it, send your offer in the room (price, type, days, what is included). The company's name stays private, and so does yours.\n{link}" + sign },
   appLive: { subject: "Ready for you: {app}", body: "Hi {name},\n\n\"{app}\" is ready. You find it under \"My apps\" and it opens with your usual login. If you want anything changed, tell us in the chat.\n{link}" + sign },
   accessShared: { subject: "{from} shares data with you", body: "Hello,\n\n{from} gives you read-only access to the data you need for: {purpose}.\nThe link is private and works until {date}:\n{link}\n\nNo account is needed. If this is not for you, ignore this email." + sign },
@@ -159,10 +171,14 @@ const de: T = {
   exchangeConnected: { subject: "Sie sind verbunden: {title}", body: "Hallo {name},\n\nbeide Seiten haben bei „{title}“ Ja gesagt. Sprechen Sie im privaten Raum: automatische Übersetzung, geschützte Kontakte, nichts Verbindliches ohne Ihren eigenen Klick.\n{link}" + sign },
   exchangeExpiring: { subject: "Noch aktuell? {title}", body: "Hallo {name},\n\nIhr Eintrag „{title}“ läuft in wenigen Tagen ab. Wenn er noch aktuell ist, halten Sie ihn mit einem Klick offen; sonst müssen Sie nichts tun.\n{link}" + sign },
   exchangeClaim: { subject: "Bestätigen Sie Ihren Eintrag: {title}", body: "Hallo {name},\n\njemand hat „{title}“ mit dieser E-Mail auf unserer Website eingestellt. Wenn Sie es waren, melden Sie sich an und bestätigen Sie ihn hier; sonst ignorieren Sie diese E-Mail, und er wird gelöscht.\n{link}" + sign },
+  guestInvite: { subject: "Eine Anfrage für Sie: {title}", body: "Guten Tag {name},\n\nein Unternehmen sucht einen Lieferanten und denkt, dass Sie helfen können:\n\n„{need}“\n\nWenn Sie Interesse haben, öffnen Sie den Link: Stellen Sie Fragen und senden Sie Ihr Angebot, ohne ein Konto anzulegen. Der Name des Unternehmens bleibt bis zum Abschluss vertraulich, Ihrer ebenso. Ist es nichts für Sie, genügt ein Klick und wir schreiben nicht mehr.\n{link}\n\nDer Link gilt {days} Tage.\nWarum Sie diese E-Mail erhalten: {source}" + sign },
+  guestReminder: { subject: "Noch Interesse? {title}", body: "Guten Tag {name},\n\nvor einigen Tagen haben wir Ihnen diese Anfrage gesendet: „{title}“. Das Unternehmen wartet noch auf Angebote. Bei Interesse öffnen Sie den (neuen) Link; ist es nichts für Sie, genügt ein Klick und wir schreiben nicht mehr.\n{link}\n\nWarum Sie diese E-Mail erhalten: {source}" + sign },
+  guestCode: { subject: "Ihr Code: {code}", body: "Guten Tag {name},\n\nIhr Code für den Raum lautet {code}. Er gilt {minutes} Minuten. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail." + sign },
+  guestQuiet: { subject: "Noch Interesse? {title}", body: "Guten Tag {name},\n\nim Raum „{title}“ hat seit einiger Zeit niemand geschrieben. Wenn Sie noch Interesse haben, schreiben Sie eine Nachricht; sonst schließt sich der Raum in {days} Tagen für Sie und Ihre Daten werden gelöscht.\n{link}" + sign },
   buyersReady: { subject: "Erste Nachricht an {buyer} ist bereit", body: "Hallo {name},\n\nwir haben die erste Nachricht an {buyer} geprüft: Sie können sie selbst senden, über Ihr LinkedIn oder per Telefon. Dann tragen Sie ein, was passiert ist.\n{link}" + sign },
   roomNda: { subject: "NDA zu unterschreiben: {room}", body: "Hallo {name},\n\ndie andere Seite hat die Vertraulichkeitsvereinbarung (NDA) im Raum „{room}“ unterschrieben. Unterschreiben Sie mit einem Klick, um vertrauliche Dateien zwischen Ihnen zu öffnen.\n{link}" + sign },
   trustResult: { subject: "Prüfung Ihres Unternehmens: {result}", body: "Hallo {name},\n\n{result}.{note}\n\nIhre Stufe jetzt: {level}. Alle Details:\n{link}" + sign },
-  roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}" + sign },
+  roomMessage: { subject: "Neue Nachricht: {room}", body: "Hallo {name},\n\nSie haben eine neue Nachricht im Raum „{room}“.\n{link}{reply}" + sign },
   roomInvite: { subject: "Neue Angebotsanfrage: {room}", body: "Hallo {name},\n\nein Unternehmen sucht: „{room}“. Wenn Sie das übernehmen können, senden Sie Ihr Angebot im Raum (Preis, Art, Tage, Leistungsumfang). Der Name des Unternehmens bleibt vertraulich, ebenso Ihrer.\n{link}" + sign },
   appLive: { subject: "Bereit für Sie: {app}", body: "Hallo {name},\n\n„{app}“ ist bereit. Sie finden es unter „Meine Apps“; es öffnet sich mit Ihrem gewohnten Login. Wenn Sie etwas geändert haben möchten, schreiben Sie uns im Chat.\n{link}" + sign },
   accessShared: { subject: "{from} teilt Daten mit Ihnen", body: "Guten Tag,\n\n{from} gibt Ihnen Lesezugriff auf die Daten, die Sie brauchen für: {purpose}.\nDer Link ist privat und gilt bis {date}:\n{link}\n\nEin Konto ist nicht nötig. Falls Sie das nicht betrifft, ignorieren Sie diese E-Mail." + sign },
@@ -207,10 +223,14 @@ const fa: T = {
   exchangeConnected: { subject: "وصل شدید: {title}", body: "سلام {name}،\n\nهر دو طرف برای «{title}» «بله» گفتند. در اتاق خصوصی گفت‌وگو کنید: ترجمه‌ی خودکار، راه تماس محفوظ، و هیچ تعهدی بدون کلیک خود شما.\n{link}" + sign },
   exchangeExpiring: { subject: "هنوز لازم است؟ {title}", body: "سلام {name}،\n\nثبت شما «{title}» تا چند روز دیگر منقضی می‌شود. اگر هنوز لازم است با یک کلیک بازش نگه دارید؛ وگرنه لازم نیست کاری بکنید.\n{link}" + sign },
   exchangeClaim: { subject: "ثبت خود را تأیید کنید: {title}", body: "سلام {name}،\n\nکسی با این ایمیل «{title}» را در سایت ما ثبت کرده است. اگر خودتان بودید، با حسابتان وارد شوید و همین‌جا تأییدش کنید؛ وگرنه این ایمیل را نادیده بگیرید تا پاک شود.\n{link}" + sign },
+  guestInvite: { subject: "یک درخواست برای شما: {title}", body: "سلام {name}،\n\nیک شرکت دنبال تأمین‌کننده است و فکر می‌کند شما می‌توانید کمک کنید:\n\n«{need}»\n\nاگر علاقه‌مندید، لینک را باز کنید: بدون ساختن حساب سؤال بپرسید و پیشنهادتان را بفرستید. نام شرکت تا زمان معامله محرمانه می‌ماند، نام شما هم همین‌طور. اگر مناسبتان نیست، با یک کلیک دیگر پیامی نمی‌گیرید.\n{link}\n\nاین لینک {days} روز اعتبار دارد.\nچرا این ایمیل را دریافت کرده‌اید: {source}" + sign },
+  guestReminder: { subject: "هنوز علاقه‌مندید؟ {title}", body: "سلام {name}،\n\nچند روز پیش این درخواست را برایتان فرستادیم: «{title}». شرکت هنوز منتظر پیشنهاد است. اگر علاقه‌مندید، لینک (تازه) را باز کنید؛ اگر مناسبتان نیست، با یک کلیک دیگر پیامی نمی‌گیرید.\n{link}\n\nچرا این ایمیل را دریافت کرده‌اید: {source}" + sign },
+  guestCode: { subject: "کد شما: {code}", body: "سلام {name}،\n\nکد ورود شما به اتاق {code} است و {minutes} دقیقه اعتبار دارد. اگر شما درخواستش نکرده‌اید، این ایمیل را نادیده بگیرید." + sign },
+  guestQuiet: { subject: "هنوز علاقه‌مندید؟ {title}", body: "سلام {name}،\n\nمدتی است کسی در اتاق «{title}» چیزی ننوشته. اگر هنوز علاقه‌مندید، یک پیام بنویسید؛ وگرنه {days} روز دیگر اتاق برای شما بسته می‌شود و اطلاعاتتان پاک می‌شود.\n{link}" + sign },
   buyersReady: { subject: "پیام اول برای {buyer} آماده است", body: "سلام {name}،\n\nپیام اول برای {buyer} را بررسی کردیم: می‌توانید خودتان از لینکدین یا تلفن خودتان بفرستید. بعد ثبت کنید چه شد.\n{link}" + sign },
   roomNda: { subject: "NDA برای امضا: {room}", body: "سلام {name}،\n\nطرف مقابل توافق‌نامه‌ی محرمانگی (NDA) را در اتاق «{room}» امضا کرد. با یک کلیک امضا کنید تا فایل‌های محرمانه بین شما باز شود.\n{link}" + sign },
   trustResult: { subject: "بررسی شرکت شما: {result}", body: "سلام {name}،\n\n{result}.{note}\n\nسطح فعلی شما: {level}. همه‌ی جزئیات:\n{link}" + sign },
-  roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}" + sign },
+  roomMessage: { subject: "پیام تازه: {room}", body: "سلام {name}،\n\nدر اتاق «{room}» پیام تازه‌ای دارید.\n{link}{reply}" + sign },
   roomInvite: { subject: "درخواست پیشنهاد تازه: {room}", body: "سلام {name}،\n\nیک شرکت دنبال این است: «{room}». اگر از عهده‌اش برمی‌آیید، پیشنهادتان را در اتاق بفرستید (قیمت، نوع، تعداد روز، چه چیزهایی شامل است). نام شرکت محرمانه می‌ماند، نام شما هم.\n{link}" + sign },
   appLive: { subject: "آماده است: {app}", body: "سلام {name}،\n\n«{app}» برای شما آماده است. آن را در «برنامه‌های من» پیدا می‌کنید و با همان ورود همیشگی باز می‌شود. اگر تغییری می‌خواهید، در چت به ما بگویید.\n{link}" + sign },
   accessShared: { subject: "{from} داده‌هایی را با شما به اشتراک گذاشته است", body: "سلام،\n\n{from} به شما دسترسی فقط‌خواندنی به داده‌هایی داده که برای این کار لازم دارید: {purpose}.\nلینک خصوصی است و تا {date} کار می‌کند:\n{link}\n\nبه حساب کاربری نیازی نیست. اگر این پیام به شما مربوط نیست، نادیده‌اش بگیرید." + sign },
@@ -265,3 +285,11 @@ export function render(template: Template, lang: string, vars: Record<string, st
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] === undefined || vars[k] === null ? "" : String(vars[k])));
   return { subject: fill(t.subject), body: fill(t.body) };
 }
+
+/** Added under a room email when replies by email are on (src/server/inbound-email.ts). */
+export const REPLY_HINT: Record<string, string> = {
+  en: "\n\nYou can also answer by replying to this email: your reply goes into the room.",
+  it: "\n\nPotete anche rispondere a questa email: la risposta arriva nella stanza.",
+  de: "\n\nSie können auch auf diese E-Mail antworten: Ihre Antwort landet im Raum.",
+  fa: "\n\nمی‌توانید به همین ایمیل هم پاسخ دهید: پاسختان به اتاق می‌رسد.",
+};

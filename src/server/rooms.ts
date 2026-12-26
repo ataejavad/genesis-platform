@@ -105,18 +105,7 @@ export async function inviteSuppliers(db: Db, actor: Actor, missionId: string, p
     const [m] = await tx.select().from(missions).where(eq(missions.id, missionId)).for("update");
     if (!m) throw notFound("mission");
     if (["completed", "canceled"].includes(m.status)) throw new AppError(409, "mission_closed", "this mission is closed");
-    const [org] = await tx.select().from(organizations).where(eq(organizations.id, m.orgId));
-    let roomId = m.roomId;
-    if (!roomId) {
-      const [r] = await tx.insert(rooms).values({ kind: "request", orgId: m.orgId, missionId: m.id, title: m.title, customerCode: codeFor(org.id, org.industry, org.country) }).returning();
-      roomId = r.id;
-      await tx.insert(roomMembers).values([
-        { roomId, side: "customer", alias: r.customerCode },
-        { roomId, side: "us", alias: "Legend Partner" },
-      ]);
-      await systemLine(tx, roomId, { event: "mission_opened", need: m.need, maxPriceEur: m.maxPriceEur, byDate: m.byDate?.toISOString() ?? null });
-      await tx.update(missions).set({ roomId, status: "working", updatedAt: new Date() }).where(eq(missions.id, m.id));
-    }
+    const roomId = await ensureRequestRoom(tx, m);
     const have = await tx.select().from(roomMembers).where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.side, "partner")));
     const invited: string[] = [];
     for (const pid of partnerIds) {
@@ -132,6 +121,27 @@ export async function inviteSuppliers(db: Db, actor: Actor, missionId: string, p
     await audit(tx, actor, "mission.suppliers_invited", { type: "mission", id: m.id }, null, { partners: invited });
     return { roomId, invited: invited.length };
   });
+}
+
+/** The mission's request room, opened now when it has none yet (customer + us, the need as the opening line). */
+export async function ensureRequestRoom(tx: DbOrTx, m: typeof missions.$inferSelect) {
+  if (m.roomId) return m.roomId;
+  const [org] = await tx.select().from(organizations).where(eq(organizations.id, m.orgId));
+  const [r] = await tx.insert(rooms).values({ kind: "request", orgId: m.orgId, missionId: m.id, title: m.title, customerCode: codeFor(org.id, org.industry, org.country) }).returning();
+  await tx.insert(roomMembers).values([
+    { roomId: r.id, side: "customer", alias: r.customerCode },
+    { roomId: r.id, side: "us", alias: "Legend Partner" },
+  ]);
+  await systemLine(tx, r.id, { event: "mission_opened", need: m.need, maxPriceEur: m.maxPriceEur, byDate: m.byDate?.toISOString() ?? null });
+  await tx.update(missions).set({ roomId: r.id, status: "working", updatedAt: new Date() }).where(eq(missions.id, m.id));
+  m.roomId = r.id;
+  return r.id;
+}
+
+/** The next free supplier letter in a request room ("A" … "H"), or null when the room is full. */
+export async function nextLetter(tx: DbOrTx, roomId: string) {
+  const have = await tx.select({ id: roomMembers.id }).from(roomMembers).where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.side, "partner")));
+  return have.length < LETTERS.length ? LETTERS[have.length] : null;
 }
 
 export async function cancelMission(db: Db, actor: Actor, orgId: string, missionId: string) {

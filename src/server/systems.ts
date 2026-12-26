@@ -145,6 +145,11 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const k = await sharingKpi(db, now);
     return `${k.active} data accesses open (${k.companies} companies, ${k.total} given, ${k.opened} opened by the provider)`;
   },
+  guests: async ({ db, now }) => {
+    const { guestKpi } = await import("./guests");
+    const k = await guestKpi(db, now);
+    return `${k.invited} outside people invited in 30 days · ${k.joined} joined · ${k.declined} said no · ${k.accounts} made an account`;
+  },
   exchange: async ({ db, now }) => {
     const { exchangeKpi } = await import("./exchange");
     const k = await exchangeKpi(db, now);

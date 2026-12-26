@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "tenders";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "inbound_email" | "tenders";
 
 export type ProviderOption = {
   id: string;
@@ -251,6 +251,16 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "signed", label: "Signed sign-in token (HS256 JWT, 5 minutes) for white-label tools with single sign-on", keys: ["APP_SSO_SECRET"], state: "ready", note: "Free. Set the same secret in the white-label tool; each app picks link or signed in Cockpit › My apps." },
       { id: "link", label: "Plain link (the app has its own sign-in or is a shared dashboard)", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "inbound_email",
+    label: "Replies by email (rooms)",
+    why: "a guest, supplier or customer answers a room email from their mailbox and the answer lands in the room, through the same filter",
+    env: "INBOUND_EMAIL_PROVIDER",
+    options: [
+      { id: "brevo", label: "Brevo inbound parsing (MX of a reply subdomain → our webhook)", keys: ["INBOUND_EMAIL_DOMAIN", "INBOUND_EMAIL_SECRET"], state: "ready", note: "Free with the Brevo account. Needs two MX records on the reply subdomain and the webhook created once (guide business-plan/ops/reply-by-email-setup.md)." },
+      { id: "none", label: "No replies by email: room emails link to the room", keys: [], state: "ready", fallback: true },
     ],
   },
 ];

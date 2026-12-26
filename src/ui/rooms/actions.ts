@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { signNda } from "@/server/trust";
 import { getDb } from "@/db";
@@ -11,12 +12,20 @@ import type { Actor } from "@/server/actor";
 import { AppError } from "@/server/errors";
 import { draftReply } from "@/server/room-draft";
 import { decideLead, markContacted, sourceOutside } from "@/server/sourcing";
+import { currentGuest } from "@/lib/guest-session";
+import { type Guest, guestActor, guestViewer, inviteGuest, invitesFor } from "@/server/guests";
 import { cancelMission, chooseOffer, decideHeld, inviteSuppliers, markRead, placeOrder, postFile, postMessage, roomForReader, roomView, sendOffer, startMission, translateRoomFile, type Viewer } from "@/server/rooms";
 
-type Side = "customer" | "partner" | "us";
-type Who = { viewer: Viewer; actor: Actor; readOnly: boolean };
+type Side = "customer" | "partner" | "us" | "guest";
+type Who = { viewer: Viewer; actor: Actor; readOnly: boolean; guest?: Guest };
 
 async function who(side: Side): Promise<Who> {
+  if (side === "guest") {
+    // an outside person in the room without an account (guest entry): the browser's guest session
+    const g = await currentGuest();
+    if (!g) throw new AppError(401, "signed_out", "open the room from your email again");
+    return { viewer: guestViewer(g), actor: guestActor(g), readOnly: false, guest: g };
+  }
   if (side === "customer") {
     const { user, org, viewingAs } = await requireCustomer();
     return { viewer: { side: "customer", orgId: org.id, name: user.name }, actor: { type: "user", id: user.id }, readOnly: viewingAs };
@@ -50,9 +59,9 @@ export async function sendInRoom(side: Side, roomId: string, text: string, toMem
   }
 }
 
-export async function offerInRoom(roomId: string, input: { priceEur: number; basis: "firm" | "estimate"; days: number; scope: string }, lang: string) {
+export async function offerInRoom(roomId: string, input: { priceEur: number; basis: "firm" | "estimate"; days: number; scope: string }, lang: string, side: "partner" | "guest" = "partner") {
   try {
-    const w = await who("partner");
+    const w = await who(side);
     if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
     await sendOffer(getDb(), w.actor, roomId, w.viewer, input, "person", lang);
     return { view: await roomForReader(getDb(), roomId, w.viewer, lang) };
@@ -91,6 +100,7 @@ export async function translateFileIn(side: Side, roomId: string, messageId: str
 /** The Persona's draft for the composer: never sent by itself. */
 export async function draftInRoom(side: Side, roomId: string, lang: string) {
   try {
+    if (side === "guest") throw new AppError(403, "account_needed", "drafts come with an account");
     const w = await who(side);
     if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
     return await draftReply(getDb(), roomId, w.viewer, lang);
@@ -185,10 +195,12 @@ export async function searchOutside(form: FormData) {
 }
 
 /** Trust hub: one click signs the room NDA (the customer with every supplier here, a supplier with the company). */
-export async function ndaInRoom(side: "customer" | "partner", roomId: string, name: string, lang: string) {
+export async function ndaInRoom(side: "customer" | "partner" | "guest", roomId: string, name: string, lang: string) {
   try {
     const w = await who(side);
     if (w.readOnly) throw new AppError(403, "read_only", "admin view is read-only");
+    // a guest signs the room NDA once they made their account (the NDA binds a supplier we know)
+    if (w.guest && w.guest.partner.status === "guest") throw new AppError(403, "account_needed", "create your account first");
     const h = await headers();
     const v = w.viewer;
     const rv = v.side === "customer" ? { side: "customer" as const, orgId: v.orgId } : { side: "partner" as const, partnerId: (v as { partnerId: string }).partnerId };
@@ -197,4 +209,55 @@ export async function ndaInRoom(side: "customer" | "partner", roomId: string, na
   } catch (e) {
     return { error: code(e) };
   }
+}
+
+/* ───────────── Guest entry: the company invites a supplier it knows ───────────── */
+
+/** "Invite a supplier you know": a private link by email, the need without the company's name (src/server/guests.ts). */
+export async function inviteGuestInRoom(roomId: string, input: { email: string; name: string; company?: string; lang: string }) {
+  try {
+    const w = await who("customer");
+    if (w.readOnly || w.viewer.side !== "customer") throw new AppError(403, "read_only", "admin view is read-only");
+    const v = await roomView(getDb(), roomId, w.viewer);
+    if (!v.mission || v.room.kind !== "request") throw new AppError(409, "mission_closed", "this room takes no invitations");
+    await inviteGuest(getDb(), w.actor, v.mission.id, { email: input.email, name: input.name, company: input.company || null, lang: (["en", "it", "de", "fa"].includes(input.lang) ? input.lang : "en") as "en" }, { source: "company", orgId: w.viewer.orgId });
+    return { invites: await invitesFor(getDb(), roomId, "customer") };
+  } catch (e) {
+    return { error: code(e) };
+  }
+}
+
+export async function roomInvites(roomId: string) {
+  const w = await who("customer");
+  if (w.viewer.side !== "customer") return [];
+  await roomView(getDb(), roomId, w.viewer);
+  return invitesFor(getDb(), roomId, "customer");
+}
+
+/* ───────────── Guest entry: our team invites an outside supplier (cockpit) ───────────── */
+
+/**
+ * Our team invites someone outside by a private link: by email (we send it) or "copy link" (we paste it into
+ * LinkedIn, a phone message or a call; nothing is emailed). After a sourcing call the candidate is marked contacted.
+ */
+export async function inviteOutside(form: FormData) {
+  const w = await who("us");
+  const missionId = String(form.get("missionId") ?? "");
+  const leadId = String(form.get("leadId") ?? "") || null;
+  const send = form.get("send") === "link" ? "link" : "email";
+  const lang = String(form.get("lang") ?? "en");
+  const input = { email: String(form.get("email") ?? ""), name: String(form.get("name") ?? ""), company: String(form.get("company") ?? "") || null, lang: (["en", "it", "de", "fa"].includes(lang) ? lang : "en") as "en" };
+  const note = String(form.get("note") ?? "").trim();
+  let link = "";
+  let error = "";
+  try {
+    const r = await inviteGuest(getDb(), w.actor, missionId, input, leadId ? { source: "sourcing", sourcingLeadId: leadId, sourceNote: note || undefined, send } : { source: "team", sourceNote: note || "your company's public listing", send });
+    if (leadId) await markContacted(getDb(), w.actor, leadId).catch(() => null);
+    if (r.token && send === "link") link = r.token;
+  } catch (e) {
+    error = code(e);
+  }
+  revalidatePath("/cockpit/rooms");
+  const q = new URLSearchParams(link ? { guestLink: link } : error ? { guestError: error } : { guestSent: "1" });
+  redirect(`/cockpit/rooms?${q.toString()}`);
 }

@@ -701,7 +701,8 @@ export const partners = pgTable(
     apiKeyId: uuid("api_key_id").references(() => apiKeys.id),
     // person, company, agent
     kind: text("kind").notNull(),
-    // applied → active (or rejected); paused stops new offers
+    // applied → active (or rejected); paused stops new offers; guest = an outside person in a room without an
+    // account (src/server/guests.ts) → applied at "create my account"; removed = a guest whose personal data was wiped
     status: text("status").notNull().default("applied"),
     name: text("name").notNull(),
     email: text("email").notNull(),
@@ -1313,6 +1314,8 @@ export const notifications = pgTable(
     // transactional (always) or marketing (only with confirmed consent, with unsubscribe)
     kind: text("kind").notNull().default("transactional"),
     unsubscribeUrl: text("unsubscribe_url"),
+    // a room email: "reply to this email" lands in the room (src/server/inbound-email.ts)
+    replyTo: text("reply_to"),
     // the event that caused it: one message per event and template
     eventId: integer("event_id"),
     // queued → sent | failed
@@ -2374,6 +2377,74 @@ export const roomOffers = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("room_offers_room_idx").on(t.roomId, t.status)],
+);
+
+/* ───────────── Guest entry: outside people into a room by link, no account (Javad 2026-12-25) ───────────── */
+// An outside supplier invited into a customer's request room: by the customer (a supplier it knows), by our team, or
+// after our team's call to a business found outside (sourcing). The person opens a private link, sees the need without
+// the company's name, says "interested" or "not for me", confirms their email with a 6-digit code and is in the room as
+// "Supplier X" (a partners row with status guest, so the room, filter, offers and translation work unchanged). An
+// account is made only at the deal (status applied → our check → active, same partner, history kept).
+// org_id = the customer whose room it is (private table rule). Tokens and codes are stored as hashes only.
+export const guestInvites = pgTable(
+  "guest_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    missionId: uuid("mission_id").notNull().references(() => missions.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").references(() => partners.id, { onDelete: "set null" }),
+    // the room member once they joined
+    memberId: uuid("member_id").references(() => roomMembers.id, { onDelete: "set null" }),
+    // null once the invitation ended without joining (declined, expired): only the hash stays, so "not for me" is kept
+    email: text("email"),
+    emailHash: text("email_hash").notNull(),
+    name: text("name").notNull(),
+    company: text("company"),
+    lang: text("lang").notNull().default("en"),
+    // company (the customer invited a supplier it knows) | team (our team) | sourcing (after our call to a business found outside)
+    source: text("source").notNull(),
+    // where the contact came from, told to the person in the first message (GDPR art. 14)
+    sourceNote: text("source_note"),
+    sourcingLeadId: uuid("sourcing_lead_id").references(() => sourcingLeads.id, { onDelete: "set null" }),
+    invitedBy: text("invited_by").notNull(),
+    // email (we send the link) | link (our team copied it into LinkedIn, a phone message or a call: no email, no reminder)
+    channel: text("channel").notNull().default("email"),
+    tokenHash: text("token_hash").notNull().unique(),
+    // sent → opened → joined | declined | expired | revoked
+    status: text("status").notNull().default("sent"),
+    codeHash: text("code_hash"),
+    codeSentAt: timestamp("code_sent_at", { withTimezone: true }),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+    codeAttempts: integer("code_attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }),
+    // when the person ticked the terms and confirmed the code
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    // a quiet room: "still interested?" asked, then the guest leaves at 30 days
+    quietAskedAt: timestamp("quiet_asked_at", { withTimezone: true }),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("guest_invites_room_idx").on(t.roomId), index("guest_invites_email_idx").on(t.emailHash), index("guest_invites_status_idx").on(t.status, t.createdAt), index("guest_invites_partner_idx").on(t.partnerId)],
+);
+
+// A guest's signed-in browser (7 days on the same device; then a new email code). Cookie holds the token, we the hash.
+export const guestSessions = pgTable(
+  "guest_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    // the person's own name (the partner row may carry the company's)
+    name: text("name").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("guest_sessions_partner_idx").on(t.partnerId)],
 );
 
 /* ───────────── My apps: tools built or white-labelled for one company (Javad 2026-12-17) ───────────── */

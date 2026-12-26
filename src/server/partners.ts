@@ -53,14 +53,15 @@ export async function applyPartner(db: Db, input: z.input<typeof applyInput>) {
   const email = v.email.toLowerCase();
   return db.transaction(async (tx) => {
     const [existing] = await tx.select({ id: partners.id, status: partners.status }).from(partners).where(eq(partners.email, email));
-    if (existing && existing.status !== "rejected") return { id: existing.id, duplicate: true };
+    // a guest (an outside person who joined a room by link) applying on the site becomes an applicant with the same record
+    if (existing && existing.status !== "rejected" && existing.status !== "guest") return { id: existing.id, duplicate: true };
     const screening = screen({ skills: v.skills, links: v.links, languages: v.languages, pitch: v.pitch ?? null }, await openSkills(tx));
     if (existing) {
       // a rejected applicant applies again (often after a recruiting invite): the same record goes back to Javad
       await tx.update(partners).set({ status: "applied", kind: v.kind, name: v.name, country: v.country.toUpperCase(), languages: v.languages, skills: v.skills, links: v.links, pitch: v.pitch ?? null, screening, decidedAt: null, consentAt: new Date() }).where(eq(partners.id, existing.id));
       const actor: Actor = { type: "system", id: "partner-apply" };
       await emit(tx, actor, "partner.applied", { type: "partner", id: existing.id }, { name: v.name, kind: v.kind, country: v.country.toUpperCase(), skills: v.skills, score: screening.score, again: true });
-      await audit(tx, actor, "partner.applied", { type: "partner", id: existing.id }, { status: "rejected" }, { status: "applied", skills: v.skills });
+      await audit(tx, actor, "partner.applied", { type: "partner", id: existing.id }, { status: existing.status }, { status: "applied", skills: v.skills });
       return { id: existing.id, duplicate: false };
     }
     const [row] = await tx
