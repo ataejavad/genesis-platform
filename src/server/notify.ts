@@ -6,7 +6,7 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, EXPIRED_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEXT, REFUND_LINE, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
@@ -245,6 +245,47 @@ export async function notifyEvent(db: Db, e: Event) {
         if (!pid) continue;
         const r = await partnerPerson(db, pid);
         if (r) await queue(db, r, "updateAsked", { title: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${roomIds[i]}` }, e.id);
+      }
+      return;
+    }
+    // order loop B (2026-12-26): unsigned contract, orders that closed, cancellations and the answer to a cancel request
+    case "order.contract_reminded": {
+      if (!p.orgId) return;
+      const [c] = await db.select({ title: contracts.title }).from(contracts).where(eq(contracts.id, String(p.contractId)));
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "contractReminder", { title: c?.title ?? "", date: day(new Date(String(p.closesOn)), r.locale), link: `${appUrl()}/portal/contract/${p.contractId}` }, e.id);
+      return;
+    }
+    case "order.expired":
+    case "order.cancelled": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const l = r.locale.slice(0, 2);
+        if (e.type === "order.expired") await queue(db, r, "orderExpired", { title: String(p.title ?? ""), what: (EXPIRED_WHAT[l] ?? EXPIRED_WHAT.en)[p.why === "contract" ? "contract" : "payment"], link: `${appUrl()}/market` }, e.id);
+        else await queue(db, r, "orderCancelled", { title: String(p.title ?? ""), refund: "" }, e.id);
+      }
+      return;
+    }
+    case "project.cancelled": {
+      const refund = Number(p.refundEur ?? 0);
+      if (p.orgId) {
+        for (const r of await customerPeople(db, String(p.orgId))) {
+          const lines = REFUND_LINE[r.locale.slice(0, 2)] ?? REFUND_LINE.en;
+          const line = refund <= 0 ? lines.none : (Number(p.bankEur ?? 0) > 0 ? lines.bank : lines.online).replace("{amount}", money(refund, r.locale));
+          await queue(db, r, "orderCancelled", { title: String(p.title ?? ""), refund: line }, e.id);
+        }
+      }
+      for (const pid of (p.partners as string[] | undefined) ?? []) {
+        const r = await partnerPerson(db, pid);
+        if (r) await queue(db, r, "jobCancelled", { title: String(p.code ?? ""), link: `${appUrl()}/partner/work` }, e.id);
+      }
+      return;
+    }
+    case "order.cancel_requested":
+    case "order.cancel_declined": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        if (e.type === "order.cancel_requested") await queue(db, r, "cancelRequested", { title: String(p.title ?? ""), link: `${appUrl()}/portal/services` }, e.id);
+        else await queue(db, r, "cancelDeclined", { title: String(p.title ?? ""), note: p.note ? `\n\n${String(p.note)}` : "", link: `${appUrl()}/portal/services` }, e.id);
       }
       return;
     }

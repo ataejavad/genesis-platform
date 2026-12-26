@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
 import { AppError } from "@/server/errors";
 import { askForUpdate, extendReview, rateProject } from "@/server/order-loop";
+import { cancelOrder, cancelProject } from "@/server/order-cancel";
 
 /*
  * The order page buttons (order loop 2026-12-26). The team viewing a customer's portal ("view as") can look only.
@@ -37,5 +38,20 @@ export async function rate(projectId: string, stars: number, note: string, publi
   return run(async (orgId, actor) => {
     await rateProject(getDb(), actor, orgId, projectId, { stars, note, publicOk });
     return { ok: true };
+  });
+}
+
+// order loop B (2026-12-26): cancel an order that has not started, or a running one (refund in the window, else a request)
+export async function cancelPending(orderId: string, reason: string, note: string) {
+  return run(async (orgId, actor) => {
+    await cancelOrder(getDb(), actor, orgId, orderId, { reason, note });
+    return { ok: true };
+  });
+}
+
+export async function cancelRunning(projectId: string, reason: string, note: string) {
+  return run(async (orgId, actor) => {
+    const r = await cancelProject(getDb(), actor, orgId, projectId, { reason, note });
+    return { ok: true, asked: r.done === "requested" };
   });
 }

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { LOSS_REASONS } from "@/config/loss-reasons";
-import { addMaterial, approveProtocol, convert, draftProtocol, noContract, newProject, qaBy, qaDecide, quote, reject, shareMaterial, type Result } from "./actions";
+import { addMaterial, approveProtocol, cancelDecide, convert, draftProtocol, noContract, newProject, qaBy, qaDecide, quote, reject, shareMaterial, type Result } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -142,6 +142,25 @@ export function QaByForm({ project, value }: { project: string; value: string })
         <option value="us">Always a person (Javad)</option>
       </select>
       <button className="btn sm" disabled={pending}>Save</button><Status state={state} />
+    </form>
+  );
+}
+
+/** A cancel request from the customer (answer within a working day), or stopping a running project ourselves. */
+export function CancelDecision({ id, requested, paidEur, reason, late }: { id: string; requested: boolean; paidEur: number; reason: string | null; late: boolean }) {
+  const [s, a, p] = useActionState<Result, FormData>(cancelDecide, null);
+  if (s?.ok) return <Status state={s} />;
+  return (
+    <form action={a} className="stack small">
+      <input type="hidden" name="project" value={id} />
+      <p style={{ margin: 0 }}>{requested ? `The customer asked to cancel${reason ? ` (${reason})` : ""}${late ? ", and we are late" : ""}. Paid so far: €${paidEur}.` : `Stop this project for the customer. Paid so far: €${paidEur}.`}</p>
+      <label className="field">Refund (€, 0 to ${paidEur})<input name="refund" type="number" min={0} max={paidEur} step="0.01" defaultValue={late ? paidEur : 0} /></label>
+      <label className="field">Note to the customer (optional)<textarea name="note" rows={2} maxLength={1000} /></label>
+      <div className="row" style={{ gap: 6 }}>
+        <button className="btn sm danger" name="decision" value="stop" disabled={p}>Stop and refund</button>
+        {requested && <button className="btn sm" name="decision" value="keep" disabled={p}>Keep going (send the note)</button>}
+      </div>
+      <Status state={s} />
     </form>
   );
 }
