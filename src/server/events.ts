@@ -60,6 +60,8 @@ export type EventType =
   | "delivery.reviewed"
   | "payout.paid"
   | "order.created"
+  | "order.direct_started"
+  | "package.contract_mode"
   | "project.created"
   | "project.closed"
   | "job.opened"

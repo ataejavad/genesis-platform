@@ -611,7 +611,7 @@ export function packageCard(it: Item, base: string, provider: string) {
     areaServed: { industries: it.industries.length ? it.industries : "all live industries", countries: it.countries.length ? it.countries : "all" },
     provider: { name: provider, accountable: true },
     url: `${base}/en-gb/market/${it.slug}`,
-    order: { method: "POST", url: `${base}/api/v1/orders`, body: { packageSlug: it.slug, company: "…", email: "…", country: "IT" }, note: "a person confirms every order; contract and first payment before work starts" },
+    order: { method: "POST", url: `${base}/api/v1/orders`, body: { packageSlug: it.slug, company: "…", email: "…", country: "IT", termsAccepted: true }, note: "a person confirms every order; contract and first payment before work starts" },
   };
 }
 

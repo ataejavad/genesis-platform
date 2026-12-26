@@ -6,6 +6,8 @@ import { listOrders, listPackages, listProjects } from "@/server/projects";
 import { Progress } from "@/ui/bits";
 import { PageHead } from "@/ui/Shell";
 import { NewProjectForm, OrderActions } from "./Forms";
+import { autoContractSwitch, contractModeSwitch } from "./actions";
+import { autoContractOn } from "@/server/contracts";
 
 const eur = (n: number) => `€${n.toLocaleString("en-GB")}`;
 const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
@@ -13,9 +15,10 @@ const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%
 // Step 7: every order becomes a project from a catalogue package; tasks go to partners; milestones to the customer.
 export default async function Projects() {
   const db = getDb();
-  const [orders, { rows, kpi }, packages, customers] = await Promise.all([
+  const [orders, { rows, kpi }, packages, customers, autoOn] = await Promise.all([
     listOrders(db), listProjects(db), listPackages(db),
     db.select({ id: organizations.id, name: organizations.name }).from(organizations).where(eq(organizations.kind, "customer")),
+    autoContractOn(db),
   ]);
   const pkgTitle = (slug: string) => packages.find((p) => p.slug === slug)?.title ?? slug;
   return (
@@ -31,6 +34,23 @@ export default async function Projects() {
       <div className="card">
         <h3>Orders before start ({orders.length})</h3>
         <p className="muted small">Send contract → customer signs with a code → deposit request → paid in Finance → the project starts by itself.</p>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+          <b>Contract by itself for standard packages</b>
+          <span className={`badge ${autoOn ? "ok" : "gray"}`}>{autoOn ? "ON" : "OFF"}</span>
+          <span className="muted small grow">When ON, a catalogue package order with contract gets it at once (no Send contract click). Agreed room prices and supplier packages still wait for you. Switch on only after the contract text and prices are confirmed.</span>
+          <form action={autoContractSwitch}><input type="hidden" name="on" value={autoOn ? "0" : "1"} /><button className={`btn sm ${autoOn ? "" : "primary"}`}>{autoOn ? "Switch off" : "Switch on"}</button></form>
+        </div>
+        <details style={{ marginBottom: 8 }}>
+          <summary className="small"><b>Contract or direct purchase, per package</b> <span className="muted">({packages.filter((p) => p.contractMode === "direct").length} direct)</span></summary>
+          <p className="muted small">Direct = bought like an ordinary service: no contract; the terms and DPA the buyer accepts at checkout (version, time, IP kept on the order) are the agreement, and the payment request goes out at once. With contract = contract to sign first. Agreed room work always has a contract.</p>
+          <div className="list">{packages.filter((p) => p.slug !== "room-work").map((p) => (
+            <div key={p.slug} className="item">
+              <span className="grow">{p.title} <span className="muted small">· €{p.setupEur} + €{p.monthlyEur}/mo</span></span>
+              <span className={`badge ${p.contractMode === "direct" ? "ok" : "gray"}`}>{p.contractMode === "direct" ? "direct purchase" : "with contract"}</span>
+              <form action={contractModeSwitch}><input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="mode" value={p.contractMode === "direct" ? "contract" : "direct"} /><button className="btn sm">{p.contractMode === "direct" ? "Ask for a contract" : "Make direct"}</button></form>
+            </div>
+          ))}</div>
+        </details>
         {orders.length === 0 && <p className="muted">None waiting. Orders arrive from the marketplace, the customer dashboard and the CRM.</p>}
         <div className="list">{orders.map(({ order: o, company }) => (
           <div key={o.id} className="item" style={{ flexWrap: "wrap", alignItems: "start" }}>
