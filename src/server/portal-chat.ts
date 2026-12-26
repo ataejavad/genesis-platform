@@ -17,6 +17,7 @@ import { companyFile } from "./persona";
 import { contractsFor } from "./contracts";
 import { getCompany, invoicesFor, qrSvg } from "./finance";
 import { paymentsFromEnv } from "@/providers/payments";
+import { offerFor, onlineState } from "./payments";
 import { workspaceCopy } from "@/config/workspace-copy";
 import { BRAND } from "@/mock/data";
 import { filesFor, type WorkspaceFile } from "./workspace";
@@ -64,7 +65,7 @@ export type Card =
 
 export type Reply = { text: string; cards: Card[] };
 export type ContractCardData = { id: string; title: string; status: string; signedAt: string | null; href: string };
-export type InvoiceCardData = { id: string; kind: string; title: string; totalEur: number; status: string; dueAt: string; paidAt: string | null; number: string | null; reference: string; holder: string | null; iban: string | null; bic: string | null; qr: string | null };
+export type InvoiceCardData = { id: string; kind: string; title: string; totalEur: number; status: string; dueAt: string; paidAt: string | null; number: string | null; reference: string; holder: string | null; iban: string | null; bic: string | null; qr: string | null; payUrl: string | null };
 
 // Order matters: the first rule that matches wins.
 const RULES: [Intent, RegExp][] = [
@@ -134,10 +135,11 @@ export async function invoiceCards(db: Db, orgId: string, lang = "en"): Promise<
   const open = all.filter((i) => i.status === "requested");
   const done = all.filter((i) => i.status === "paid" || i.status === "issued").slice(0, 3);
   const pay = paymentsFromEnv();
+  const online = await onlineState(db, pay);
   return Promise.all(
     [...open, ...done].map(async (i) => {
       const payload = i.status === "requested" && co ? (await pay.howToPay(co, i)).qrPayload : null;
-      return { id: i.id, kind: i.kind, title: invoiceLabel(i, services), totalEur: i.totalEur, status: i.status, dueAt: i.dueAt.toISOString(), paidAt: i.paidAt?.toISOString() ?? null, number: i.number, reference: i.reference, holder: co?.legalName ?? null, iban: co?.iban ?? null, bic: co?.bic ?? null, qr: payload ? await qrSvg(payload) : null };
+      return { id: i.id, kind: i.kind, title: invoiceLabel(i, services), totalEur: i.totalEur, status: i.status, dueAt: i.dueAt.toISOString(), paidAt: i.paidAt?.toISOString() ?? null, number: i.number, reference: i.reference, holder: co?.legalName ?? null, iban: co?.iban ?? null, bic: co?.bic ?? null, qr: payload ? await qrSvg(payload) : null, payUrl: offerFor(online, i).link };
     }),
   );
 }

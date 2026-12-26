@@ -9,9 +9,15 @@ export type Template =
   | "invite"
   | "contract"
   | "orderReceived"
+  | "projectStarted"
+  | "inputsReminder"
+  | "satisfaction"
   | "orderReceivedNew"
   | "code"
   | "invoice"
+  | "invoiceOnline"
+  | "chargeFailed"
+  | "paymentReceived"
   | "reminder1"
   | "reminder2"
   | "reminder3"
@@ -69,6 +75,9 @@ type T = Record<Template, { subject: string; body: string }>;
 const sign = "\n\n— {company}\n{slogan}";
 
 const it: T = {
+  invoiceOnline: { subject: "Richiesta di pagamento {amount} – {title}", body: "Buongiorno {name},\n\n{title}: {amount} entro il {due}.\n\nPagate online in un minuto (carta, Apple Pay, Google Pay):\n{pay}\n\nOppure con bonifico a {holder}, IBAN {iban}, causale {reference}." + sign },
+  chargeFailed: { subject: "Pagamento non riuscito: {amount}", body: "Buongiorno {name},\n\nnon siamo riusciti ad addebitare {amount} ({title}) sulla carta salvata. Pagate online qui:\n{pay}\n\nOppure con bonifico a {holder}, IBAN {iban}, causale {reference}." + sign },
+  paymentReceived: { subject: "Pagamento ricevuto: {amount}", body: "Buongiorno {name},\n\ngrazie: abbiamo ricevuto {amount} per «{title}» (riferimento {reference}). La fattura segue nella vostra area.\n{link}" + sign },
   marketAgentFound: { subject: "Il vostro agente ha trovato {n} risultati: {agent}", body: "Ciao {name},\n\nil vostro agente nel marketplace («{agent}») ha trovato {n} annunci o gare che corrispondono, con le ragioni. Guardateli e dite \"interessati\" o \"non fa per noi\". Prezzi e impegni aspettano sempre voi.\n{link}" + sign },
   exchangeMatch: { subject: "Un'azienda fa al caso vostro: {title}", body: "Ciao {name},\n\nabbiamo trovato un'azienda che corrisponde a «{title}». Guardate cosa offre o cerca (il nome resta riservato) e rispondete sì o no. Solo se entrambe le parti dicono sì vi mettiamo in contatto.\n{link}" + sign },
   exchangeConnected: { subject: "Siete in contatto: {title}", body: "Ciao {name},\n\nentrambe le parti hanno detto sì per «{title}». Parlate nella stanza privata: traduzione automatica, contatti protetti, nessun impegno senza il vostro clic.\n{link}" + sign },
@@ -96,6 +105,9 @@ const it: T = {
   ratingReminder: { subject: "Com'è andata con {title}?", body: "Buongiorno {name},\n\nbasta un clic: un voto da 1 a 5 per {title} ci dice cosa migliorare.\n{link}" + sign },
   reviewExtended: { subject: "Più tempo per la verifica: {title}", body: "Buongiorno {name},\n\navete 7 giorni in più per verificare {title}: ora fino al {auto}.\n{link}" + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
+  projectStarted: { subject: "Pagamento ricevuto: il progetto «{title}» è partito", body: "Buongiorno {name},\n\ngrazie, abbiamo ricevuto il pagamento. Il progetto «{title}» ({code}) è partito; pronto previsto entro il {due}.\n\n{needs}\n\nLo seguite e ci scrivete qui:\n{link}" + sign },
+  inputsReminder: { subject: "Ci serve ancora qualcosa per «{title}»", body: "Buongiorno {name},\n\nper andare avanti con «{title}» ci manca ancora:\n{needs}\n\nFinché non arriva, il lavoro resta fermo. Basta scriverlo o caricarlo nella chat della vostra area:\n{link}" + sign },
+  satisfaction: { subject: "Un mese con «{product}»: siete soddisfatti?", body: "Buongiorno {name},\n\n«{product}» lavora per voi da un mese. Basta un clic:\n\n👍 Sì, va bene: {good}\n😐 Così così: {ok}\n👎 No: {bad}\n\nSe qualcosa non va, lo sistemiamo." + sign },
   orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
   orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
@@ -128,6 +140,9 @@ const it: T = {
 };
 
 const en: T = {
+  invoiceOnline: { subject: "Payment request {amount} – {title}", body: "Hello {name},\n\n{title}: {amount} by {due}.\n\nPay online in a minute (card, Apple Pay, Google Pay):\n{pay}\n\nOr by bank transfer to {holder}, IBAN {iban}, reference {reference}." + sign },
+  chargeFailed: { subject: "Payment did not go through: {amount}", body: "Hello {name},\n\nwe could not charge {amount} ({title}) to your saved card. Please pay online here:\n{pay}\n\nOr by bank transfer to {holder}, IBAN {iban}, reference {reference}." + sign },
+  paymentReceived: { subject: "Payment received: {amount}", body: "Hello {name},\n\nthank you: we received {amount} for \"{title}\" (reference {reference}). The invoice follows in your area.\n{link}" + sign },
   marketAgentFound: { subject: "Your agent found {n} results: {agent}", body: "Hi {name},\n\nyour marketplace agent (\"{agent}\") found {n} listings or tenders that fit, with its reasons. Have a look and say \"interested\" or \"not for us\". Prices and commitments always wait for you.\n{link}" + sign },
   exchangeMatch: { subject: "A company fits: {title}", body: "Hi {name},\n\nwe found a company that fits \"{title}\". See what it offers or needs (its name stays private) and say yes or no. Only when both sides say yes do we connect you.\n{link}" + sign },
   exchangeConnected: { subject: "You are connected: {title}", body: "Hi {name},\n\nboth sides said yes to \"{title}\". Talk in the private room: automatic translation, contacts protected, nothing binding without your own click.\n{link}" + sign },
@@ -155,6 +170,9 @@ const en: T = {
   ratingReminder: { subject: "How did {title} go?", body: "Hello {name},\n\none click is enough: a rating from 1 to 5 for {title} tells us what to improve.\n{link}" + sign },
   reviewExtended: { subject: "More time to check: {title}", body: "Hello {name},\n\nyou have 7 more days to check {title}: now until {auto}.\n{link}" + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
+  projectStarted: { subject: "Payment received: your project \"{title}\" has started", body: "Hello {name},\n\nthank you, we have received your payment. Your project \"{title}\" ({code}) has started; planned ready by {due}.\n\n{needs}\n\nFollow it and write to us here:\n{link}" + sign },
+  inputsReminder: { subject: "We still need something for \"{title}\"", body: "Hello {name},\n\nto move on with \"{title}\" we still need:\n{needs}\n\nUntil it arrives the work stays on hold. Just write it or upload it in the chat of your area:\n{link}" + sign },
+  satisfaction: { subject: "One month of \"{product}\": are you happy with it?", body: "Hello {name},\n\n\"{product}\" has been working for you for a month. One click is enough:\n\n👍 Yes, it works well: {good}\n😐 So-so: {ok}\n👎 No: {bad}\n\nIf something is wrong, we fix it." + sign },
   orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
   orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
@@ -187,6 +205,9 @@ const en: T = {
 };
 
 const de: T = {
+  invoiceOnline: { subject: "Zahlungsaufforderung {amount} – {title}", body: "Guten Tag {name},\n\n{title}: {amount} bis {due}.\n\nIn einer Minute online bezahlen (Karte, Apple Pay, Google Pay):\n{pay}\n\nOder per Überweisung an {holder}, IBAN {iban}, Verwendungszweck {reference}." + sign },
+  chargeFailed: { subject: "Zahlung fehlgeschlagen: {amount}", body: "Guten Tag {name},\n\nwir konnten {amount} ({title}) nicht von Ihrer gespeicherten Karte abbuchen. Bitte hier online bezahlen:\n{pay}\n\nOder per Überweisung an {holder}, IBAN {iban}, Verwendungszweck {reference}." + sign },
+  paymentReceived: { subject: "Zahlung erhalten: {amount}", body: "Guten Tag {name},\n\ndanke: Wir haben {amount} für „{title}“ erhalten (Referenz {reference}). Die Rechnung folgt in Ihrem Bereich.\n{link}" + sign },
   marketAgentFound: { subject: "Ihr Agent hat {n} Treffer: {agent}", body: "Hallo {name},\n\nIhr Agent im Marktplatz („{agent}“) hat {n} passende Einträge oder Ausschreibungen gefunden, mit Begründung. Sehen Sie sie sich an und sagen Sie \"Interesse\" oder \"nichts für uns\". Preise und Zusagen warten immer auf Sie.\n{link}" + sign },
   exchangeMatch: { subject: "Ein Unternehmen passt: {title}", body: "Hallo {name},\n\nwir haben ein Unternehmen gefunden, das zu „{title}“ passt. Sehen Sie, was es anbietet oder sucht (der Name bleibt vertraulich), und sagen Sie Ja oder Nein. Erst wenn beide Seiten Ja sagen, verbinden wir Sie.\n{link}" + sign },
   exchangeConnected: { subject: "Sie sind verbunden: {title}", body: "Hallo {name},\n\nbeide Seiten haben bei „{title}“ Ja gesagt. Sprechen Sie im privaten Raum: automatische Übersetzung, geschützte Kontakte, nichts Verbindliches ohne Ihren eigenen Klick.\n{link}" + sign },
@@ -214,6 +235,9 @@ const de: T = {
   ratingReminder: { subject: "Wie lief {title}?", body: "Guten Tag {name},\n\nein Klick genügt: eine Bewertung von 1 bis 5 für {title} zeigt uns, was wir verbessern sollen.\n{link}" + sign },
   reviewExtended: { subject: "Mehr Zeit zur Prüfung: {title}", body: "Guten Tag {name},\n\nSie haben 7 Tage mehr, um {title} zu prüfen: jetzt bis zum {auto}.\n{link}" + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
+  projectStarted: { subject: "Zahlung erhalten: Ihr Projekt „{title}“ hat begonnen", body: "Guten Tag {name},\n\nvielen Dank, wir haben Ihre Zahlung erhalten. Ihr Projekt „{title}“ ({code}) hat begonnen; geplant fertig bis {due}.\n\n{needs}\n\nHier verfolgen Sie es und schreiben uns:\n{link}" + sign },
+  inputsReminder: { subject: "Für „{title}“ fehlt noch etwas", body: "Guten Tag {name},\n\ndamit es mit „{title}“ weitergeht, fehlt uns noch:\n{needs}\n\nBis es da ist, ruht die Arbeit. Schreiben oder laden Sie es einfach im Chat Ihres Bereichs hoch:\n{link}" + sign },
+  satisfaction: { subject: "Ein Monat „{product}“: sind Sie zufrieden?", body: "Guten Tag {name},\n\n„{product}“ arbeitet seit einem Monat für Sie. Ein Klick genügt:\n\n👍 Ja, läuft gut: {good}\n😐 Geht so: {ok}\n👎 Nein: {bad}\n\nWenn etwas nicht passt, bringen wir es in Ordnung." + sign },
   orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
   orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
@@ -246,6 +270,9 @@ const de: T = {
 };
 
 const fa: T = {
+  invoiceOnline: { subject: "درخواست پرداخت {amount} – {title}", body: "سلام {name}،\n\n{title}: {amount} تا {due}.\n\nدر یک دقیقه آنلاین پرداخت کنید (کارت، Apple Pay، Google Pay):\n{pay}\n\nیا با انتقال بانکی به {holder}، IBAN {iban}، کد پیگیری {reference}." + sign },
+  chargeFailed: { subject: "پرداخت انجام نشد: {amount}", body: "سلام {name}،\n\nبرداشت {amount} ({title}) از کارت ذخیره‌شده شما انجام نشد. لطفاً از اینجا آنلاین پرداخت کنید:\n{pay}\n\nیا با انتقال بانکی به {holder}، IBAN {iban}، کد پیگیری {reference}." + sign },
+  paymentReceived: { subject: "پرداخت رسید: {amount}", body: "سلام {name}،\n\nممنون: {amount} بابت «{title}» رسید (کد پیگیری {reference}). فاکتور در فضای شما قرار می‌گیرد.\n{link}" + sign },
   marketAgentFound: { subject: "ایجنت شما {n} مورد پیدا کرد: {agent}", body: "سلام {name}،\n\nایجنت شما در مارکت‌پلیس («{agent}») {n} آگهی یا مناقصه‌ی جور پیدا کرده، همراه با دلیل. نگاهشان کنید و «علاقه دارم» یا «به کار ما نمی‌آید» را بزنید. قیمت و تعهد همیشه منتظر شماست.\n{link}" + sign },
   exchangeMatch: { subject: "یک شرکت با شما جور است: {title}", body: "سلام {name}،\n\nشرکتی پیدا کردیم که با «{title}» جور است. ببینید چه عرضه می‌کند یا چه لازم دارد (نامش محرمانه می‌ماند) و «بله» یا «نه» بگویید. فقط وقتی هر دو طرف «بله» بگویند شما را به هم وصل می‌کنیم.\n{link}" + sign },
   exchangeConnected: { subject: "وصل شدید: {title}", body: "سلام {name}،\n\nهر دو طرف برای «{title}» «بله» گفتند. در اتاق خصوصی گفت‌وگو کنید: ترجمه‌ی خودکار، راه تماس محفوظ، و هیچ تعهدی بدون کلیک خود شما.\n{link}" + sign },
@@ -273,6 +300,9 @@ const fa: T = {
   ratingReminder: { subject: "{title} چطور بود؟", body: "سلام {name}،\n\nیک کلیک کافی است: امتیاز ۱ تا ۵ برای {title} به ما می‌گوید چه چیزی را بهتر کنیم.\n{link}" + sign },
   reviewExtended: { subject: "زمان بیشتر برای بررسی: {title}", body: "سلام {name}،\n\n۷ روز بیشتر برای بررسی {title} دارید: حالا تا {auto}.\n{link}" + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
+  projectStarted: { subject: "پرداخت رسید: پروژه «{title}» شروع شد", body: "سلام {name}،\n\nممنون، پرداخت شما رسید. پروژه «{title}» ({code}) شروع شد؛ تاریخ آماده شدن: {due}.\n\n{needs}\n\nپیگیری و پیام به ما از اینجا:\n{link}" + sign },
+  inputsReminder: { subject: "برای «{title}» هنوز چیزی لازم داریم", body: "سلام {name}،\n\nبرای ادامه «{title}» هنوز این‌ها را لازم داریم:\n{needs}\n\nتا نرسد، کار متوقف می‌ماند. کافی است در چت فضای خودتان بنویسید یا بارگذاری کنید:\n{link}" + sign },
+  satisfaction: { subject: "یک ماه با «{product}»: راضی هستید؟", body: "سلام {name}،\n\n«{product}» یک ماه است برای شما کار می‌کند. یک کلیک کافی است:\n\n👍 بله، خوب است: {good}\n😐 متوسط: {ok}\n👎 نه: {bad}\n\nاگر چیزی درست نیست، درستش می‌کنیم." + sign },
   orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
   orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },
@@ -309,7 +339,7 @@ const ALL: Record<string, T> = { it, en, de, fa };
 export const CODE_WHAT: Record<string, { sign: string; clauses: string }> = {
   it: { sign: "firmare il contratto", clauses: "approvare le clausole specifiche" },
   en: { sign: "sign the contract", clauses: "approve the specific clauses" },
-  de: { sign: "den Vertrag zu unterschreiben", clauses: "die besonderen Klauseln zu bestätigen" },
+  de: { sign: "die Unterschrift des Vertrags", clauses: "die Bestätigung der besonderen Klauseln" },
   fa: { sign: "امضای قرارداد", clauses: "تأیید بندهای ویژه" },
 };
 
@@ -337,6 +367,13 @@ export const ORDER_NEXT: Record<string, { contract: string; direct: string }> = 
   fa: { contract: "تا یک روز کاری قرارداد را برای امضا در فضای خودتان می‌بینید؛ کار بعد از امضا و اولین پرداخت شروع می‌شود.", direct: "شرایطی که هنگام سفارش پذیرفتید توافق ما است و قرارداد جداگانه‌ای در کار نیست. درخواست پرداخت (انتقال SEPA) در ایمیل جداگانه می‌آید؛ کار بعد از پرداخت شروع می‌شود." },
 };
 
+/** The list of material a project waits for, in the project start email and the reminders. */
+export const NEEDS_COPY: Record<string, { head: string; none: string }> = {
+  it: { head: "Per partire ci serve da voi:", none: "Per ora non ci serve altro da voi." },
+  en: { head: "To start, we need from you:", none: "We need nothing else from you for now." },
+  de: { head: "Für den Start brauchen wir von Ihnen:", none: "Im Moment brauchen wir nichts weiter von Ihnen." },
+  fa: { head: "برای شروع این‌ها را از شما لازم داریم:", none: "فعلاً چیز دیگری از شما لازم نداریم." },
+};
 // order loop (2026-12-26): line under "project complete" when a monthly service follows, and "next step" when none is left
 export const MONTHLY_NEXT: Record<string, string> = {
   en: "\n\nYour monthly service starts now; the first results report arrives at the start of next month.",

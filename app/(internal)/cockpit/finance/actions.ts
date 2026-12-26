@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { cancelInvoice, issuePaid, markBatchPaid, markInvoicePaid, saveCompany } from "@/server/finance";
+import { setLivePayments, setOnlineLimit } from "@/server/payments";
 
 // Cockpit finance actions (step 8). Money arrives in the bank; Javad marks it here (bank import later).
 export type Result = { ok: boolean; message: string } | null;
@@ -45,4 +46,14 @@ export async function company(_: Result, f: FormData): Promise<Result> {
 
 export async function batchPaid(_: Result, f: FormData): Promise<Result> {
   return act(async (a) => `${await markBatchPaid(getDb(), a, str(f, "ids").split(",").filter(Boolean))} payout(s) marked paid; partners are told.`);
+}
+
+/** Online payment: the most a customer can pay by card per request, and the live-money switch (Javad's go-live). */
+export async function onlinePay(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => {
+    await setOnlineLimit(getDb(), a, Number(str(f, "maxEur")));
+    const live = f.get("live") === "on";
+    await setLivePayments(getDb(), a, live);
+    return `Saved: online up to €${Number(str(f, "maxEur"))}, ${live ? "live keys allowed (real money)" : "test keys only"}.`;
+  });
 }
