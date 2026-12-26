@@ -33,6 +33,7 @@ export type Template =
   | "ratingReminder"
   | "reviewExtended"
   | "contractReminder"
+  | "agentOrderConfirm"
   | "orderExpired"
   | "orderCancelled"
   | "cancelRequested"
@@ -111,6 +112,7 @@ const it: T = {
   updateAsked: { subject: "Il cliente chiede un aggiornamento: {title}", body: "Ciao {name},\n\nil cliente di «{title}» chiede a che punto siete. Scrivete due righe nella stanza del progetto entro un giorno lavorativo (cosa è fatto, cosa manca, la data):\n{link}" + sign },
   projectDone: { subject: "Progetto completato: {title}", body: "Buongiorno {name},\n\n{title} è completato. Il riepilogo (cosa abbiamo consegnato, i file, le date) è nella vostra area.\n\nCom'è andata? Un voto da 1 a 5 ci aiuta a migliorare:\n{link}{next}" + sign },
   ratingReminder: { subject: "Com'è andata con {title}?", body: "Buongiorno {name},\n\nbasta un clic: un voto da 1 a 5 per {title} ci dice cosa migliorare.\n{link}" + sign },
+  agentOrderConfirm: { subject: "Il vostro agente vuole ordinare: {title}", body: "Buongiorno {name},\n\nl'agente collegato con la chiave «{key}» vuole ordinare {title} per {setup}{monthly}.{note}\n\nNon parte nulla finché una persona della vostra azienda non conferma. Confermate o rifiutate qui (entro 7 giorni):\n{link}" + sign },
   contractReminder: { subject: "Promemoria: il contratto per {title} aspetta la vostra firma", body: "Buongiorno {name},\n\nil contratto per {title} non è ancora firmato. Bastano due minuti con un codice via email:\n{link}\n\nSenza firma chiudiamo l'ordine il {date}, senza alcun costo." + sign },
   orderExpired: { subject: "Abbiamo chiuso l'ordine {title}", body: "Buongiorno {name},\n\nl'ordine {title} è rimasto senza {what} per 14 giorni, quindi l'abbiamo chiuso. Non vi è stato addebitato nulla.\nPotete riordinare quando volete: {link}" + sign },
   orderCancelled: { subject: "Ordine annullato: {title}", body: "Buongiorno {name},\n\nabbiamo annullato {title} come richiesto.{refund}\n\nSe è stato un errore, rispondete a questa email." + sign },
@@ -184,6 +186,7 @@ const en: T = {
   updateAsked: { subject: "The customer asks for an update: {title}", body: "Hi {name},\n\nthe customer of \"{title}\" asks where things stand. Write two lines in the project room within one working day (what is done, what is left, the date):\n{link}" + sign },
   projectDone: { subject: "Project complete: {title}", body: "Hello {name},\n\n{title} is complete. The summary (what we delivered, the files, the dates) is in your area.\n\nHow did it go? A rating from 1 to 5 helps us improve:\n{link}{next}" + sign },
   ratingReminder: { subject: "How did {title} go?", body: "Hello {name},\n\none click is enough: a rating from 1 to 5 for {title} tells us what to improve.\n{link}" + sign },
+  agentOrderConfirm: { subject: "Your agent wants to order: {title}", body: "Hello {name},\n\nthe agent connected with the key “{key}” wants to order {title} for {setup}{monthly}.{note}\n\nNothing starts until a person at your company confirms. Confirm or decline here (within 7 days):\n{link}" + sign },
   contractReminder: { subject: "Reminder: the contract for {title} is waiting for your signature", body: "Hello {name},\n\nthe contract for {title} is not signed yet. It takes two minutes with a code by email:\n{link}\n\nWithout a signature we close the order on {date}, at no cost." + sign },
   orderExpired: { subject: "We closed your order {title}", body: "Hello {name},\n\nyour order {title} has waited 14 days without {what}, so we closed it. Nothing was charged.\nYou can order again any time: {link}" + sign },
   orderCancelled: { subject: "Order cancelled: {title}", body: "Hello {name},\n\nwe cancelled {title} as you asked.{refund}\n\nIf this was a mistake, just reply to this email." + sign },
@@ -257,6 +260,7 @@ const de: T = {
   updateAsked: { subject: "Der Kunde bittet um einen Zwischenstand: {title}", body: "Hallo {name},\n\nder Kunde von „{title}“ fragt nach dem Stand. Schreiben Sie innerhalb eines Werktags zwei Zeilen in den Projektraum (was erledigt ist, was fehlt, der Termin):\n{link}" + sign },
   projectDone: { subject: "Projekt abgeschlossen: {title}", body: "Guten Tag {name},\n\n{title} ist abgeschlossen. Die Zusammenfassung (was wir geliefert haben, die Dateien, die Termine) finden Sie in Ihrem Bereich.\n\nWie lief es? Eine Bewertung von 1 bis 5 hilft uns, besser zu werden:\n{link}{next}" + sign },
   ratingReminder: { subject: "Wie lief {title}?", body: "Guten Tag {name},\n\nein Klick genügt: eine Bewertung von 1 bis 5 für {title} zeigt uns, was wir verbessern sollen.\n{link}" + sign },
+  agentOrderConfirm: { subject: "Ihr Agent möchte bestellen: {title}", body: "Guten Tag {name},\n\nder mit dem Schlüssel „{key}“ verbundene Agent möchte {title} für {setup}{monthly} bestellen.{note}\n\nNichts startet, bevor eine Person Ihres Unternehmens bestätigt. Bestätigen oder ablehnen Sie hier (innerhalb von 7 Tagen):\n{link}" + sign },
   contractReminder: { subject: "Erinnerung: Der Vertrag für {title} wartet auf Ihre Unterschrift", body: "Guten Tag {name},\n\nder Vertrag für {title} ist noch nicht unterschrieben. Das dauert zwei Minuten mit einem Code per E-Mail:\n{link}\n\nOhne Unterschrift schließen wir den Auftrag am {date}, ohne Kosten." + sign },
   orderExpired: { subject: "Wir haben Ihren Auftrag {title} geschlossen", body: "Guten Tag {name},\n\nIhr Auftrag {title} hat 14 Tage ohne {what} gewartet, daher haben wir ihn geschlossen. Es wurde nichts berechnet.\nSie können jederzeit neu bestellen: {link}" + sign },
   orderCancelled: { subject: "Auftrag storniert: {title}", body: "Guten Tag {name},\n\nwir haben {title} wie gewünscht storniert.{refund}\n\nFalls das ein Versehen war, antworten Sie einfach auf diese E-Mail." + sign },
@@ -330,6 +334,7 @@ const fa: T = {
   updateAsked: { subject: "مشتری گزارش کار می‌خواهد: {title}", body: "سلام {name}،\n\nمشتری «{title}» می‌پرسد کار کجاست. تا یک روز کاری دو خط در اتاق پروژه بنویسید (چه انجام شده، چه مانده، تاریخ):\n{link}" + sign },
   projectDone: { subject: "پروژه تکمیل شد: {title}", body: "سلام {name}،\n\n{title} تکمیل شد. خلاصه (چه تحویل دادیم، فایل‌ها، تاریخ‌ها) در پنل شماست.\n\nچطور بود؟ یک امتیاز ۱ تا ۵ به ما کمک می‌کند بهتر شویم:\n{link}{next}" + sign },
   ratingReminder: { subject: "{title} چطور بود؟", body: "سلام {name}،\n\nیک کلیک کافی است: امتیاز ۱ تا ۵ برای {title} به ما می‌گوید چه چیزی را بهتر کنیم.\n{link}" + sign },
+  agentOrderConfirm: { subject: "ایجنت شما می‌خواهد سفارش دهد: {title}", body: "سلام {name}،\n\nایجنتی که با کلید «{key}» وصل است می‌خواهد {title} را به قیمت {setup}{monthly} سفارش دهد.{note}\n\nتا یک نفر از شرکت شما تأیید نکند، هیچ کاری شروع نمی‌شود. اینجا تأیید یا رد کنید (تا ۷ روز):\n{link}" + sign },
   contractReminder: { subject: "یادآوری: قرارداد {title} منتظر امضای شماست", body: "سلام {name}،\n\nقرارداد {title} هنوز امضا نشده است. با یک کد ایمیلی دو دقیقه طول می‌کشد:\n{link}\n\nاگر امضا نشود، سفارش را {date} بدون هیچ هزینه‌ای می‌بندیم." + sign },
   orderExpired: { subject: "سفارش {title} را بستیم", body: "سلام {name}،\n\nسفارش {title} چهارده روز بدون {what} مانده بود، برای همین آن را بستیم. هیچ مبلغی از شما گرفته نشد.\nهر وقت خواستید می‌توانید دوباره سفارش دهید: {link}" + sign },
   orderCancelled: { subject: "سفارش لغو شد: {title}", body: "سلام {name}،\n\n{title} را طبق درخواست شما لغو کردیم.{refund}\n\nاگر اشتباهی پیش آمده، کافی است به همین ایمیل جواب دهید." + sign },
@@ -436,3 +441,6 @@ export const EXPIRED_WHAT: Record<string, { contract: string; payment: string }>
   de: { contract: "Unterschrift", payment: "Zahlung" },
   fa: { contract: "امضا", payment: "پرداخت" },
 };
+
+// order loop C (2026-12-26): " + €X/month" after the one-off price in the agent order email
+export const PER_MONTH: Record<string, string> = { it: " + {amount}/mese", en: " + {amount}/month", de: " + {amount}/Monat", fa: " + ماهانه {amount}" };

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   bigserial,
   boolean,
   customType,
@@ -267,6 +268,11 @@ export const apiKeys = pgTable("api_keys", {
   orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
   // a supplier's own key (its outside agent in the marketplace)
   partnerId: uuid("partner_id"),
+  // a buying key (scope orders:buy, order loop C 2026-12-26): spend caps set by the company, and where order news is pushed
+  perOrderEur: integer("per_order_eur"),
+  perMonthEur: integer("per_month_eur"),
+  webhookUrl: text("webhook_url"),
+  webhookSecret: text("webhook_secret"),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -3203,4 +3209,52 @@ export const buyerLeads = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("buyer_leads_org_key_idx").on(t.orgId, t.key), index("buyer_leads_status_idx").on(t.status, t.orgId)],
+);
+
+/**
+ * An order an outside agent asked for with the company's buying key (order loop C, 2026-12-26). Nothing is bought until
+ * a person of that company confirms it in the portal (Javad: no buying without a human for now); then a normal order
+ * is created and the agent follows it with the same id.
+ */
+export const agentOrders = pgTable(
+  "agent_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    apiKeyId: uuid("api_key_id").notNull().references(() => apiKeys.id),
+    packageSlug: text("package_slug").notNull(),
+    note: text("note"),
+    vat: text("vat"),
+    // the agent's own id for the request: a retry with the same key returns the first one
+    idempotencyKey: text("idempotency_key"),
+    setupEur: integer("setup_eur").notNull(),
+    monthlyEur: integer("monthly_eur").notNull(),
+    // pending → confirmed (order created) | declined | expired (7 days without an answer)
+    status: text("status").notNull().default("pending"),
+    orderId: uuid("order_id").references(() => orders.id),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("agent_orders_org_idx").on(t.orgId, t.status), uniqueIndex("agent_orders_idem_idx").on(t.apiKeyId, t.idempotencyKey)],
+);
+
+/** Order news pushed to a buying key's webhook (signed), retried hourly up to 5 times. */
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    apiKeyId: uuid("api_key_id").notNull().references(() => apiKeys.id, { onDelete: "cascade" }),
+    eventId: bigint("event_id", { mode: "number" }).notNull(),
+    type: text("type").notNull(),
+    body: jsonb("body").$type<Record<string, unknown>>().notNull(),
+    // pending → sent | failed (after 5 tries)
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("webhook_deliveries_key_event_idx").on(t.apiKeyId, t.eventId), index("webhook_deliveries_status_idx").on(t.status)],
 );

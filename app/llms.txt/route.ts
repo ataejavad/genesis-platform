@@ -48,6 +48,7 @@ export async function GET() {
     `- [Agent card (A2A)](${base}/.well-known/agent-card.json): what the marketplace offers to other agents and how to reach it`,
     `- [Catalogue (JSON)](${base}/api/v1/catalog): offerings, EUR prices, milestones, guaranteed acceptance criteria, how to order`,
     `- [Search (JSON)](${base}/api/v1/search?q=missed%20calls): search by meaning across industries, hubs, offerings and pages`,
+    `- Buying for a company (REST, Authorization: Bearer with the company's buying key, scope orders:buy, made in its portal with spend caps): POST ${base}/api/v1/agent/orders {packageSlug, note?, vat?, idempotencyKey?} → a person of the company confirms; GET ${base}/api/v1/agent/orders/{id} for status, next step, needs and the hand-over; POST …/{id}/input {label, text}, …/{id}/review {decision: approve|request_changes, note?, stars?}, …/{id}/rate {stars, note?}, …/{id}/cancel {reason?, note?}. Order news is pushed to the key's webhook, signed (X-LP-Signature: t=<unix>,v1=<HMAC-SHA256 of "t.body">)`,
     "",
   ];
   for (const locale of Object.keys(LOCALES)) {
