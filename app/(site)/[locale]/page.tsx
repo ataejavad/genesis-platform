@@ -10,11 +10,8 @@ import { pick } from "@/mock/site";
 import { factsFor, hubKey, liveOf } from "@/lib/catalog";
 import { getCatalog } from "@/server/catalog";
 import { visitorCountries, visitorIndustry } from "@/ui/site/country";
-import { QuickCheck } from "@/ui/site/QuickCheck";
-import { heroVariant, type HeroVariant } from "@/ui/site/hero-variant";
-import { previewTrades } from "@/server/persona-preview";
 import { siteContact } from "@/config/site-media";
-import { ContactStrip, Groups, HowItWorks, Levels, ResultReport, SiteCards } from "@/ui/site/Structure";
+import { ContactStrip, Groups, HowItWorks, Levels, SiteCards } from "@/ui/site/Structure";
 import { currentVisitor } from "@/ui/site/visitor";
 import { forYouCopy, fillIn } from "@/config/foryou-copy";
 import { ForYouCards } from "@/ui/site/ForYou";
@@ -26,6 +23,8 @@ import { TransformationBand } from "@/ui/site/Transformation";
 import { ScoutingStrip } from "@/ui/site/Scouting";
 import { DoorsBand } from "@/ui/exchange/DoorsBand";
 import { MarketBand } from "@/ui/market/MarketBand";
+import { heroCopy } from "@/config/hero-copy";
+import { BuyerPreview, HeroReport, HeroSteps } from "@/ui/site/BuyerPreview";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -50,9 +49,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
 
   const sites = await listIndustrySites(getDb(), locale).catch(() => []);
   const live = sites.filter((x) => x.live);
-  // The 60-second check answers every trade with research; the live industry sites come first.
-  const trades = previewTrades(locale).sort((a, b) => Number(live.some((x) => x.industry === b.industry && x.country === b.country)) - Number(live.some((x) => x.industry === a.industry && x.country === a.country)));
   const contact = siteContact();
+  const h = heroCopy(locale);
+  const countries = await visitorCountries(locale);
 
   // Mother site = company-wide content only (Javad 2026-12-10); industry news lives on each industry site.
   const pages = (await listPublished(getDb(), locale).catch(() => [])).filter((p) => p.type !== "industry-hub" && p.type !== "future");
@@ -68,7 +67,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const v = await currentVisitor(locale, sp);
   // "View the general site" (Javad 2026-12-13): the visitor can always switch to the general home and back (header strip).
   if (!v.general && v.fy && v.trade && v.who && v.profile.industry) {
-    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} trades={trades} countries={await visitorCountries(locale)} hero={await heroVariant()} />;
+    return <PersonalHome locale={locale} v={{ ...v, fy: v.fy, trade: v.trade, who: v.who, industry: v.profile.industry }} sites={sites} countries={countries} />;
   }
 
   return (
@@ -82,20 +81,21 @@ export default async function LocaleHome({ params, searchParams }: Props) {
       <section className="lp-hero">
         <div className="lp-wrap grid">
           <div>
-            <span className="lp-eyebrow">{s.home.kicker}</span>
-            <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
-            <p className="lead">{s.home.lead}</p>
-            <QuickCheck locale={locale} q={s.quick} brand={brand} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} variant={await heroVariant()} />
+            {/* Customer-finding hero (Javad 2026-12-26): the vision as one small line, the first service as the promise */}
+            <span className="lp-vision">{h.vision}</span>
+            <span className="lp-eyebrow">{h.kicker}</span>
+            <h1 className="lp-bp-h1">{h.title[0]} <em>{h.title[1]}</em></h1>
+            <p className="lead">{h.lead}</p>
+            <BuyerPreview locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, countries[0])} />
           </div>
-          <ResultReport s={s} />
+          <HeroReport h={h} />
         </div>
         <div className="lp-wrap lp-hero-trust">
-          <ContactStrip s={s} proof={s.home.proof.slice(1)} />
+          <ContactStrip s={s} proof={h.trust.slice(0, 3)} />
         </div>
       </section>
 
-      {/* Two doors (Javad 2026-12-25): "I need something" / "I have something to offer"; we find the other side */}
-      <DoorsBand locale={locale} country={(await visitorCountries(locale))[0] ?? "IT"} brand={brand} />
+      <HeroSteps h={h} />
 
       {/* Marketplace (Javad 2026-12-26): its own section on the home page, live demand and supply + the company's agent */}
       <MarketBand locale={locale} />
@@ -105,6 +105,9 @@ export default async function LocaleHome({ params, searchParams }: Props) {
           <HowItWorks s={s} locale={locale} />
         </div>
       </section>
+
+      {/* Two doors (Javad 2026-12-25), moved below the hero on 2026-12-26 so the first section has one box only */}
+      <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
 
       {/* Digital & AI transformation (Javad 2026-12-12): a basic service with its own section */}
       <section className="lp-sec" id="transformation" style={{ borderTop: "1px solid var(--line)" }}>
@@ -203,13 +206,13 @@ type PersonalProps = {
   locale: string;
   v: Known & { fy: NonNullable<Known["fy"]>; trade: string; who: string; industry: string };
   sites: Awaited<ReturnType<typeof listIndustrySites>>;
-  trades: ReturnType<typeof previewTrades>;
   countries: string[];
 };
 
 /** The same template as the general home, with every section filled from the visitor's trade, company and needs. */
-function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalProps & { hero: HeroVariant }) {
+function PersonalHome({ locale, v, sites, countries }: PersonalProps) {
   const s = structureCopy(locale);
+  const h = heroCopy(locale);
   const fc = forYouCopy(locale);
   const p = v.profile;
   const contact = siteContact();
@@ -234,9 +237,10 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
         <div className="lp-wrap grid">
           <div>
             <span className="lp-eyebrow">{known ? fillIn(fc.check.kicker, { company: p.company!.name }) : `${v.trade} · ${new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(cc) ?? cc}`}</span>
-            <h1>{s.home.title[0]} <em>{s.home.title[1]}</em></h1>
-            <p className="lead">{doc?.tagline ?? s.home.lead}</p>
-            <QuickCheck key={known ? "known" : "new"} locale={locale} q={s.quick} brand={brand} trades={trades} initial={{ industry: v.industry, country: cc }} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} known={known} fy={fc.check} variant={hero} />
+            <span className="lp-vision">{h.vision}</span>
+            <h1 className="lp-bp-h1">{h.title[0]} <em>{h.title[1]}</em></h1>
+            <p className="lead">{h.lead}</p>
+            <BuyerPreview locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, cc)} />
           </div>
           <div className="lp-pack" style={{ alignSelf: "start", marginTop: 40 }}>
             <div className="k">{fc.picked.kicker}</div>
@@ -253,12 +257,13 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
           </div>
         </div>
         <div className="lp-wrap lp-hero-trust">
-          <ContactStrip s={s} proof={s.home.proof.slice(1)} />
+          <ContactStrip s={s} proof={h.trust.slice(0, 3)} />
         </div>
       </section>
 
-      <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
+      <HeroSteps h={h} />
       <MarketBand locale={locale} />
+      <DoorsBand locale={locale} country={countries[0] ?? "IT"} brand={brand} />
 
       <section className="lp-sec paper" id="for-you">
         <div className="lp-wrap">
@@ -325,4 +330,11 @@ function PersonalHome({ locale, v, sites, trades, countries, hero }: PersonalPro
       </section>
     </main>
   );
+}
+
+/** The visitor's country in the page language, as the default answer to "where should buyers be?" (Persian page: none). */
+function whereName(locale: string, country?: string) {
+  const lang = locale.slice(0, 2);
+  if (!country || country === "IR") return "";
+  return new Intl.DisplayNames([lang], { type: "region" }).of(country) ?? "";
 }

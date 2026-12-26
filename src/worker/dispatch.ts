@@ -59,6 +59,11 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
     const head = event.type === "checkup.call_requested" ? `📞 درخواست تماس (${p.industry}, €${p.totalEur ?? "?"}): تا ۵ دقیقه زنگ بزن` : `💬 ${p.industry}: ${p.to} (${p.why ?? ""})`;
     await sendAlert(deps.adminChat, [head], "/cockpit/outreach");
   }
+  // Hero buyer preview: no list could be made automatically, so our team sends it by hand within one working day.
+  if (deps.adminChat && event.type === "buyer_preview.saved" && !Number(event.payload.found)) {
+    const p = event.payload as { site?: string; country?: string };
+    await sendAlert(deps.adminChat, [`🔎 ${p.site} (${p.country}) asked for a buyer list from the home page and none could be made automatically: run Buyer finder for them and email the list within 1 working day`], "/cockpit/leads");
+  }
   // Site chat: a visitor asked to talk to a person (lead with consent); promise = a reply within one working day.
   if (deps.adminChat && event.type === "site_chat.human_requested") {
     const p = event.payload as { industry?: string; country?: string; needs?: string[] };
