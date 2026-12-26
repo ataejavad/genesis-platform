@@ -89,6 +89,13 @@ describe("online payment", () => {
     const page = await payPage(db, inv.id);
     expect(page!.offer).toMatchObject({ canPay: false, overLimit: true });
     await expect(startCheckout(db, inv.id, { save: false })).rejects.toThrow(/bank transfer/);
+
+    // bank transfer only: the email still opens this request's own pay page (no sign-in), not the portal
+    await db.delete(notifications);
+    await notifyEvent(db, requested);
+    const [bank] = await db.select().from(notifications).where(eq(notifications.template, "invoice"));
+    expect(bank.body).toContain(`/pay/${inv.id}?s=`);
+    expect(bank.body).not.toContain("/portal/billing");
   });
 
   it("charges a saved card for the monthly fee; a declined card gets a pay link", async () => {

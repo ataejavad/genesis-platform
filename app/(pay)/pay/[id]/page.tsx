@@ -2,6 +2,9 @@ import { payCopy } from "@/config/pay-copy";
 import { NUM_LOCALE, portalDir } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { checkPayToken, payPage } from "@/server/payments";
+import { moneyCopy } from "@/config/money-copy";
+import { paymentsFromEnv } from "@/providers/payments";
+import { qrSvg } from "@/server/finance";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (paid) return <Shell brand={brand} lang={lang}><div className="card stack"><h2 style={{ margin: 0 }}>✓ {t.paid}</h2><p className="muted" style={{ margin: 0 }}>{t.paidSub}</p><a className="btn primary" href="/portal/billing">{t.area}</a></div></Shell>;
   if (q.done) return <Shell brand={brand} lang={lang} refresh><div className="card stack"><h2 style={{ margin: 0 }}>{t.processing}</h2><p className="muted small" style={{ margin: 0 }}>{i.title} · {amount}</p></div></Shell>;
   if (i.status !== "requested") return <Shell brand={brand} lang={lang}><div className="card">{t.closed}</div></Shell>;
+  // bank transfer from the phone: the same QR code as in Billing (shown when online payment is off or over the limit)
+  const qrPayload = co?.iban && !offer.canPay ? (await paymentsFromEnv().howToPay(co, i)).qrPayload : null;
+  const qr = qrPayload ? await qrSvg(qrPayload) : null;
 
   return (
     <Shell brand={brand} lang={lang}>
@@ -49,6 +55,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <p className="small" style={{ margin: 0 }}><b>{t.over}</b></p>
         )}
         {bank && (offer.canPay ? <details className="small"><summary className="muted">{t.bank}</summary><p style={{ margin: "6px 0 0" }}>{bank}</p></details> : <p className="small" style={{ margin: 0 }}>{bank}</p>)}
+        {qr && <figure style={{ margin: 0, width: 170, textAlign: "center" }}><div style={{ width: 170, background: "#fff", padding: 4, borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: qr }} /><figcaption className="muted" style={{ fontSize: 11.5 }}>{moneyCopy(lang).billing.scan}</figcaption></figure>}
       </div>
     </Shell>
   );
