@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { judge, qaJudgeEnabled, verdictOf } from "@/agents/qa-judge";
 import { checkoutTerms } from "@/config/checkout-terms";
@@ -175,6 +175,27 @@ export const orderInput = z.object({
   // the buyer pressed "I accept" in the order conversation; the server records which text and version (checkout-terms.ts)
   termsAccepted: z.literal(true).optional(),
 });
+
+export const ORDERS_PER_HOUR = Number(process.env.ORDERS_PER_HOUR ?? 5);
+
+/**
+ * The public order door (site and buyer agents, no login) creates an account and emails it, so it is guarded
+ * (sim test 2026-12-26): the same email ordering the same package again within 30 minutes gets its first order
+ * back (a double click, an agent retrying), and one IP places at most ORDERS_PER_HOUR orders an hour.
+ */
+export async function publicOrderGuard(db: DbOrTx, v: { email?: unknown; packageSlug?: unknown; link?: unknown }, ip: string | null, now = new Date()) {
+  const email = typeof v.email === "string" ? v.email.trim().toLowerCase() : "";
+  const slug = typeof v.packageSlug === "string" ? v.packageSlug : "";
+  if (email && slug) {
+    const [same] = await db.select({ id: orders.id }).from(orders).where(and(sql`lower(${orders.email}) = ${email}`, or(eq(orders.packageSlug, slug), eq(orders.itemSlug, slug)), eq(orders.status, "new"), gt(orders.createdAt, new Date(now.getTime() - 30 * 60e3)))).orderBy(desc(orders.createdAt)).limit(1);
+    if (same) return { duplicate: same.id };
+  }
+  if (ip) {
+    const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(orders).where(and(sql`${orders.terms}->>'ip' = ${ip}`, gt(orders.createdAt, new Date(now.getTime() - 36e5))));
+    if (n.n >= ORDERS_PER_HOUR) throw new AppError(429, "rate_limited", "too many orders from here this hour; write to us in the chat");
+  }
+  return { duplicate: null };
+}
 
 /** Every way in ends as one order; a customer we know needs nothing else, a new one leaves company and email. */
 export async function createOrder(db: Db, actor: Actor, input: z.input<typeof orderInput>, meta: { ip?: string | null; ua?: string | null } = {}) {
@@ -630,7 +651,10 @@ async function closeProject(tx: Tx, actor: Actor, p: typeof projects.$inferSelec
   for (const text of learned) await addLesson(tx, { area: "delivery", text: `${p.code}: ${text}`, source: `project:${p.id}` });
   if (p.orgId && p.monthlyEur > 0 && p.packageSlug) {
     const [pkg] = await tx.select({ plan: servicePackages.plan }).from(servicePackages).where(eq(servicePackages.slug, p.packageSlug));
-    await addSubscription(tx, actor, p.orgId, p.packageSlug, pkg?.plan ?? "Standard", p.monthlyEur, now);
+    // who delivered it is recorded on the service (CLAUDE.md: suppliers per subscription, swapped with switchSupplier)
+    const maker = tasks.filter((t) => (t.role ?? "work") === "work" && t.partnerId && t.status === "accepted").at(-1)?.partnerId;
+    const [who] = maker ? await tx.select({ name: partners.name }).from(partners).where(eq(partners.id, maker)) : [];
+    await addSubscription(tx, actor, p.orgId, p.packageSlug, pkg?.plan ?? "Standard", p.monthlyEur, now, who?.name ?? null);
   }
   await emit(tx, actor, "project.closed", { type: "project", id: p.id }, { code: p.code, priceEur: p.priceEur, costEur: cost, marginPct: p.priceEur ? Math.round(((p.priceEur - cost) / p.priceEur) * 100) : null });
   await audit(tx, actor, "project.closed", { type: "project", id: p.id }, { status: p.status }, { status: "closed", costEur: cost });

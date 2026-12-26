@@ -50,7 +50,7 @@ export default async function Market({ params, searchParams }: { params: Promise
         <div className="grid g2">
           {list.map((p) => (
             <Link key={p.slug} className="tile" href={`/${locale}/market/${p.slug}${q(facts!.country)}`}>
-              <div className="row"><span className="ico">{p.icon}</span><div style={{ flex: 1 }}><b>{pick(p.name, locale)}</b><div className="muted small">{pick(p.kind, locale)}{p.process && <> · <span className="ltr">{p.process}</span></>}</div></div>{p.reviews > 0 && <span className="badge">★ {p.rating}</span>}</div>
+              <div className="row"><span className="ico">{p.icon}</span><div style={{ flex: 1 }}><b>{pick(p.name, locale)}</b><div className="muted small">{pick(p.kind, locale)}{p.process && <> · <span className="ltr">{p.process}</span></>}</div></div></div>
               <div>{pick(p.outcome, locale)}</div>
               <div className="row small">
                 <b>{c.market.from} €{p.plans[0].price}</b><span className="muted">{pick(p.plans[0].per, locale)}</span>

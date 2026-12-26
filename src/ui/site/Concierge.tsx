@@ -67,7 +67,7 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm, in
         {matched.length === 0 && !industry && <div className="card empty small">{c.chat.liveEmpty}</div>}
         {matched.map((p) => (
           <Link key={p.slug} href={`/${locale}/market/${p.slug}`} className="tile fade-in">
-            <div className="row"><span className="ico">{p.icon}</span><div><b>{pick(p.name, locale)}</b><div className="muted small">{pick(p.kind, locale)} · ★ {p.rating}</div></div></div>
+            <div className="row"><span className="ico">{p.icon}</span><div><b>{pick(p.name, locale)}</b><div className="muted small">{pick(p.kind, locale)}</div></div></div>
             <div className="small">{pick(p.outcome, locale)}</div>
             <div className="small"><b>{c.market.from} €{p.plans[0].price}</b>{c.market.per}</div>
           </Link>
