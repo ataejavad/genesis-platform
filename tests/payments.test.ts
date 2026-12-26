@@ -58,11 +58,10 @@ describe("online payment", () => {
 
     // the provider sends the same event again: handled once
     expect(await handlePaymentEvents(db, "mock-online", evs!)).toEqual(["duplicate"]);
-    // a receipt goes out (business not registered yet, so no legal invoice email)
+    // a paid deposit gets no separate receipt: the project-started email covers it
     const [paid] = await db.select().from(events).where(and(eq(events.type, "invoice.paid"), eq(events.subjectId, inv.id)));
     await notifyEvent(db, paid);
-    const [mail] = await db.select().from(notifications).where(eq(notifications.template, "paymentReceived"));
-    expect(mail.body).toContain(inv.reference);
+    expect(await db.select().from(notifications).where(eq(notifications.template, "paymentReceived"))).toHaveLength(0);
   });
 
   it("refuses bad signatures and flags money that does not fit", async () => {
@@ -101,6 +100,11 @@ describe("online payment", () => {
     expect(await autoCharge(db, dep.id)).toEqual({ skipped: "first payment: the customer pays on the page" });
     expect(await autoCharge(db, sub!.id)).toEqual({ paid: true });
     expect((await db.select().from(invoices).where(eq(invoices.id, sub!.id)))[0]).toMatchObject({ status: "paid", paidVia: "saved" });
+    // the monthly fee paid by the saved card gets a receipt (business not registered yet, so no legal invoice email)
+    const [subPaid] = await db.select().from(events).where(and(eq(events.type, "invoice.paid"), eq(events.subjectId, sub!.id)));
+    await notifyEvent(db, subPaid);
+    const [receipt] = await db.select().from(notifications).where(eq(notifications.template, "paymentReceived"));
+    expect(receipt.body).toContain(sub!.reference);
 
     const declined = withOnline("mock-online", { ...mockOnline, chargeSaved: async () => ({ ref: "pi_x", status: "failed", reason: "card_declined" }) });
     const next = await db.transaction((tx) => requestInvoice(tx, { type: "system", id: "billing" }, { orgId: dep.orgId, kind: "subscription", title: "Follow-up · 2027-02", netEur: 99, period: "2027-02" }));

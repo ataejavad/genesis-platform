@@ -176,7 +176,8 @@ export async function notifyEvent(db: Db, e: Event) {
       if (!inv) return;
       const [co] = await db.select().from(companyProfile).where(eq(companyProfile.id, "main"));
       // a bank transfer or a registered business (legal invoice email follows) needs no extra receipt
-      if (e.type === "invoice.paid" && (inv.paidVia === "bank_transfer" || !inv.paidVia || co?.registered)) return;
+      // a paid deposit starts the project: its "project started" email already says payment received
+      if (e.type === "invoice.paid" && (inv.paidVia === "bank_transfer" || !inv.paidVia || co?.registered || inv.kind === "deposit")) return;
       for (const r of await customerPeople(db, inv.orgId))
         await queue(db, r, e.type === "invoice.paid" ? "paymentReceived" : "chargeFailed", { title: inv.title, amount: money(inv.totalEur, r.locale), reference: inv.reference, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", pay: payLink(inv.id), link: `${appUrl()}/portal/billing` }, e.id);
       return;
