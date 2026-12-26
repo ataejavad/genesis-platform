@@ -139,10 +139,10 @@ export function rankPreview(found: { place: Place; term: string; type: string }[
 }
 
 const REASONS: Record<string, Record<string, string>> = {
-  en: { tender: 'Bought through a public tender: "{title}"', category: 'Listed as "{category}"', name: "Its name says it works as {type}", web: 'Found on the web for "{term}"', search: 'Found when searching "{term}"' },
-  it: { tender: 'Ha comprato con una gara pubblica: "{title}"', category: 'Registrata come "{category}"', name: "Dal nome lavora come {type}", web: 'Trovata sul web per "{term}"', search: 'Trovata cercando "{term}"' },
-  de: { tender: 'Hat über eine öffentliche Ausschreibung gekauft: "{title}"', category: 'Eingetragen als "{category}"', name: "Laut Name tätig als {type}", web: 'Im Web gefunden für "{term}"', search: 'Gefunden bei der Suche nach "{term}"' },
-  fa: { tender: "از طریق مناقصه عمومی خرید کرده: «{title}»", category: "ثبت‌شده با عنوان «{category}»", name: "از نامش پیداست که {type} است", web: "در وب برای «{term}» پیدا شد", search: "در جستجوی «{term}» پیدا شد" },
+  en: { tender: 'Bought through a public tender: "{title}"', category: 'Listed as "{category}"', name: 'Its name is close to "{type}"', web: 'Found on the web for "{term}"', search: 'Found when searching "{term}"' },
+  it: { tender: 'Ha comprato con una gara pubblica: "{title}"', category: 'Registrata come "{category}"', name: 'Il nome è vicino a "{type}"', web: 'Trovata sul web per "{term}"', search: 'Trovata cercando "{term}"' },
+  de: { tender: 'Hat über eine öffentliche Ausschreibung gekauft: "{title}"', category: 'Eingetragen als "{category}"', name: 'Der Name passt zu "{type}"', web: 'Im Web gefunden für "{term}"', search: 'Gefunden bei der Suche nach "{term}"' },
+  fa: { tender: "از طریق مناقصه عمومی خرید کرده: «{title}»", category: "ثبت‌شده با عنوان «{category}»", name: "نامش به «{type}» نزدیک است", web: "در وب برای «{term}» پیدا شد", search: "در جستجوی «{term}» پیدا شد" },
 };
 function reasonText(code: string, v: Record<string, unknown>, lang: string, fallback: string) {
   const t = (REASONS[lang] ?? REASONS.en)[code];
