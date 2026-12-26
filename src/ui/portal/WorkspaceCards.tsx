@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState, useTransition } from "react";
 import { moneyCopy } from "@/config/money-copy";
+import { payCopy } from "@/config/pay-copy";
 import { NUM_LOCALE } from "@/config/portal-copy";
 import { workspaceCopy } from "@/config/workspace-copy";
 import type { ProfileCardData, ServiceDraft } from "@/server/partner-chat";
@@ -109,6 +110,11 @@ export function InvoicesCard({ data, lang }: P & { data: InvoiceCardData[] }) {
               <b className="num">{money(i.totalEur, lang)}</b>
               {open && <button type="button" className="btn sm primary" aria-expanded={openId === i.id} onClick={() => setOpenId(openId === i.id ? null : i.id)}>{w.pay}</button>}
             </div>
+            {open && openId === i.id && i.payUrl && (
+              <div className="wpay">
+                <a className="btn primary" href={i.payUrl}>💳 {payCopy(lang).payNow}</a>
+              </div>
+            )}
             {open && openId === i.id && (
               <div className="wpay">
                 <div className="stack small" style={{ gap: 6, flex: 1, minWidth: 220 }}>

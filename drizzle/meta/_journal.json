@@ -372,6 +372,13 @@
       "when": 1798289945859,
       "tag": "0052_direct-purchase",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798292263550,
+      "tag": "0053_online-payment",
+      "breakpoints": true
     }
   ]
 }

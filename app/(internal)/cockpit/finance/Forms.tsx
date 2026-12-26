@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { batchPaid, cancel, company, paid, type Result } from "./actions";
+import { batchPaid, cancel, company, onlinePay, paid, type Result } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -47,4 +47,22 @@ export function BatchPaid({ ids }: { ids: string[] }) {
   const [state, action, pending] = useActionState<Result, FormData>(batchPaid, null);
   if (state?.ok) return <Status state={state} />;
   return <form action={action} className="row"><input type="hidden" name="ids" value={ids.join(",")} /><button className="btn sm ok" disabled={pending}>Bank executed it: mark {ids.length} paid</button><Status state={state} /></form>;
+}
+
+type Online = { on: boolean; provider: string; testMode: boolean; live: boolean; maxEur: number; why: string | null };
+
+export function OnlinePayForm({ s, saved }: { s: Online; saved: number }) {
+  const [state, action, pending] = useActionState<Result, FormData>(onlinePay, null);
+  return (
+    <form action={action} className="card stack">
+      <h3>Online payment (card, Apple/Google Pay)</h3>
+      <p className="small" style={{ margin: 0 }}>
+        {s.on ? <span className="badge ok">on · {s.provider}{s.testMode ? " · TEST mode, no real money" : " · LIVE"}</span> : <span className="badge gray">off</span>} {s.why && <span className="muted">{s.why}</span>}
+      </p>
+      <p className="muted small" style={{ margin: 0 }}>Requests up to the limit get a “Pay online” button (email, chat, Billing, order screen); larger ones are paid by bank transfer with the reference. Paid online → marked paid and the project starts by itself. Customers who tick “save my card” pay the next milestones and monthly fees automatically ({saved} saved card{saved === 1 ? "" : "s"}).</p>
+      <label className="field">Online limit per payment request, € (incl. VAT)<input name="maxEur" type="number" min={0} max={100000} step={50} defaultValue={s.maxEur} /></label>
+      <label className="row small"><input type="checkbox" name="live" defaultChecked={s.live} style={{ width: "auto" }} /> Live online payments: allow a live key (sk_live_…) to take real money</label>
+      <div className="row"><button className="btn primary" disabled={pending}>Save</button><Status state={state} /></div>
+    </form>
+  );
 }
