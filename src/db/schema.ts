@@ -1093,10 +1093,32 @@ export const projects = pgTable(
     lessons: jsonb("lessons").$type<string[]>().notNull().default([]),
     // who checks deliveries: judge (our AI, a person when unsure), partner (a QA company or agent), us (always a person)
     qaBy: text("qa_by").notNull().default("judge"),
+    // order loop (2026-12-26): the customer's 1-5 for the whole project at its end, a line, and whether we may show
+    // it on our site (company name only with this yes; the supplier is never named)
+    rating: integer("rating"),
+    ratingNote: text("rating_note"),
+    reviewPublic: boolean("review_public").notNull().default(false),
+    ratedAt: timestamp("rated_at", { withTimezone: true }),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("projects_org_idx").on(t.orgId), index("projects_status_idx").on(t.status)],
+);
+
+// The supplier's private 1-5 for working with a customer (clear brief, quick answers), one per project and supplier.
+// Only our team sees it; it feeds the customer's health notes, never anything the customer reads.
+export const customerRatings = pgTable(
+  "customer_ratings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    stars: integer("stars").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("customer_ratings_project_partner_idx").on(t.projectId, t.partnerId), index("customer_ratings_org_idx").on(t.orgId)],
 );
 
 // What the customer (or we, from a meeting) gave for a project. Partners only ever see the cleaned version.
@@ -1155,6 +1177,8 @@ export const milestones = pgTable(
     // the customer's 1-5 after the hand-over (feeds partner level and customer health; partners stay hidden)
     rating: integer("rating"),
     ratingNote: text("rating_note"),
+    // the customer asked for more time to check it (once): the silent-acceptance clock runs 7 days longer
+    reviewExtendedAt: timestamp("review_extended_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("milestones_project_idx").on(t.projectId)],

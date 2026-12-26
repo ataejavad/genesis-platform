@@ -142,6 +142,8 @@ export const MODULES: ModuleDef[] = [
 
   // deliver
   { n: 73, name: "Deemed acceptance (reminders day 1/3/6, accepted day 7)", system: "deliver", runs: "hourly with delivery.watch", job: "delivery.watch", events: ["milestone.reminded", "milestone.auto_accepted"], kpi: "autoAccepted", link: "/cockpit/projects" },
+  { n: 133, name: "Order loop: progress mails, update asks, rating reminders", system: "deliver", runs: "hourly with delivery.watch", job: "delivery.watch", events: ["project.progress", "project.update_asked", "project.update_overdue", "project.rating_reminded"], link: "/cockpit/projects" },
+  { n: 134, name: "Order loop: ratings at the end (customer + supplier, private) and more time to check", system: "deliver", runs: "on the customer's or supplier's click", events: ["project.rated", "customer.rated", "milestone.review_extended"], kpi: "projectRatings", link: "/cockpit/projects" },
   { n: 83, name: "Late notice to the customer (new date)", system: "deliver", runs: "hourly with delivery.watch", job: "delivery.watch", events: ["milestone.late"], link: "/cockpit/projects" },
   { n: 74, name: "Free change rounds + rework to the maker", system: "deliver", runs: "customer asks for changes", events: ["milestone.changes", "milestone.revision_cap", "job.rework"], kpi: "reworks", link: "/cockpit/projects" },
   { n: 38, name: "Planner (package → milestones + tasks)", system: "deliver", runs: "on order conversion", events: ["project.created"], kpi: "projects", link: "/cockpit/projects" },

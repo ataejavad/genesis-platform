@@ -386,6 +386,13 @@
       "when": 1798298260705,
       "tag": "0054_online-payment",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798299472345,
+      "tag": "0055_order-loop",
+      "breakpoints": true
     }
   ]
 }

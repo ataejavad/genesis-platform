@@ -126,6 +126,19 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
       await sendAlert(deps.adminChat, [`📨 ${p.company} (${p.kind}): ${String(p.text ?? "").slice(0, 200)}`, t.why ? `→ ${t.why}` : ""].filter(Boolean), "/cockpit/customers");
     }
   }
+  // Order loop (2026-12-26): an update the team did not give in time, and low marks from either side
+  if (deps.adminChat && event.type === "project.update_overdue" && !event.payload.demo) {
+    const p = event.payload as { company?: string | null; code?: string; title?: string };
+    await sendAlert(deps.adminChat, [`⏰ ${p.company ?? "?"} asked for an update on ${p.code} "${String(p.title ?? "").slice(0, 100)}" a working day ago and the team has not written. Write to them or nudge the supplier`], "/cockpit/projects");
+  }
+  if (deps.adminChat && event.type === "project.rated" && !event.payload.demo && Number(event.payload.rating) <= 3) {
+    const p = event.payload as { company?: string | null; code?: string; rating?: number; note?: string | null };
+    await sendAlert(deps.adminChat, [`⭐ ${p.rating}/5 from ${p.company ?? "?"} for ${p.code}${p.note ? `: ${String(p.note).slice(0, 200)}` : ""}. Call them within 1 working day`], "/cockpit/projects");
+  }
+  if (deps.adminChat && event.type === "customer.rated" && Number(event.payload.stars) <= 2) {
+    const p = event.payload as { code?: string; stars?: number; note?: string | null };
+    await sendAlert(deps.adminChat, [`🤝 A supplier gave the customer of ${p.code} ${p.stars}/5${p.note ? `: ${String(p.note).slice(0, 200)}` : ""}`], "/cockpit/projects");
+  }
   if (deps.adminChat && event.type === "customer_approval.decided") {
     const p = event.payload as { company?: string; title?: string; decision?: string; note?: string | null };
     await sendAlert(deps.adminChat, [`${p.decision === "approved" ? "✅" : "✏️"} ${p.company}: ${p.title}${p.note ? ` (${p.note})` : ""}`], "/cockpit/customers");
