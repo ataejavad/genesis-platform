@@ -9,6 +9,10 @@ import { DeliverForm } from "@/ui/partner/DeliverForm";
 import { RateCustomer } from "@/ui/partner/RateCustomer";
 import { partnerToRate } from "@/server/order-loop";
 import { PageHead } from "@/ui/Shell";
+import { supplierVaultCopy } from "@/config/vault-copy";
+import { projectsOfJob, supplierVault } from "@/server/vault";
+import { VaultReveal } from "@/ui/partner/VaultReveal";
+import { revealAccessAction } from "@/ui/partner/vault-actions";
 
 export default async function PartnerWork() {
   const { partner, lang } = await requirePartner();
@@ -17,6 +21,10 @@ export default async function PartnerWork() {
   const rows = await workFor(getDb(), partner.id);
   const fields = await resultFields(getDb(), rows.map((r) => r.job));
   const toRate = await partnerToRate(getDb(), partner.id);
+  // secure access (vault.ts): logins the customer gave, only for projects this supplier works on now
+  // (a monthly job reaches the access of its service's projects; projectsOfJob)
+  const vault = new Map(await Promise.all(rows.map(async ({ job }) => [job.id, (await Promise.all((await projectsOfJob(getDb(), job)).map((pid) => supplierVault(getDb(), partner.id, pid)))).flat()] as const)));
+  const vt = supplierVaultCopy(lang);
   return (
     <main className="stack" style={{ maxWidth: 860 }}>
       <PageHead title={p.title} sub={p.sub} />
@@ -38,6 +46,7 @@ export default async function PartnerWork() {
               </ul>
             </details>
           )}
+          <VaultReveal items={vault.get(job.id) ?? []} t={vt} reveal={revealAccessAction} />
           {last && (
             <div className="callout small">
               {p.version.replace("{v}", String(last.version))} · <a href={last.link} target="_blank" rel="noopener">{last.link}</a> · {t.status[last.status] ?? last.status}

@@ -8,6 +8,7 @@ import { customerOrders } from "@/server/projects";
 import { NextCard, ServicesCard } from "@/ui/portal/Cards";
 import { OrderLoop } from "@/ui/portal/OrderLoop";
 import { customerLoop } from "@/server/order-loop";
+import { isAccessNeed, vaultOf } from "@/server/vault";
 import { cancelOption } from "@/server/order-cancel";
 import { CancelBox } from "@/ui/portal/CancelBox";
 import { pendingAgentOrders } from "@/server/agent-buy";
@@ -29,6 +30,9 @@ export default async function PortalServices() {
     const c = options[i];
     return { ...o, startedAt: o.startedAt.toISOString(), dueAt: o.dueAt.toISOString(), closedAt: o.closedAt?.toISOString() ?? null, review: o.review ? { ...o.review, autoOn: o.review.autoOn?.toISOString() ?? null } : null, cancel: c.kind === "none" ? null : { kind: c.kind, refundEur: c.refundEur, until: c.until?.toISOString() ?? null, late: c.late, requested: c.requested } };
   });
+  // secure access (vault.ts): what each order holds, and which of its open needs are access to a system
+  const vault = Object.fromEntries(await Promise.all(shown.map(async (o) => [o.id, (await vaultOf(db, o.id, org.id)).map((g) => ({ ...g, givenAt: g.givenAt.toISOString(), revokedAt: g.revokedAt?.toISOString() ?? null, views: g.views.map((v) => ({ viewer: v.viewer, at: v.at.toISOString() })) }))] as const)));
+  const accessNeeds = Object.fromEntries(shown.map((o) => [o.id, o.needs.filter(isAccessNeed)]));
   const os = orderStatusCopy(lang);
   // order loop C: what the company's buying agent asked for, waiting for a person here
   const agentAsks = (await pendingAgentOrders(db, org.id)).map((a) => ({ id: a.id, title: a.titles?.[lang.slice(0, 2)] ?? a.title ?? a.packageSlug, note: a.note, setupEur: a.setupEur, monthlyEur: a.monthlyEur, key: a.key }));
@@ -51,7 +55,7 @@ export default async function PortalServices() {
         </section>
       )}
       {services.length ? <ServicesCard data={services} t={t} lang={lang} /> : <p className="muted">{t.r.servicesNone}</p>}
-      <OrderLoop data={wire} lang={lang} />
+      <OrderLoop data={wire} lang={lang} vault={vault} accessNeeds={accessNeeds} />
       {next && (<><h2>🪜 {t.r.next}</h2><NextCard data={next} t={t} lang={lang} /></>)}
       <h2>{t.page.services.change}</h2>
       <RequestForm t={t} kinds={["change", "support"]} />
