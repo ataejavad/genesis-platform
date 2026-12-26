@@ -201,13 +201,15 @@ export async function notifyEvent(db: Db, e: Event) {
       const [inv] = await db.select().from(invoices).where(eq(invoices.id, id!));
       if (!inv) return;
       const [co] = await db.select().from(companyProfile).where(eq(companyProfile.id, "main"));
-      // online payment on and within the limit: the request email leads with the pay link (bank details stay below it)
+      // online payment on and within the limit: the request email leads with the pay link (bank details stay below it).
+      // Requests and reminders always link to the signed pay page of THIS request (no sign-in needed; bank details + QR
+      // when online payment is off), never to the portal, which asks a customer who is not signed in to log in first.
       const offer = offerFor(await onlineState(db), inv);
       const template: Template = e.type === "invoice.requested" ? (offer.link ? "invoiceOnline" : "invoice") : e.type === "invoice.issued" ? "issued" : (`reminder${Math.min(4, Math.max(1, Number(p.level ?? 1)))}` as Template);
       // a request that a saved card is about to pay needs no email; a failed charge sends its own
       if (e.type === "invoice.requested" && offer.link && (inv.kind === "subscription" || inv.kind === "milestone") && (await hasSavedCard(db, inv.orgId))) return;
       for (const r of await customerPeople(db, inv.orgId))
-        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: offer.link && e.type === "invoice.reminded" ? offer.link : `${appUrl()}/portal/billing`, pay: offer.link }, e.id);
+        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: e.type === "invoice.issued" ? `${appUrl()}/portal/billing` : payLink(inv.id), pay: offer.link }, e.id);
       return;
     }
     case "invoice.charge_failed":
