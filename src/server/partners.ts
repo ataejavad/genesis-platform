@@ -243,7 +243,9 @@ export async function matchesFor(db: DbOrTx, jobId: string) {
     if (p.demo && real) continue;
     const [load] = await db.select({ n: sql<number>`count(*)::int` }).from(jobs).where(and(eq(jobs.partnerId, p.id), inArray(jobs.status, ["assigned", "delivered"])));
     const [dpa] = await db.select({ n: sql<number>`count(*)::int` }).from(partnerDocuments).where(and(eq(partnerDocuments.partnerId, p.id), eq(partnerDocuments.kind, "dpa"), eq(partnerDocuments.status, "ok")));
-    const m = match(job, { skills: p.skills, languages: p.languages, country: p.country, capacity: p.capacity, active: load.n, stats: await statsFor(db, p.id), dpaSigned: dpa.n > 0 });
+    // the signed framework agreement binds the partner as sub-processor (GDPR art. 28(4), clause "gdpr" in every country
+    // pack), so it counts as the DPA; an uploaded DPA still counts too (Javad 2026-12-26, after the simulation test)
+    const m = match(job, { skills: p.skills, languages: p.languages, country: p.country, capacity: p.capacity, active: load.n, stats: await statsFor(db, p.id), dpaSigned: dpa.n > 0 || signed.has(p.id) });
     if (m) out.push({ partner: p, ...m });
   }
   return out.sort((a, b) => b.fit - a.fit);
