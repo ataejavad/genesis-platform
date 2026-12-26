@@ -2,8 +2,9 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { getCompany, listInvoices, payoutBatch } from "@/server/finance";
 import { duePayouts } from "@/server/partners";
+import { paymentBoard } from "@/server/payments";
 import { PageHead } from "@/ui/Shell";
-import { BatchPaid, CompanyForm, InvoiceActions } from "./Forms";
+import { BatchPaid, CompanyForm, InvoiceActions, OnlinePayForm } from "./Forms";
 
 const eur = (n: number) => `€${n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "–");
@@ -13,10 +14,10 @@ const BADGE: Record<string, string> = { requested: "warn", paid: "", issued: "ok
 export default async function Finance() {
   const db = getDb();
   const now = new Date();
-  const [{ rows, kpi }, co, due, batch] = await Promise.all([listInvoices(db, now), getCompany(db), duePayouts(db), payoutBatch(db, now)]);
+  const [{ rows, kpi }, co, due, batch, online] = await Promise.all([listInvoices(db, now), getCompany(db), duePayouts(db), payoutBatch(db, now), paymentBoard(db)]);
   return (
     <main>
-      <PageHead title="Finance" crumbs="Cockpit › Money & legal" sub="Deposit before work, each accepted milestone, then the monthly fee. Customers pay by bank transfer with a QR code; reminders go by date. Mark money as paid when it is in the bank." actions={<Link className="btn" href="/cockpit/outbox">Outbox</Link>} />
+      <PageHead title="Finance" crumbs="Cockpit › Money & legal" sub="Deposit before work, each accepted milestone, then the monthly fee. Small amounts are paid online (marked paid by themselves); larger ones by bank transfer with a QR code, which you mark paid when the money is in the bank. Reminders go by date." actions={<Link className="btn" href="/cockpit/outbox">Outbox</Link>} />
       <section className="grid g4" style={{ marginBottom: 18 }}>
         <div className="card"><div className="muted small">Open requests</div><b style={{ fontSize: 24 }}>{eur(kpi.openEur)}</b></div>
         <div className="card"><div className="muted small">Overdue</div><b style={{ fontSize: 24, color: kpi.overdueEur ? "var(--bad)" : undefined }}>{eur(kpi.overdueEur)}</b></div>
@@ -36,12 +37,21 @@ export default async function Finance() {
               <td className="small ltr">{i.reference}</td>
               <td className="small" style={{ color: i.status === "requested" && i.dueAt < now ? "var(--bad)" : undefined }}>{day(i.dueAt)}</td>
               <td className="small">{i.reminderLevel ? `level ${i.reminderLevel}` : "–"}</td>
-              <td><span className={`badge ${BADGE[i.status] ?? ""}`}>{i.status === "issued" ? `invoice ${i.number}` : i.status}</span></td>
+              <td><span className={`badge ${BADGE[i.status] ?? ""}`}>{i.status === "issued" ? `invoice ${i.number}` : i.status}</span>{i.paidVia && i.paidVia !== "bank_transfer" && <span className="muted small"> · {i.paidVia === "saved" ? "saved card" : "online"}</span>}{i.chargeFailedAt && i.status === "requested" && <span className="small" style={{ color: "var(--warn)" }}> · card failed</span>}</td>
               <td>{i.status === "requested" && <InvoiceActions id={i.id} />}</td>
             </tr>
           ))}</tbody></table>
         {!rows.length && <p className="empty">No payment requests yet. They start when a customer signs a contract.</p>}
       </div>
+      {online.problems.length > 0 && (
+        <div className="card" style={{ marginBottom: 18 }}>
+          <h3>Online payments that need a look</h3>
+          <div className="list">{online.problems.map((p) => <div className="item small" key={p.id}><span className="badge warn">{p.outcome.replace("_", " ")}</span><div className="grow">{String((p.detail as { reference?: string })?.reference ?? "no reference")} · €{String((p.detail as { amountEur?: number })?.amountEur ?? "?")}<div className="muted">{day(p.createdAt)} · {p.provider} {String((p.detail as { payRef?: string })?.payRef ?? "")} — refund or match it in the provider’s dashboard</div></div></div>)}</div>
+        </div>
+      )}
+      <section className="grid g2" style={{ marginBottom: 18 }}>
+        <OnlinePayForm s={online.state} saved={online.saved} />
+      </section>
       <section className="grid g2">
         <div className="card stack">
           <h3>Partner payouts</h3>

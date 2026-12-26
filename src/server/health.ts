@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { complaints, customerApprovals, customerHealth, customerRequests, invoices, milestones, organizations, portalMessages, portalThreads, projects, subscriptions } from "@/db/schema";
+import { complaints, customerApprovals, customerHealth, customerRequests, invoices, milestones, organizations, portalMessages, portalThreads, projects, satisfactionChecks, subscriptions } from "@/db/schema";
 import type { Actor } from "./actor";
 import { emit } from "./events";
 import { askCustomerApproval, results } from "./portal";
@@ -62,7 +62,10 @@ export async function scoreCustomer(db: Db, orgId: string, now = new Date()) {
   const [unhappy] = await db.select({ n: sql<number>`count(*)::int` }).from(complaints).where(and(eq(complaints.orgId, orgId), eq(complaints.status, "open")));
   if (low.n) reasons.push(`${low.n} low rating(s) in 30 days: call them`);
   if (unhappy.n) reasons.push("complaint open: make it right first");
-  const score = Math.max(0, resultPts + usePts + moneyPts + waitPts + usPts - (low.n ? 15 : 0) - (unhappy.n ? 15 : 0));
+  // the 30-day "are you happy with it?" answered bad in the last 30 days (aftercare.ts)
+  const [sad] = await db.select({ n: sql<number>`count(*)::int` }).from(satisfactionChecks).where(and(eq(satisfactionChecks.orgId, orgId), eq(satisfactionChecks.score, "bad"), gte(satisfactionChecks.answeredAt, new Date(now.getTime() - 30 * DAY))));
+  if (sad.n) reasons.push("said 'not happy' at the 30-day question: call them");
+  const score = Math.max(0, resultPts + usePts + moneyPts + waitPts + usPts - (low.n ? 15 : 0) - (unhappy.n ? 15 : 0) - (sad.n ? 15 : 0));
   const band = score < HEALTH.red ? "red" : score < HEALTH.watch ? "watch" : "green";
   return { score, band, signals: { valueVsFee, activeDays14: use.days, overdueInvoices: late.n, waitingApprovals: waiting.n, openRequests: open.n, reasons } satisfies HealthSignals };
 }

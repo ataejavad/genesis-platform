@@ -6,15 +6,17 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { isGuest, roomLink as guestRoomLink } from "./guests";
 import { replyAddress } from "./inbound-email";
-import { ROOM_PACKAGE } from "@/config/delivery-seeds";
-import { account, companyProfile, contacts, contracts, orders, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
+import { inputText, ROOM_PACKAGE } from "@/config/delivery-seeds";
+import { satisfactionToken } from "./aftercare";
+import { projectNeeds } from "./projects";
+import { account, companyProfile, contacts, contracts, orders, projects, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { bookingUrl, slotLabel } from "./booking";
 import { listText, type PreviewBuyer } from "./buyer-preview";
@@ -23,6 +25,7 @@ import { BUYER_PREVIEW } from "@/config/buyer-preview";
 import { AppError } from "./errors";
 import { audit, emit } from "./events";
 import type { Mailer } from "./mailer";
+import { hasSavedCard, offerFor, onlineState, payLink } from "./payments";
 
 /*
  * One notification layer for everyone outside (step 8, doc 15; process map "notify.layer"):
@@ -57,7 +60,7 @@ export async function queue(db: DbOrTx, to: Recipient, template: Template, vars:
 }
 
 /** The people of a customer who get its messages (owners first). */
-async function customerPeople(db: DbOrTx, orgId: string) {
+export async function customerPeople(db: DbOrTx, orgId: string) {
   const [org] = await db.select().from(organizations).where(eq(organizations.id, orgId));
   if (!org) return [];
   const people = await db.select({ id: user.id, name: user.name, email: user.email, role: memberships.role }).from(memberships).innerJoin(user, eq(user.id, memberships.userId)).where(eq(memberships.orgId, orgId));
@@ -146,6 +149,33 @@ export async function notifyEvent(db: Db, e: Event) {
       }
       return;
     }
+    case "project.created":
+    case "project.inputs_waiting": {
+      // paid order → project (whatever the payment way): start email with the due date and what we need; then reminders
+      if (!p.orgId) return;
+      const [pr] = await db.select().from(projects).where(eq(projects.id, id!));
+      if (!pr || pr.status !== "running") return;
+      const needs = await projectNeeds(db, pr.id);
+      if (e.type === "project.inputs_waiting" && !needs.length) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const lang = r.locale.slice(0, 2);
+        const nc = NEEDS_COPY[lang] ?? NEEDS_COPY.en;
+        const list = needs.map((l) => `• ${inputText(l, lang)}`).join("\n");
+        const vars = { title: pr.title, code: pr.code, due: day(pr.dueAt, r.locale), link: `${appUrl()}/portal` };
+        if (e.type === "project.created") await queue(db, r, "projectStarted", { ...vars, needs: needs.length ? `${nc.head}\n${list}` : nc.none }, e.id);
+        else await queue(db, r, "inputsReminder", { ...vars, needs: list }, e.id);
+      }
+      return;
+    }
+    case "satisfaction.asked": {
+      const [sp] = await db.select({ title: servicePackages.title, titles: servicePackages.titles }).from(servicePackages).where(eq(servicePackages.slug, String(p.product ?? "")));
+      const base = `${appUrl()}/feedback/${id}?t=${satisfactionToken(id!)}`;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const product = sp?.titles?.[r.locale.slice(0, 2)] ?? sp?.title ?? String(p.product ?? "");
+        await queue(db, r, "satisfaction", { product, good: `${base}&s=good`, ok: `${base}&s=ok`, bad: `${base}&s=bad` }, e.id);
+      }
+      return;
+    }
     case "contract.sent": {
       const [c] = await db.select().from(contracts).where(eq(contracts.id, id!));
       if (!c) return;
@@ -163,9 +193,25 @@ export async function notifyEvent(db: Db, e: Event) {
       const [inv] = await db.select().from(invoices).where(eq(invoices.id, id!));
       if (!inv) return;
       const [co] = await db.select().from(companyProfile).where(eq(companyProfile.id, "main"));
-      const template: Template = e.type === "invoice.requested" ? "invoice" : e.type === "invoice.issued" ? "issued" : (`reminder${Math.min(4, Math.max(1, Number(p.level ?? 1)))}` as Template);
+      // online payment on and within the limit: the request email leads with the pay link (bank details stay below it)
+      const offer = offerFor(await onlineState(db), inv);
+      const template: Template = e.type === "invoice.requested" ? (offer.link ? "invoiceOnline" : "invoice") : e.type === "invoice.issued" ? "issued" : (`reminder${Math.min(4, Math.max(1, Number(p.level ?? 1)))}` as Template);
+      // a request that a saved card is about to pay needs no email; a failed charge sends its own
+      if (e.type === "invoice.requested" && offer.link && (inv.kind === "subscription" || inv.kind === "milestone") && (await hasSavedCard(db, inv.orgId))) return;
       for (const r of await customerPeople(db, inv.orgId))
-        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: `${appUrl()}/portal/billing` }, e.id);
+        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: offer.link && e.type === "invoice.reminded" ? offer.link : `${appUrl()}/portal/billing`, pay: offer.link }, e.id);
+      return;
+    }
+    case "invoice.charge_failed":
+    case "invoice.paid": {
+      const [inv] = await db.select().from(invoices).where(eq(invoices.id, id!));
+      if (!inv) return;
+      const [co] = await db.select().from(companyProfile).where(eq(companyProfile.id, "main"));
+      // a bank transfer or a registered business (legal invoice email follows) needs no extra receipt
+      // a paid deposit starts the project: its "project started" email already says payment received
+      if (e.type === "invoice.paid" && (inv.paidVia === "bank_transfer" || !inv.paidVia || co?.registered || inv.kind === "deposit")) return;
+      for (const r of await customerPeople(db, inv.orgId))
+        await queue(db, r, e.type === "invoice.paid" ? "paymentReceived" : "chargeFailed", { title: inv.title, amount: money(inv.totalEur, r.locale), reference: inv.reference, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", pay: payLink(inv.id), link: `${appUrl()}/portal/billing` }, e.id);
       return;
     }
     case "customer_approval.requested":
@@ -184,6 +230,44 @@ export async function notifyEvent(db: Db, e: Event) {
     case "milestone.auto_accepted": {
       if (!p.orgId) return;
       for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "autoAccepted", { title: String(p.title ?? ""), link: `${appUrl()}/portal` }, e.id);
+      return;
+    }
+    /* order loop (2026-12-26): progress, the team asked for an update, more time to check, project complete, rating */
+    case "project.progress": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const next = (NEXT_NONE[r.locale.slice(0, 2)] ?? NEXT_NONE.en);
+        await queue(db, r, "progressUpdate", { title: String(p.title ?? ""), done: Number(p.done ?? 0), total: Number(p.total ?? 0), next: p.next ? String(p.next) : next, due: day(new Date(String(p.due)), r.locale), link: `${appUrl()}/portal/services` }, e.id);
+      }
+      return;
+    }
+    case "project.update_asked": {
+      const roomIds = (p.rooms as string[] | undefined) ?? [];
+      const partnerIds = (p.partners as (string | null)[] | undefined) ?? [];
+      for (const [i, pid] of partnerIds.entries()) {
+        if (!pid) continue;
+        const r = await partnerPerson(db, pid);
+        if (r) await queue(db, r, "updateAsked", { title: String(p.title ?? ""), link: `${appUrl()}/partner/rooms/${roomIds[i]}` }, e.id);
+      }
+      return;
+    }
+    case "milestone.review_extended": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "reviewExtended", { title: String(p.title ?? ""), auto: day(new Date(String(p.autoOn)), r.locale), link: `${appUrl()}/portal/services` }, e.id);
+      return;
+    }
+    case "project.closed": {
+      const [pr] = await db.select({ orgId: projects.orgId, title: projects.title, monthlyEur: projects.monthlyEur }).from(projects).where(eq(projects.id, id!));
+      if (!pr?.orgId) return;
+      for (const r of await customerPeople(db, pr.orgId)) {
+        const next = pr.monthlyEur > 0 ? (MONTHLY_NEXT[r.locale.slice(0, 2)] ?? MONTHLY_NEXT.en) : "";
+        await queue(db, r, "projectDone", { title: pr.title, link: `${appUrl()}/portal/services#rate-${id}`, next }, e.id);
+      }
+      return;
+    }
+    case "project.rating_reminded": {
+      if (!p.orgId) return;
+      for (const r of await customerPeople(db, String(p.orgId))) await queue(db, r, "ratingReminder", { title: String(p.title ?? ""), link: `${appUrl()}/portal/services#rate-${id}` }, e.id);
       return;
     }
     case "service.checked": {

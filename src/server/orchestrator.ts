@@ -24,6 +24,8 @@ import { renewalAlerts } from "./persona";
 import { sendDueEmails, startDueAiCalls } from "./outreach";
 import { sendApprovedBuyers } from "./buyer-send";
 import { deliveryWatch } from "./projects";
+import { loopWatch } from "./order-loop";
+import { askSatisfaction, inputsWatch } from "./aftercare";
 import { retention } from "./retention";
 import { cachePurge } from "./llm-cache";
 import { runEvals } from "./evals";
@@ -55,7 +57,9 @@ export const JOBS: JobDef[] = [
   { id: "buyers.send", what: "Buyer finder: approved first contacts of companies that chose sending by the system go out by email or AI call where the country rules allow (Javad's switch buyer-finder:auto-send, off by default)", schedule: { every: 10 }, outward: true, run: (db, d, now) => sendApprovedBuyers(db, { mailer: d.mailer, voice: d.voice, appUrl: planEnv().appUrl }, now) },
   { id: "outreach.autoapprove", what: "Template-only first messages of a sequence type Javad approved 20 times in a row (≤5% edited) approve themselves; 1 in 10 still goes to him", schedule: { every: 10 }, run: (db, _d, now) => autoApprove(db, now) },
   { id: "media.publish", what: "Approved LinkedIn posts, video scripts and newsletter issues whose time has come (one-tap hand-over or email)", schedule: { every: 10 }, outward: true, run: (db, _d, now) => publishDue(db, socialFromEnv(), now) },
-  { id: "delivery.watch", what: "Milestones waiting on the customer, project health", schedule: { every: 60 }, run: (db, _d, now) => deliveryWatch(db, now) },
+  { id: "delivery.watch", what: "Milestones waiting on the customer, project health, order loop (progress mails, unanswered update asks, rating reminders)", schedule: { every: 60 }, run: async (db, _d, now) => ({ ...(await deliveryWatch(db, now)), ...(await loopWatch(db, now)) }) },
+  { id: "inputs.watch", what: "Projects waiting on the customer's material: email reminder day 1 and 3, Javad told on day 3", schedule: { every: 60 }, outward: true, run: (db, _d, now) => inputsWatch(db, now) },
+  { id: "satisfaction.ask", what: "30 days after a monthly service starts: one-click 'are you happy with it?' email", schedule: { daily: "09:30" }, outward: true, run: (db, _d, now) => askSatisfaction(db, now) },
   { id: "ops.watch", what: "Work that stopped moving (process auditor at run time)", schedule: { every: 60 }, run: async (db, _d, now) => { const { items: _items, ...r } = await opsWatch(db, now); return r; } },
   { id: "money", what: "Monthly fees (ending notices), payment reminders, partner framework contracts", schedule: { every: 60 }, run: async (db, _d, now) => ({ ended: await endSubscriptions(db, now), billed: await billSubscriptions(db), dunning: await dunning(db), contracts: await ensurePartnerContracts(db) }) },
   { id: "sourcing.due", what: "Smart matching: open missions never looked at outside (marketplace, earlier applicants, the map) get their outside search; drafts wait for our approval", schedule: { every: 60 }, run: (db, _d, now) => sourcingDue(db, now) },

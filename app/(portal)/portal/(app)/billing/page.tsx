@@ -3,7 +3,10 @@ import { fmtEur, portalCopy } from "@/config/portal-copy";
 import { getDb } from "@/db";
 import { requireCustomer } from "@/lib/portal-auth";
 import { contractsFor } from "@/server/contracts";
+import { payCopy } from "@/config/pay-copy";
 import { paymentsFromEnv } from "@/providers/payments";
+import { methodsFor, offerFor, onlineState } from "@/server/payments";
+import { removeCard } from "./actions";
 import { getCompany, invoicesFor, qrSvg } from "@/server/finance";
 import { invoiceLabel, listServices } from "@/server/portal";
 import { PageHead } from "@/ui/Shell";
@@ -18,7 +21,8 @@ export default async function PortalBilling() {
   const db = getDb();
   const t = portalCopy(lang);
   const m = moneyCopy(lang);
-  const [services, invoices, contracts, co] = await Promise.all([listServices(db, org.id, lang), invoicesFor(db, org.id), contractsFor(db, { orgId: org.id }), getCompany(db)]);
+  const [services, invoices, contracts, co, online, cards] = await Promise.all([listServices(db, org.id, lang), invoicesFor(db, org.id), contractsFor(db, { orgId: org.id }), getCompany(db), onlineState(db), methodsFor(db, org.id)]);
+  const pc = payCopy(lang);
   const active = services.filter((s) => s.status === "active");
   const open = invoices.filter((i) => i.status === "requested");
   const pay = paymentsFromEnv();
@@ -39,6 +43,7 @@ export default async function PortalBilling() {
             <div className="small">{m.billing.amount}: <b className="num">{money(i.totalEur, lang)}</b>{i.vatEur > 0 && <span className="muted"> ({money(i.netEur, lang)} + {VAT[lang] ?? "VAT"} {i.vatRate}%)</span>}</div>
             {i.vatNote && <div className="small muted">{i.vatNote}</div>}
             <div className="small">{m.billing.due}: {day(i.dueAt)}</div>
+            {offerFor(online, i).link && <div className="stack" style={{ gap: 4 }}>{i.chargeFailedAt && <span className="small" style={{ color: "var(--warn)" }}>{pc.chargeFailed}</span>}<a className="btn primary" href={offerFor(online, i).link!} style={{ alignSelf: "flex-start" }}>💳 {pc.payNow}</a></div>}
             {co?.iban ? (
               <div className="small stack" style={{ gap: 2 }}>
                 <span>{m.billing.holder}: <b>{co.legalName}</b></span>
@@ -50,6 +55,10 @@ export default async function PortalBilling() {
           {qr[k] && <figure style={{ margin: 0, width: 150, textAlign: "center" }}><div style={{ width: 150, background: "#fff", padding: 4, borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: qr[k]! }} /><figcaption className="muted" style={{ fontSize: 11.5 }}>{m.billing.scan}</figcaption></figure>}
         </div>
       ))}
+      {cards.length > 0 && <div className="card list">
+        <h3>{pc.saved}</h3>
+        {cards.map((c) => <form className="item small" key={c.id} action={removeCard}><input type="hidden" name="id" value={c.id} /><span>💳</span><div className="grow">{c.label ?? c.provider}<div className="muted">{pc.savedNote}</div></div><button className="btn sm">{pc.remove}</button></form>)}
+      </div>}
       {active.length > 0 && <div className="card list">
         {active.map((s) => <div className="item" key={s.id}><span>{s.icon}</span><div className="grow">{s.name}<div className="muted small">{s.plan ? `${s.plan} · ` : ""}{t.page.services.since.replace("{d}", s.since)}</div></div><b className="num">{fmtEur(s.monthlyEur, lang)} {t.card.perMonth}</b></div>)}
         <div className="item"><b className="grow">{t.page.billing.total}</b><b className="num">{fmtEur(active.reduce((a, s) => a + s.monthlyEur, 0), lang)} {t.card.perMonth}</b></div>

@@ -549,6 +549,23 @@ export const inbox = pgTable(
 // Every table here is private to one customer: org_id on each row (RLS with slice D hardening).
 
 // A service the customer pays for, described by its result; the monthly fee is fixed (we sell results, not usage).
+// "Are you happy with it?" 30 days after a monthly service starts (aftercare, 2026-12-26): one click in the email
+// (good / ok / bad), then an optional line on what to improve. A score below good reaches Javad at once.
+export const satisfactionChecks = pgTable(
+  "satisfaction_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    subscriptionId: uuid("subscription_id").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+    // good | ok | bad (null = not answered yet)
+    score: text("score"),
+    note: text("note"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("satisfaction_checks_sub_idx").on(t.subscriptionId)],
+);
+
 export const subscriptions = pgTable(
   "subscriptions",
   {
@@ -1076,10 +1093,32 @@ export const projects = pgTable(
     lessons: jsonb("lessons").$type<string[]>().notNull().default([]),
     // who checks deliveries: judge (our AI, a person when unsure), partner (a QA company or agent), us (always a person)
     qaBy: text("qa_by").notNull().default("judge"),
+    // order loop (2026-12-26): the customer's 1-5 for the whole project at its end, a line, and whether we may show
+    // it on our site (company name only with this yes; the supplier is never named)
+    rating: integer("rating"),
+    ratingNote: text("rating_note"),
+    reviewPublic: boolean("review_public").notNull().default(false),
+    ratedAt: timestamp("rated_at", { withTimezone: true }),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("projects_org_idx").on(t.orgId), index("projects_status_idx").on(t.status)],
+);
+
+// The supplier's private 1-5 for working with a customer (clear brief, quick answers), one per project and supplier.
+// Only our team sees it; it feeds the customer's health notes, never anything the customer reads.
+export const customerRatings = pgTable(
+  "customer_ratings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    partnerId: uuid("partner_id").notNull().references(() => partners.id, { onDelete: "cascade" }),
+    stars: integer("stars").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("customer_ratings_project_partner_idx").on(t.projectId, t.partnerId), index("customer_ratings_org_idx").on(t.orgId)],
 );
 
 // What the customer (or we, from a meeting) gave for a project. Partners only ever see the cleaned version.
@@ -1138,6 +1177,8 @@ export const milestones = pgTable(
     // the customer's 1-5 after the hand-over (feeds partner level and customer health; partners stay hidden)
     rating: integer("rating"),
     ratingNote: text("rating_note"),
+    // the customer asked for more time to check it (once): the silent-acceptance clock runs 7 days longer
+    reviewExtendedAt: timestamp("review_extended_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("milestones_project_idx").on(t.projectId)],
@@ -1209,6 +1250,8 @@ export const companyProfile = pgTable("company_profile", {
   email: text("email"),
   // invoices get legal numbers only when the business is registered; before that only payment requests exist
   registered: boolean("registered").notNull().default(false),
+  // online payment (card, Apple/Google Pay) up to this total per request; above it the customer pays by bank transfer
+  onlinePayMaxEur: integer("online_pay_max_eur").notNull().default(1000),
   updatedAt: updatedAt(),
 });
 
@@ -1300,9 +1343,55 @@ export const invoices = pgTable(
     // e-invoice adapter that issued it (manual, sdi provider later) and its id there
     provider: text("provider"),
     providerId: text("provider_id"),
+    // how the money came: bank_transfer (marked by hand), online (customer paid on the payment page), saved (card on file charged)
+    paidVia: text("paid_via"),
+    // payment adapter (stripe …) and its payment id, so a refund or dispute can be found
+    payProvider: text("pay_provider"),
+    payRef: text("pay_ref"),
+    // last automatic charge of a saved card that failed (the customer gets a pay link; dunning continues)
+    chargeFailedAt: timestamp("charge_failed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("invoices_org_idx").on(t.orgId, t.status), uniqueIndex("invoices_sub_period_idx").on(t.subscriptionId, t.period), uniqueIndex("invoices_milestone_idx").on(t.milestoneId)],
+);
+
+// A customer's card or account saved at the payment page (with their consent) for the next milestones and monthly fees.
+// Only the payment company's ids are stored here, never card numbers.
+export const paymentMethods = pgTable(
+  "payment_methods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    customerRef: text("customer_ref").notNull(),
+    methodRef: text("method_ref").notNull(),
+    // "Visa •••• 4242", "SEPA •••• 3000"
+    label: text("label"),
+    // active | removed
+    status: text("status").notNull().default("active"),
+    // the box the customer ticked on our pay page: exact sentence, version, when, from where (card network rules)
+    consent: jsonb("consent").$type<{ text: string; at: string; ip?: string | null }>(),
+    createdAt: createdAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [index("payment_methods_org_idx").on(t.orgId, t.status), uniqueIndex("payment_methods_ref_idx").on(t.provider, t.methodRef)],
+);
+
+// Every message from a payment company (webhook), once: duplicates are ignored, unmatched ones reach Javad.
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    eventId: text("event_id").notNull(),
+    kind: text("kind").notNull(),
+    invoiceId: uuid("invoice_id"),
+    // done | unmatched | amount_mismatch | ignored
+    outcome: text("outcome").notNull(),
+    detail: jsonb("detail").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("payment_events_ref_idx").on(t.provider, t.eventId)],
 );
 
 // Every message to someone outside: customer, partner, lead. Sent by the worker when a mailer is set; otherwise visible in the cockpit outbox.

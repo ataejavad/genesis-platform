@@ -112,13 +112,11 @@ describe("partner flow", () => {
     expect(types).toEqual(expect.arrayContaining(["job.offered", "job.assigned", "delivery.submitted", "delivery.reviewed", "payout.paid"]));
   });
 
-  it("keeps personal-data jobs for partners with a checked DPA", async () => {
-    const a = await activePartner("Anna", "anna@x.test");
+  it("gives personal-data jobs to partners whose signed agreement binds them as sub-processor, EU only", async () => {
+    // Javad 2026-12-26: the signed framework agreement (clause gdpr, art. 28(4)) is enough; no separate DPA upload
+    await activePartner("Anna", "anna@x.test");
+    await activePartner("Sam", "sam@x.test", { country: "US" });
     const j = await job({ personalData: true });
-    expect(await offerJob(db, javad, j.id)).toEqual([]);
-    const doc = await addDocument(db, sys, a.id, "dpa", "https://sign.example/dpa");
-    await checkDocument(db, javad, doc.id, true);
-    expect((await db.select().from(partnerDocuments).where(eq(partnerDocuments.id, doc.id)))[0].status).toBe("ok");
     expect((await offerJob(db, javad, j.id)).map((p) => p.name)).toEqual(["Anna"]);
   });
 

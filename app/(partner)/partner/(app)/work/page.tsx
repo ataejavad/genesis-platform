@@ -6,6 +6,8 @@ import { workFor } from "@/server/partners";
 import { metricLabel } from "@/server/portal-metrics";
 import { resultFields } from "@/server/service";
 import { DeliverForm } from "@/ui/partner/DeliverForm";
+import { RateCustomer } from "@/ui/partner/RateCustomer";
+import { partnerToRate } from "@/server/order-loop";
 import { PageHead } from "@/ui/Shell";
 
 export default async function PartnerWork() {
@@ -14,9 +16,11 @@ export default async function PartnerWork() {
   const p = t.page.work;
   const rows = await workFor(getDb(), partner.id);
   const fields = await resultFields(getDb(), rows.map((r) => r.job));
+  const toRate = await partnerToRate(getDb(), partner.id);
   return (
     <main className="stack" style={{ maxWidth: 860 }}>
       <PageHead title={p.title} sub={p.sub} />
+      {toRate.map((r) => <RateCustomer key={r.id} projectId={r.id} label={`${t.card.customer} ${r.customerCode ?? r.code}`} lang={lang} />)}
       {rows.length === 0 && <p className="muted">{p.none}</p>}
       {rows.map(({ job, last, materials }) => (
         <div className="card stack" key={job.id}>

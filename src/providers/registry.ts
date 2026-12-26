@@ -132,7 +132,8 @@ export const KINDS: KindDef[] = [
     env: "PAYMENTS_PROVIDER",
     options: [
       { id: "bank-transfer", label: "Bank transfer: IBAN + EPC QR, marked paid in Finance", keys: [], state: "ready", fallback: true },
-      { id: "stripe", label: "Stripe (after company registration)", keys: [], state: "planned" },
+      { id: "stripe", label: "Stripe: card, Apple/Google Pay online for small amounts, card saved for monthly fees (no monthly fee; per payment ~1.5% + €0.25 for EU cards)", keys: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"], state: "ready", note: "Test keys (sk_test_…) take no real money. A live key (sk_live_…) works only after Javad turns on Cockpit › Finance › Live online payments." },
+      { id: "mock-online", label: "Mock online payment (tests)", keys: [], state: "ready", fallback: true },
     ],
   },
   {
