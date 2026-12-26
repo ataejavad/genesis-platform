@@ -381,8 +381,8 @@ export async function createCustomer(tx: DbOrTx, actor: Actor, input: z.input<ty
   return { org, userId: u.id, password };
 }
 
-export async function addSubscription(tx: DbOrTx, actor: Actor, orgId: string, product: string, plan: string, monthlyEur: number, startedAt = new Date()) {
-  const [row] = await tx.insert(subscriptions).values({ orgId, product, plan, monthlyEur, startedAt }).returning();
+export async function addSubscription(tx: DbOrTx, actor: Actor, orgId: string, product: string, plan: string, monthlyEur: number, startedAt = new Date(), supplier?: string | null) {
+  const [row] = await tx.insert(subscriptions).values({ orgId, product, plan, monthlyEur, startedAt, ...(supplier ? { supplier, supplierSince: startedAt } : {}) }).returning();
   await emit(tx, actor, "subscription.started", { type: "subscription", id: row.id }, { orgId, product, plan, monthlyEur });
   await audit(tx, actor, "subscription.started", { type: "subscription", id: row.id }, null, { product, plan, monthlyEur });
   return row;

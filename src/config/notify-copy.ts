@@ -9,6 +9,9 @@ export type Template =
   | "invite"
   | "contract"
   | "orderReceived"
+  | "projectStarted"
+  | "inputsReminder"
+  | "satisfaction"
   | "orderReceivedNew"
   | "code"
   | "invoice"
@@ -92,6 +95,9 @@ const it: T = {
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
+  projectStarted: { subject: "Pagamento ricevuto: il progetto «{title}» è partito", body: "Buongiorno {name},\n\ngrazie, abbiamo ricevuto il pagamento. Il progetto «{title}» ({code}) è partito; pronto previsto entro il {due}.\n\n{needs}\n\nLo seguite e ci scrivete qui:\n{link}" + sign },
+  inputsReminder: { subject: "Ci serve ancora qualcosa per «{title}»", body: "Buongiorno {name},\n\nper andare avanti con «{title}» ci manca ancora:\n{needs}\n\nFinché non arriva, il lavoro resta fermo. Basta scriverlo o caricarlo nella chat della vostra area:\n{link}" + sign },
+  satisfaction: { subject: "Un mese con «{product}»: siete soddisfatti?", body: "Buongiorno {name},\n\n«{product}» lavora per voi da un mese. Basta un clic:\n\n👍 Sì, va bene: {good}\n😐 Così così: {ok}\n👎 No: {bad}\n\nSe qualcosa non va, lo sistemiamo." + sign },
   orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
   orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   contract: { subject: "Contratto pronto da firmare: {title}", body: "Buongiorno {name},\n\nil contratto per «{title}» è pronto. Lo leggete e firmate qui con un codice che vi mandiamo per email:\n{link}\n\nDopo la firma vi inviamo la richiesta di anticipo ({deposit}) e partiamo." + sign },
@@ -149,6 +155,9 @@ const en: T = {
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
+  projectStarted: { subject: "Payment received: your project \"{title}\" has started", body: "Hello {name},\n\nthank you, we have received your payment. Your project \"{title}\" ({code}) has started; planned ready by {due}.\n\n{needs}\n\nFollow it and write to us here:\n{link}" + sign },
+  inputsReminder: { subject: "We still need something for \"{title}\"", body: "Hello {name},\n\nto move on with \"{title}\" we still need:\n{needs}\n\nUntil it arrives the work stays on hold. Just write it or upload it in the chat of your area:\n{link}" + sign },
+  satisfaction: { subject: "One month of \"{product}\": are you happy with it?", body: "Hello {name},\n\n\"{product}\" has been working for you for a month. One click is enough:\n\n👍 Yes, it works well: {good}\n😐 So-so: {ok}\n👎 No: {bad}\n\nIf something is wrong, we fix it." + sign },
   orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
   orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   contract: { subject: "Contract ready to sign: {title}", body: "Hello {name},\n\nthe contract for \"{title}\" is ready. Read and sign it here with a code we email you:\n{link}\n\nAfter signing we send the deposit request ({deposit}) and start." + sign },
@@ -206,6 +215,9 @@ const de: T = {
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
+  projectStarted: { subject: "Zahlung erhalten: Ihr Projekt „{title}“ hat begonnen", body: "Guten Tag {name},\n\nvielen Dank, wir haben Ihre Zahlung erhalten. Ihr Projekt „{title}“ ({code}) hat begonnen; geplant fertig bis {due}.\n\n{needs}\n\nHier verfolgen Sie es und schreiben uns:\n{link}" + sign },
+  inputsReminder: { subject: "Für „{title}“ fehlt noch etwas", body: "Guten Tag {name},\n\ndamit es mit „{title}“ weitergeht, fehlt uns noch:\n{needs}\n\nBis es da ist, ruht die Arbeit. Schreiben oder laden Sie es einfach im Chat Ihres Bereichs hoch:\n{link}" + sign },
+  satisfaction: { subject: "Ein Monat „{product}“: sind Sie zufrieden?", body: "Guten Tag {name},\n\n„{product}“ arbeitet seit einem Monat für Sie. Ein Klick genügt:\n\n👍 Ja, läuft gut: {good}\n😐 Geht so: {ok}\n👎 Nein: {bad}\n\nWenn etwas nicht passt, bringen wir es in Ordnung." + sign },
   orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
   orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   contract: { subject: "Vertrag zur Unterschrift: {title}", body: "Guten Tag {name},\n\nder Vertrag für „{title}“ ist bereit. Lesen und unterschreiben Sie ihn hier mit einem Code per E-Mail:\n{link}\n\nNach der Unterschrift senden wir die Anzahlungsanforderung ({deposit}) und starten." + sign },
@@ -263,6 +275,9 @@ const fa: T = {
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
+  projectStarted: { subject: "پرداخت رسید: پروژه «{title}» شروع شد", body: "سلام {name}،\n\nممنون، پرداخت شما رسید. پروژه «{title}» ({code}) شروع شد؛ تاریخ آماده شدن: {due}.\n\n{needs}\n\nپیگیری و پیام به ما از اینجا:\n{link}" + sign },
+  inputsReminder: { subject: "برای «{title}» هنوز چیزی لازم داریم", body: "سلام {name}،\n\nبرای ادامه «{title}» هنوز این‌ها را لازم داریم:\n{needs}\n\nتا نرسد، کار متوقف می‌ماند. کافی است در چت فضای خودتان بنویسید یا بارگذاری کنید:\n{link}" + sign },
+  satisfaction: { subject: "یک ماه با «{product}»: راضی هستید؟", body: "سلام {name}،\n\n«{product}» یک ماه است برای شما کار می‌کند. یک کلیک کافی است:\n\n👍 بله، خوب است: {good}\n😐 متوسط: {ok}\n👎 نه: {bad}\n\nاگر چیزی درست نیست، درستش می‌کنیم." + sign },
   orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
   orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   contract: { subject: "قرارداد آماده امضا: {title}", body: "سلام {name}،\n\nقرارداد «{title}» آماده است. اینجا بخوانید و با کدی که ایمیل می‌کنیم امضا کنید:\n{link}\n\nبعد از امضا درخواست پیش‌پرداخت ({deposit}) را می‌فرستیم و شروع می‌کنیم." + sign },
@@ -299,7 +314,7 @@ const ALL: Record<string, T> = { it, en, de, fa };
 export const CODE_WHAT: Record<string, { sign: string; clauses: string }> = {
   it: { sign: "firmare il contratto", clauses: "approvare le clausole specifiche" },
   en: { sign: "sign the contract", clauses: "approve the specific clauses" },
-  de: { sign: "den Vertrag zu unterschreiben", clauses: "die besonderen Klauseln zu bestätigen" },
+  de: { sign: "die Unterschrift des Vertrags", clauses: "die Bestätigung der besonderen Klauseln" },
   fa: { sign: "امضای قرارداد", clauses: "تأیید بندهای ویژه" },
 };
 
@@ -325,4 +340,12 @@ export const ORDER_NEXT: Record<string, { contract: string; direct: string }> = 
   en: { contract: "Within one working day you will find the contract to sign in your area; work starts after signing and the first payment.", direct: "The terms you accepted with the order are our agreement; there is no separate contract. The payment request (SEPA transfer) follows in a separate email; work starts once it is paid." },
   de: { contract: "Innerhalb eines Werktags finden Sie den Vertrag zur Unterschrift in Ihrem Bereich; die Arbeit beginnt nach der Unterschrift und der ersten Zahlung.", direct: "Die bei der Bestellung akzeptierten Bedingungen sind unsere Vereinbarung; einen separaten Vertrag gibt es nicht. Die Zahlungsanforderung (SEPA-Überweisung) folgt in einer eigenen E-Mail; die Arbeit beginnt nach Zahlungseingang." },
   fa: { contract: "تا یک روز کاری قرارداد را برای امضا در فضای خودتان می‌بینید؛ کار بعد از امضا و اولین پرداخت شروع می‌شود.", direct: "شرایطی که هنگام سفارش پذیرفتید توافق ما است و قرارداد جداگانه‌ای در کار نیست. درخواست پرداخت (انتقال SEPA) در ایمیل جداگانه می‌آید؛ کار بعد از پرداخت شروع می‌شود." },
+};
+
+/** The list of material a project waits for, in the project start email and the reminders. */
+export const NEEDS_COPY: Record<string, { head: string; none: string }> = {
+  it: { head: "Per partire ci serve da voi:", none: "Per ora non ci serve altro da voi." },
+  en: { head: "To start, we need from you:", none: "We need nothing else from you for now." },
+  de: { head: "Für den Start brauchen wir von Ihnen:", none: "Im Moment brauchen wir nichts weiter von Ihnen." },
+  fa: { head: "برای شروع این‌ها را از شما لازم داریم:", none: "فعلاً چیز دیگری از شما لازم نداریم." },
 };

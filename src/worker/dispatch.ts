@@ -208,6 +208,15 @@ async function handle(db: Db, deps: DispatchDeps, event: Event) {
             : `📝 Change request ${p.decision}`;
     await sendAlert(deps.adminChat, [line], "/cockpit/projects");
   }
+  // Aftercare: work waiting 3 days on the customer's material, and a 30-day answer below "good", reach Javad at once.
+  if (deps.adminChat && event.type === "project.inputs_waiting") {
+    const p = event.payload as { code?: string; title?: string; company?: string; day?: number; needs?: number; demo?: boolean };
+    if (Number(p.day) >= 3 && !p.demo) await sendAlert(deps.adminChat, [`⏸ ${p.code} ${p.title} (${p.company}) waits ${p.day} days for the customer's material (${p.needs} item(s)); reminder emailed: call them`], "/cockpit/projects");
+  }
+  if (deps.adminChat && event.type === "satisfaction.answered") {
+    const p = event.payload as { company?: string; product?: string; score?: string; note?: string | null; demo?: boolean };
+    if (p.score !== "good" && !p.demo) await sendAlert(deps.adminChat, [`${p.score === "bad" ? "👎" : "😐"} ${p.company} at 30 days with ${p.product}: ${p.score}${p.note ? ` ("${p.note.slice(0, 200)}")` : ""}: call them`], "/cockpit/customers");
+  }
   // A running milestone passed its date: the customer was told the new date; Javad sees it too.
   if (deps.adminChat && event.type === "milestone.late") {
     const p = event.payload as { code?: string; title?: string; company?: string; due?: string; notice?: number };

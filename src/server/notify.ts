@@ -6,15 +6,17 @@ import { buySellWhat } from "@/config/buy-sell-copy";
 import { networkCopy } from "@/config/network-copy";
 import { NETWORK_HOOK } from "./persona-network";
 import { CUSTOM_HOOK } from "@/lib/custom-fit";
-import { CODE_WHAT, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
+import { CODE_WHAT, NEEDS_COPY, ORDER_NEXT, REPLY_HINT, render, type Template } from "@/config/notify-copy";
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
 import { shouldNotify } from "./rooms";
 import { isGuest, roomLink as guestRoomLink } from "./guests";
 import { replyAddress } from "./inbound-email";
-import { ROOM_PACKAGE } from "@/config/delivery-seeds";
-import { account, companyProfile, contacts, contracts, orders, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
+import { inputText, ROOM_PACKAGE } from "@/config/delivery-seeds";
+import { satisfactionToken } from "./aftercare";
+import { projectNeeds } from "./projects";
+import { account, companyProfile, contacts, contracts, orders, projects, servicePackages, customRequests, deliveries, investorInterests, events, inviteTokens, invoices, jobs, leads, meetings, memberships, notifications, organizations, partners, payouts, prospects, user } from "@/db/schema";
 import type { Actor } from "./actor";
 import { bookingUrl, slotLabel } from "./booking";
 import { AppError } from "./errors";
@@ -141,6 +143,33 @@ export async function notifyEvent(db: Db, e: Event) {
         const direct = pkg?.mode === "direct" && o?.slug !== ROOM_PACKAGE && !!o?.terms;
         const next = (ORDER_NEXT[lang] ?? ORDER_NEXT.en)[direct ? "direct" : "contract"];
         await queue(db, r, p.newAccount ? "orderReceivedNew" : "orderReceived", { title, link, next }, e.id);
+      }
+      return;
+    }
+    case "project.created":
+    case "project.inputs_waiting": {
+      // paid order → project (whatever the payment way): start email with the due date and what we need; then reminders
+      if (!p.orgId) return;
+      const [pr] = await db.select().from(projects).where(eq(projects.id, id!));
+      if (!pr || pr.status !== "running") return;
+      const needs = await projectNeeds(db, pr.id);
+      if (e.type === "project.inputs_waiting" && !needs.length) return;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const lang = r.locale.slice(0, 2);
+        const nc = NEEDS_COPY[lang] ?? NEEDS_COPY.en;
+        const list = needs.map((l) => `• ${inputText(l, lang)}`).join("\n");
+        const vars = { title: pr.title, code: pr.code, due: day(pr.dueAt, r.locale), link: `${appUrl()}/portal` };
+        if (e.type === "project.created") await queue(db, r, "projectStarted", { ...vars, needs: needs.length ? `${nc.head}\n${list}` : nc.none }, e.id);
+        else await queue(db, r, "inputsReminder", { ...vars, needs: list }, e.id);
+      }
+      return;
+    }
+    case "satisfaction.asked": {
+      const [sp] = await db.select({ title: servicePackages.title, titles: servicePackages.titles }).from(servicePackages).where(eq(servicePackages.slug, String(p.product ?? "")));
+      const base = `${appUrl()}/feedback/${id}?t=${satisfactionToken(id!)}`;
+      for (const r of await customerPeople(db, String(p.orgId))) {
+        const product = sp?.titles?.[r.locale.slice(0, 2)] ?? sp?.title ?? String(p.product ?? "");
+        await queue(db, r, "satisfaction", { product, good: `${base}&s=good`, ok: `${base}&s=ok`, bad: `${base}&s=bad` }, e.id);
       }
       return;
     }
