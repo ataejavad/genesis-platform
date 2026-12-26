@@ -10,6 +10,7 @@ import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
 import { realOrg } from "./demo";
 import { filterMessage, overLimit, type Risk } from "./room-filter";
+import { cleanFile } from "./file-clean";
 import { getFile, putFile } from "./files";
 import { ensureTranslations, roomAi, tKey, translateFile } from "./room-translate";
 import { activeNdaPartners, badges, ndaState } from "./trust";
@@ -463,7 +464,10 @@ export async function roomView(db: DbOrTx, roomId: string, v: Viewer, lang?: str
   // trust hub: the other side's level and score (never its name), confidential files behind the room NDA
   const active = await activeNdaPartners(db, roomId);
   const trust = await badges(db, { orgIds: v.side === "customer" ? [] : [room.orgId], partnerIds: v.side === "partner" ? [] : members.flatMap((m) => (m.side === "partner" && m.partnerId ? [m.partnerId] : [])) });
-  const trustOf = (m: Member | undefined) => (!m || m.side === "us" || m.side === v.side ? null : m.side === "customer" ? trust.get(`org:${room.orgId}`) ?? null : m.partnerId ? trust.get(`partner:${m.partnerId}`) ?? null : null);
+  // white-label (Javad 2026-12-26): in a project room the customer deals with "Legend Partner · delivery team" only,
+  // so the supplier's own trust badge is ours to see, never the customer's
+  const whiteLabel = v.side === "customer" && room.kind === "project";
+  const trustOf = (m: Member | undefined) => (!m || m.side === "us" || m.side === v.side ? null : m.side === "customer" ? trust.get(`org:${room.orgId}`) ?? null : m.partnerId && !whiteLabel ? trust.get(`partner:${m.partnerId}`) ?? null : null);
   const ndas = await ndaState(db, roomId, v.side === "partner" ? { side: "partner", partnerId: v.partnerId } : v.side === "customer" ? { side: "customer", orgId: v.orgId } : { side: "us" });
   const who = (m: Member | undefined) => {
     if (!m) return { label: "system", key: "system" };
@@ -648,7 +652,9 @@ export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, 
   if (!file.bytes.byteLength) throw new AppError(400, "empty", "empty file");
   if (file.bytes.byteLength > ROOM_FILE_MAX) throw new AppError(413, "too_large", "file over 8 MB");
   const fileName = file.name.replace(/[\\/\r\n"]/g, "_").slice(0, 160) || "file";
-  const key = await putFile(file.bytes);
+  // white-label: hidden author/company/camera details go before the other side can open it (file-clean.ts)
+  const bytes = v.side === "us" ? file.bytes : (await cleanFile(file.bytes, fileName)).bytes;
+  const key = await putFile(bytes);
   return db.transaction(async (tx) => {
     const { room, members, me } = await memberOf(tx, roomId, v);
     if (room.status !== "open") throw new AppError(409, "room_closed", "this room is closed");
@@ -659,7 +665,7 @@ export async function postFile(db: Db, actor: Actor, roomId: string, v: Viewer, 
     const lang = langOk(opts.lang) ?? (await langsOf(tx, room, [me]))[me.id];
     const [row] = await tx
       .insert(roomMessages)
-      .values({ roomId, memberId: me.id, side: v.side, authorName: v.name, toMemberId: opts.toMemberId ?? null, body: fileName, shown: f.shown, parts: [{ kind: "file", file: { key, name: fileName, type: file.type || "application/octet-stream", size: file.bytes.byteLength, copies: {}, ...(opts.confidential ? { confidential: true } : {}) } }], status: held ? "held" : "delivered", risk, lang })
+      .values({ roomId, memberId: me.id, side: v.side, authorName: v.name, toMemberId: opts.toMemberId ?? null, body: fileName, shown: f.shown, parts: [{ kind: "file", file: { key, name: fileName, type: file.type || "application/octet-stream", size: bytes.byteLength, copies: {}, ...(opts.confidential ? { confidential: true } : {}) } }], status: held ? "held" : "delivered", risk, lang })
       .returning();
     await tx.update(roomMembers).set({ lastReadAt: new Date(), ...(me.status === "invited" ? { status: "active" } : {}) }).where(eq(roomMembers.id, me.id));
     await tx.update(rooms).set({ lastMessageAt: new Date() }).where(eq(rooms.id, roomId));

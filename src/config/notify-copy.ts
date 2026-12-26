@@ -20,6 +20,11 @@ export type Template =
   | "approval"
   | "approvalReminder"
   | "milestoneLate"
+  | "progressUpdate"
+  | "updateAsked"
+  | "projectDone"
+  | "ratingReminder"
+  | "reviewExtended"
   | "offer"
   | "accepted"
   | "changes"
@@ -85,6 +90,11 @@ const it: T = {
   investorReceived: { subject: "Abbiamo ricevuto il vostro interesse", body: "Buongiorno {name},\n\ngrazie per l'interesse verso il nostro progetto. Vi rispondiamo personalmente entro due giorni lavorativi ({due}) per fissare una prima conversazione.\n\nPer chiarezza: in questa fase non offriamo quote né raccogliamo denaro. Condividiamo informazioni e documenti dopo un colloquio e un accordo di riservatezza.\n\nPotete aggiungere dettagli rispondendo a questa email." + sign },
   customReply: { subject: "La nostra risposta alla vostra richiesta", body: "Buongiorno,\n\n{reply}\n\nLa vostra richiesta: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: nuova data {due}", body: "Buongiorno {name},\n\n{title} doveva essere pronto il {was}: siamo in ritardo, ce ne scusiamo. La nuova data è il {due}. Seguiamo il lavoro ogni giorno e vi scriviamo appena è pronto.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
+  progressUpdate: { subject: "{title}: a che punto siamo", body: "Buongiorno {name},\n\nun aggiornamento su {title}: {done} di {total} passi sono fatti. Il prossimo: {next}. La consegna resta prevista per il {due}.\n{link}\n\nDomande? Rispondete pure a questa email." + sign },
+  updateAsked: { subject: "Il cliente chiede un aggiornamento: {title}", body: "Ciao {name},\n\nil cliente di «{title}» chiede a che punto siete. Scrivete due righe nella stanza del progetto entro un giorno lavorativo (cosa è fatto, cosa manca, la data):\n{link}" + sign },
+  projectDone: { subject: "Progetto completato: {title}", body: "Buongiorno {name},\n\n{title} è completato. Il riepilogo (cosa abbiamo consegnato, i file, le date) è nella vostra area.\n\nCom'è andata? Un voto da 1 a 5 ci aiuta a migliorare:\n{link}{next}" + sign },
+  ratingReminder: { subject: "Com'è andata con {title}?", body: "Buongiorno {name},\n\nbasta un clic: un voto da 1 a 5 per {title} ci dice cosa migliorare.\n{link}" + sign },
+  reviewExtended: { subject: "Più tempo per la verifica: {title}", body: "Buongiorno {name},\n\navete 7 giorni in più per verificare {title}: ora fino al {auto}.\n{link}" + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   orderReceived: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLo seguite qui:\n{link}" + sign },
   orderReceivedNew: { subject: "Ordine ricevuto: {title}", body: "Buongiorno {name},\n\nabbiamo ricevuto il vostro ordine «{title}». {next}\n\nLa vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
@@ -139,6 +149,11 @@ const en: T = {
   investorReceived: { subject: "We have received your interest", body: "Hello {name},\n\nthank you for your interest in what we are building. We will answer you personally within two working days ({due}) to arrange a first conversation.\n\nTo be clear: at this stage we do not offer shares and do not collect money. We share information and documents after a call and a confidentiality agreement.\n\nYou can add details by replying to this email." + sign },
   customReply: { subject: "Our answer to your request", body: "Hello,\n\n{reply}\n\nYour request: \"{problem}\"" + sign },
   milestoneLate: { subject: "{title}: new date {due}", body: "Hello {name},\n\n{title} was due on {was}: we are late, and we are sorry. The new date is {due}. We follow the work every day and write as soon as it is ready.\n{link}\n\nQuestions? Just reply to this email." + sign },
+  progressUpdate: { subject: "{title}: where we are", body: "Hello {name},\n\nan update on {title}: {done} of {total} steps are done. Next: {next}. Delivery is still planned for {due}.\n{link}\n\nQuestions? Just reply to this email." + sign },
+  updateAsked: { subject: "The customer asks for an update: {title}", body: "Hi {name},\n\nthe customer of \"{title}\" asks where things stand. Write two lines in the project room within one working day (what is done, what is left, the date):\n{link}" + sign },
+  projectDone: { subject: "Project complete: {title}", body: "Hello {name},\n\n{title} is complete. The summary (what we delivered, the files, the dates) is in your area.\n\nHow did it go? A rating from 1 to 5 helps us improve:\n{link}{next}" + sign },
+  ratingReminder: { subject: "How did {title} go?", body: "Hello {name},\n\none click is enough: a rating from 1 to 5 for {title} tells us what to improve.\n{link}" + sign },
+  reviewExtended: { subject: "More time to check: {title}", body: "Hello {name},\n\nyou have 7 more days to check {title}: now until {auto}.\n{link}" + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   orderReceived: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nFollow it here:\n{link}" + sign },
   orderReceivedNew: { subject: "Order received: {title}", body: "Hello {name},\n\nwe have received your order \"{title}\". {next}\n\nYour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
@@ -193,6 +208,11 @@ const de: T = {
   investorReceived: { subject: "Wir haben Ihr Interesse erhalten", body: "Guten Tag {name},\n\nvielen Dank für Ihr Interesse an unserem Vorhaben. Wir melden uns persönlich innerhalb von zwei Werktagen ({due}), um ein erstes Gespräch zu vereinbaren.\n\nZur Klarstellung: In dieser Phase bieten wir keine Anteile an und nehmen kein Geld entgegen. Informationen und Unterlagen teilen wir nach einem Gespräch und einer Vertraulichkeitsvereinbarung.\n\nWeitere Details können Sie einfach als Antwort auf diese E-Mail senden." + sign },
   customReply: { subject: "Unsere Antwort auf Ihre Anfrage", body: "Guten Tag,\n\n{reply}\n\nIhre Anfrage: „{problem}“" + sign },
   milestoneLate: { subject: "{title}: neuer Termin {due}", body: "Guten Tag {name},\n\n{title} war für den {was} geplant: wir sind im Verzug, das tut uns leid. Der neue Termin ist der {due}. Wir verfolgen die Arbeit täglich und melden uns, sobald sie fertig ist.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
+  progressUpdate: { subject: "{title}: der aktuelle Stand", body: "Guten Tag {name},\n\nein Zwischenstand zu {title}: {done} von {total} Schritten sind erledigt. Als Nächstes: {next}. Die Lieferung ist weiter für den {due} geplant.\n{link}\n\nFragen? Antworten Sie einfach auf diese E-Mail." + sign },
+  updateAsked: { subject: "Der Kunde bittet um einen Zwischenstand: {title}", body: "Hallo {name},\n\nder Kunde von „{title}“ fragt nach dem Stand. Schreiben Sie innerhalb eines Werktags zwei Zeilen in den Projektraum (was erledigt ist, was fehlt, der Termin):\n{link}" + sign },
+  projectDone: { subject: "Projekt abgeschlossen: {title}", body: "Guten Tag {name},\n\n{title} ist abgeschlossen. Die Zusammenfassung (was wir geliefert haben, die Dateien, die Termine) finden Sie in Ihrem Bereich.\n\nWie lief es? Eine Bewertung von 1 bis 5 hilft uns, besser zu werden:\n{link}{next}" + sign },
+  ratingReminder: { subject: "Wie lief {title}?", body: "Guten Tag {name},\n\nein Klick genügt: eine Bewertung von 1 bis 5 für {title} zeigt uns, was wir verbessern sollen.\n{link}" + sign },
+  reviewExtended: { subject: "Mehr Zeit zur Prüfung: {title}", body: "Guten Tag {name},\n\nSie haben 7 Tage mehr, um {title} zu prüfen: jetzt bis zum {auto}.\n{link}" + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   orderReceived: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nHier verfolgen Sie den Stand:\n{link}" + sign },
   orderReceivedNew: { subject: "Bestellung erhalten: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Bestellung „{title}“ erhalten. {next}\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
@@ -247,6 +267,11 @@ const fa: T = {
   investorReceived: { subject: "علاقه‌ی شما را دریافت کردیم", body: "سلام {name}،\n\nاز علاقه‌ی شما به کاری که می‌سازیم سپاسگزاریم. ظرف دو روز کاری ({due}) شخصاً پاسخ می‌دهیم تا یک گفتگوی اول را هماهنگ کنیم.\n\nبرای شفافیت: در این مرحله سهمی عرضه نمی‌کنیم و پولی دریافت نمی‌کنیم. اطلاعات و اسناد را پس از یک گفتگو و یک توافق‌نامه‌ی محرمانگی به اشتراک می‌گذاریم.\n\nبرای افزودن جزئیات، کافی است به همین ایمیل پاسخ دهید." + sign },
   customReply: { subject: "پاسخ ما به درخواست شما", body: "سلام،\n\n{reply}\n\nدرخواست شما: «{problem}»" + sign },
   milestoneLate: { subject: "{title}: تاریخ جدید {due}", body: "سلام {name}،\n\n{title} قرار بود {was} آماده شود: دیر شده و عذر می‌خواهیم. تاریخ جدید {due} است. کار را هر روز پیگیری می‌کنیم و به محض آماده شدن خبر می‌دهیم.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
+  progressUpdate: { subject: "{title}: کار کجاست", body: "سلام {name}،\n\nگزارش {title}: {done} قدم از {total} قدم انجام شده است. قدم بعدی: {next}. تحویل همچنان {due} است.\n{link}\n\nسؤالی دارید؟ همین ایمیل را جواب دهید." + sign },
+  updateAsked: { subject: "مشتری گزارش کار می‌خواهد: {title}", body: "سلام {name}،\n\nمشتری «{title}» می‌پرسد کار کجاست. تا یک روز کاری دو خط در اتاق پروژه بنویسید (چه انجام شده، چه مانده، تاریخ):\n{link}" + sign },
+  projectDone: { subject: "پروژه تکمیل شد: {title}", body: "سلام {name}،\n\n{title} تکمیل شد. خلاصه (چه تحویل دادیم، فایل‌ها، تاریخ‌ها) در پنل شماست.\n\nچطور بود؟ یک امتیاز ۱ تا ۵ به ما کمک می‌کند بهتر شویم:\n{link}{next}" + sign },
+  ratingReminder: { subject: "{title} چطور بود؟", body: "سلام {name}،\n\nیک کلیک کافی است: امتیاز ۱ تا ۵ برای {title} به ما می‌گوید چه چیزی را بهتر کنیم.\n{link}" + sign },
+  reviewExtended: { subject: "زمان بیشتر برای بررسی: {title}", body: "سلام {name}،\n\n۷ روز بیشتر برای بررسی {title} دارید: حالا تا {auto}.\n{link}" + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   orderReceived: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nپیگیری از اینجا:\n{link}" + sign },
   orderReceivedNew: { subject: "سفارش دریافت شد: {title}", body: "سلام {name}،\n\nسفارش «{title}» را دریافت کردیم. {next}\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
@@ -311,3 +336,12 @@ export const ORDER_NEXT: Record<string, { contract: string; direct: string }> = 
   de: { contract: "Innerhalb eines Werktags finden Sie den Vertrag zur Unterschrift in Ihrem Bereich; die Arbeit beginnt nach der Unterschrift und der ersten Zahlung.", direct: "Die bei der Bestellung akzeptierten Bedingungen sind unsere Vereinbarung; einen separaten Vertrag gibt es nicht. Die Zahlungsanforderung (SEPA-Überweisung) folgt in einer eigenen E-Mail; die Arbeit beginnt nach Zahlungseingang." },
   fa: { contract: "تا یک روز کاری قرارداد را برای امضا در فضای خودتان می‌بینید؛ کار بعد از امضا و اولین پرداخت شروع می‌شود.", direct: "شرایطی که هنگام سفارش پذیرفتید توافق ما است و قرارداد جداگانه‌ای در کار نیست. درخواست پرداخت (انتقال SEPA) در ایمیل جداگانه می‌آید؛ کار بعد از پرداخت شروع می‌شود." },
 };
+
+// order loop (2026-12-26): line under "project complete" when a monthly service follows, and "next step" when none is left
+export const MONTHLY_NEXT: Record<string, string> = {
+  en: "\n\nYour monthly service starts now; the first results report arrives at the start of next month.",
+  it: "\n\nIl servizio mensile parte adesso; il primo resoconto dei risultati arriva a inizio mese prossimo.",
+  de: "\n\nIhr monatlicher Service beginnt jetzt; der erste Ergebnisbericht kommt Anfang nächsten Monats.",
+  fa: "\n\nخدمت ماهانه‌ی شما از همین حالا شروع می‌شود؛ اولین گزارش نتیجه اول ماه بعد می‌رسد.",
+};
+export const NEXT_NONE: Record<string, string> = { en: "the final check", it: "il controllo finale", de: "die Endkontrolle", fa: "بررسی نهایی" };

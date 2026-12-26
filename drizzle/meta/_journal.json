@@ -372,6 +372,13 @@
       "when": 1798289945859,
       "tag": "0052_direct-purchase",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798295057753,
+      "tag": "0053_order-loop",
+      "breakpoints": true
     }
   ]
 }

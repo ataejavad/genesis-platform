@@ -85,6 +85,11 @@ const KPI: Record<string, (c: Ctx) => Promise<string>> = {
     const [r] = await db.select({ n: count(milestones.rating), avg: sql<number | null>`avg(${milestones.rating})::float` }).from(milestones).where(gte(milestones.acceptedAt, month));
     return r.n ? `${Math.round((r.avg ?? 0) * 10) / 10}/5 from ${r.n} this month` : "no ratings this month";
   },
+  // order loop (2026-12-26): projects rated this month and their average (customers' 1-5 at the end)
+  projectRatings: async ({ db, month }) => {
+    const [r] = await db.select({ n: count(), avg: sql<number | null>`round(avg(${projects.rating})::numeric, 1)` }).from(projects).where(gte(projects.ratedAt, month));
+    return `${r.n} projects rated this month${r.avg != null ? `, average ${r.avg}/5` : ""}`;
+  },
   autoAccepted: async ({ db, month }) => `${await n(db.select({ n: count() }).from(milestones).where(and(eq(milestones.acceptedBy, "auto"), gte(milestones.acceptedAt, month))))} accepted by silence this month`,
   reworks: async ({ db, month }) => `${await n(db.select({ n: count() }).from(jobs).where(and(eq(jobs.role, "revision"), gte(jobs.createdAt, month))))} reworks this month`,
   monthlyService: async ({ db, now }) => {

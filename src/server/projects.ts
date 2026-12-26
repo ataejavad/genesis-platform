@@ -803,6 +803,8 @@ export async function judgeAgreement(db: Db) {
 
 /** Reminders after 1, 3 and 6 days of silence; on day 7 the milestone counts as accepted (contract clause "deemed acceptance"). */
 export const SILENCE = { remindDays: [1, 3, 6], autoAcceptDays: 7 };
+/** Extra days a customer can ask for, once per hand-over ("more time to check", order loop 2026-12-26). */
+export const REVIEW_EXTRA_DAYS = 7;
 
 /** Milestones waiting on the customer get reminders, then are accepted on their own after 7 silent days; late tasks are counted. */
 export async function deliveryWatch(db: Db, now = new Date()) {
@@ -817,12 +819,13 @@ export async function deliveryWatch(db: Db, now = new Date()) {
   let autoAccepted = 0;
   for (const w of waiting) {
     const days = (now.getTime() - w.m.readyAt!.getTime()) / DAY;
-    const autoOn = new Date(w.m.readyAt!.getTime() + SILENCE.autoAcceptDays * DAY);
-    if (days >= SILENCE.autoAcceptDays && w.m.reminders >= SILENCE.remindDays.length) {
+    const limit = SILENCE.autoAcceptDays + (w.m.reviewExtendedAt ? REVIEW_EXTRA_DAYS : 0);
+    const autoOn = new Date(w.m.readyAt!.getTime() + limit * DAY);
+    if (days >= limit && w.m.reminders >= SILENCE.remindDays.length) {
       await db.transaction(async (tx) => {
         const [m] = await tx.select().from(milestones).where(eq(milestones.id, w.m.id)).for("update");
         if (m.status !== "ready") return;
-        if (m.approvalId) await tx.update(customerApprovals).set({ status: "approved", note: "accepted after 7 days without an answer", decidedBy: "system:auto-accept", decidedAt: now }).where(and(eq(customerApprovals.id, m.approvalId), eq(customerApprovals.status, "pending")));
+        if (m.approvalId) await tx.update(customerApprovals).set({ status: "approved", note: `accepted after ${limit} days without an answer`, decidedBy: "system:auto-accept", decidedAt: now }).where(and(eq(customerApprovals.id, m.approvalId), eq(customerApprovals.status, "pending")));
         await acceptMilestone(tx, actor, m, w.p, now, "auto");
         await emit(tx, actor, "milestone.auto_accepted", { type: "milestone", id: m.id }, { orgId: m.orgId, code: w.p.code, title: `${w.p.title}: ${m.title}`, company: w.company });
       });
