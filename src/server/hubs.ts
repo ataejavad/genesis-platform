@@ -38,6 +38,32 @@ const mediaEntry = <T extends z.ZodType>(t: T) =>
     height: z.number().int().positive(),
     alt: t,
     caption: t.optional(),
+    // pictures must be licensed for commercial use and show this trade in this country (culture check, src/server/trades)
+    licence: z.string().min(2).optional(),
+    credit: z.string().min(1).optional(),
+    sourceUrl: z.url().optional(),
+  });
+
+/*
+ * Culture and language profile of one industry × country (Javad 2026-12-27): researched first, then every text,
+ * service version and picture of the site follows it. Words are per language (keys = language codes).
+ */
+const words = z.record(z.string().regex(/^[a-z]{2}$/), z.string().min(1));
+const voiceShape = <T extends z.ZodType>(t: T) =>
+  z.object({
+    // how a business in this trade is addressed in each language ("Lei", "Sie", first names …)
+    address: t,
+    tone: t,
+    // the trade's own words; `required` ones must appear on every page in that language
+    glossary: z.array(z.object({ term: words, means: t, required: z.boolean().default(false) })).min(3),
+    roles: z.array(t).default([]),
+    documents: z.array(t).default([]),
+    trust: z.array(t).default([]),
+    // words that read as translated or generic in this trade, per language
+    avoid: z.record(z.string(), z.array(z.string().min(2))).default({}),
+    pictures: z.object({ show: t, avoid: t }),
+    // a practitioner of the trade read the copy in this language (trade reader test); needed before search engines see it
+    reviewed: z.record(z.string(), z.object({ by: z.string().min(2), date: isoDate })).default({}),
   });
 const option = <T extends z.ZodType>(t: T) => z.object({ tag: z.string(), label: t });
 const question = <T extends z.ZodType>(t: T) => z.object({ id: z.string(), multi: z.boolean(), label: t, options: z.array(option(t)).min(1) });
@@ -65,15 +91,18 @@ export const researchSchema = z.object({
   overview: z.object({ text, sources: z.array(sourceSchema) }),
   pains: z.array(z.object({ text, sources: z.array(sourceSchema) })),
   deadlines: z.array(
-    z.object({ id: z.string(), tags: z.array(z.string()), date: isoDate.nullable(), title: text, what: text, offer: text, sources: z.array(sourceSchema) }),
+    // `when` labels an obligation already in force or a window ("In force since 2024", "Until 30 Sep 2028")
+    z.object({ id: z.string(), tags: z.array(z.string()), date: isoDate.nullable(), when: text.optional(), title: text, what: text, offer: text, sources: z.array(sourceSchema) }),
   ),
-  news: z.array(z.object({ date: isoDate, publisher: z.string(), url: z.url(), title: text, takeaway: text })),
+  news: z.array(z.object({ date: isoDate, publisher: z.string(), url: z.url(), title: text, takeaway: text, summary: text.optional(), tag: text.optional() })),
   solutions: z.array(z.object({ title: text, outcome: text })),
   hook: z.object({ id: z.string(), title: text, promise: text, questions: z.array(question(text)).min(1), calc: calc(text).optional() }),
   kpi: z.object({ name: z.string(), target: z.number().int().positive(), northStar: z.string() }),
   // optional pictures / short videos for this industry site; the template default is shown otherwise
   media: z.array(mediaEntry(text)).optional(),
+  voice: voiceShape(text).optional(),
 });
+export type HubVoice = z.infer<ReturnType<typeof voiceShape<typeof text>>>;
 export type HubResearch = z.infer<typeof researchSchema>;
 
 // Market-selection facts for one NACE division (from data/market-selection/runs/<date>/industry-<CC>.json).
@@ -99,12 +128,14 @@ export const hubDocSchema = z.object({
   overview: z.object({ text: str, sources: z.array(sourceSchema) }),
   stats: z.array(z.object({ key: z.enum(["firms", "turnover", "employment", "aiUse", "vacancy", "growth"]), value: z.number(), period: z.string(), source: str })),
   pains: z.array(z.object({ text: str, sources: z.array(sourceSchema) })),
-  deadlines: z.array(z.object({ id: str, tags: z.array(str), date: isoDate.nullable(), title: str, what: str, offer: str, sources: z.array(sourceSchema) })),
-  news: z.array(z.object({ date: isoDate, publisher: str, url: z.url(), title: str, takeaway: str })),
+  deadlines: z.array(z.object({ id: str, tags: z.array(str), date: isoDate.nullable(), when: str.optional(), title: str, what: str, offer: str, sources: z.array(sourceSchema) })),
+  news: z.array(z.object({ date: isoDate, publisher: str, url: z.url(), title: str, takeaway: str, summary: str.optional(), tag: str.optional() })),
   solutions: z.array(z.object({ title: str, outcome: str })),
   hook: z.object({ id: str, title: str, promise: str, questions: z.array(question(str)), calc: calc(str).optional() }),
   kpi: z.object({ name: str, target: z.number(), northStar: str }),
   media: z.array(mediaEntry(str)).optional(),
+  // the culture profile in this page's language (glossary terms keep every language: a page may quote the local word)
+  voice: voiceShape(str).optional(),
 });
 export type HubDoc = z.infer<typeof hubDocSchema>;
 
@@ -194,8 +225,8 @@ export function buildHubDoc(r: HubResearch, facts: HubFacts | null, locale: Loca
     pains: r.pains.map((p) => ({ text: t(p.text), sources: p.sources })),
     deadlines: [...r.deadlines]
       .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"))
-      .map((d) => ({ ...d, title: t(d.title), what: t(d.what), offer: t(d.offer) })),
-    news: [...r.news].sort((a, b) => b.date.localeCompare(a.date)).map((n) => ({ ...n, title: t(n.title), takeaway: t(n.takeaway) })),
+      .map((d) => ({ ...d, when: d.when && t(d.when), title: t(d.title), what: t(d.what), offer: t(d.offer) })),
+    news: [...r.news].sort((a, b) => b.date.localeCompare(a.date)).map((n) => ({ ...n, title: t(n.title), takeaway: t(n.takeaway), summary: n.summary && t(n.summary), tag: n.tag && t(n.tag) })),
     solutions: r.solutions.map((s) => ({ title: t(s.title), outcome: t(s.outcome) })),
     hook: {
       id: hook.id,
@@ -206,6 +237,16 @@ export function buildHubDoc(r: HubResearch, facts: HubFacts | null, locale: Loca
     },
     kpi: r.kpi,
     media: r.media?.map((m) => ({ ...m, alt: t(m.alt), caption: m.caption && t(m.caption) })),
+    voice: r.voice && {
+      ...r.voice,
+      address: t(r.voice.address),
+      tone: t(r.voice.tone),
+      glossary: r.voice.glossary.map((g) => ({ ...g, means: t(g.means) })),
+      roles: r.voice.roles.map(t),
+      documents: r.voice.documents.map(t),
+      trust: r.voice.trust.map(t),
+      pictures: { show: t(r.voice.pictures.show), avoid: t(r.voice.pictures.avoid) },
+    },
   });
 }
 

@@ -1,4 +1,4 @@
-import { and, desc, eq, max, sql } from "drizzle-orm";
+import { and, desc, eq, max, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, Tx } from "@/db";
 import { approvals, contentItems, contentRevisions } from "@/db/schema";
@@ -14,7 +14,7 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 export const draftInput = z.object({
   locale: z.enum(Object.keys(LOCALES) as [keyof typeof LOCALES, ...(keyof typeof LOCALES)[]]),
   slug: z.string().max(200).regex(slugPattern, "lowercase words separated by - and /"),
-  type: z.enum(["page", "article", "industry-hub", "solution", "future"]).default("page"),
+  type: z.enum(["page", "article", "industry-hub", "solution", "future", "trade-pack"]).default("page"),
   title: z.string().min(1).max(200),
   summary: z.string().max(500).optional(),
   body: z.string().min(1).max(200_000),
@@ -233,7 +233,8 @@ export async function listPublished(db: Db, locale?: string) {
       updatedAt: contentItems.updatedAt,
     })
     .from(contentItems)
-    .where(locale ? and(eq(contentItems.status, "published"), eq(contentItems.locale, locale)) : eq(contentItems.status, "published"))
+    // trade packs are data for the industry template (src/server/trades), not pages of their own
+    .where(and(eq(contentItems.status, "published"), ne(contentItems.type, "trade-pack"), locale ? eq(contentItems.locale, locale) : undefined))
     .orderBy(desc(contentItems.publishedAt));
 }
 

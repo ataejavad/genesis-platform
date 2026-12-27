@@ -1,0 +1,1659 @@
+{
+ "industry": "metal",
+ "scene": "drawing-to-part",
+ "slug": {
+  "en": "metalworking",
+  "it": "carpenteria-metallica"
+ },
+ "name": {
+  "en": "Metalworking",
+  "it": "Carpenteria metallica"
+ },
+ "kicker": {
+  "en": "carpenteria metallica",
+  "it": "officine conto terzi"
+ },
+ "seo": {
+  "title": {
+   "en": "Metalworking in {country}: quotes from drawings, EN 1090, deadlines",
+   "it": "Carpenteria metallica in {country}: preventivi da disegno, EN 1090, scadenze"
+  },
+  "description": {
+   "en": "For metal job shops in {country}: same-day quotes from DXF and STEP files, open quotes followed up, EN 1090 files, deadlines and incentives with sources.",
+   "it": "Per officine conto terzi in {country}: preventivi in giornata da file DXF e STEP, solleciti dei preventivi aperti, fascicolo EN 1090, scadenze e incentivi con le fonti."
+  }
+ },
+ "hero": {
+  "h1": {
+   "en": "The drawing comes in. The quote goes out the same day.",
+   "it": "Arriva il disegno. Il preventivo parte in giornata."
+  },
+  "lede": {
+   "en": "For job shops: quotes from DXF and STEP files with today's steel price, old preventivi brought back to life, and the documents for every commessa ready before the truck leaves.",
+   "it": "Per officine conto terzi: preventivi da file DXF e STEP con il prezzo dell’acciaio di oggi, vecchi preventivi rimessi in moto, e i documenti di ogni commessa pronti prima che parta il camion."
+  },
+  "hint": {
+   "en": "Scroll: the drawing becomes a part and a quote. Drag to turn it.",
+   "it": "Scorri: il disegno diventa un pezzo e un preventivo. Trascina per ruotarlo."
+  }
+ },
+ "segments": [
+  {
+   "key": "sheet-metal",
+   "name": {
+    "en": "Sheet metal",
+    "it": "Lamiera"
+   },
+   "part": {
+    "en": "Bracket, S235, 3 mm · 400 pcs",
+    "it": "Staffa, S235, 3 mm · 400 pz"
+   },
+   "stages": [
+    {
+     "en": "Laser cutting",
+     "it": "Taglio laser"
+    },
+    {
+     "en": "Press brake",
+     "it": "Piegatura"
+    },
+    {
+     "en": "Welding",
+     "it": "Saldatura"
+    },
+    {
+     "en": "Priced",
+     "it": "Prezzato"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Laser cutting",
+      "it": "Taglio laser"
+     },
+     "value": {
+      "en": "2,140 mm · 6 pierces",
+      "it": "2.140 mm · 6 sfondamenti"
+     }
+    },
+    {
+     "label": {
+      "en": "Press brake",
+      "it": "Piegatura"
+     },
+     "value": {
+      "en": "3 bends",
+      "it": "3 pieghe"
+     }
+    },
+    {
+     "label": {
+      "en": "Welding",
+      "it": "Saldatura"
+     },
+     "value": {
+      "en": "2 corners, MAG",
+      "it": "2 angoli, MAG"
+     }
+    },
+    {
+     "label": {
+      "en": "Material",
+      "it": "Materiale"
+     },
+     "value": {
+      "en": "S235 at today's price",
+      "it": "S235 al prezzo di oggi"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Steel price valid 7 days · Sent 11:40 →",
+    "it": "Prezzo acciaio valido 7 giorni · Inviato 11:40 →"
+   }
+  },
+  {
+   "key": "cnc-machining",
+   "name": {
+    "en": "CNC machining",
+    "it": "Lavorazioni CNC"
+   },
+   "part": {
+    "en": "Shaft, C45, Ø40 × 120 · 2,000 pcs",
+    "it": "Albero, C45, Ø40 × 120 · 2.000 pz"
+   },
+   "stages": [
+    {
+     "en": "Saw cut",
+     "it": "Taglio sega"
+    },
+    {
+     "en": "Turning",
+     "it": "Tornitura"
+    },
+    {
+     "en": "Milling",
+     "it": "Fresatura"
+    },
+    {
+     "en": "Priced",
+     "it": "Prezzato"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Bar cut",
+      "it": "Taglio barra"
+     },
+     "value": {
+      "en": "C45 Ø45",
+      "it": "C45 Ø45"
+     }
+    },
+    {
+     "label": {
+      "en": "Turning",
+      "it": "Tornitura"
+     },
+     "value": {
+      "en": "2 steps, 3.5 min/pc",
+      "it": "2 diametri, 3,5 min/pz"
+     }
+    },
+    {
+     "label": {
+      "en": "Milling",
+      "it": "Fresatura"
+     },
+     "value": {
+      "en": "keyway, 1.8 min/pc",
+      "it": "cava linguetta, 1,8 min/pz"
+     }
+    },
+    {
+     "label": {
+      "en": "Material",
+      "it": "Materiale"
+     },
+     "value": {
+      "en": "C45 at today's price",
+      "it": "C45 al prezzo di oggi"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Steel price valid 7 days · Sent 11:40 →",
+    "it": "Prezzo acciaio valido 7 giorni · Inviato 11:40 →"
+   }
+  },
+  {
+   "key": "structures-welding",
+   "name": {
+    "en": "Welding and structures",
+    "it": "Carpenteria e saldatura"
+   },
+   "part": {
+    "en": "Portal frame, HEA 160 · EN 1090 EXC2",
+    "it": "Portale, HEA 160 · EN 1090 EXC2"
+   },
+   "stages": [
+    {
+     "en": "Cutting",
+     "it": "Taglio"
+    },
+    {
+     "en": "Fit-up",
+     "it": "Puntatura"
+    },
+    {
+     "en": "Welding",
+     "it": "Saldatura"
+    },
+    {
+     "en": "Galvanised",
+     "it": "Zincato"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Cutting and drilling",
+      "it": "Taglio e foratura"
+     },
+     "value": {
+      "en": "3 beams",
+      "it": "3 travi"
+     }
+    },
+    {
+     "label": {
+      "en": "Fit-up",
+      "it": "Puntatura"
+     },
+     "value": {
+      "en": "jig, 2 joints",
+      "it": "dima, 2 giunti"
+     }
+    },
+    {
+     "label": {
+      "en": "Welding",
+      "it": "Saldatura"
+     },
+     "value": {
+      "en": "qualified WPS",
+      "it": "WPS qualificata"
+     }
+    },
+    {
+     "label": {
+      "en": "Finish",
+      "it": "Finitura"
+     },
+     "value": {
+      "en": "hot-dip galvanising + EN 1090 file",
+      "it": "zincatura a caldo + fascicolo EN 1090"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Steel price valid 7 days · Sent 11:40 →",
+    "it": "Prezzo acciaio valido 7 giorni · Inviato 11:40 →"
+   }
+  }
+ ],
+ "problem": {
+  "kicker": {
+   "en": "What the trade says",
+   "it": "Cosa dice il settore"
+  },
+  "title": {
+   "en": "Requests pile up while steel changes price.",
+   "it": "Le richieste si accumulano mentre l’acciaio cambia prezzo."
+  },
+  "cards": [
+   {
+    "title": {
+     "en": "RdO 2481 · Verona",
+     "it": "RdO 2481 · Verona"
+    },
+    "detail": {
+     "en": "Bracket S235, 3 mm, 400 pcs · DXF",
+     "it": "Staffa S235, 3 mm, 400 pz · DXF"
+    },
+    "status": {
+     "en": "Waiting 6 days",
+     "it": "In attesa da 6 giorni"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Richiesta · Brescia",
+     "it": "Richiesta · Brescia"
+    },
+    "detail": {
+     "en": "Laser + bending, stainless 1.5 mm · STEP",
+     "it": "Laser + piega, inox 1,5 mm · STEP"
+    },
+    "status": {
+     "en": "Waiting 3 days",
+     "it": "In attesa da 3 giorni"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "RdO 2479 · Munich",
+     "it": "RdO 2479 · Monaco"
+    },
+    "detail": {
+     "en": "Welded frame EXC2, 12 pcs · PDF",
+     "it": "Telaio saldato EXC2, 12 pz · PDF"
+    },
+    "status": {
+     "en": "Needs German reply",
+     "it": "Serve risposta in tedesco"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Richiesta · Bergamo",
+     "it": "Richiesta · Bergamo"
+    },
+    "detail": {
+     "en": "Shafts C45, 2,000 pcs · STEP",
+     "it": "Alberi C45, 2.000 pz · STEP"
+    },
+    "status": {
+     "en": "Steel price expired",
+     "it": "Prezzo acciaio scaduto"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "RdO 2476 · Padova",
+     "it": "RdO 2476 · Padova"
+    },
+    "detail": {
+     "en": "Galvanised brackets, monthly · DXF",
+     "it": "Staffe zincate, mensili · DXF"
+    },
+    "status": {
+     "en": "Quote sent, no answer",
+     "it": "Preventivo inviato, nessuna risposta"
+    },
+    "late": false
+   },
+   {
+    "title": {
+     "en": "Richiesta · Graz",
+     "it": "Richiesta · Graz"
+    },
+    "detail": {
+     "en": "Railings, 40 m · drawing",
+     "it": "Ringhiere, 40 m · disegno"
+    },
+    "status": {
+     "en": "Waiting 9 days",
+     "it": "In attesa da 9 giorni"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "RdO 2470 · Modena",
+     "it": "RdO 2470 · Modena"
+    },
+    "detail": {
+     "en": "Machine guard, 6 pcs · STEP",
+     "it": "Protezione macchina, 6 pz · STEP"
+    },
+    "status": {
+     "en": "Quote sent, no answer",
+     "it": "Preventivo inviato, nessuna risposta"
+    },
+    "late": false
+   },
+   {
+    "title": {
+     "en": "Richiesta · Vicenza",
+     "it": "Richiesta · Vicenza"
+    },
+    "detail": {
+     "en": "Laser parts, urgent · DXF",
+     "it": "Particolari laser, urgente · DXF"
+    },
+    "status": {
+     "en": "Rush order",
+     "it": "Ordine urgente"
+    },
+    "late": true
+   }
+  ]
+ },
+ "levels": {
+  "kicker": {
+   "en": "Six levels for an officina",
+   "it": "Sei livelli per un’officina"
+  },
+  "board": {
+   "en": "Order board · example shop",
+   "it": "Tabellone ordini · officina d’esempio"
+  },
+  "columns": [
+   {
+    "en": "Requests",
+    "it": "Richieste"
+   },
+   {
+    "en": "Quotes",
+    "it": "Preventivi"
+   },
+   {
+    "en": "Orders",
+    "it": "Ordini"
+   },
+   {
+    "en": "Production",
+    "it": "Produzione"
+   }
+  ],
+  "items": [
+   {
+    "name": {
+     "en": "Known",
+     "it": "Conosciuta"
+    },
+    "shop": {
+     "en": "Drawings arrive by email and WhatsApp. Quotes live in Excel. Follow-up happens when someone remembers.",
+     "it": "I disegni arrivano per email e WhatsApp. I preventivi stanno in Excel. Il sollecito si fa quando qualcuno se ne ricorda."
+    },
+    "you": {
+     "en": "You quote, chase and plan yourself, often in the evening.",
+     "it": "Preventivi, solleciti e pianificazione li fai tu, spesso la sera."
+    },
+    "note": {
+     "en": "Free check: where hours and orders are lost between request and order.",
+     "it": "Check gratuito: dove si perdono ore e ordini tra richiesta e ordine."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "RdO 2481",
+        "it": "RdO 2481"
+       },
+       "s": {
+        "en": "6 days, no reply",
+        "it": "6 giorni, nessuna risposta"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "RdO 2479",
+        "it": "RdO 2479"
+       },
+       "s": {
+        "en": "German, not read",
+        "it": "in tedesco, non letta"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Richiesta Graz",
+        "it": "Richiesta Graz"
+       },
+       "s": {
+        "en": "9 days",
+        "it": "9 giorni"
+       },
+       "state": "warn"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1180",
+        "it": "Q 1180"
+       },
+       "s": {
+        "en": "sent, no answer",
+        "it": "inviato, nessuna risposta"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Q 1176",
+        "it": "Q 1176"
+       },
+       "s": {
+        "en": "price expired",
+        "it": "prezzo scaduto"
+       },
+       "state": "warn"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 640",
+        "it": "O 640"
+       },
+       "s": {
+        "en": "date unclear",
+        "it": "data incerta"
+       },
+       "state": ""
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2466",
+        "it": "Comm. 2466"
+       },
+       "state": ""
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "First result",
+     "it": "Primo risultato"
+    },
+    "shop": {
+     "en": "Quotes go out the same day from the DXF or STEP file. Old preventivi get a polite follow-up.",
+     "it": "Il preventivo parte in giornata dal file DXF o STEP. I vecchi preventivi ricevono un sollecito cortese."
+    },
+    "you": {
+     "en": "You check the price and press send.",
+     "it": "Tu controlli il prezzo e premi invio."
+    },
+    "note": {
+     "en": "Quote from drawing + follow-up running. Two quotes came back to life this week.",
+     "it": "Preventivo da disegno + solleciti attivi. Questa settimana due preventivi sono tornati vivi."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "RdO 2481",
+        "it": "RdO 2481"
+       },
+       "s": {
+        "en": "quoted same day",
+        "it": "quotata in giornata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1180",
+        "it": "Q 1180"
+       },
+       "s": {
+        "en": "follow-up 2 sent",
+        "it": "2° sollecito inviato"
+       },
+       "state": "ai"
+      },
+      {
+       "t": {
+        "en": "Q 1176",
+        "it": "Q 1176"
+       },
+       "s": {
+        "en": "new price, re-sent",
+        "it": "nuovo prezzo, reinviato"
+       },
+       "state": "ai"
+      },
+      {
+       "t": {
+        "en": "Q 1183",
+        "it": "Q 1183"
+       },
+       "s": {
+        "en": "sent 11:40",
+        "it": "inviato 11:40"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 640",
+        "it": "O 640"
+       },
+       "state": ""
+      },
+      {
+       "t": {
+        "en": "O 641",
+        "it": "O 641"
+       },
+       "s": {
+        "en": "won back",
+        "it": "recuperato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2466",
+        "it": "Comm. 2466"
+       },
+       "state": ""
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "One whole area",
+     "it": "Un’area intera"
+    },
+    "shop": {
+     "en": "Sales runs end to end: request, quote, order confirmation, drawing revision and delivery date are connected.",
+     "it": "Il commerciale gira da solo: richiesta, preventivo, conferma d’ordine, revisione disegno e data di consegna sono collegati."
+    },
+    "you": {
+     "en": "Your sales area reports to you.",
+     "it": "L’area commerciale ti fa rapporto."
+    },
+    "note": {
+     "en": "Every order confirmation carries the right drawing revision and date.",
+     "it": "Ogni conferma d’ordine ha la revisione di disegno e la data giuste."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "RdO 2484",
+        "it": "RdO 2484"
+       },
+       "s": {
+        "en": "quoted same day",
+        "it": "quotata in giornata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1186",
+        "it": "Q 1186"
+       },
+       "s": {
+        "en": "follow-up 1",
+        "it": "1° sollecito"
+       },
+       "state": "ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 642",
+        "it": "O 642"
+       },
+       "s": {
+        "en": "confirmed, rev. C",
+        "it": "confermato, rev. C"
+       },
+       "state": "ok ai"
+      },
+      {
+       "t": {
+        "en": "O 641",
+        "it": "O 641"
+       },
+       "s": {
+        "en": "date set",
+        "it": "data fissata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2466",
+        "it": "Comm. 2466"
+       },
+       "s": {
+        "en": "delivery Fri",
+        "it": "consegna ven"
+       },
+       "state": "ok"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Whole company in view",
+     "it": "Tutta l’azienda sotto controllo"
+    },
+    "shop": {
+     "en": "Each commessa shows quoted against real hours and material. Machine load is forecast for the next weeks.",
+     "it": "Ogni commessa mostra preventivato contro ore e materiale reali. Il carico macchine è previsto per le prossime settimane."
+    },
+    "you": {
+     "en": "You see which jobs make money before the month closes.",
+     "it": "Vedi quali commesse guadagnano prima che chiuda il mese."
+    },
+    "note": {
+     "en": "Welding ran over on job 2466: next quote for this buyer is adjusted.",
+     "it": "Saldatura sforata sulla commessa 2466: il prossimo preventivo per questo cliente è corretto."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "RdO 2488",
+        "it": "RdO 2488"
+       },
+       "s": {
+        "en": "quoted",
+        "it": "quotata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1190",
+        "it": "Q 1190"
+       },
+       "s": {
+        "en": "margin as planned",
+        "it": "margine come previsto"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 643",
+        "it": "O 643"
+       },
+       "s": {
+        "en": "fits machine load",
+        "it": "rientra nel carico macchine"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2466",
+        "it": "Comm. 2466"
+       },
+       "s": {
+        "en": "welding +3 h",
+        "it": "saldatura +3 h"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Job 2468",
+        "it": "Comm. 2468"
+       },
+       "s": {
+        "en": "on plan",
+        "it": "in linea"
+       },
+       "state": "ok"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Runs itself",
+     "it": "Va da sola"
+    },
+    "shop": {
+     "en": "Steel orders, delivery notes, EN 1090 file and DoP for each commessa are prepared by themselves.",
+     "it": "Ordini acciaio, DDT, fascicolo EN 1090 e DoP di ogni commessa si preparano da soli."
+    },
+    "you": {
+     "en": "You handle exceptions only.",
+     "it": "Tu gestisci solo le eccezioni."
+    },
+    "note": {
+     "en": "Only one decision for you today: a rush order that moves job 2470.",
+     "it": "Oggi una sola decisione per te: un urgente che sposta la commessa 2470."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "RdO 2490",
+        "it": "RdO 2490"
+       },
+       "s": {
+        "en": "quoted",
+        "it": "quotata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1192",
+        "it": "Q 1192"
+       },
+       "s": {
+        "en": "won",
+        "it": "vinto"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 645",
+        "it": "O 645"
+       },
+       "s": {
+        "en": "steel ordered",
+        "it": "acciaio ordinato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2470",
+        "it": "Comm. 2470"
+       },
+       "s": {
+        "en": "rush: decide",
+        "it": "urgente: decidi"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Job 2468",
+        "it": "Comm. 2468"
+       },
+       "s": {
+        "en": "DoP ready",
+        "it": "DoP pronta"
+       },
+       "state": "ok ai"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Represents itself",
+     "it": "Si rappresenta da sola"
+    },
+    "shop": {
+     "en": "Your company's Persona answers requests from buyers and their purchasing agents in Germany and Austria, within your price and capacity limits.",
+     "it": "La Persona della tua azienda risponde alle richieste di buyer e dei loro agenti d’acquisto in Germania e Austria, nei tuoi limiti di prezzo e capacità."
+    },
+    "you": {
+     "en": "You set limits; your Persona quotes inside them.",
+     "it": "Tu fissi i limiti; la tua Persona fa preventivi dentro quei limiti."
+    },
+    "note": {
+     "en": "Persona answered an agent from Munich at 22:10 and booked a call for Tuesday.",
+     "it": "Persona ha risposto a un agente di Monaco alle 22:10 e ha fissato una call per martedì."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Agent, Munich",
+        "it": "Agente, Monaco"
+       },
+       "s": {
+        "en": "answered 22:10",
+        "it": "risposto 22:10"
+       },
+       "state": "ok ai"
+      },
+      {
+       "t": {
+        "en": "RdO 2493",
+        "it": "RdO 2493"
+       },
+       "s": {
+        "en": "quoted",
+        "it": "quotata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Q 1195",
+        "it": "Q 1195"
+       },
+       "s": {
+        "en": "within limits",
+        "it": "nei limiti"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "O 647",
+        "it": "O 647"
+       },
+       "s": {
+        "en": "signed",
+        "it": "firmato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 2472",
+        "it": "Comm. 2472"
+       },
+       "s": {
+        "en": "DoP ready",
+        "it": "DoP pronta"
+       },
+       "state": "ok ai"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "day": {
+  "kicker": {
+   "en": "A day in the shop",
+   "it": "Una giornata in officina"
+  },
+  "dayName": {
+   "en": "Monday",
+   "it": "Lunedì"
+  },
+  "moments": [
+   {
+    "time": "07:12",
+    "title": {
+     "en": "A drawing comes in",
+     "it": "Arriva un disegno"
+    },
+    "service": {
+     "ref": "drawing-quote",
+     "label": {
+      "en": "Quotes from drawings",
+      "it": "Preventivi da disegno"
+     }
+    },
+    "scene": {
+     "en": "A buyer in Verona sends a STEP file: 400 brackets by Friday.",
+     "it": "Un buyer di Verona manda un file STEP: 400 staffe entro venerdì."
+    },
+    "how": {
+     "en": "The file is read for cut length, pierces, bends, weld metres and machine time at your own hourly rates, with today's steel price. You check it and press send. The quote says how long the steel price holds.",
+     "it": "Dal file si ricavano lunghezza di taglio, sfondamenti, pieghe, metri di saldatura e tempi macchina alle tue tariffe orarie, con il prezzo dell’acciaio di oggi. Tu controlli e premi invio. Il preventivo indica fino a quando vale il prezzo dell’acciaio."
+    },
+    "money": {
+     "en": "Orders that late quotes lose, and the hours of your ufficio tecnico.",
+     "it": "Gli ordini persi per preventivi in ritardo e le ore del tuo ufficio tecnico."
+    },
+    "putIn": {
+     "en": "Your machine rates, three past quotes, your margin rules.",
+     "it": "Le tue tariffe macchina, tre preventivi passati, le tue regole di margine."
+    },
+    "fee": {
+     "en": "Monthly, by how many quotes you send.",
+     "it": "Canone mensile, in base a quanti preventivi invii."
+    },
+    "back": {
+     "en": "First quotes from your own files within the first weeks.",
+     "it": "I primi preventivi dai tuoi file già nelle prime settimane."
+    },
+    "sources": [],
+    "art": "drawing"
+   },
+   {
+    "time": "09:30",
+    "title": {
+     "en": "The quotes nobody answered",
+     "it": "I preventivi senza risposta"
+    },
+    "service": {
+     "ref": "followup-agent",
+     "label": {
+      "en": "Customer finding, step one",
+      "it": "Ricerca clienti, primo passo"
+     }
+    },
+    "scene": {
+     "en": "Twelve quotes from last month are still open. Nobody had time to call.",
+     "it": "Dodici preventivi del mese scorso sono ancora aperti. Nessuno ha avuto tempo di chiamare."
+    },
+    "how": {
+     "en": "Each open preventivo gets a short reminder in the buyer's language on day 3, 7 and 14. Questions and new dates come to you. When a quote is lost we ask why, so the next one is sharper.",
+     "it": "Ogni preventivo aperto riceve un breve sollecito nella lingua del buyer al giorno 3, 7 e 14. Domande e nuove date arrivano a te. Quando un preventivo è perso chiediamo perché, così il prossimo è più preciso."
+    },
+    "money": {
+     "en": "Orders you already quoted for and never closed.",
+     "it": "Ordini che hai già quotato e mai chiuso."
+    },
+    "putIn": {
+     "en": "Access to the mailbox you quote from; half an hour to set the tone.",
+     "it": "Accesso alla casella da cui mandi i preventivi; mezz’ora per definire il tono."
+    },
+    "fee": {
+     "en": "Small monthly fee; more only when buyer meetings happen.",
+     "it": "Piccolo canone mensile; di più solo quando ci sono incontri con buyer."
+    },
+    "back": {
+     "en": "Old quotes contacted within the first two weeks.",
+     "it": "Vecchi preventivi ricontattati entro le prime due settimane."
+    },
+    "sources": [],
+    "art": "mail"
+   },
+   {
+    "time": "11:00",
+    "title": {
+     "en": "Steel moved again",
+     "it": "L’acciaio si è mosso di nuovo"
+    },
+    "service": {
+     "ref": "drawing-quote",
+     "label": {
+      "en": "Included in Quotes from drawings",
+      "it": "Incluso in Preventivi da disegno"
+     }
+    },
+    "scene": {
+     "en": "The supplier's new price list arrives by email.",
+     "it": "Il nuovo listino del fornitore arriva per email."
+    },
+    "how": {
+     "en": "New quotes use the new price at once. Open quotes past their validity are flagged, so you decide whether to hold or re-price before the buyer says yes.",
+     "it": "I nuovi preventivi usano subito il nuovo prezzo. I preventivi aperti oltre la validità vengono segnalati, così decidi se mantenerli o riquotarli prima che il cliente dica sì."
+    },
+    "money": {
+     "en": "Margin that a quote held at last month's price would give away.",
+     "it": "Il margine che un preventivo al prezzo del mese scorso regalerebbe."
+    },
+    "putIn": {
+     "en": "Forward the supplier lists you already receive.",
+     "it": "Inoltra i listini che già ricevi dai fornitori."
+    },
+    "fee": {
+     "en": "No extra fee.",
+     "it": "Nessun costo aggiuntivo."
+    },
+    "back": {
+     "en": "From the first price list.",
+     "it": "Dal primo listino."
+    },
+    "sources": [],
+    "art": "price"
+   },
+   {
+    "time": "13:30",
+    "title": {
+     "en": "A commessa goes to production",
+     "it": "Una commessa va in produzione"
+    },
+    "service": {
+     "ref": "compliance-pack",
+     "label": {
+      "en": "EN 1090 file and electronic DoP",
+      "it": "Fascicolo EN 1090 e DoP elettronica"
+     }
+    },
+    "scene": {
+     "en": "The steel frame for a warehouse is released to the shop floor.",
+     "it": "La struttura in acciaio per un capannone passa in officina."
+    },
+    "how": {
+     "en": "For each commessa: execution class, 3.1 material certificates matched to heat numbers, welder qualifications and WPS, and the electronic declaration of performance, collected while the job moves, not the night before delivery.",
+     "it": "Per ogni commessa: classe di esecuzione, certificati 3.1 abbinati ai numeri di colata, qualifiche dei saldatori e WPS, e la dichiarazione di prestazione elettronica, raccolti mentre la commessa avanza, non la sera prima della consegna."
+    },
+    "money": {
+     "en": "No penalties once CPR sanctions start on 8 January 2027, and no lost days hunting certificates at delivery.",
+     "it": "Nessuna sanzione quando dall’8 gennaio 2027 partono quelle del CPR, e niente giorni persi a cercare certificati alla consegna."
+    },
+    "putIn": {
+     "en": "Your FPC manual, welder list, and supplier certificates as they arrive.",
+     "it": "Il tuo manuale FPC, l’elenco saldatori e i certificati dei fornitori man mano che arrivano."
+    },
+    "fee": {
+     "en": "Monthly, by number of active commesse.",
+     "it": "Canone mensile, in base alle commesse attive."
+    },
+    "back": {
+     "en": "Complete from the first commessa after set-up.",
+     "it": "Completo dalla prima commessa dopo l’avvio."
+    },
+    "sources": [],
+    "art": "file",
+    "only": {
+     "en": "Only for metalwork",
+     "it": "Solo per la carpenteria metallica"
+    }
+   },
+   {
+    "time": "15:00",
+    "title": {
+     "en": "Tomorrow: montaggio in cantiere",
+     "it": "Domani: montaggio in cantiere"
+    },
+    "service": {
+     "ref": "compliance-pack",
+     "label": {
+      "en": "Site papers and patente a crediti",
+      "it": "Documenti di cantiere e patente a crediti"
+     }
+    },
+    "scene": {
+     "en": "The crew goes to a building site in Bologna at seven.",
+     "it": "La squadra va in un cantiere a Bologna alle sette."
+    },
+    "how": {
+     "en": "The day before, credits balance, worker documents and site papers are checked. Anything missing is flagged in the afternoon, not at the gate.",
+     "it": "Il giorno prima si controllano saldo crediti, documenti dei lavoratori e carte di cantiere. Ciò che manca viene segnalato nel pomeriggio, non al cancello."
+    },
+    "money": {
+     "en": "Fines of at least €6,000 for working without the patente, and a crew sent home.",
+     "it": "Sanzioni da almeno 6.000 € per lavorare senza patente, e una squadra rimandata a casa."
+    },
+    "putIn": {
+     "en": "Your patente details and crew list.",
+     "it": "I dati della tua patente e l’elenco della squadra."
+    },
+    "fee": {
+     "en": "Part of the compliance package, monthly.",
+     "it": "Parte del pacchetto conformità, canone mensile."
+    },
+    "back": {
+     "en": "Checks run from the first site after set-up.",
+     "it": "Controlli attivi dal primo cantiere dopo l’avvio."
+    },
+    "sources": [
+     {
+      "name": "ecnews",
+      "url": "https://www.ecnews.it/"
+     },
+     {
+      "name": "LentePubblica",
+      "url": "https://www.lentepubblica.it/"
+     }
+    ],
+    "art": "site",
+    "only": {
+     "en": "For shops that install on site",
+     "it": "Per chi monta in cantiere"
+    },
+    "country": "IT"
+   },
+   {
+    "time": "16:30",
+    "title": {
+     "en": "A new laser on the wish list",
+     "it": "Un nuovo laser in lista desideri"
+    },
+    "service": {
+     "ref": "incentive-docs",
+     "label": {
+      "en": "Iperammortamento file",
+      "it": "Pratica iperammortamento"
+     }
+    },
+    "scene": {
+     "en": "You have an offer for a fibre laser and want it running this year.",
+     "it": "Hai un’offerta per un laser fibra e vuoi farlo lavorare quest’anno."
+    },
+    "how": {
+     "en": "We check that it qualifies (Industry 4.0, interconnected, made in the EU or EEA), arrange the interconnection appraisal and send the GSE notifications on time.",
+     "it": "Verifichiamo che rientri (Industria 4.0, interconnesso, prodotto in UE o SEE), organizziamo la perizia di interconnessione e inviamo in tempo le comunicazioni al GSE."
+    },
+    "money": {
+     "en": "An extra deductible cost of 180% up to €2.5m of investment, for investments until 30 September 2028.",
+     "it": "Una maggiorazione del costo deducibile del 180% fino a 2,5 mln € di investimento, per investimenti fino al 30 settembre 2028."
+    },
+    "putIn": {
+     "en": "The supplier's offer and technical sheet.",
+     "it": "L’offerta del fornitore e la scheda tecnica."
+    },
+    "fee": {
+     "en": "Fixed fee per file.",
+     "it": "Compenso fisso a pratica."
+    },
+    "back": {
+     "en": "The file is ready before the investment closes.",
+     "it": "La pratica è pronta prima che l’investimento si chiuda."
+    },
+    "sources": [
+     {
+      "name": "We Wealth",
+      "url": "https://www.we-wealth.com/news/iper-ammortamento-2026-regole-e-vantaggi-per-investimenti-4-0"
+     },
+     {
+      "name": "MySolution",
+      "url": "https://www.mysolution.it/fisco/strumenti/schede-pratiche/2026/01/iper-ammortamento/"
+     }
+    ],
+    "art": "machine",
+    "country": "IT"
+   },
+   {
+    "time": "17:45",
+    "title": {
+     "en": "Buyers across the Alps",
+     "it": "Clienti oltre le Alpi"
+    },
+    "service": {
+     "ref": "customer-finding",
+     "label": {
+      "en": "Customer finding, new buyers",
+      "it": "Ricerca clienti, nuovi clienti"
+     }
+    },
+    "scene": {
+     "en": "Local orders are weak this quarter.",
+     "it": "Questo trimestre gli ordini locali sono deboli."
+    },
+    "how": {
+     "en": "Purchasing managers in Bavaria and Austria who buy laser parts, bends and welded frames are found and contacted in German, with your machine list and capacity. Meetings land in your calendar.",
+     "it": "Troviamo i responsabili acquisti in Baviera e Austria che comprano particolari laser, piegati e telai saldati, e li contattiamo in tedesco con il tuo parco macchine e la tua capacità. Gli appuntamenti finiscono nel tuo calendario."
+    },
+    "money": {
+     "en": "New customers when the local market is slow.",
+     "it": "Nuovi clienti quando il mercato locale rallenta."
+    },
+    "putIn": {
+     "en": "Machine list, materials, free capacity, half an hour of your time.",
+     "it": "Parco macchine, materiali, capacità libera, mezz’ora del tuo tempo."
+    },
+    "fee": {
+     "en": "Monthly fee plus a fee per held meeting.",
+     "it": "Canone mensile più un compenso per ogni incontro svolto."
+    },
+    "back": {
+     "en": "First meetings from the second month.",
+     "it": "Primi incontri dal secondo mese."
+    },
+    "sources": [],
+    "art": "map"
+   }
+  ]
+ },
+ "rules": {
+  "title": {
+   "en": "What changes for your shop, and when.",
+   "it": "Cosa cambia per la tua officina, e quando."
+  }
+ },
+ "lanes": {
+  "kicker": {
+   "en": "Supply and demand",
+   "it": "Domanda e offerta"
+  },
+  "title": {
+   "en": "Who is looking for what you make.",
+   "it": "Chi cerca quello che produci."
+  },
+  "lede": {
+   "en": "Requests from buyers on one lane, offers from suppliers on the other. They move with your scroll; point at one to stop and read it.",
+   "it": "Su una corsia le richieste dei clienti, sull’altra le offerte dei fornitori. Si muovono con lo scroll; punta il mouse su una per fermarla e leggerla."
+  },
+  "buyer": {
+   "en": "Buyer looking",
+   "it": "Cliente cerca"
+  },
+  "supplier": {
+   "en": "Supplier offers",
+   "it": "Fornitore offre"
+  },
+  "buyers": [
+   {
+    "where": {
+     "en": "Bavaria",
+     "it": "Baviera"
+    },
+    "what": {
+     "en": "Laser cutting S355, 8 mm",
+     "it": "Taglio laser S355, 8 mm"
+    },
+    "detail": {
+     "en": "600 pcs, DXF, delivery in 3 weeks",
+     "it": "600 pz, DXF, consegna in 3 settimane"
+    }
+   },
+   {
+    "where": {
+     "en": "Lombardy",
+     "it": "Lombardia"
+    },
+    "what": {
+     "en": "Welded frames EXC2",
+     "it": "Telai saldati EXC2"
+    },
+    "detail": {
+     "en": "12 pcs a month, galvanised",
+     "it": "12 pz al mese, zincati"
+    }
+   },
+   {
+    "where": {
+     "en": "Upper Austria",
+     "it": "Alta Austria"
+    },
+    "what": {
+     "en": "CNC turning C45",
+     "it": "Tornitura CNC C45"
+    },
+    "detail": {
+     "en": "2,000 shafts, yearly contract",
+     "it": "2.000 alberi, contratto annuale"
+    }
+   },
+   {
+    "where": {
+     "en": "Veneto",
+     "it": "Veneto"
+    },
+    "what": {
+     "en": "Stainless press-brake parts",
+     "it": "Piegati in inox"
+    },
+    "detail": {
+     "en": "1.5 mm, 300 pcs, urgent",
+     "it": "1,5 mm, 300 pz, urgente"
+    }
+   },
+   {
+    "where": {
+     "en": "Carinthia",
+     "it": "Carinzia"
+    },
+    "what": {
+     "en": "Galvanised brackets",
+     "it": "Staffe zincate"
+    },
+    "detail": {
+     "en": "Monthly call-off orders",
+     "it": "Ordini aperti mensili"
+    }
+   },
+   {
+    "where": {
+     "en": "Emilia",
+     "it": "Emilia"
+    },
+    "what": {
+     "en": "Machine guards",
+     "it": "Protezioni macchina"
+    },
+    "detail": {
+     "en": "Sheet + mesh, 20 sets",
+     "it": "Lamiera + rete, 20 set"
+    }
+   }
+  ],
+  "suppliers": [
+   {
+    "where": {
+     "en": "Brescia",
+     "it": "Brescia"
+    },
+    "what": {
+     "en": "Free laser capacity",
+     "it": "Capacità laser libera"
+    },
+    "detail": {
+     "en": "6 kW fibre, next 3 weeks",
+     "it": "Fibra 6 kW, prossime 3 settimane"
+    }
+   },
+   {
+    "where": {
+     "en": "Bergamo",
+     "it": "Bergamo"
+    },
+    "what": {
+     "en": "S235 sheet in stock",
+     "it": "Lamiera S235 a magazzino"
+    },
+    "detail": {
+     "en": "3–12 mm, delivery in 48 h",
+     "it": "3–12 mm, consegna in 48 h"
+    }
+   },
+   {
+    "where": {
+     "en": "Vicenza",
+     "it": "Vicenza"
+    },
+    "what": {
+     "en": "Hot-dip galvanising",
+     "it": "Zincatura a caldo"
+    },
+    "detail": {
+     "en": "Slots this month",
+     "it": "Posti liberi questo mese"
+    }
+   },
+   {
+    "where": {
+     "en": "Padova",
+     "it": "Padova"
+    },
+    "what": {
+     "en": "Powder coating",
+     "it": "Verniciatura a polvere"
+    },
+    "detail": {
+     "en": "48 h turnaround, RAL range",
+     "it": "In 48 h, gamma RAL"
+    }
+   },
+   {
+    "where": {
+     "en": "Emilia",
+     "it": "Emilia"
+    },
+    "what": {
+     "en": "Welding team for site work",
+     "it": "Squadra di saldatori per cantiere"
+    },
+    "detail": {
+     "en": "EN 1090 qualified, two crews",
+     "it": "Qualificati EN 1090, due squadre"
+    }
+   },
+   {
+    "where": {
+     "en": "Treviso",
+     "it": "Treviso"
+    },
+    "what": {
+     "en": "Bending capacity",
+     "it": "Capacità di piegatura"
+    },
+    "detail": {
+     "en": "4 m press brake, evenings",
+     "it": "Piegatrice 4 m, turno serale"
+    }
+   }
+  ],
+  "note": {
+   "en": "Sample listings to show the layout. Real listings come from the marketplace.",
+   "it": "Annunci d’esempio per mostrare la struttura. Quelli veri arrivano dal marketplace."
+  }
+ },
+ "news": {
+  "kicker": {
+   "en": "Today in your trade",
+   "it": "Oggi nel tuo settore"
+  },
+  "title": {
+   "en": "What changed, and what it means for your shop.",
+   "it": "Cosa è cambiato, e cosa significa per la tua officina."
+  },
+  "takeaway": {
+   "en": "What it means for your shop",
+   "it": "Cosa significa per la tua officina"
+  },
+  "all": {
+   "en": "All metalwork news →",
+   "it": "Tutte le notizie di carpenteria →"
+  },
+  "follow": {
+   "en": "Follow your trade",
+   "it": "Segui il tuo settore"
+  },
+  "followText": {
+   "en": "One email every Monday: the five things that changed for metal shops in {country}, each with what it means for you.",
+   "it": "Una email ogni lunedì: le cinque cose cambiate per le officine in {country}, ognuna con cosa significa per te."
+  }
+ },
+ "check": {
+  "kicker": {
+   "en": "Metal check · two minutes, free",
+   "it": "Check metallo · due minuti, gratis"
+  },
+  "title": {
+   "en": "Which of this applies to your shop?",
+   "it": "Cosa vale per la tua officina?"
+  },
+  "lede": {
+   "en": "Tap what you do. We show the rules that apply, what they mean for you, and where the money is.",
+   "it": "Tocca cosa fai. Ti mostriamo le norme che valgono, cosa significano per te e dove sono i soldi."
+  },
+  "calc": {
+   "title": {
+    "en": "Unanswered quotes: your numbers",
+    "it": "Preventivi senza risposta: i tuoi numeri"
+   },
+   "requests": {
+    "en": "Quotes you send a month",
+    "it": "Preventivi inviati al mese"
+   },
+   "win": {
+    "en": "Share you win today",
+    "it": "Quota che vinci oggi"
+   },
+   "value": {
+    "en": "Average order, €",
+    "it": "Ordine medio, €"
+   },
+   "recover": {
+    "en": "Lost quotes you think a follow-up could win",
+    "it": "Preventivi persi che un sollecito potrebbe vincere"
+   },
+   "orders": {
+    "en": "extra orders a year",
+    "it": "ordini in più all’anno"
+   },
+   "revenue": {
+    "en": "extra revenue a year",
+    "it": "fatturato in più all’anno"
+   },
+   "defaults": {
+    "requests": 60,
+    "win": 25,
+    "value": 6000,
+    "recover": 5
+   }
+  },
+  "cta": {
+   "en": "Start the free check",
+   "it": "Inizia il check gratuito"
+  },
+  "ctaNote": {
+   "en": "Or talk to us about one order you lost last month.",
+   "it": "Oppure parlaci di un ordine che hai perso il mese scorso."
+  }
+ },
+ "example": {
+  "any": {
+   "en": "Any metal shop",
+   "it": "Qualsiasi officina"
+  },
+  "label": {
+   "en": "Example shop",
+   "it": "Officina d’esempio"
+  },
+  "info": {
+   "en": "Example only: a 25-person shop near Brescia. Laser, press brake and welding, EN 1090 EXC2, some exports to Austria. Marked parts of the page change to fit it.",
+   "it": "Solo un esempio: un’officina di 25 persone vicino a Brescia. Laser, piegatrice e saldatura, EN 1090 EXC2, un po’ di export in Austria. Le parti segnate della pagina cambiano per adattarsi."
+  },
+  "hero": {
+   "en": "For your shop near Brescia: quotes from your DXF files with today's S235 price, your 14 open preventivi followed up, and the EN 1090 file for every EXC2 frame ready before the truck leaves.",
+   "it": "Per la tua officina vicino a Brescia: preventivi dai tuoi DXF con il prezzo S235 di oggi, i tuoi 14 preventivi aperti sollecitati, e il fascicolo EN 1090 di ogni telaio EXC2 pronto prima che parta il camion."
+  },
+  "tags": [
+   "structural",
+   "import",
+   "invest"
+  ],
+  "levels": [
+   {
+    "en": "Your check: drawings by email, quotes in Excel.",
+    "it": "Il tuo check: disegni via email, preventivi in Excel."
+   },
+   {
+    "en": "You are here: quotes already come from your drawings. Next: follow-up of open quotes.",
+    "it": "Sei qui: i preventivi già partono dai tuoi disegni. Prossimo passo: sollecito dei preventivi aperti."
+   },
+   {
+    "en": "Next step for you: confirmations and drawing revisions connected.",
+    "it": "Prossimo passo: conferme d’ordine e revisioni disegno collegate."
+   },
+   {
+    "en": "Worth it for you once 20+ commesse run at once.",
+    "it": "Conviene quando hai più di 20 commesse aperte insieme."
+   },
+   {
+    "en": "For later: steel orders and EN 1090 files prepared by themselves.",
+    "it": "Per dopo: ordini acciaio e fascicoli EN 1090 che si preparano da soli."
+   },
+   {
+    "en": "For later: your Persona answers Austrian buyers.",
+    "it": "Per dopo: la tua Persona risponde ai buyer austriaci."
+   }
+  ],
+  "day": [
+   {
+    "en": "Your check: about 60 quotes a month, most from DXF. Start here.",
+    "it": "Il tuo check: circa 60 preventivi al mese, quasi tutti da DXF. Parti da qui."
+   },
+   {
+    "en": "You have 14 quotes from November without an answer.",
+    "it": "Hai 14 preventivi di novembre senza risposta."
+   },
+   {
+    "en": "Your last sheet list from your stockholder came on 2 December.",
+    "it": "L’ultimo listino lamiere del tuo commerciante è arrivato il 2 dicembre."
+   },
+   {
+    "en": "You build EXC2 frames: this applies to every frame you deliver.",
+    "it": "Costruisci telai EXC2: vale per ogni telaio che consegni."
+   },
+   {
+    "en": "You do not install on site, so this does not apply to you.",
+    "it": "Non monti in cantiere, quindi per te non vale."
+   },
+   {
+    "en": "Your planned press brake qualifies if it is made in the EU.",
+    "it": "La pressa piegatrice che hai in programma rientra se è prodotta in UE."
+   },
+   {
+    "en": "You already sell to Austria: Carinthia and Bavaria are next.",
+    "it": "Vendi già in Austria: i prossimi sono Carinzia e Baviera."
+   }
+  ]
+ },
+ "media": []
+}

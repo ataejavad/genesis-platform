@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { industryAction, type Result, runFactory, siteAction, siteOp } from "./actions";
+import { industryAction, type Result, runFactory, siteAction, siteOp, tradeLive } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -80,4 +80,15 @@ export function SiteOps({ industry, country, status }: { industry: string; count
 export function RunFactory() {
   const [state, action, pending] = useActionState<Result, FormData>(runFactory, null);
   return <form action={action} className="row" style={{ gap: 6 }}><button className="btn primary" disabled={pending}>{pending ? "Running…" : "▶ Run hub factory now"}</button><Status state={state} /></form>;
+}
+
+export function TradeLive({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState<Result, FormData>(tradeLive, null);
+  return (
+    <form action={action} className="row" style={{ gap: 6 }}>
+      <input type="hidden" name="on" value={on ? "0" : "1"} />
+      <button className={`btn ${on ? "" : "primary"}`} disabled={pending}>{on ? "Back to preview" : "Go live"}</button>
+      <Status state={state} />
+    </form>
+  );
 }

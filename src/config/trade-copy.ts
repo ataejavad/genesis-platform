@@ -1,0 +1,202 @@
+/*
+ * Words of the industry template itself, per language: the address words, menu, switch and generic labels. Nothing
+ * here names a trade or a country (those come from the trade pack, the culture profile and the research); country
+ * and language names come from Intl.DisplayNames in the page language. A new language = one entry here.
+ */
+
+export type TradeCopy = {
+  /** address word for the industry section (/it-it/settori/…) and for its news page */
+  section: string;
+  news: string;
+  menu: { industries: string; services: string; insights: string; about: string; check: string; signIn: string; home: string };
+  bar: { all: string; buyers: string; news: string; country: string; language: string; ready: string; coming: string; address: string; jump: string[] };
+  sw: { saved: string; switch: string; stay: string; suggest: string; now: string; changed: string; same: string; coming: string };
+  researching: string;
+  sources: string;
+  source: string;
+  inYour: string;
+  money: string;
+  putIn: string;
+  fee: string;
+  back: string;
+  forYou: string;
+  viewing: string;
+  sound: string;
+  read: string;
+  updated: string;
+  apply: string;
+  tapWhat: string;
+  incentive: string;
+  incentiveNote: string;
+  sample: string;
+  preview: string;
+  notIndexed: string;
+  ways: { kicker: string; title: string; items: { b: string; i: string; s: string }[]; open: string };
+  newsPage: { title: string; lede: string; back: string; none: string };
+  footer: string;
+};
+
+const en: TradeCopy = {
+  section: "industries",
+  news: "news",
+  menu: { industries: "Industries", services: "Services", insights: "Insights", about: "About", check: "Free company check", signIn: "Sign in", home: "Home" },
+  bar: { all: "← All industries", buyers: "Buyers and suppliers", news: "News", country: "Country", language: "Language", ready: "ready", coming: "coming", address: "Address", jump: ["Introduction", "Problems", "L0 to L5", "Services", "Rules and incentives", "Buyers and suppliers", "News", "Get started"] },
+  sw: { saved: "Last time you chose {v}.", switch: "Switch", stay: "Stay here", suggest: "This page is also available in {l}.", now: "Now showing: {v}", changed: "Changed: language, laws and deadlines, incentives, news, local numbers.", same: "Same: the trade, the levels L0 to L5, the services.", coming: "For {c} the local parts are still being researched; they say so on the page." },
+  researching: "Law, deadlines, incentives and news for {c} are being researched. The trade part of this page already applies.",
+  sources: "Sources",
+  source: "Source",
+  inYour: "In practice",
+  money: "Where the money is",
+  putIn: "What you put in",
+  fee: "Fee",
+  back: "What you get back",
+  forYou: "For you",
+  viewing: "Viewing as",
+  sound: "Sound",
+  read: "Read at {s}",
+  updated: "updated {d}",
+  apply: "What applies to you",
+  tapWhat: "Tap what you do.",
+  incentive: "Investment you plan, €",
+  incentiveNote: "An estimate, not tax advice: your accountant confirms it.",
+  sample: "Sample listings to show the layout. Real listings come from the marketplace.",
+  preview: "Preview of the new industry page. Search engines do not see it yet.",
+  notIndexed: "Not indexed yet",
+  ways: {
+    kicker: "How to start",
+    title: "Four ways in. Choose the one that fits today.",
+    items: [
+      { b: "One service", i: "For one clear problem.", s: "Pick one result. Monthly fee; stop when it no longer pays." },
+      { b: "Package", i: "Several services, joined.", s: "A whole level (L2 to L4) or your trade's set, run as one. One monthly fee, one contact." },
+      { b: "Dedicated", i: "When nothing fits.", s: "Fixed-price diagnosis, then a piece built for you and run for a monthly fee." },
+      { b: "Consulting", i: "Not sure where to start.", s: "A free 30-minute talk, or a fixed-price AI diagnosis that tells you where the money is." },
+    ],
+    open: "Open →",
+  },
+  newsPage: { title: "News", lede: "What changed, with the source and what it means for you. Updated from the sources named on each item.", back: "← Back to the industry page", none: "News for this market is being researched." },
+  footer: "Facts carry their source. Listings and the example business are marked as examples.",
+};
+
+const it: TradeCopy = {
+  section: "settori",
+  news: "notizie",
+  menu: { industries: "Settori", services: "Servizi", insights: "Approfondimenti", about: "Chi siamo", check: "Check-up gratuito", signIn: "Accedi", home: "Home" },
+  bar: { all: "← Tutti i settori", buyers: "Clienti e fornitori", news: "Notizie", country: "Paese", language: "Lingua", ready: "pronto", coming: "in arrivo", address: "Indirizzo", jump: ["Introduzione", "Problemi", "Da L0 a L5", "Servizi", "Norme e incentivi", "Clienti e fornitori", "Notizie", "Inizia"] },
+  sw: { saved: "L'ultima volta hai scelto {v}.", switch: "Cambia", stay: "Resta qui", suggest: "Questa pagina è disponibile anche in {l}.", now: "Ora vedi: {v}", changed: "Cambiano: lingua, norme e scadenze, incentivi, notizie, numeri locali.", same: "Restano: il mestiere, i livelli da L0 a L5, i servizi.", coming: "Per {c} le parti locali sono in fase di ricerca; la pagina lo indica." },
+  researching: "Norme, scadenze, incentivi e notizie per {c} sono in fase di ricerca. La parte sul mestiere vale già.",
+  sources: "Fonti",
+  source: "Fonte",
+  inYour: "In concreto",
+  money: "Dove sono i soldi",
+  putIn: "Cosa ci metti tu",
+  fee: "Compenso",
+  back: "Cosa ottiene",
+  forYou: "Per te",
+  viewing: "Vista come",
+  sound: "Audio",
+  read: "Leggi su {s}",
+  updated: "aggiornato il {d}",
+  apply: "Cosa vale per te",
+  tapWhat: "Tocca cosa fai.",
+  incentive: "Investimento previsto, €",
+  incentiveNote: "Una stima, non una consulenza fiscale: la conferma il tuo commercialista.",
+  sample: "Annunci di esempio per mostrare l'impaginazione. Quelli reali arrivano dal marketplace.",
+  preview: "Anteprima della nuova pagina di settore. I motori di ricerca non la vedono ancora.",
+  notIndexed: "Non ancora indicizzata",
+  ways: {
+    kicker: "Come iniziare",
+    title: "Quattro modi per iniziare. Scegli quello giusto per oggi.",
+    items: [
+      { b: "Un servizio", i: "Per un problema preciso.", s: "Scegli un risultato. Canone mensile; smetti quando non conviene più." },
+      { b: "Pacchetto", i: "Più servizi, collegati.", s: "Un intero livello (da L2 a L4) o il set del tuo mestiere, gestito come uno. Un canone, un referente." },
+      { b: "Su misura", i: "Quando nulla è adatto.", s: "Diagnosi a prezzo fisso, poi una soluzione costruita per te e gestita con un canone mensile." },
+      { b: "Consulenza", i: "Non sai da dove partire.", s: "Un colloquio gratuito di 30 minuti, o una diagnosi AI a prezzo fisso che mostra dove sono i soldi." },
+    ],
+    open: "Apri →",
+  },
+  newsPage: { title: "Notizie", lede: "Cosa è cambiato, con la fonte e cosa significa per te. Aggiornate dalle fonti indicate su ogni notizia.", back: "← Torna alla pagina del settore", none: "Le notizie per questo mercato sono in fase di ricerca." },
+  footer: "Ogni dato riporta la sua fonte. Annunci e azienda di esempio sono indicati come esempi.",
+};
+
+const de: TradeCopy = {
+  section: "branchen",
+  news: "nachrichten",
+  menu: { industries: "Branchen", services: "Leistungen", insights: "Wissen", about: "Über uns", check: "Kostenloser Check", signIn: "Anmelden", home: "Start" },
+  bar: { all: "← Alle Branchen", buyers: "Käufer und Lieferanten", news: "Nachrichten", country: "Land", language: "Sprache", ready: "bereit", coming: "folgt", address: "Adresse", jump: ["Einführung", "Probleme", "L0 bis L5", "Leistungen", "Regeln und Förderung", "Käufer und Lieferanten", "Nachrichten", "Loslegen"] },
+  sw: { saved: "Zuletzt haben Sie {v} gewählt.", switch: "Wechseln", stay: "Hier bleiben", suggest: "Diese Seite gibt es auch auf {l}.", now: "Jetzt: {v}", changed: "Geändert: Sprache, Gesetze und Fristen, Förderung, Nachrichten, lokale Zahlen.", same: "Gleich: das Gewerk, die Stufen L0 bis L5, die Leistungen.", coming: "Für {c} werden die lokalen Teile noch recherchiert; die Seite sagt das." },
+  researching: "Gesetze, Fristen, Förderung und Nachrichten für {c} werden recherchiert. Der Teil zum Gewerk gilt bereits.",
+  sources: "Quellen",
+  source: "Quelle",
+  inYour: "Konkret",
+  money: "Wo das Geld liegt",
+  putIn: "Was Sie beitragen",
+  fee: "Preis",
+  back: "Was Sie zurückbekommen",
+  forYou: "Für Sie",
+  viewing: "Ansicht als",
+  sound: "Ton",
+  read: "Bei {s} lesen",
+  updated: "aktualisiert am {d}",
+  apply: "Was für Sie gilt",
+  tapWhat: "Wählen Sie, was Sie tun.",
+  incentive: "Geplante Investition, €",
+  incentiveNote: "Eine Schätzung, keine Steuerberatung: Ihr Steuerberater bestätigt sie.",
+  sample: "Beispielanzeigen zur Darstellung. Echte Anzeigen kommen aus dem Marktplatz.",
+  preview: "Vorschau der neuen Branchenseite. Suchmaschinen sehen sie noch nicht.",
+  notIndexed: "Noch nicht indexiert",
+  ways: {
+    kicker: "So starten Sie",
+    title: "Vier Wege. Wählen Sie den, der heute passt.",
+    items: [
+      { b: "Eine Leistung", i: "Für ein klares Problem.", s: "Ein Ergebnis wählen. Monatliche Gebühr; endet, wenn es sich nicht mehr lohnt." },
+      { b: "Paket", i: "Mehrere Leistungen, verbunden.", s: "Eine ganze Stufe (L2 bis L4) oder das Set Ihres Gewerks, als eines betrieben. Eine Gebühr, ein Kontakt." },
+      { b: "Maßgeschneidert", i: "Wenn nichts passt.", s: "Diagnose zum Festpreis, dann eine Lösung für Sie, betrieben gegen monatliche Gebühr." },
+      { b: "Beratung", i: "Unsicher, wo anfangen.", s: "Ein kostenloses 30-Minuten-Gespräch oder eine KI-Diagnose zum Festpreis." },
+    ],
+    open: "Öffnen →",
+  },
+  newsPage: { title: "Nachrichten", lede: "Was sich geändert hat, mit Quelle und Bedeutung für Sie.", back: "← Zurück zur Branchenseite", none: "Nachrichten für diesen Markt werden recherchiert." },
+  footer: "Fakten tragen ihre Quelle. Anzeigen und Beispielbetrieb sind als Beispiele gekennzeichnet.",
+};
+
+const fa: TradeCopy = {
+  ...en,
+  section: "industries",
+  news: "news",
+  menu: { industries: "صنایع", services: "خدمات", insights: "دانستنی‌ها", about: "درباره‌ی ما", check: "بررسی رایگان شرکت", signIn: "ورود", home: "خانه" },
+  bar: { all: "→ همه‌ی صنایع", buyers: "خریداران و تأمین‌کنندگان", news: "خبرها", country: "کشور", language: "زبان", ready: "آماده", coming: "به‌زودی", address: "آدرس", jump: ["مقدمه", "مشکل‌ها", "L0 تا L5", "خدمات", "قانون و مشوق", "خریداران و تأمین‌کنندگان", "خبرها", "شروع"] },
+  researching: "قانون، مهلت‌ها، مشوق‌ها و خبرهای {c} در حال تحقیق است. بخش مربوط به خود صنف از همین حالا معتبر است.",
+  sources: "منابع",
+  source: "منبع",
+  money: "پول کجاست",
+  putIn: "سهم شما",
+  fee: "هزینه",
+  back: "چه به دست می‌آورید",
+  forYou: "برای شما",
+};
+
+const COPY: Record<string, TradeCopy> = { en, it, de, fa };
+
+export const tradeCopy = (lang: string): TradeCopy => COPY[lang] ?? en;
+export const tradeLangs = () => Object.keys(COPY);
+export const sectionWord = (lang: string) => tradeCopy(lang).section;
+export const newsWord = (lang: string) => tradeCopy(lang).news;
+/** every address word of the template, for the proxy (lang → section word) */
+export const sectionWords = () => Object.fromEntries(Object.entries(COPY).map(([l, c]) => [l, c.section]));
+
+/** Country and language names in the page language, from the browser/runtime's own data (never a list in code). */
+export function regionName(country: string, lang: string) {
+  try {
+    return new Intl.DisplayNames([lang], { type: "region" }).of(country) ?? country;
+  } catch {
+    return country;
+  }
+}
+export function languageName(l: string) {
+  try {
+    const n = new Intl.DisplayNames([l], { type: "language" }).of(l) ?? l;
+    return n.charAt(0).toLocaleUpperCase(l) + n.slice(1);
+  } catch {
+    return l;
+  }
+}

@@ -69,4 +69,18 @@ describe("industries and countries live in the database, not in code", () => {
     const hub = /\b(overview|law)\s*:\s*\{\s*(en|it|de|fa)\s*:\s*["'`]/;
     expect(src.filter(({ f, s }) => !EXCEPTIONS[f] && hub.test(s)).map(({ f }) => f)).toEqual([]);
   });
+
+  it("no trade page text in code (industry pages read trade packs and research, src/server/trades.ts)", () => {
+    // trade words, segments, a day in the trade, levels, lanes: data/trades/<industry>.json → approved trade-pack content
+    const trade = /\b(kicker|segments|moments|lede|quoteTitle|glossary|dayName|buyers|suppliers|hero|h1)\s*:\s*(\[\s*\{|\{\s*(en|it|de|fa)\s*:\s*["'`])/;
+    const ui = sourceFiles.filter((f) => f.startsWith(path.join("src", "ui", "trade")) || f.startsWith(path.join("app", "(trade)")) || f === path.join("src", "server", "trades.ts") || f === path.join("src", "server", "trade-culture.ts") || f === path.join("src", "config", "trade-copy.ts"));
+    expect(ui.length).toBeGreaterThan(3);
+    expect(src.filter(({ f, s }) => !EXCEPTIONS[f] && trade.test(s)).map(({ f }) => f)).toEqual([]);
+  });
+
+  it("the trade template names no industry, country or trade word (only the chrome dictionary in trade-copy.ts)", () => {
+    const tpl = src.filter(({ f }) => f.startsWith(path.join("src", "ui", "trade")) || f.startsWith(path.join("app", "(trade)")));
+    const words = /["'`>][^"'`<]*\b(metal\w*|carpenteria|impiant\w*|installer\w*|lamiera|saldatura|CNC|Brescia|Treviso|Italia|Italy)\b/i;
+    expect(tpl.filter(({ s }) => words.test(s)).map(({ f }) => f)).toEqual([]);
+  });
 });

@@ -11,17 +11,20 @@ import type { HubResearch } from "./hubs";
 import { lessonsFor } from "./improve";
 import { latestResearch, saveResearch, starterResearch, syncIndustrySites, warmResearch } from "./industry-sites";
 import { cacheGet, cacheKey, cachePut } from "./llm-cache";
+import { packWriterEnabled, type writeTradePack } from "@/agents/trade-pack-writer";
+import { draftTradePacks } from "./trade-factory";
 
 /*
  * Hub factory (Javad 2026-12-11): the one template is copied per industry × country by data alone.
  *   row in industry_sites (cockpit) → 1 starter research → 2 research agent (web) → 3 translator → 4 drafts per
  *   language → risk tiers: a new page or changed facts go to Javad, a news refresh or a translation of an approved
- *   page publishes by itself (content-risk.ts).
+ *   page publishes by itself (content-risk.ts) → 5 an industry without a trade pack gets one written from its research and
+ *   culture profiles (trade-factory.ts), always approved by a person.
  * Runs daily after the free AI quota resets, and by hand from Cockpit › Markets & hubs. Free quota is small, so each run
  * researches at most FACTORY.researchPerRun sites and translates at most FACTORY.translatePerRun; the rest wait.
  */
 
-export const FACTORY = { researchPerRun: 1, translatePerRun: 2, retryHours: 24 };
+export const FACTORY = { researchPerRun: 1, translatePerRun: 2, packsPerRun: 1, retryHours: 24 };
 
 const DAY = 864e5;
 const actor: Actor = { type: "system", id: "hub-factory" };
@@ -29,11 +32,12 @@ const actor: Actor = { type: "system", id: "hub-factory" };
 export type FactoryDeps = {
   research?: (prev: HubResearch, now: Date, lessons: string[]) => Promise<{ research: HubResearch }>;
   translate?: Translator;
+  writePack?: typeof writeTradePack;
   /** tests: run even without a connected model */
   force?: boolean;
 };
 
-export type FactoryRun = { started: string[]; researched: string[]; translated: string[]; failed: string[]; waiting: string[]; drafts: number; unchanged: number; blocked: string[] };
+export type FactoryRun = { started: string[]; researched: string[]; translated: string[]; packs: string[]; failed: string[]; waiting: string[]; drafts: number; unchanged: number; blocked: string[] };
 
 const langOf = (l: string) => LOCALES[l as Locale]?.lang ?? l.slice(0, 2);
 
@@ -46,7 +50,7 @@ export function researchDue(site: { status: string; researchEveryDays: number; n
 }
 
 export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {}): Promise<FactoryRun> {
-  const run: FactoryRun = { started: [], researched: [], translated: [], failed: [], waiting: [], drafts: 0, unchanged: 0, blocked: [] };
+  const run: FactoryRun = { started: [], researched: [], translated: [], packs: [], failed: [], waiting: [], drafts: 0, unchanged: 0, blocked: [] };
   const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
   const naceOf = new Map((await listIndustriesRaw(db)).map((i) => [i.slug, i.nace]));
   let latest = await latestResearch(db);
@@ -62,7 +66,9 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
 
   // 2. research on the web (switch + budget in the agent registry; free quota → one site per run)
   const canResearch = deps.force || deps.research || researchEnabled();
-  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site"));
+  // rows someone asked for by hand ("Research now") first, then brand-new rows, then the regular refreshes
+  const rank = (s: (typeof sites)[number]) => (s.nextResearchAt && s.nextResearchAt <= now ? 0 : find(s)?.research.researcher.startsWith("new site") ? 1 : 2);
+  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site")).sort((a, b) => rank(a) - rank(b));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
     if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
@@ -115,6 +121,13 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   await warmResearch(db);
   const sync = await syncIndustrySites(db, actor, now);
   Object.assign(run, { drafts: sync.drafts, unchanged: sync.unchanged, blocked: sync.blocked });
+
+  // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
+  const writerOn = (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
+  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun });
+  run.packs.push(...packs.drafted);
+  run.failed.push(...packs.failed);
+  run.waiting.push(...packs.waiting.map((w) => `pack ${w}`));
   invalidateCatalog();
   return run;
 }

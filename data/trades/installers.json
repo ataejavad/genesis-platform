@@ -1,0 +1,1535 @@
+{
+ "industry": "installers",
+ "scene": "site-to-system",
+ "slug": {
+  "en": "installers",
+  "it": "impiantisti"
+ },
+ "name": {
+  "en": "Installers",
+  "it": "Impiantisti"
+ },
+ "kicker": {
+  "en": "heating, cooling and electrical installation",
+  "it": "impianti termoidraulici ed elettrici"
+ },
+ "seo": {
+  "title": {
+   "en": "Installers in {country}: sopralluogo to quote the same day, incentives, F-gas",
+   "it": "Impiantisti in {country}: dal sopralluogo al preventivo in giornata, incentivi, F-gas"
+  },
+  "description": {
+   "en": "For heating, air-conditioning and electrical installers in {country}: quotes the day of the sopralluogo, incentive paperwork on time, job reports signed on site, deadlines with sources.",
+   "it": "Per impiantisti termoidraulici, clima ed elettrici in {country}: preventivo il giorno del sopralluogo, pratiche incentivi nei tempi, rapportini firmati in cantiere, scadenze con le fonti."
+  }
+ },
+ "hero": {
+  "h1": {
+   "en": "Sopralluogo in the morning. Quote in the customer's inbox by evening.",
+   "it": "Sopralluogo al mattino. Preventivo al cliente entro sera."
+  },
+  "lede": {
+   "en": "For installation firms: calls answered while you are on site, quotes from the sopralluogo with the incentive already worked out, and the DiCo and job report ready before you leave the house.",
+   "it": "Per imprese di impianti: telefonate gestite mentre sei in cantiere, preventivi dal sopralluogo con l’incentivo già calcolato, e DiCo e rapportino pronti prima di uscire da casa del cliente."
+  },
+  "hint": {
+   "en": "Scroll: from the site visit to a running system, with the declaration and the quote. Drag to turn it.",
+   "it": "Scorri: dal sopralluogo all'impianto acceso, con DiCo e preventivo. Trascina per ruotarlo."
+  }
+ },
+ "segments": [
+  {
+   "key": "heating-heat-pumps",
+   "name": {
+    "en": "Heating and heat pumps",
+    "it": "Termoidraulica e pompe di calore"
+   },
+   "part": {
+    "en": "Boiler replaced by an 8 kW air-water heat pump · detached house",
+    "it": "Sostituzione caldaia con pompa di calore aria-acqua 8 kW · villetta"
+   },
+   "stages": [
+    {
+     "en": "Sopralluogo",
+     "it": "Sopralluogo"
+    },
+    {
+     "en": "Quote",
+     "it": "Preventivo"
+    },
+    {
+     "en": "Installation",
+     "it": "Installazione"
+    },
+    {
+     "en": "DiCo and incentive",
+     "it": "DiCo e incentivo"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Heat pump",
+      "it": "Pompa di calore"
+     },
+     "value": {
+      "en": "8 kW, R290, from the price list",
+      "it": "8 kW, R290, da listino"
+     }
+    },
+    {
+     "label": {
+      "en": "Hydraulics",
+      "it": "Idraulica"
+     },
+     "value": {
+      "en": "puffer 100 l, 2 days of work",
+      "it": "puffer 100 l, 2 giornate"
+     }
+    },
+    {
+     "label": {
+      "en": "Incentive",
+      "it": "Incentivo"
+     },
+     "value": {
+      "en": "Conto Termico, estimate included",
+      "it": "Conto Termico, stima inclusa"
+     }
+    },
+    {
+     "label": {
+      "en": "Paperwork",
+      "it": "Pratiche"
+     },
+     "value": {
+      "en": "DiCo, libretto, GSE file",
+      "it": "DiCo, libretto, pratica GSE"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Valid 15 days · Sent 18:10 →",
+    "it": "Valido 15 giorni · Inviato 18:10 →"
+   }
+  },
+  {
+   "key": "air-conditioning",
+   "name": {
+    "en": "Air conditioning",
+    "it": "Climatizzazione"
+   },
+   "part": {
+    "en": "Dual split 9+12 kBTU · flat, 3rd floor",
+    "it": "Dual split 9+12 kBTU · appartamento, 3° piano"
+   },
+   "stages": [
+    {
+     "en": "Sopralluogo",
+     "it": "Sopralluogo"
+    },
+    {
+     "en": "Quote",
+     "it": "Preventivo"
+    },
+    {
+     "en": "Installation",
+     "it": "Installazione"
+    },
+    {
+     "en": "F-gas record",
+     "it": "Registro F-gas"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Units",
+      "it": "Macchine"
+     },
+     "value": {
+      "en": "dual split, R32 or R290",
+      "it": "dual split, R32 o R290"
+     }
+    },
+    {
+     "label": {
+      "en": "Line set",
+      "it": "Linee frigo"
+     },
+     "value": {
+      "en": "8 m, wall drilling",
+      "it": "8 m, carotaggio"
+     }
+    },
+    {
+     "label": {
+      "en": "Bonus",
+      "it": "Bonus"
+     },
+     "value": {
+      "en": "home bonus, estimate included",
+      "it": "bonus casa, stima inclusa"
+     }
+    },
+    {
+     "label": {
+      "en": "F-gas",
+      "it": "F-gas"
+     },
+     "value": {
+      "en": "database entry within 30 days",
+      "it": "comunicazione banca dati entro 30 giorni"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Valid 15 days · Sent 17:40 →",
+    "it": "Valido 15 giorni · Inviato 17:40 →"
+   }
+  },
+  {
+   "key": "electrical-solar",
+   "name": {
+    "en": "Electrical and solar",
+    "it": "Elettrico e fotovoltaico"
+   },
+   "part": {
+    "en": "6 kWp solar with 10 kWh battery · house",
+    "it": "Fotovoltaico 6 kWp con accumulo 10 kWh · casa"
+   },
+   "stages": [
+    {
+     "en": "Sopralluogo",
+     "it": "Sopralluogo"
+    },
+    {
+     "en": "Quote",
+     "it": "Preventivo"
+    },
+    {
+     "en": "Installation",
+     "it": "Installazione"
+    },
+    {
+     "en": "Grid connection",
+     "it": "Connessione"
+    }
+   ],
+   "lines": [
+    {
+     "label": {
+      "en": "Panels",
+      "it": "Moduli"
+     },
+     "value": {
+      "en": "14 × 430 W, roof facing south",
+      "it": "14 × 430 W, falda sud"
+     }
+    },
+    {
+     "label": {
+      "en": "Battery",
+      "it": "Accumulo"
+     },
+     "value": {
+      "en": "10 kWh, hybrid inverter",
+      "it": "10 kWh, inverter ibrido"
+     }
+    },
+    {
+     "label": {
+      "en": "Grid",
+      "it": "Rete"
+     },
+     "value": {
+      "en": "single form to the grid operator",
+      "it": "modello unico al distributore"
+     }
+    },
+    {
+     "label": {
+      "en": "Paperwork",
+      "it": "Pratiche"
+     },
+     "value": {
+      "en": "DiCo, ENEA notice",
+      "it": "DiCo, comunicazione ENEA"
+     }
+    }
+   ],
+   "quoteTitle": {
+    "en": "Example quote · same day",
+    "it": "Preventivo d’esempio · in giornata"
+   },
+   "quoteFoot": {
+    "en": "Valid 15 days · Sent 19:05 →",
+    "it": "Valido 15 giorni · Inviato 19:05 →"
+   }
+  }
+ ],
+ "problem": {
+  "kicker": {
+   "en": "What the trade says",
+   "it": "Cosa dice il settore"
+  },
+  "title": {
+   "en": "The phone rings on site while the paperwork waits at home.",
+   "it": "Il telefono squilla in cantiere mentre le pratiche aspettano a casa."
+  },
+  "cards": [
+   {
+    "title": {
+     "en": "Request · Treviso",
+     "it": "Richiesta · Treviso"
+    },
+    "detail": {
+     "en": "Boiler to heat pump, photos on WhatsApp",
+     "it": "Da caldaia a pompa di calore, foto su WhatsApp"
+    },
+    "status": {
+     "en": "No sopralluogo for 5 days",
+     "it": "Sopralluogo non fissato da 5 giorni"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Missed call · Mestre",
+     "it": "Chiamata persa · Mestre"
+    },
+    "detail": {
+     "en": "Air conditioner not cooling",
+     "it": "Climatizzatore che non raffredda"
+    },
+    "status": {
+     "en": "Not called back",
+     "it": "Non richiamato"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Quote 318 · Padova",
+     "it": "Preventivo 318 · Padova"
+    },
+    "detail": {
+     "en": "Dual split, two rooms",
+     "it": "Dual split, due stanze"
+    },
+    "status": {
+     "en": "Sent, no answer",
+     "it": "Inviato, nessuna risposta"
+    },
+    "late": false
+   },
+   {
+    "title": {
+     "en": "GSE file · Vicenza",
+     "it": "Pratica GSE · Vicenza"
+    },
+    "detail": {
+     "en": "Heat pump, works ended 12 Nov",
+     "it": "Pompa di calore, fine lavori 12 nov"
+    },
+    "status": {
+     "en": "Draft deleted, refile",
+     "it": "Bozza cancellata, da rifare"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Job report · Castelfranco",
+     "it": "Rapportino · Castelfranco"
+    },
+    "detail": {
+     "en": "Boiler service, paper sheet",
+     "it": "Manutenzione caldaia, foglio di carta"
+    },
+    "status": {
+     "en": "Invoice not sent",
+     "it": "Fattura non emessa"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "F-gas · Conegliano",
+     "it": "F-gas · Conegliano"
+    },
+    "detail": {
+     "en": "Split installed on 2 Dec",
+     "it": "Split installato il 2 dic"
+    },
+    "status": {
+     "en": "Database entry missing",
+     "it": "Comunicazione banca dati mancante"
+    },
+    "late": true
+   },
+   {
+    "title": {
+     "en": "Building firm · Montebelluna",
+     "it": "Impresa edile · Montebelluna"
+    },
+    "detail": {
+     "en": "12 flats, heating plant",
+     "it": "12 appartamenti, impianto termico"
+    },
+    "status": {
+     "en": "Needs quote by Friday",
+     "it": "Preventivo entro venerdì"
+    },
+    "late": false
+   },
+   {
+    "title": {
+     "en": "Condominium · Mogliano",
+     "it": "Condominio · Mogliano"
+    },
+    "detail": {
+     "en": "Central boiler replacement",
+     "it": "Sostituzione centrale termica"
+    },
+    "status": {
+     "en": "Administrator waiting",
+     "it": "L’amministratore aspetta"
+    },
+    "late": true
+   }
+  ]
+ },
+ "levels": {
+  "kicker": {
+   "en": "Six levels for an installation firm",
+   "it": "Sei livelli per un’impresa di impianti"
+  },
+  "board": {
+   "en": "Job board · example firm",
+   "it": "Tabellone lavori · impresa d’esempio"
+  },
+  "columns": [
+   {
+    "en": "Requests",
+    "it": "Richieste"
+   },
+   {
+    "en": "Sopralluoghi",
+    "it": "Sopralluoghi"
+   },
+   {
+    "en": "Jobs",
+    "it": "Lavori"
+   },
+   {
+    "en": "Paperwork",
+    "it": "Pratiche"
+   }
+  ],
+  "items": [
+   {
+    "name": {
+     "en": "Known",
+     "it": "Conosciuta"
+    },
+    "shop": {
+     "en": "Calls come in while you are on site; half are missed. Quotes are written at night, job reports on paper.",
+     "it": "Le chiamate arrivano mentre sei in cantiere; metà vanno perse. I preventivi si scrivono la sera, i rapportini su carta."
+    },
+    "you": {
+     "en": "You answer, quote and do the paperwork yourself.",
+     "it": "Rispondi, fai preventivi e pratiche tu."
+    },
+    "note": {
+     "en": "Free check: where calls, quotes and incentive files get lost.",
+     "it": "Check gratuito: dove si perdono chiamate, preventivi e pratiche."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Call",
+        "it": "Chiamata"
+       },
+       "s": {
+        "en": "missed, 08:40",
+        "it": "persa, 08:40"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Request Treviso",
+        "it": "Richiesta Treviso"
+       },
+       "s": {
+        "en": "5 days",
+        "it": "5 giorni"
+       },
+       "state": "warn"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Padova",
+        "it": "Padova"
+       },
+       "s": {
+        "en": "not booked",
+        "it": "non fissato"
+       },
+       "state": "warn"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 112",
+        "it": "Lavoro 112"
+       },
+       "state": ""
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "GSE Vicenza",
+        "it": "GSE Vicenza"
+       },
+       "s": {
+        "en": "draft deleted",
+        "it": "bozza cancellata"
+       },
+       "state": "warn"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "First result",
+     "it": "Primo risultato"
+    },
+    "shop": {
+     "en": "Every call is answered and the sopralluogo booked in your calendar. The quote leaves the same evening from your notes and photos.",
+     "it": "Ogni chiamata ha risposta e il sopralluogo finisce in agenda. Il preventivo parte la sera stessa da note e foto."
+    },
+    "you": {
+     "en": "You check the price and press send.",
+     "it": "Controlli il prezzo e premi invio."
+    },
+    "note": {
+     "en": "Calls answered + quotes from the sopralluogo running. Three sopralluoghi booked this week.",
+     "it": "Chiamate gestite + preventivi dal sopralluogo attivi. Tre sopralluoghi fissati questa settimana."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Call",
+        "it": "Chiamata"
+       },
+       "s": {
+        "en": "answered, booked",
+        "it": "gestita, fissato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Treviso",
+        "it": "Treviso"
+       },
+       "s": {
+        "en": "Tue 9:00",
+        "it": "mar 9:00"
+       },
+       "state": "ok ai"
+      },
+      {
+       "t": {
+        "en": "Padova",
+        "it": "Padova"
+       },
+       "s": {
+        "en": "Wed 15:00",
+        "it": "mer 15:00"
+       },
+       "state": "ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Quote 321",
+        "it": "Preventivo 321"
+       },
+       "s": {
+        "en": "sent 18:10",
+        "it": "inviato 18:10"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "GSE Vicenza",
+        "it": "GSE Vicenza"
+       },
+       "state": ""
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "One whole area",
+     "it": "Un’area intera"
+    },
+    "shop": {
+     "en": "Incentives run end to end: documents collected from the customer, GSE and ENEA files sent within the deadlines.",
+     "it": "Gli incentivi girano da soli: documenti raccolti dal cliente, pratiche GSE ed ENEA inviate nei tempi."
+    },
+    "you": {
+     "en": "The paperwork area reports to you.",
+     "it": "L’area pratiche ti fa rapporto."
+    },
+    "note": {
+     "en": "Every file shows its 90-day deadline from the end of works.",
+     "it": "Ogni pratica mostra la scadenza dei 90 giorni dalla fine lavori."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Request Mestre",
+        "it": "Richiesta Mestre"
+       },
+       "s": {
+        "en": "booked",
+        "it": "fissata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Mogliano",
+        "it": "Mogliano"
+       },
+       "s": {
+        "en": "photos in",
+        "it": "foto arrivate"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 118",
+        "it": "Lavoro 118"
+       },
+       "state": ""
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "GSE Vicenza",
+        "it": "GSE Vicenza"
+       },
+       "s": {
+        "en": "refiled",
+        "it": "reinviata"
+       },
+       "state": "ok ai"
+      },
+      {
+       "t": {
+        "en": "ENEA 118",
+        "it": "ENEA 118"
+       },
+       "s": {
+        "en": "day 12 of 90",
+        "it": "giorno 12 di 90"
+       },
+       "state": "ai"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Whole company in view",
+     "it": "Tutta l’azienda sotto controllo"
+    },
+    "shop": {
+     "en": "Each job shows quoted against real hours and material. Technicians' week is planned by area and skill.",
+     "it": "Ogni lavoro mostra preventivato contro ore e materiale reali. La settimana dei tecnici è pianificata per zona e competenza."
+    },
+    "you": {
+     "en": "You see which jobs make money before the month closes.",
+     "it": "Vedi quali lavori guadagnano prima che chiuda il mese."
+    },
+    "note": {
+     "en": "Job 118 ran 4 hours over: next heat-pump quotes are adjusted.",
+     "it": "Il lavoro 118 ha sforato di 4 ore: i prossimi preventivi pompa di calore sono corretti."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Request Mestre",
+        "it": "Richiesta Mestre"
+       },
+       "s": {
+        "en": "booked",
+        "it": "fissata"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Oderzo",
+        "it": "Oderzo"
+       },
+       "s": {
+        "en": "Thu",
+        "it": "gio"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 118",
+        "it": "Lavoro 118"
+       },
+       "s": {
+        "en": "+4 h",
+        "it": "+4 h"
+       },
+       "state": "warn"
+      },
+      {
+       "t": {
+        "en": "Job 120",
+        "it": "Lavoro 120"
+       },
+       "s": {
+        "en": "on plan",
+        "it": "in linea"
+       },
+       "state": "ok"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "ENEA 118",
+        "it": "ENEA 118"
+       },
+       "s": {
+        "en": "sent",
+        "it": "inviata"
+       },
+       "state": "ok ai"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Runs itself",
+     "it": "Va da sola"
+    },
+    "shop": {
+     "en": "Job reports, DiCo, F-gas entries and maintenance reminders are prepared by themselves from what the technician records.",
+     "it": "Rapportini, DiCo, comunicazioni F-gas e promemoria manutenzioni si preparano da soli da quello che registra il tecnico."
+    },
+    "you": {
+     "en": "You handle exceptions only.",
+     "it": "Gestisci solo le eccezioni."
+    },
+    "note": {
+     "en": "Only one decision for you today: a condominium wants a second quote option.",
+     "it": "Oggi una sola decisione per te: un condominio vuole una seconda opzione di preventivo."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Requests",
+        "it": "Richieste"
+       },
+       "s": {
+        "en": "all answered",
+        "it": "tutte gestite"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "3 booked",
+        "it": "3 fissati"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 124",
+        "it": "Lavoro 124"
+       },
+       "s": {
+        "en": "DiCo ready",
+        "it": "DiCo pronta"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "F-gas",
+        "it": "F-gas"
+       },
+       "s": {
+        "en": "sent day 2",
+        "it": "inviata giorno 2"
+       },
+       "state": "ok ai"
+      },
+      {
+       "t": {
+        "en": "Condominium",
+        "it": "Condominio"
+       },
+       "s": {
+        "en": "decide",
+        "it": "decidi"
+       },
+       "state": "warn"
+      }
+     ]
+    ]
+   },
+   {
+    "name": {
+     "en": "Represents itself",
+     "it": "Si rappresenta da sola"
+    },
+    "shop": {
+     "en": "Your company's Persona answers building firms, condominium administrators and their purchasing agents within your prices, areas and free days.",
+     "it": "La Persona della tua azienda risponde a imprese edili, amministratori di condominio e ai loro agenti d’acquisto, nei tuoi prezzi, zone e giorni liberi."
+    },
+    "you": {
+     "en": "You set limits; your Persona quotes inside them.",
+     "it": "Fissi i limiti; la tua Persona fa preventivi dentro quei limiti."
+    },
+    "note": {
+     "en": "Persona answered a building firm at 21:30 and booked a site visit for Monday.",
+     "it": "Persona ha risposto a un’impresa edile alle 21:30 e ha fissato un sopralluogo per lunedì."
+    },
+    "cards": [
+     [
+      {
+       "t": {
+        "en": "Building firm agent",
+        "it": "Agente impresa edile"
+       },
+       "s": {
+        "en": "answered 21:30",
+        "it": "risposto 21:30"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Monday",
+        "it": "Lunedì"
+       },
+       "s": {
+        "en": "booked",
+        "it": "fissato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "Job 130",
+        "it": "Lavoro 130"
+       },
+       "s": {
+        "en": "signed",
+        "it": "firmato"
+       },
+       "state": "ok ai"
+      }
+     ],
+     [
+      {
+       "t": {
+        "en": "All files",
+        "it": "Tutte le pratiche"
+       },
+       "s": {
+        "en": "on time",
+        "it": "nei tempi"
+       },
+       "state": "ok ai"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "day": {
+  "kicker": {
+   "en": "A day on the road",
+   "it": "Una giornata tra i cantieri"
+  },
+  "dayName": {
+   "en": "Tuesday",
+   "it": "Martedì"
+  },
+  "moments": [
+   {
+    "time": "07:30",
+    "title": {
+     "en": "The phone rings on a roof",
+     "it": "Il telefono squilla su un tetto"
+    },
+    "service": {
+     "ref": "phone-agent",
+     "label": {
+      "en": "Calls answered",
+      "it": "Risposta alle chiamate"
+     }
+    },
+    "scene": {
+     "en": "You are fixing panels; a customer calls about a boiler that stopped.",
+     "it": "Stai fissando i moduli; un cliente chiama per una caldaia ferma."
+    },
+    "how": {
+     "en": "The call is answered in your firm's name, the problem and address are taken, urgent breakdowns go to the technician on call, and a sopralluogo is booked in your calendar with photos requested by WhatsApp.",
+     "it": "La chiamata ha risposta a nome della tua impresa: si prendono problema e indirizzo, i guasti urgenti vanno al tecnico reperibile, e il sopralluogo finisce in agenda con le foto chieste via WhatsApp."
+    },
+    "money": {
+     "en": "Jobs that go to the next installer when nobody answers.",
+     "it": "I lavori che vanno al prossimo impiantista quando nessuno risponde."
+    },
+    "putIn": {
+     "en": "Your areas, prices for a call-out, the days you are free.",
+     "it": "Le tue zone, il prezzo dell’uscita, i giorni liberi."
+    },
+    "fee": {
+     "en": "Monthly, by number of calls.",
+     "it": "Canone mensile, in base alle chiamate."
+    },
+    "back": {
+     "en": "No missed calls from the first week.",
+     "it": "Nessuna chiamata persa dalla prima settimana."
+    },
+    "art": "phone"
+   },
+   {
+    "time": "09:30",
+    "title": {
+     "en": "Quote from the sopralluogo",
+     "it": "Preventivo dal sopralluogo"
+    },
+    "service": {
+     "ref": "quote-agent",
+     "label": {
+      "en": "Quotes the same day",
+      "it": "Preventivi in giornata"
+     }
+    },
+    "scene": {
+     "en": "You leave a house in Treviso with photos and three lines of notes.",
+     "it": "Esci da una casa a Treviso con le foto e tre righe di appunti."
+    },
+    "how": {
+     "en": "From photos and notes the quote is written with your price list and labour days, with the incentive the customer can get already worked out. You check it in the van and send it before the next job.",
+     "it": "Da foto e appunti il preventivo si scrive con il tuo listino e le giornate di manodopera, con l’incentivo per il cliente già calcolato. Lo controlli in furgone e lo mandi prima del lavoro successivo."
+    },
+    "money": {
+     "en": "Customers who sign with whoever quotes first.",
+     "it": "Clienti che firmano con chi manda il preventivo per primo."
+    },
+    "putIn": {
+     "en": "Your price list, three past quotes, your margins.",
+     "it": "Il tuo listino, tre preventivi passati, i tuoi margini."
+    },
+    "fee": {
+     "en": "Monthly, by number of quotes.",
+     "it": "Canone mensile, in base ai preventivi."
+    },
+    "back": {
+     "en": "Quotes out the same day within the first weeks.",
+     "it": "Preventivi in giornata già nelle prime settimane."
+    },
+    "art": "drawing"
+   },
+   {
+    "time": "11:00",
+    "title": {
+     "en": "The incentive file",
+     "it": "La pratica dell’incentivo"
+    },
+    "service": {
+     "ref": "incentive-docs",
+     "label": {
+      "en": "Incentive paperwork",
+      "it": "Pratiche incentivi"
+     }
+    },
+    "country": "IT",
+    "scene": {
+     "en": "A heat pump finished in November still has no GSE file.",
+     "it": "Una pompa di calore finita a novembre non ha ancora la pratica GSE."
+    },
+    "how": {
+     "en": "Documents are collected from the customer by message, the Conto Termico file goes to the GSE within 90 days of the end of works and the ENEA notice for home bonuses within its deadline. Drafts cancelled by portal changes are refiled.",
+     "it": "I documenti si raccolgono dal cliente via messaggio, la pratica Conto Termico va al GSE entro 90 giorni dalla fine lavori e la comunicazione ENEA per i bonus casa nei suoi tempi. Le bozze cancellate dai cambi del portale vengono rifatte."
+    },
+    "money": {
+     "en": "Incentives the customer loses, and the job they blame you for.",
+     "it": "Incentivi che il cliente perde, e il lavoro di cui poi dà la colpa a te."
+    },
+    "putIn": {
+     "en": "Delegation from the customer, invoices and photos of the work.",
+     "it": "Delega del cliente, fatture e foto del lavoro."
+    },
+    "fee": {
+     "en": "Fixed fee per file.",
+     "it": "Compenso fisso a pratica."
+    },
+    "back": {
+     "en": "Every file sent before its deadline.",
+     "it": "Ogni pratica inviata prima della scadenza."
+    },
+    "sources": [
+     {
+      "name": "Studio Di Meo",
+      "url": "https://studiodimeo.it/approfondimenti/conto-termico-3-0-correttivo-bozze-portaltermico/"
+     },
+     {
+      "name": "BibLus",
+      "url": "https://biblus.acca.it/conto-termico-come-funziona/"
+     }
+    ],
+    "art": "file"
+   },
+   {
+    "time": "13:30",
+    "title": {
+     "en": "Job report signed on site",
+     "it": "Rapportino firmato in cantiere"
+    },
+    "service": {
+     "ref": "field-reports",
+     "label": {
+      "en": "Job reports and invoices",
+      "it": "Rapportini e fatture"
+     }
+    },
+    "scene": {
+     "en": "A boiler service ends at lunchtime.",
+     "it": "Una manutenzione caldaia finisce all’ora di pranzo."
+    },
+    "how": {
+     "en": "The technician dictates the job report on the phone; parts and hours are filled in, the customer signs on screen, and the invoice leaves the same day instead of at the end of the month.",
+     "it": "Il tecnico detta il rapportino al telefono; ricambi e ore si compilano, il cliente firma sullo schermo, e la fattura parte in giornata invece che a fine mese."
+    },
+    "money": {
+     "en": "Hours and parts never invoiced, and cash that arrives a month late.",
+     "it": "Ore e ricambi mai fatturati, e incassi che arrivano un mese dopo."
+    },
+    "putIn": {
+     "en": "Your parts list and hourly rates.",
+     "it": "Elenco ricambi e tariffe orarie."
+    },
+    "fee": {
+     "en": "Monthly, per technician.",
+     "it": "Canone mensile, per tecnico."
+    },
+    "back": {
+     "en": "Invoices out the day of the job from the first week.",
+     "it": "Fatture il giorno del lavoro dalla prima settimana."
+    },
+    "art": "calendar"
+   },
+   {
+    "time": "15:00",
+    "title": {
+     "en": "A split goes in",
+     "it": "Si installa uno split"
+    },
+    "service": {
+     "ref": "compliance-pack",
+     "label": {
+      "en": "F-gas records",
+      "it": "Registro F-gas"
+     }
+    },
+    "only": {
+     "en": "For F-gas certified firms",
+     "it": "Per imprese certificate F-gas"
+    },
+    "country": "IT",
+    "scene": {
+     "en": "Your team installs a dual split in Mestre.",
+     "it": "La squadra installa un dual split a Mestre."
+    },
+    "how": {
+     "en": "The installation is entered in the national F-gas database within 30 days, with the certified technician and the refrigerant charge, and the equipment's next leak check is put in the calendar.",
+     "it": "L’installazione viene comunicata alla banca dati F-gas entro 30 giorni, con il tecnico certificato e la carica di refrigerante, e il prossimo controllo perdite finisce in agenda."
+    },
+    "money": {
+     "en": "Fines for late entries and checks nobody remembered.",
+     "it": "Sanzioni per comunicazioni in ritardo e controlli che nessuno ricordava."
+    },
+    "putIn": {
+     "en": "Your F-gas certificate number and technicians' patentini.",
+     "it": "Numero di certificato F-gas e patentini dei tecnici."
+    },
+    "fee": {
+     "en": "Part of the compliance package, monthly.",
+     "it": "Parte del pacchetto conformità, canone mensile."
+    },
+    "back": {
+     "en": "Every entry on time from the first installation.",
+     "it": "Ogni comunicazione nei tempi dalla prima installazione."
+    },
+    "sources": [
+     {
+      "name": "FGAS.it",
+      "url": "https://www.fgas.it/"
+     },
+     {
+      "name": "Selectra",
+      "url": "https://selectra.net/energia/attualita/pompa-di-calore-monoblocco-2027-stop-r32-propano"
+     }
+    ],
+    "art": "tools"
+   },
+   {
+    "time": "16:30",
+    "title": {
+     "en": "Maintenance season",
+     "it": "Stagione delle manutenzioni"
+    },
+    "service": {
+     "ref": "followup-agent",
+     "label": {
+      "en": "Maintenance reminders",
+      "it": "Promemoria manutenzioni"
+     }
+    },
+    "scene": {
+     "en": "Two hundred boilers you installed are due for their yearly check.",
+     "it": "Duecento caldaie che hai installato sono in scadenza per il controllo annuale."
+    },
+    "how": {
+     "en": "Each customer gets a reminder before the check is due, books a slot that fits your technicians' rounds by area, and the libretto di impianto is updated after the visit.",
+     "it": "Ogni cliente riceve un promemoria prima della scadenza, prenota uno slot che segue il giro dei tecnici per zona, e il libretto di impianto si aggiorna dopo la visita."
+    },
+    "money": {
+     "en": "Repeat work from customers you already have.",
+     "it": "Lavoro ricorrente da clienti che hai già."
+    },
+    "putIn": {
+     "en": "Your customer list and service intervals.",
+     "it": "Elenco clienti e intervalli di manutenzione."
+    },
+    "fee": {
+     "en": "Small monthly fee.",
+     "it": "Piccolo canone mensile."
+    },
+    "back": {
+     "en": "Booked checks from the first month.",
+     "it": "Controlli prenotati dal primo mese."
+    },
+    "art": "people"
+   },
+   {
+    "time": "17:45",
+    "title": {
+     "en": "The quotes nobody answered",
+     "it": "I preventivi senza risposta"
+    },
+    "service": {
+     "ref": "followup-agent",
+     "label": {
+      "en": "Customer finding, step one",
+      "it": "Ricerca clienti, primo passo"
+     }
+    },
+    "scene": {
+     "en": "Nine quotes from November are still open.",
+     "it": "Nove preventivi di novembre sono ancora aperti."
+    },
+    "how": {
+     "en": "Each open quote gets a short, polite follow-up on day 3, 7 and 14, with the incentive deadline when there is one. Questions come to you; lost quotes tell you why.",
+     "it": "Ogni preventivo aperto riceve un breve sollecito cortese al giorno 3, 7 e 14, con la scadenza dell’incentivo quando c’è. Le domande arrivano a te; i preventivi persi ti dicono perché."
+    },
+    "money": {
+     "en": "Jobs you already quoted and never closed.",
+     "it": "Lavori che hai già quotato e mai chiuso."
+    },
+    "putIn": {
+     "en": "Access to the mailbox you quote from.",
+     "it": "Accesso alla casella da cui mandi i preventivi."
+    },
+    "fee": {
+     "en": "Small monthly fee.",
+     "it": "Piccolo canone mensile."
+    },
+    "back": {
+     "en": "Old quotes contacted within two weeks.",
+     "it": "Vecchi preventivi ricontattati entro due settimane."
+    },
+    "art": "mail"
+   }
+  ]
+ },
+ "rules": {
+  "title": {
+   "en": "What changes for your firm, and when.",
+   "it": "Cosa cambia per la tua impresa, e quando."
+  }
+ },
+ "lanes": {
+  "kicker": {
+   "en": "Supply and demand",
+   "it": "Domanda e offerta"
+  },
+  "title": {
+   "en": "Who needs an installer this month.",
+   "it": "Chi cerca un impiantista questo mese."
+  },
+  "lede": {
+   "en": "Building firms and administrators on one lane, distributors and subcontractors on the other. They move with your scroll; point at one to stop it.",
+   "it": "Imprese edili e amministratori su una corsia, distributori e subappaltatori sull’altra. Si muovono con lo scroll; punta il mouse su una per fermarla."
+  },
+  "buyer": {
+   "en": "Looking for",
+   "it": "Cerca"
+  },
+  "supplier": {
+   "en": "Offers",
+   "it": "Offre"
+  },
+  "buyers": [
+   {
+    "where": {
+     "en": "Padova",
+     "it": "Padova"
+    },
+    "what": {
+     "en": "Building firm: heating for 12 flats",
+     "it": "Impresa edile: impianti termici per 12 appartamenti"
+    },
+    "detail": {
+     "en": "Start in March, radiant floors",
+     "it": "Inizio a marzo, pavimento radiante"
+    }
+   },
+   {
+    "where": {
+     "en": "Treviso",
+     "it": "Treviso"
+    },
+    "what": {
+     "en": "Condominium administrator",
+     "it": "Amministratore di condominio"
+    },
+    "detail": {
+     "en": "Central boiler to hybrid system",
+     "it": "Da centrale termica a sistema ibrido"
+    }
+   },
+   {
+    "where": {
+     "en": "Verona",
+     "it": "Verona"
+    },
+    "what": {
+     "en": "Hotel: air conditioning",
+     "it": "Hotel: climatizzazione"
+    },
+    "detail": {
+     "en": "40 rooms, before May",
+     "it": "40 camere, entro maggio"
+    }
+   },
+   {
+    "where": {
+     "en": "Vicenza",
+     "it": "Vicenza"
+    },
+    "what": {
+     "en": "Factory: solar 200 kWp",
+     "it": "Capannone: fotovoltaico 200 kWp"
+    },
+    "detail": {
+     "en": "Roof survey needed",
+     "it": "Serve sopralluogo copertura"
+    }
+   }
+  ],
+  "suppliers": [
+   {
+    "where": {
+     "en": "Mestre",
+     "it": "Mestre"
+    },
+    "what": {
+     "en": "Heat pumps in stock",
+     "it": "Pompe di calore a magazzino"
+    },
+    "detail": {
+     "en": "R290, 6–12 kW, 48 h",
+     "it": "R290, 6–12 kW, 48 h"
+    }
+   },
+   {
+    "where": {
+     "en": "Padova",
+     "it": "Padova"
+    },
+    "what": {
+     "en": "F-gas certified team",
+     "it": "Squadra certificata F-gas"
+    },
+    "detail": {
+     "en": "Two technicians, January",
+     "it": "Due tecnici, gennaio"
+    }
+   },
+   {
+    "where": {
+     "en": "Treviso",
+     "it": "Treviso"
+    },
+    "what": {
+     "en": "Electrician for grid connections",
+     "it": "Elettricista per connessioni"
+    },
+    "detail": {
+     "en": "Single form handled",
+     "it": "Modello unico gestito"
+    }
+   },
+   {
+    "where": {
+     "en": "Bassano",
+     "it": "Bassano"
+    },
+    "what": {
+     "en": "Core drilling and lifting",
+     "it": "Carotaggi e sollevamenti"
+    },
+    "detail": {
+     "en": "Basket lift, weekly slots",
+     "it": "Piattaforma, slot settimanali"
+    }
+   }
+  ],
+  "note": {
+   "en": "Sample listings to show the layout. Real listings come from the marketplace.",
+   "it": "Annunci d’esempio per mostrare la struttura. Quelli veri arrivano dal marketplace."
+  }
+ },
+ "news": {
+  "kicker": {
+   "en": "Today in your trade",
+   "it": "Oggi nel tuo settore"
+  },
+  "title": {
+   "en": "What changed, and what it means for your firm.",
+   "it": "Cosa è cambiato, e cosa significa per la tua impresa."
+  },
+  "takeaway": {
+   "en": "What it means for your firm",
+   "it": "Cosa significa per la tua impresa"
+  },
+  "all": {
+   "en": "All installer news →",
+   "it": "Tutte le notizie per impiantisti →"
+  },
+  "follow": {
+   "en": "Follow your trade",
+   "it": "Segui il tuo settore"
+  },
+  "followText": {
+   "en": "One email every Monday: the five things that changed for installers in {country}, each with what it means for you.",
+   "it": "Una email ogni lunedì: le cinque cose cambiate per gli impiantisti in {country}, ognuna con cosa significa per te."
+  }
+ },
+ "check": {
+  "kicker": {
+   "en": "Installer check · two minutes, free",
+   "it": "Check impianti · due minuti, gratis"
+  },
+  "title": {
+   "en": "Which of this applies to your firm?",
+   "it": "Cosa vale per la tua impresa?"
+  },
+  "lede": {
+   "en": "Tap what you install. We show the deadlines and incentives that apply, and where the money is.",
+   "it": "Tocca cosa installi. Ti mostriamo scadenze e incentivi che valgono, e dove sono i soldi."
+  },
+  "calc": {
+   "title": {
+    "en": "Unanswered quotes: your numbers",
+    "it": "Preventivi senza risposta: i tuoi numeri"
+   },
+   "requests": {
+    "en": "Quotes you send a month",
+    "it": "Preventivi inviati al mese"
+   },
+   "win": {
+    "en": "Share you win today",
+    "it": "Quota che vinci oggi"
+   },
+   "value": {
+    "en": "Average job, €",
+    "it": "Lavoro medio, €"
+   },
+   "recover": {
+    "en": "Lost quotes a follow-up could win",
+    "it": "Preventivi persi che un sollecito potrebbe vincere"
+   },
+   "orders": {
+    "en": "extra jobs a year",
+    "it": "lavori in più all’anno"
+   },
+   "revenue": {
+    "en": "extra revenue a year",
+    "it": "fatturato in più all’anno"
+   },
+   "defaults": {
+    "requests": 40,
+    "win": 35,
+    "value": 4500,
+    "recover": 6
+   }
+  },
+  "cta": {
+   "en": "Start the free check",
+   "it": "Inizia il check gratuito"
+  },
+  "ctaNote": {
+   "en": "Or tell us about one job you lost last month.",
+   "it": "Oppure raccontaci un lavoro perso il mese scorso."
+  }
+ },
+ "example": {
+  "any": {
+   "en": "Any installation firm",
+   "it": "Qualsiasi impresa di impianti"
+  },
+  "label": {
+   "en": "Example firm",
+   "it": "Impresa d’esempio"
+  },
+  "info": {
+   "en": "Example only: an 8-person firm near Treviso. Heat pumps and air conditioning, F-gas certified, works for two building firms. Marked parts of the page change to fit it.",
+   "it": "Solo un esempio: un’impresa di 8 persone vicino a Treviso. Pompe di calore e clima, certificata F-gas, lavora per due imprese edili. Le parti segnate della pagina cambiano per adattarsi."
+  },
+  "hero": {
+   "en": "For your firm near Treviso: every call answered while the team is on site, heat-pump quotes the same evening with the Conto Termico estimate, and F-gas entries sent on time.",
+   "it": "Per la tua impresa vicino a Treviso: ogni chiamata gestita mentre la squadra è in cantiere, preventivi pompa di calore la sera stessa con la stima del Conto Termico, e comunicazioni F-gas nei tempi."
+  },
+  "tags": [
+   "heatpump",
+   "clima",
+   "site"
+  ],
+  "levels": [
+   {
+    "en": "Your check: about half the calls missed in summer.",
+    "it": "Il tuo check: d’estate circa metà delle chiamate perse."
+   },
+   {
+    "en": "You are here: calls answered. Next: quotes from the sopralluogo.",
+    "it": "Sei qui: chiamate gestite. Prossimo passo: preventivi dal sopralluogo."
+   },
+   {
+    "en": "Next for you: incentive files with their 90-day deadlines.",
+    "it": "Prossimo passo: pratiche incentivi con le scadenze dei 90 giorni."
+   },
+   {
+    "en": "Worth it once you run three teams.",
+    "it": "Conviene quando hai tre squadre."
+   },
+   {
+    "en": "For later: F-gas entries and reminders by themselves.",
+    "it": "Per dopo: comunicazioni F-gas e promemoria da soli."
+   },
+   {
+    "en": "For later: your Persona answers building firms.",
+    "it": "Per dopo: la tua Persona risponde alle imprese edili."
+   }
+  ],
+  "day": [
+   {
+    "en": "You missed 31 calls in July: start here.",
+    "it": "A luglio hai perso 31 chiamate: parti da qui."
+   },
+   {
+    "en": "Your quotes go out after 3 days on average.",
+    "it": "I tuoi preventivi partono in media dopo 3 giorni."
+   },
+   {
+    "en": "Two heat-pump files from November are close to day 90.",
+    "it": "Due pratiche pompa di calore di novembre sono vicine al giorno 90."
+   },
+   {
+    "en": "Your technicians write reports on paper.",
+    "it": "I tuoi tecnici scrivono i rapportini su carta."
+   },
+   {
+    "en": "You are F-gas certified: this applies to every split.",
+    "it": "Sei certificato F-gas: vale per ogni split."
+   },
+   {
+    "en": "You have about 150 boilers to check this autumn.",
+    "it": "Quest’autunno hai circa 150 caldaie da controllare."
+   },
+   {
+    "en": "Nine quotes from November are open.",
+    "it": "Nove preventivi di novembre sono aperti."
+   }
+  ]
+ },
+ "media": []
+}

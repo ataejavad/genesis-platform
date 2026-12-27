@@ -9,6 +9,8 @@ import { adminChatFromEnv } from "@/server/admin-chat";
 import { mailerFromEnv } from "@/server/mailer";
 import { runNow } from "@/server/orchestrator";
 import { voiceFromEnv } from "@/server/voice";
+import { setSwitch } from "@/server/switches";
+import { LIVE_SWITCH } from "@/server/trades";
 
 // Cockpit › Markets & hubs (Javad 2026-12-11): a new industry or a new country is a row here; the hub factory does the rest.
 export type Result = { ok: boolean; message: string } | null;
@@ -77,4 +79,13 @@ export async function siteOp(_: Result, f: FormData): Promise<Result> {
 
 export async function runFactory(_: Result): Promise<Result> {
   return act(async () => ((await runNow(getDb(), { mailer: mailerFromEnv(), voice: voiceFromEnv(), adminChat: adminChatFromEnv() }, "hubs.factory")) ? "Hub factory ran: see the result below" : "Failed: see the error in Cockpit › Today"));
+}
+
+/** Industry pages per country × language: on = indexable versions enter Google, the sitemap and the old hub addresses move there. */
+export async function tradeLive(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => {
+    const on = str(f, "on") === "1";
+    await setSwitch(getDb(), a, LIVE_SWITCH, on, on ? "industry pages live" : "industry pages back to preview");
+    return on ? "Industry pages are live: ready versions are indexed, old hub links move there." : "Industry pages are back to preview (noindex).";
+  });
 }
