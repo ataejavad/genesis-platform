@@ -75,7 +75,8 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   const rank = (s: (typeof sites)[number]) => {
     const asked = !!s.nextResearchAt && s.nextResearchAt <= now;
     const fresh = !!find(s)?.research.researcher.startsWith("new site");
-    return asked && fresh ? 0 : asked ? 1 : fresh ? 2 : 3;
+    // a new site has no page at all yet, so it goes before refreshes of sites that already have one
+    return asked && fresh ? 0 : fresh ? 1 : asked ? 2 : 3;
   };
   const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site")).sort((a, b) => rank(a) - rank(b));
   for (const s of due) {
@@ -151,8 +152,10 @@ export async function requestResearch(db: Db, by: Actor, industry: string, count
 export async function factoryWorkWaiting(db: Db, now = new Date()) {
   const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
   if (sites.some((s) => s.nextResearchAt && s.nextResearchAt <= now)) return "research asked for";
+  const all = await latestResearch(db);
+  if (sites.some((s) => all.find((x) => x.research.industry === s.industry && x.research.country === s.country)?.research.researcher.startsWith("new site"))) return "new site waiting for research";
   const packs = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   const has = new Set([...loadPackFiles().map((p) => p.industry), ...packs.filter((p) => p.status !== "rejected").map((p) => p.slug.replace(/^trade-pack\//, ""))]);
-  const researched = (await latestResearch(db)).map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry));
+  const researched = all.map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry));
   return researched.length ? "trade pack to write" : null;
 }
