@@ -82,7 +82,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
     const prev = find(s)!.research;
     try {
       const lessons = (await lessonsFor(db, "content").catch(() => [])).map((l) => l.text);
-      const doResearch = deps.research ?? ((p: HubResearch, n: Date, l: string[]) => researchHub(p, n, l));
+      const doResearch = deps.research ?? ((p: HubResearch, n: Date, l: string[]) => researchHub(p, n, l, deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined));
       // the site row is the master for NACE codes: the research copies them
       const { research } = await runAgent(db, "hub-research", "research", () => doResearch({ ...prev, nace: naceOf.get(s.industry) ?? prev.nace }, now, lessons), { hub: key });
       await db.transaction((tx) => saveResearch(tx, actor, research, "agent"));

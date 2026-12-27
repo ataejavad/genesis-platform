@@ -13,6 +13,8 @@ export type LlmRequest = {
   /** server-side web search with at most this many searches (only providers with webSearch) */
   webSearch?: { maxUses: number };
   timeoutMs?: number;
+  /** wall-clock end for the whole call, retries and fallback models included (a web request on the host ends at 300 s) */
+  deadline?: number;
   /**
    * Model router (2026-12-11): light = short, simple jobs (translation, classification, short chat answers) on the
    * cheapest/fastest model with the most free quota; standard = default; deep = long research and writing.
