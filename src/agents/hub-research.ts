@@ -19,6 +19,7 @@ Today is ${today}. Below is the current research file. Using web search:
 4. Keep pains, solutions, hook and kpi unless the evidence changed. Every hook option tag must still match deadline tags.
 5. Every text needs "it", "en" and "fa"; write it for a busy business owner, short and concrete, no hype.
 6. Culture and language profile ("voice"): how people of this trade in this country really talk and decide. If it is missing, research it (trade press, association sites, job ads, forums of the trade, in the country's language); otherwise keep it and correct only what you can show is wrong. Fields: address (formal/informal per language), tone, glossary (at least 8 terms the trade itself uses, each {term: {<lang>: word}, means, required: true for the words a page must use}), roles, documents, trust (what makes them trust a supplier), avoid ({<lang>: [words that read translated or generic]}), pictures {show, avoid} (what real workplaces of this trade in this country look like). Never fill "reviewed": only a person from the trade sets it.
+Shapes for lists that are still empty: pains [{"text": {"it": "...", "en": "...", "fa": "..."}, "sources": [source]}], solutions [{"title": {lang}, "outcome": {lang}}], deadlines [{"id", "tags": [..], "date": "YYYY-MM-DD" | null, "title": {lang}, "what": {lang}, "offer": {lang}, "sources": [source]}], news [{"date", "publisher", "url", "title": {lang}, "takeaway": {lang}}]; overview {"text": {lang}, "sources": [source]}.
 Sources: {name, url, date (YYYY-MM-DD, the day you read it), kind: "official" | "press" | "association"}.
 ${learned(lessons)}Reply with the complete updated file as one JSON object in a \`\`\`json block, same fields as the input, and nothing after it.
 
@@ -42,9 +43,31 @@ export async function researchHub(prev: HubResearch, now = new Date(), lessons: 
   });
   if (r.stop === "refusal") throw new Error("research refused by the model");
   if (r.stop === "max_tokens") throw new Error("research answer was cut off (max_tokens)");
-  const research = researchSchema.parse({ ...(extractJson(r.text) as object), researchedAt: today, researcher: `hub-builder research step (${r.model})` });
+  const parsed = researchSchema.safeParse({ ...normalise(extractJson(r.text)), researchedAt: today, researcher: `hub-builder research step (${r.model})` });
+  if (!parsed.success) throw new Error(`research answer has the wrong shape: ${parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+  const research = parsed.data;
   if (research.industry !== prev.industry || research.country !== prev.country) throw new Error("research answered for another hub");
   // a trade reader's review is a person's act: the model can never add or keep one it was not given
   if (research.voice) research.voice = { ...research.voice, reviewed: prev.voice?.reviewed ?? {} };
   return { research, usage: r.usage };
+}
+
+const langMap = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
+const asText = (v: unknown) => (typeof v === "string" ? { en: v } : v);
+
+/** Small shape slips models make on a new site's empty lists (a pain as a plain sentence or a bare language map); everything else is left to the check. */
+export function normalise(raw: unknown) {
+  if (!raw || typeof raw !== "object") return raw as object;
+  const r = { ...(raw as Record<string, unknown>) };
+  if (Array.isArray(r.pains)) {
+    r.pains = r.pains.map((p) => {
+      if (typeof p === "string" || langMap(p)) return { text: asText(p), sources: [] };
+      const o = p as Record<string, unknown>;
+      const text = o.text ?? o.pain ?? o.title ?? o.description;
+      return { ...o, text: asText(text), sources: Array.isArray(o.sources) ? o.sources : [] };
+    });
+  }
+  if (r.overview && typeof r.overview === "object" && !("text" in (r.overview as object)) && langMap(r.overview)) r.overview = { text: r.overview, sources: [] };
+  if (Array.isArray(r.solutions)) r.solutions = r.solutions.map((x) => (x && typeof x === "object" ? { ...(x as object), title: asText((x as { title?: unknown }).title), outcome: asText((x as { outcome?: unknown }).outcome) } : x));
+  return r;
 }
