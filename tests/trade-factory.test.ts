@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { decideApproval, listPendingApprovals } from "@/server/content";
 import { saveIndustry, saveSite } from "@/server/catalog";
-import { FACTORY, hubFactory } from "@/server/hub-factory";
+import { FACTORY, factoryWorkWaiting, hubFactory } from "@/server/hub-factory";
 import { type HubResearch, loadResearch } from "@/server/hubs";
 import { getTradePage, loadPackFiles, textsOf, type TradePack } from "@/server/trades";
 import { type PackWriterInput, writeTradePack } from "@/agents/trade-pack-writer";
@@ -106,5 +106,17 @@ describe("hub factory step 5: a third industry from one row", () => {
     expect(run.packs).toEqual([]);
     expect(run.waiting).toContain("pack bakery: needs researched countries with a culture profile");
     expect(run.packs).toEqual([]);
+  });
+
+  it("a slow run leaves the pack for the next hour, and the follow-up sees the work waiting", async () => {
+    await newIndustry();
+    setLlmForTests(mockLlm(() => answer()));
+    const slow = async (p: HubResearch) => (await new Promise((r) => setTimeout(r, 30)), fakeResearch(p));
+    const run = await hubFactory(db, now, { research: slow, translate: fakeTranslate, writePack: writer, budgetMs: 20 });
+    expect(run.packs).toEqual([]);
+    expect(await factoryWorkWaiting(db, now)).toBe("trade pack to write");
+    FACTORY.packsPerRun = 5;
+    const next = await hubFactory(db, now, { research: fakeResearch, translate: fakeTranslate, writePack: writer, budgetMs: 240_000 });
+    expect(next.packs.some((p) => p.startsWith("bakery"))).toBe(true);
   });
 });
