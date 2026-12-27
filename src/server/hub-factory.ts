@@ -66,7 +66,9 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
 
   // 2. research on the web (switch + budget in the agent registry; free quota → one site per run)
   const canResearch = deps.force || deps.research || researchEnabled();
-  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site"));
+  // rows someone asked for by hand ("Research now") first, then brand-new rows, then the regular refreshes
+  const rank = (s: (typeof sites)[number]) => (s.nextResearchAt && s.nextResearchAt <= now ? 0 : find(s)?.research.researcher.startsWith("new site") ? 1 : 2);
+  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site")).sort((a, b) => rank(a) - rank(b));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
     if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
