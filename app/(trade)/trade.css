@@ -297,3 +297,5 @@ footer.tf{padding:40px clamp(20px,8vw,140px);background:#0b0c0f;color:#8b9098;fo
 @media(max-width:600px){#seg{flex-wrap:nowrap;overflow-x:auto;position:relative;z-index:4;scrollbar-width:none;margin-right:-20px;padding-right:20px}#seg::-webkit-scrollbar{display:none}#seg button,#seg a{flex:none}.quote{width:160px;max-height:24svh;overflow:hidden;bottom:2svh}}
 @media(max-height:950px){.s1hint{display:none}}
 @media(max-width:1700px){#rail div.on span{display:none}#rail div:hover span{display:inline}}
+/* "viewing as" bar: hidden on the opening screen (it would cover the segment buttons), slides in once scrolled */
+#who{transition:opacity .35s,transform .35s}body:not(.past1) #who{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(16px)}

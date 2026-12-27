@@ -279,6 +279,9 @@ export function TradeMotion({ data }: { data: MotionData }) {
     on(window, "scroll", () => {
       const y = scrollY;
       if (ib && !ib.classList.contains("lopen")) document.body.classList.toggle("ibup", y > 160 && y > ly);
+      // the "viewing as" bar waits until the opening screen is scrolled, so it never covers the segment buttons
+      const s1 = $("s1");
+      document.body.classList.toggle("past1", y > (s1 ? s1.offsetTop + s1.offsetHeight - innerHeight * 1.1 : innerHeight * 0.35));
       ly = y;
       if (J.length) {
         let cur = J[0];

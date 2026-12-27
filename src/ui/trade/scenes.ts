@@ -4,11 +4,14 @@
  * for design. Scenes take only progress and the chosen segment: every word on screen comes from the trade pack.
  *  - drawing-to-part: a drawing becomes a part in four steps (sheet bent and welded, a shaft turned, a frame welded);
  *    segment i uses shape i % 3.
+ *  - site-to-system: an installer's job in four steps: site visit (the room is measured), quote (the plan appears as
+ *    ghosts where the units go), installation (units set, lines run and brazed or wired), hand-over (system runs,
+ *    the declaration sheet comes up). Segment i % 3: heat pump + cylinder, split air conditioner, solar + inverter.
  *  - general: a request travels over four steps of the trade (the pack's stage names) and lights each one.
  */
 
 export type Pt = [number, number, number];
-type Poly = { p: Pt[]; c: number; noStroke?: boolean };
+type Poly = { p: Pt[]; c: number; noStroke?: boolean; /** drawn after the face it sits on (a fan on the front of a unit) */ front?: boolean };
 type Line = { pts: Pt[]; prog: number; weld?: boolean; dim?: boolean };
 export type SceneOut = { s: number; st: number; emit: [number, number] | null };
 export type SceneArgs = { ctx: CanvasRenderingContext2D; W: number; H: number; p: number; seg: number; yaw: number; pit: number; dpr: number; mobile: boolean; time: number };
@@ -41,10 +44,10 @@ function proj(q: Pt, yaw: number, pit: number, cx: number, cy: number, sc: numbe
 
 const COL = [[232, 228, 219], [205, 200, 190], [30, 32, 38], [176, 182, 188], [255, 90, 31]];
 
-function render(a: SceneArgs, P: Poly[], L: Line[], weld: Pt | null, ghost = 1, emitLine = true): [number, number] | null {
+function render(a: SceneArgs, P: Poly[], L: Line[], weld: Pt | null, ghost = 1, emitLine = true, zoom = 1): [number, number] | null {
   const { ctx, W, H, yaw, pit, dpr, mobile } = a;
   ctx.clearRect(0, 0, W, H);
-  const cx = W * (mobile ? 0.3 : 0.72), cy = H * (mobile ? 0.76 : 0.47), sc = Math.min(W, H) * (mobile ? 0.12 : 0.15);
+  const cx = W * (mobile ? 0.3 : 0.72), cy = H * (mobile ? 0.76 : 0.47), sc = Math.min(W, H) * (mobile ? 0.12 : 0.15) * zoom;
   const Lt: Pt = [0.4, 0.8, 0.45], ln = Math.hypot(...Lt);
   const polys = P.map((f) => {
     const pr = f.p.map((q) => proj(q, yaw, pit, cx, cy, sc));
@@ -54,7 +57,7 @@ function render(a: SceneArgs, P: Poly[], L: Line[], weld: Pt | null, ghost = 1, 
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const nl = Math.hypot(n[0], n[1], n[2]) || 1;
     const sh = 0.42 + 0.58 * Math.abs((n[0] * Lt[0] + n[1] * Lt[1] + n[2] * Lt[2]) / nl / ln);
-    return { pr, z: z - (f.c === 2 ? 0.02 : 0), f, sh };
+    return { pr, z: z - (f.front ? 0.08 : f.c === 2 ? 0.02 : 0), f, sh };
   }).sort((A, B) => B.z - A.z);
   for (const o of polys) {
     const c = COL[o.f.c];
@@ -192,6 +195,108 @@ function drawingToPart(a: SceneArgs): SceneOut {
   return { s, st, emit: render(a, P, L, weld) };
 }
 
+
+/* site → system: what an installer really does, from the site visit to a running system and its paperwork */
+function cylinder(x: number, z: number, y0: number, y1: number, r: number, c: number, n = 22): Poly[] {
+  const o: Poly[] = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    o.push({ p: [[x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], [x + Math.cos(a1) * r, y1, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y1, z + Math.sin(a0) * r]], c, noStroke: true });
+  }
+  o.push({ p: circ(x, y1, z, r, "y", n), c: 1 });
+  return o;
+}
+function fan(cx: number, cy: number, cz: number, r: number, turn: number): Poly[] {
+  const o: Poly[] = [{ p: circ(cx, cy, cz, r, "z"), c: 2, front: true }, { p: circ(cx, cy, cz - 0.002, r * 0.18, "z"), c: 3, front: true }];
+  for (let b = 0; b < 3; b++) {
+    const a = turn + (b / 3) * Math.PI * 2, w = 0.45;
+    o.push({ p: [[cx, cy, cz - 0.004], [cx + Math.cos(a - w) * r * 0.85, cy + Math.sin(a - w) * r * 0.85, cz - 0.004], [cx + Math.cos(a + w * 0.4) * r * 0.9, cy + Math.sin(a + w * 0.4) * r * 0.9, cz - 0.004]], c: 3, noStroke: true, front: true });
+  }
+  return o;
+}
+/** point at fraction t along a polyline */
+function along(pts: Pt[], t: number): Pt {
+  const len: number[] = [];
+  let tot = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+    len.push(d);
+    tot += d;
+  }
+  let left = tot * clamp(t);
+  for (let i = 1; i < pts.length; i++) {
+    if (left <= len[i - 1]) {
+      const f = len[i - 1] ? left / len[i - 1] : 0;
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f, pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * f];
+    }
+    left -= len[i - 1];
+  }
+  return pts[pts.length - 1];
+}
+
+function siteToSystem(a: SceneArgs): SceneOut {
+  const s = clamp(a.p * 1.15) * 4, st = Math.min(3, Math.floor(s));
+  const k = (i: number) => clamp(s - i);
+  const P: Poly[] = [], L: Line[] = [];
+  let glow: Pt | null = null;
+  const kind = a.seg % 3, fy = -0.9;
+  // 1 site visit: floor and the outside wall come up, the installer's tape runs round the room
+  const up = ease(clamp(k(0) * 1.4));
+  P.push(...box(-1.7, 1.7, fy - 0.06, fy, -0.95, 0.95, 1));
+  P.push(...box(-0.05, 0.05, fy, fy + (kind === 1 ? 1.6 : 1.15) * up, -0.95, 0.95, 0));
+  if (s < 1.2) L.push({ pts: [[-1.6, fy + 0.01, 0.85], [-1.6, fy + 0.01, -0.85], [-0.1, fy + 0.01, -0.85], [-0.1, fy + 0.01, 0.85], [-1.6, fy + 0.01, 0.85], [-1.6, fy + 1.2, 0.85]], prog: k(0) * 1.1, dim: s >= 1 });
+  // 2 quote: the units appear as ghosts where they will go; 3 installation: they are set and connected
+  const set = ease(clamp(k(2) * 1.6)), drop = s < 2 ? 0 : (1 - set) * 0.3, plan = s >= 1;
+  const ghost = (c: number) => (s < 2 ? 3 : c);
+  let lines: Pt[][] = [];
+  let unit: Poly[] = [];
+  const run = a.time * (s >= 3 ? 7 : 0);
+  if (kind === 0) {
+    // heat pump outside on its pad, hot-water cylinder inside, flow and return through the wall
+    P.push(...box(0.5, 1.5, fy, fy + 0.05, -0.45, 0.35, 1));
+    unit = [...box(0.58, 1.42, fy + 0.05 + drop, fy + 0.8 + drop, -0.35, 0.22, ghost(0)), ...fan(1.0, fy + 0.43 + drop, -0.354, 0.26, run)];
+    unit.push(...cylinder(-0.85, -0.2, fy, fy + (0.2 + 1.0 * (s < 2 ? 1 : set)), 0.3, ghost(0)));
+    lines = [0.18, 0.32].map((dy) => [[0.58, fy + dy, -0.05], [0.05, fy + dy, -0.05], [-0.05, fy + dy, -0.05], [-0.4, fy + dy, -0.05], [-0.4, fy + dy, -0.2], [-0.55, fy + dy, -0.2]] as Pt[]);
+  } else if (kind === 1) {
+    // split air conditioner: outdoor unit on brackets, indoor unit high on the wall, refrigerant pair up the wall
+    unit = [...box(0.45, 0.47, fy + 0.25, fy + 0.29, -0.35, 0.25, 3), ...box(0.6, 1.36, fy + 0.3 + drop, fy + 0.9 + drop, -0.32, 0.18, ghost(0)), ...fan(0.96, fy + 0.6 + drop, -0.324, 0.22, run)];
+    unit.push(...box(-0.34, -0.06, fy + 1.25 + drop * 0.4, fy + 1.5 + drop * 0.4, -0.55, 0.45, ghost(0)));
+    lines = [0.0, 0.08].map((dz) => [[0.6, fy + 0.45, -0.1 + dz], [0.3, fy + 0.45, -0.1 + dz], [0.3, fy + 1.35, -0.1 + dz], [0.05, fy + 1.35, -0.1 + dz], [-0.06, fy + 1.35, -0.1 + dz]] as Pt[]);
+  } else {
+    // solar: panels on a rack outside, rising away from the viewer; inverter and battery inside, cables to the board
+    const rows = 2, cols = 3, x0s = 0.35, pw = 0.4, zl = -0.35, zh = 0.75, yl = fy + 0.12, yh = fy + 0.85;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const on = s < 2 || set * (rows * cols) > r * cols + c;
+      const t0 = r / rows + 0.02, t1 = (r + 1) / rows - 0.02, lift = on ? 0 : 0.5;
+      const za = zl + (zh - zl) * t0, zb = zl + (zh - zl) * t1, ya = yl + (yh - yl) * t0 + lift, yb = yl + (yh - yl) * t1 + lift;
+      const xa = x0s + c * pw + 0.02, xb = xa + pw - 0.04;
+      unit.push({ p: [[xa, ya, za], [xb, ya, za], [xb, yb, zb], [xa, yb, zb]], c: s < 2 ? 3 : 2 });
+    }
+    for (const x of [x0s + 0.05, x0s + cols * pw - 0.05]) unit.push(...box(x - 0.02, x + 0.02, fy, yh, zh - 0.03, zh + 0.01, 3));
+    unit.push(...box(-0.3, -0.06, fy + 0.75 + drop * 0.4, fy + 1.15 + drop * 0.4, -0.3, 0.1, ghost(0)));
+    unit.push(...box(-0.75, -0.3, fy, fy + (s < 2 ? 0.6 : 0.6 * set), -0.7, -0.35, ghost(1)));
+    lines = [[[0.4, yl + 0.05, zl + 0.1], [0.2, fy + 0.3, zl + 0.1], [0.2, fy + 0.95, -0.1], [0.05, fy + 0.95, -0.1], [-0.06, fy + 0.95, -0.1]], [[-0.18, fy + 0.75, -0.1], [-0.18, fy + 0.5, -0.5], [-0.3, fy + 0.4, -0.5]]];
+  }
+  if (plan) P.push(...unit);
+  if (s >= 2) {
+    const t = k(2);
+    for (const l of lines) L.push({ pts: l, prog: s >= 3 ? 1 : clamp(t * 1.3 - 0.2), weld: s >= 3, dim: s < 3 });
+    if (t > 0.2 && t < 1) glow = along(lines[0], clamp(t * 1.3 - 0.2));
+  }
+  // 4 hand-over: the system runs (flow travels the lines, light on) and the declaration sheet rises, ticked
+  if (s >= 3) {
+    const h = k(3);
+    glow = along(lines[0], (a.time * 0.5) % 1);
+    const y0 = fy + 0.05 + 1.3 * ease(h), x0 = -1.55, x1 = -1.05;
+    P.push({ p: [[x0, y0, 0.55], [x1, y0, 0.55], [x1, y0 + 0.62, 0.45], [x0, y0 + 0.62, 0.45]], c: 0 });
+    for (let i = 0; i < 4; i++) L.push({ pts: [[x0 + 0.06, y0 + 0.48 - i * 0.1, 0.53 - i * 0.016], [x1 - 0.06 - (i === 3 ? 0.18 : 0), y0 + 0.48 - i * 0.1, 0.53 - i * 0.016]], prog: clamp(h * 3 - i * 0.35), dim: true });
+    if (h > 0.7) L.push({ pts: [[x1 - 0.2, y0 + 0.12, 0.52], [x1 - 0.15, y0 + 0.07, 0.52], [x1 - 0.06, y0 + 0.2, 0.5]], prog: clamp((h - 0.7) * 4), weld: true });
+  }
+  const emit = render(a, P, L, glow, 1, false, 1.22);
+  // while running, the light travels the lines without sparks (sparks belong to brazing during installation)
+  return { s, st, emit: s >= 3 ? null : emit };
+}
+
 /* general: four steps of the trade as plates on a rising path; a job travels over them and lights each one */
 function general(a: SceneArgs): SceneOut {
   const s = clamp(a.p * 1.15) * 4, st = Math.min(3, Math.floor(s));
@@ -217,6 +322,7 @@ function general(a: SceneArgs): SceneOut {
 
 export const SCENES: Record<string, Scene> = {
   "drawing-to-part": { draw: drawingToPart, sparks: true },
+  "site-to-system": { draw: siteToSystem, sparks: false },
   general: { draw: general, sparks: false },
 };
 

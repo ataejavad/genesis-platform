@@ -1,6 +1,6 @@
 {
  "industry": "installers",
- "scene": "general",
+ "scene": "site-to-system",
  "slug": {
   "en": "installers",
   "it": "impiantisti"
@@ -33,8 +33,8 @@
    "it": "Per imprese di impianti: telefonate gestite mentre sei in cantiere, preventivi dal sopralluogo con l’incentivo già calcolato, e DiCo e rapportino pronti prima di uscire da casa del cliente."
   },
   "hint": {
-   "en": "Scroll: a request becomes a finished job, step by step. Drag to turn it.",
-   "it": "Scorri: una richiesta diventa un lavoro finito, passo dopo passo. Trascina per ruotarlo."
+   "en": "Scroll: from the site visit to a running system, with the declaration and the quote. Drag to turn it.",
+   "it": "Scorri: dal sopralluogo all'impianto acceso, con DiCo e preventivo. Trascina per ruotarlo."
   }
  },
  "segments": [
