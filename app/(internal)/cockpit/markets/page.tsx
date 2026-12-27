@@ -111,7 +111,7 @@ export default async function Markets() {
               </tr>
             ))}
             {!trade.versions.length && <tr><td colSpan={5} className="muted">No approved trade pack yet: the packs in data/trades wait in Approvals.</td></tr>}</tbody></table>
-          {trade.withoutPack.length > 0 && <p className="muted small" style={{ margin: "8px 12px" }}>Industries with a site row but no trade pack yet (they keep the old hub page): {trade.withoutPack.map(name).join(", ")}.</p>}
+          {trade.withoutPack.length > 0 && <p className="muted small" style={{ margin: "8px 12px" }}>Industries with a site row but no trade pack yet (the hub factory writes one once a country is researched with its culture profile; until then they keep the old hub page): {trade.withoutPack.map(name).join(", ")}.</p>}
         </div>
       )}
       {filters.map((f) => (

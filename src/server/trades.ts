@@ -305,7 +305,8 @@ async function versionsOf(db: Db, industry: string, packs: Map<string, TradeDoc>
       const pack = packs.get(l)!;
       const doc = await countryDoc(db, industry, s.country, l, files, now);
       const issues = cultureCheck(pack, doc, s.country);
-      const ready = s.status === "live" && !!doc && !issues.some((i) => i.level === "error");
+      // like the hub pages: a site exists once its country research is approved (paused rows are already left out)
+      const ready = !!doc && !issues.some((i) => i.level === "error");
       const reviewed = !!doc?.voice?.reviewed?.[l];
       out.push({ industry, country: s.country, lang: l, path: tradePath(l, s.country, pack.slug[l]), newsPath: tradePath(l, s.country, pack.slug[l], true), ready, indexable: ready && live && reviewed && !files && siteIndexable(), issues, doc });
     }

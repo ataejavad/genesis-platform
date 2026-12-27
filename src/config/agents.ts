@@ -19,6 +19,7 @@ export type AgentDef = {
 
 export const AGENTS: AgentDef[] = [
   { id: "hub-research", name: "Hub research", job: "Hub factory step 2: researches each industry × country site on the web (rules, deadlines, news + impact), one site per day on the free quota", runs: "app", kpi: { id: "costPerLead", label: "€ per hub lead", target: 5, better: "lower", unit: "€" }, budgetEur: 30 },
+  { id: "trade-pack-writer", name: "Trade-pack writer", job: "Hub factory step 5: writes a new industry's page pack natively in each language from its research and culture profile; checked, then a person approves", runs: "app", kpi: { id: "costPerLead", label: "€ per hub lead", target: 5, better: "lower", unit: "€" }, budgetEur: 10 },
   { id: "translator", name: "Translator", job: "Hub factory step 3: fills the languages each industry site is published in (light model, cached per sentence, figures checked)", runs: "app", kpi: { id: "costPerLead", label: "€ per hub lead", target: 1, better: "lower", unit: "€" }, budgetEur: 3 },
   { id: "company-research", name: "Company research", job: "Researches prospects, writes persona and first line", runs: "script", kpi: { id: "costPerReply", label: "€ per prospect reply", target: 25, better: "lower", unit: "€" }, budgetEur: 60 },
   { id: "checkup-chat", name: "Check-up chat", job: "Runs the free check-up conversation", runs: "app", kpi: { id: "unlockRate", label: "check-ups unlocked", target: 30, better: "higher", unit: "%" }, budgetEur: 20 },
