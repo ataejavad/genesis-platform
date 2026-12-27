@@ -28,13 +28,15 @@ ${JSON.stringify(prev, null, 1)}
 
 export type ResearchResult = { research: HubResearch; usage: { input: number; output: number; searches: number } };
 
-export async function researchHub(prev: HubResearch, now = new Date(), lessons: string[] = []): Promise<ResearchResult> {
+export async function researchHub(prev: HubResearch, now = new Date(), lessons: string[] = [], deadline?: number): Promise<ResearchResult> {
   const today = now.toISOString().slice(0, 10);
   const model = llm();
   const r = await model.complete({
     maxTokens: 64000,
     thinking: true,
-    effort: "high",
+    // inside a time-limited run (host request) think less, so the answer arrives in time
+    effort: deadline ? "medium" : "high",
+    ...(deadline ? { deadline } : {}),
     webSearch: { maxUses: 25 },
     messages: [{ role: "user", content: instructions(prev, today, lessons) }],
   });
