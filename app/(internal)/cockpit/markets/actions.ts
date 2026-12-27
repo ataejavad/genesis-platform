@@ -11,6 +11,7 @@ import { runNow } from "@/server/orchestrator";
 import { voiceFromEnv } from "@/server/voice";
 import { setSwitch } from "@/server/switches";
 import { LIVE_SWITCH } from "@/server/trades";
+import { startIndustry, undoIndustryStart } from "@/server/industry-intake";
 
 // Cockpit › Markets & hubs (Javad 2026-12-11): a new industry or a new country is a row here; the hub factory does the rest.
 export type Result = { ok: boolean; message: string } | null;
@@ -87,5 +88,25 @@ export async function tradeLive(_: Result, f: FormData): Promise<Result> {
     const on = str(f, "on") === "1";
     await setSwitch(getDb(), a, LIVE_SWITCH, on, on ? "industry pages live" : "industry pages back to preview");
     return on ? "Industry pages are live: ready versions are indexed, old hub links move there." : "Industry pages are back to preview (noindex).";
+  });
+}
+
+/** One sentence ("bakeries, Italy" / "نانوایی، ایتالیا") → industry + site rows, then the hub factory runs at once. */
+export type StartResult = ({ ok: boolean; message: string; undo?: { industry: string; country: string } }) | null;
+export async function startIndustryAction(_: StartResult, f: FormData): Promise<StartResult> {
+  let undo: { industry: string; country: string } | undefined;
+  const r = await act(async (a) => {
+    const res = await startIndustry(getDb(), a, str(f, "sentence"));
+    undo = { industry: res.industry, country: res.country };
+    const ran = await runNow(getDb(), { mailer: mailerFromEnv(), voice: voiceFromEnv(), adminChat: adminChatFromEnv() }, "hubs.factory").catch(() => false);
+    return `Understood: ${res.summary}. ${res.newIndustry ? "New industry. " : ""}${ran ? "Hub factory ran: see the rows below." : "The hub factory takes it on its next run."}`;
+  });
+  return r && r.ok ? { ...r, undo } : r;
+}
+
+export async function undoStartAction(_: Result, f: FormData): Promise<Result> {
+  return act(async (a) => {
+    await undoIndustryStart(getDb(), a, str(f, "industry"), str(f, "country"));
+    return "Undone: the site row is paused (nothing was published).";
   });
 }

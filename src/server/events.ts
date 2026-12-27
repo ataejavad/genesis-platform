@@ -177,6 +177,7 @@ export type EventType =
   | "trust.level_changed"
   | "visitor.recognized"
   | "industry.saved"
+  | "industry.started"
   | "industry_site.saved"
   | "site.researched"
   | "content.auto_published"

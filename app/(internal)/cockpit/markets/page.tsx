@@ -8,7 +8,7 @@ import { latestResearch } from "@/server/industry-sites";
 import { jobBoard } from "@/server/orchestrator";
 import { taxonomyNodes } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { IndustryEditor, RunFactory, SiteEditor, SiteOps, TradeLive } from "./Forms";
+import { IndustryEditor, RunFactory, SiteEditor, SiteOps, StartIndustry, TradeLive } from "./Forms";
 import { tradeStatus } from "@/server/trades";
 import { checkupFunnel } from "@/server/checkup";
 import { PageHead } from "@/ui/Shell";
@@ -44,6 +44,10 @@ export default async function Markets() {
         {steps.map(([icon, title, what]) => (
           <div key={title} className="stage"><div className="node"><b>{icon} {title}</b><div className="muted small">{what}</div></div></div>
         ))}
+      </div>
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-head"><h3>Start an industry</h3><span className="more muted small">One sentence, any language: the trade and the country. The system finds the NACE code, names and languages, adds the rows and starts the hub factory. Also in Telegram: /industry bakeries, Italy. Nothing goes public before you approve.</span></div>
+        <StartIndustry />
       </div>
       <div className="card table-wrap" style={{ marginBottom: 16 }}>
         <div className="card-head"><h3>Industry × country sites</h3><span className="badge ok">rows</span><span className="more muted small">Hub factory: daily 10:00 · last run {factory?.lastAt ? new Date(factory.lastAt).toISOString().slice(0, 16).replace("T", " ") : "never"} {factory?.ok === false && <span className="badge warn">failed: {factory.error}</span>}</span><RunFactory /></div>
