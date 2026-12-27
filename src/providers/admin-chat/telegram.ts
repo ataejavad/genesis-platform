@@ -111,7 +111,14 @@ export function telegramChat(cfg: TelegramConfig, fetchImpl: typeof fetch = fetc
       return { connected: Boolean(info.url), url: info.url || undefined, pending: info.pending_update_count ?? 0, lastError: info.last_error_message ?? null };
     },
     async connect(webhookUrl) {
-      await call("setWebhook", { url: webhookUrl, secret_token: cfg.webhookSecret, allowed_updates: ["callback_query"] });
+      await call("setWebhook", { url: webhookUrl, secret_token: cfg.webhookSecret, allowed_updates: ["callback_query", "message"] });
+    },
+    async readText(headers, body) {
+      if (!secretMatches(headers.get("x-telegram-bot-api-secret-token"), cfg.webhookSecret)) return "forbidden";
+      const m = (body as { message?: { text?: string; from?: { id: number }; chat: { id: number }; message_id: number } })?.message;
+      if (!m?.text || !m.from) return null;
+      const allowed = cfg.adminUserIds.includes(String(m.from.id)) && String(m.chat.id) === cfg.adminChatId;
+      return { text: m.text, by: String(m.from.id), allowed, reply: async (text: string) => void (await call("sendMessage", { chat_id: m.chat.id, text, reply_to_message_id: m.message_id })) };
     },
     async readPress(headers, body): Promise<ApprovalPress | "forbidden" | null> {
       if (!secretMatches(headers.get("x-telegram-bot-api-secret-token"), cfg.webhookSecret)) return "forbidden";
