@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { industrySites } from "@/db/schema";
+import { contentItems, industrySites } from "@/db/schema";
 import { researchEnabled, researchHub } from "@/agents/hub-research";
 import { missingLangs, modelTranslator, translateEnabled, translateResearch, type Translator } from "@/agents/translate";
 import { LOCALES, type Locale } from "@/config/locales";
@@ -13,6 +13,7 @@ import { latestResearch, saveResearch, starterResearch, syncIndustrySites, warmR
 import { cacheGet, cacheKey, cachePut } from "./llm-cache";
 import { packWriterEnabled, type writeTradePack } from "@/agents/trade-pack-writer";
 import { draftTradePacks } from "./trade-factory";
+import { loadPackFiles } from "./trades";
 
 /*
  * Hub factory (Javad 2026-12-11): the one template is copied per industry × country by data alone.
@@ -33,6 +34,8 @@ export type FactoryDeps = {
   research?: (prev: HubResearch, now: Date, lessons: string[]) => Promise<{ research: HubResearch }>;
   translate?: Translator;
   writePack?: typeof writeTradePack;
+  /** time this run may take (a web request on Vercel ends at 300 s): a slow research leaves the pack for the next run */
+  budgetMs?: number;
   /** tests: run even without a connected model */
   force?: boolean;
 };
@@ -50,6 +53,7 @@ export function researchDue(site: { status: string; researchEveryDays: number; n
 }
 
 export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {}): Promise<FactoryRun> {
+  const started = Date.now();
   const run: FactoryRun = { started: [], researched: [], translated: [], packs: [], failed: [], waiting: [], drafts: 0, unchanged: 0, blocked: [] };
   const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
   const naceOf = new Map((await listIndustriesRaw(db)).map((i) => [i.slug, i.nace]));
@@ -123,7 +127,8 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   Object.assign(run, { drafts: sync.drafts, unchanged: sync.unchanged, blocked: sync.blocked });
 
   // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
-  const writerOn = (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
+  const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
+  const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
   const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun });
   run.packs.push(...packs.drafted);
   run.failed.push(...packs.failed);
@@ -135,4 +140,14 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
 /** Cockpit "Research now": the site is due on the next factory run (or now, when started by hand right after). */
 export async function requestResearch(db: Db, by: Actor, industry: string, country: string, now = new Date()) {
   await setSiteStatus(db, by, industry, country, (await getCatalog(db)).sites.find((s) => s.industry === industry && s.country === country)?.status === "live" ? "live" : "researching", { nextResearchAt: now });
+}
+
+/** Work the factory should not leave for tomorrow: a row asked for by hand, or a researched industry without a pack. */
+export async function factoryWorkWaiting(db: Db, now = new Date()) {
+  const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
+  if (sites.some((s) => s.nextResearchAt && s.nextResearchAt <= now)) return "research asked for";
+  const packs = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
+  const has = new Set([...loadPackFiles().map((p) => p.industry), ...packs.filter((p) => p.status !== "rejected").map((p) => p.slug.replace(/^trade-pack\//, ""))]);
+  const researched = (await latestResearch(db)).map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry));
+  return researched.length ? "trade pack to write" : null;
 }
