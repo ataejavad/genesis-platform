@@ -43,7 +43,7 @@ export async function researchHub(prev: HubResearch, now = new Date(), lessons: 
   });
   if (r.stop === "refusal") throw new Error("research refused by the model");
   if (r.stop === "max_tokens") throw new Error("research answer was cut off (max_tokens)");
-  const parsed = researchSchema.safeParse({ ...normalise(extractJson(r.text)), researchedAt: today, researcher: `hub-builder research step (${r.model})` });
+  const parsed = repairShape({ ...normalise(extractJson(r.text)), researchedAt: today, researcher: `hub-builder research step (${r.model})` });
   if (!parsed.success) throw new Error(`research answer has the wrong shape: ${parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
   const research = parsed.data;
   if (research.industry !== prev.industry || research.country !== prev.country) throw new Error("research answered for another hub");
@@ -70,4 +70,28 @@ export function normalise(raw: unknown) {
   if (r.overview && typeof r.overview === "object" && !("text" in (r.overview as object)) && langMap(r.overview)) r.overview = { text: r.overview, sources: [] };
   if (Array.isArray(r.solutions)) r.solutions = r.solutions.map((x) => (x && typeof x === "object" ? { ...(x as object), title: asText((x as { title?: unknown }).title), outcome: asText((x as { outcome?: unknown }).outcome) } : x));
   return r;
+}
+
+/**
+ * Text slots written as a plain string ("tone": "formal") become an English text ({en}), and a missing list of sources
+ * becomes empty; repeated until the check finds nothing of that kind. Anything else is left for the check to name.
+ */
+export function repairShape(input: Record<string, unknown>) {
+  let parsed = researchSchema.safeParse(input);
+  for (let round = 0; round < 4 && !parsed.success; round++) {
+    let fixed = 0;
+    for (const i of parsed.error.issues) {
+      if (i.code !== "invalid_type" || !i.path.length) continue;
+      const parent = i.path.slice(0, -1).reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<PropertyKey, unknown>)[k as PropertyKey] : undefined), input) as Record<PropertyKey, unknown> | undefined;
+      if (!parent || typeof parent !== "object") continue;
+      const key = i.path[i.path.length - 1] as PropertyKey;
+      const v = parent[key];
+      if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
+      else if (i.expected === "object" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = { en: v.join("; ") }), fixed++;
+      else if (i.expected === "array" && v === undefined && key === "sources") (parent[key] = []), fixed++;
+    }
+    if (!fixed) break;
+    parsed = researchSchema.safeParse(input);
+  }
+  return parsed;
 }
