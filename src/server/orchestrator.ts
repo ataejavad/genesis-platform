@@ -74,7 +74,9 @@ export const JOBS: JobDef[] = [
   // after the free AI quota resets: one site researched, two translated, changed pages drafted (risk tiers decide who approves)
   { id: "hubs.factory", what: "Hub factory: industry × country site rows → research (web, with culture profile) → translations → pages (new pages and changed facts to Javad, news and translations publish by themselves) → trade pack for a new industry (to Javad)", schedule: { daily: "10:00" }, run: (db, _d, now) => hubFactory(db, now, { budgetMs: 240_000 }) },
   // a row Javad started by hand, or a pack still to write, does not wait for tomorrow: hourly, at most 4 working runs a day
-  { id: "hubs.followup", what: "Hub factory follow-up: every hour while a row asked for by hand waits for research or a researched industry has no trade pack yet (at most 4 working runs a day, free AI quota)", schedule: { every: 60 }, run: async (db, _d, now) => {
+  { id: "hubs.followup", what: "Hub factory follow-up: every hour while a row asked for by hand waits for research or a researched industry has no trade pack yet (at most 4 working runs a day, free AI quota; only 09:00-21:00 Rome time, when the free quota is fresh and Javad can see the result)", schedule: { every: 60 }, run: async (db, _d, now) => {
+    const hour = Number(parts(now).time.slice(0, 2));
+    if (hour < 9 || hour >= 21) return { ran: false, why: "outside 09:00-21:00" };
     const why = await factoryWorkWaiting(db, now);
     if (!why) return { ran: false, why: "nothing waiting" };
     const today = await db.select({ result: jobRuns.result }).from(jobRuns).where(and(eq(jobRuns.job, "hubs.followup"), gte(jobRuns.startedAt, new Date(now.getTime() - 864e5))));
