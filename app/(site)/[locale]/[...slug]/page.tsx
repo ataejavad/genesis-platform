@@ -11,7 +11,9 @@ type Params = { params: Promise<{ locale: string; slug: string[] }> };
 
 async function load({ params }: Params) {
   const { locale, slug } = await params;
-  return getPublished(getDb(), locale, slug.join("/"));
+  const page = await getPublished(getDb(), locale, slug.join("/"));
+  // trade packs are data for the industry template, never a page of their own
+  return page && page.type !== "trade-pack" ? page : null;
 }
 
 export async function generateMetadata(props: Params): Promise<Metadata> {

@@ -9,6 +9,7 @@ import { getCatalog } from "@/server/catalog";
 import { BRAND } from "@/mock/data";
 import { getHubDoc } from "@/server/hubs";
 import { listIndustrySites } from "@/server/industry-sites";
+import { tradeRedirectFor } from "@/server/trades";
 import { radarForHub } from "@/server/radar";
 import { visitorCountries } from "@/ui/site/country";
 import { IndustrySite } from "@/ui/site/IndustrySite";
@@ -63,6 +64,9 @@ export default async function Hub({ params, searchParams }: Props) {
     if (cc && (await getCatalog()).industries.some((i) => i.slug === old)) permanentRedirect(`/${locale}/hub/${old}/${cc}`);
     notFound();
   }
+  // once the new industry pages are live (switch trade-pages:live) and this version is indexable, the old address moves there for good
+  const moved = await tradeRedirectFor(getDb(), locale, slug, r.site.country).catch(() => null);
+  if (moved) permanentRedirect(moved);
   let doc = r.doc;
   if (doc) {
     // solutions Javad kept from the daily radar for this industry, with our take, next to the approved site news
