@@ -71,7 +71,12 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // 2. research on the web (switch + budget in the agent registry; free quota → one site per run)
   const canResearch = deps.force || deps.research || researchEnabled();
   // rows someone asked for by hand ("Research now") first, then brand-new rows, then the regular refreshes
-  const rank = (s: (typeof sites)[number]) => (s.nextResearchAt && s.nextResearchAt <= now ? 0 : find(s)?.research.researcher.startsWith("new site") ? 1 : 2);
+  // (a row started from one sentence is both: it goes before every refresh, so the person sees it the same day)
+  const rank = (s: (typeof sites)[number]) => {
+    const asked = !!s.nextResearchAt && s.nextResearchAt <= now;
+    const fresh = !!find(s)?.research.researcher.startsWith("new site");
+    return asked && fresh ? 0 : asked ? 1 : fresh ? 2 : 3;
+  };
   const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site")).sort((a, b) => rank(a) - rank(b));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
