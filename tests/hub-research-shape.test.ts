@@ -18,4 +18,15 @@ describe("hub research answer shape", () => {
     expect(r.data?.voice?.trust).toEqual([{ en: "references from nearby shops" }]);
     expect(r.data?.voice?.pictures.show).toEqual({ en: "workshop; site" });
   });
+
+  it("drops list items that still fail and names them, keeping the rest", () => {
+    const base = starterResearch({ industry: "installers", country: "GB", label: { en: "Installers" }, headline: { en: "Installers" } }, ["43.22"]);
+    const src = [{ name: "gov.uk", url: "https://www.gov.uk/x", date: "2026-12-01", kind: "official" }];
+    const dl = (id: string, offer?: object) => ({ id, tags: ["all"], date: null, title: { en: id }, what: { en: id }, ...(offer ? { offer } : {}), sources: src });
+    const raw = JSON.parse(JSON.stringify({ ...base, deadlines: [dl("a", { en: "check" }), dl("b"), dl("c")] }));
+    const r = repairShape(raw);
+    expect(r.success).toBe(true);
+    expect(r.data?.deadlines.map((d) => d.id)).toEqual(["a"]);
+    expect(r.dropped).toEqual(["deadlines 2,3"]);
+  });
 });

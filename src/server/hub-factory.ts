@@ -78,7 +78,11 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
     // a new site has no page at all yet, so it goes before refreshes of sites that already have one
     return asked && fresh ? 0 : fresh ? 1 : asked ? 2 : 3;
   };
-  const due = sites.filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || find(s)?.research.researcher.startsWith("new site")).sort((a, b) => rank(a) - rank(b));
+  // a new site that failed waits for its retry time like any other row, so one bad answer does not block the queue
+  const resting = (s: (typeof sites)[number]) => !!s.lastError && !!s.nextResearchAt && s.nextResearchAt > now;
+  const due = sites
+    .filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || (find(s)?.research.researcher.startsWith("new site") && !resting(s)))
+    .sort((a, b) => rank(a) - rank(b) || Number(!!a.lastError) - Number(!!b.lastError));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
     if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
