@@ -99,12 +99,12 @@ describe("hub factory: one row in, a researched and translated site out", () => 
     expect((await listPendingApprovals(db)).some((a) => a.riskReason?.includes("switched off"))).toBe(true);
   });
 
-  it("a failed research keeps the old content and retries tomorrow", async () => {
+  it("a failed research keeps the old content and retries next hour (a new site has no page yet)", async () => {
     await newSite();
     const run = await hubFactory(db, now, { research: async () => { throw new Error("429 quota"); }, translate: fakeTranslate });
     expect(run.failed.some((f) => f.startsWith("bakery-IT"))).toBe(true);
     const [row] = await db.select().from(industrySites).where(and(eq(industrySites.industry, "bakery"), eq(industrySites.country, "IT")));
     expect(row.lastError).toMatch(/429/);
-    expect(row.nextResearchAt?.getTime()).toBe(now.getTime() + 24 * 3600_000);
+    expect(row.nextResearchAt?.getTime()).toBe(now.getTime() + 3600_000);
   });
 });

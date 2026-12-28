@@ -69,6 +69,22 @@ export function normalise(raw: unknown) {
       return { ...o, text: asText(text), sources: Array.isArray(o.sources) ? o.sources : [] };
     });
   }
+  if (r.voice && typeof r.voice === "object") {
+    const v = { ...(r.voice as Record<string, unknown>) };
+    const lang = String(r.country ?? "en").toLowerCase() === "gb" ? "en" : String(r.country ?? "en").toLowerCase();
+    // a glossary written as a map {"lievito madre": "sourdough starter"} or with other field names
+    if (v.glossary && typeof v.glossary === "object" && !Array.isArray(v.glossary)) v.glossary = Object.entries(v.glossary as object).map(([term, means]) => ({ term, means }));
+    if (Array.isArray(v.glossary)) {
+      v.glossary = v.glossary.map((g) => {
+        if (typeof g === "string") return { term: { [lang]: g }, means: { en: g } };
+        const o = { ...(g as Record<string, unknown>) };
+        const term = o.term ?? o.word ?? o[lang] ?? o.local;
+        const means = o.means ?? o.meaning ?? o.definition ?? o.en ?? o.explanation;
+        return { ...o, term: typeof term === "string" ? { [lang]: term } : term, means: typeof means === "string" ? { en: means } : means };
+      });
+    }
+    r.voice = v;
+  }
   if (r.overview && typeof r.overview === "object" && !("text" in (r.overview as object)) && langMap(r.overview)) r.overview = { text: r.overview, sources: [] };
   if (Array.isArray(r.solutions)) r.solutions = r.solutions.map((x) => (x && typeof x === "object" ? { ...(x as object), title: asText((x as { title?: unknown }).title), outcome: asText((x as { outcome?: unknown }).outcome) } : x));
   return r;

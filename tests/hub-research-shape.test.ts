@@ -29,4 +29,11 @@ describe("hub research answer shape", () => {
     expect(r.data?.deadlines.map((d) => d.id)).toEqual(["a"]);
     expect(r.dropped).toEqual(["deadlines 2,3"]);
   });
+
+  it("reads a glossary written as a map or with other field names", () => {
+    const out = normalise({ country: "IT", voice: { glossary: { "lievito madre": "sourdough starter" } } }) as { voice: { glossary: unknown[] } };
+    expect(out.voice.glossary).toEqual([{ term: { it: "lievito madre" }, means: { en: "sourdough starter" } }]);
+    const out2 = normalise({ country: "IT", voice: { glossary: [{ word: "forno", meaning: "oven" }] } }) as { voice: { glossary: unknown[] } };
+    expect(out2.voice.glossary).toEqual([{ word: "forno", meaning: "oven", term: { it: "forno" }, means: { en: "oven" } }]);
+  });
 });
