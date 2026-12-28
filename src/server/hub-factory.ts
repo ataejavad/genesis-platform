@@ -25,7 +25,7 @@ import { loadPackFiles } from "./trades";
  * researches at most FACTORY.researchPerRun sites and translates at most FACTORY.translatePerRun; the rest wait.
  */
 
-export const FACTORY = { researchPerRun: 1, translatePerRun: 2, packsPerRun: 1, retryHours: 24 };
+export const FACTORY = { researchPerRun: 1, translatePerRun: 2, packsPerRun: 1, retryHours: 24, newSiteRetryHours: 1 };
 
 const DAY = 864e5;
 const actor: Actor = { type: "system", id: "hub-factory" };
@@ -100,8 +100,9 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
       run.researched.push(key);
     } catch (err) {
       const msg = err instanceof Error ? err.message.slice(0, 300) : "research failed";
-      // a failed run keeps the last research (never blanks a site) and tries again tomorrow
-      await db.update(industrySites).set({ lastError: msg, nextResearchAt: new Date(now.getTime() + FACTORY.retryHours * 3600_000) }).where(and(eq(industrySites.industry, s.industry), eq(industrySites.country, s.country)));
+      // a failed run keeps the last research (never blanks a site) and tries again tomorrow; a new site (no page yet)
+      // tries again next hour, within the follow-up's daily cap
+      await db.update(industrySites).set({ lastError: msg, nextResearchAt: new Date(now.getTime() + (prev.researcher.startsWith("new site") ? FACTORY.newSiteRetryHours : FACTORY.retryHours) * 3600_000) }).where(and(eq(industrySites.industry, s.industry), eq(industrySites.country, s.country)));
       run.failed.push(`${key}: ${msg}`);
     }
   }
