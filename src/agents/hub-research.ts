@@ -1,4 +1,5 @@
 import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import { LOCALES } from "@/config/locales";
 import { type HubResearch, researchSchema } from "@/server/hubs";
 
 /*
@@ -9,6 +10,9 @@ import { type HubResearch, researchSchema } from "@/server/hubs";
 
 export const researchEnabled = () => llmEnabled({ webSearch: true });
 
+/** English plus the country's own languages; Persian and the rest come from the translation step. */
+const langs = (country: string) => [...new Set(["en", ...Object.values(LOCALES).filter((l) => l.country === country).map((l) => l.lang)])];
+
 const learned = (lessons: string[]) => (lessons.length ? `\nWhat we learned from earlier rounds (follow it):${lessons.map((l) => `\n- ${l}`).join("")}\n` : "");
 
 const instructions = (prev: HubResearch, today: string, lessons: string[] = []) => `You keep the industry hub "${prev.industry}" (NACE ${prev.nace.join(", ")}) for country ${prev.country} up to date.
@@ -17,7 +21,7 @@ Today is ${today}. Below is the current research file. Using web search:
 2. Add new rules, incentives or deadlines from the last 60 days that matter to small firms of this trade in this country.
 3. Replace news with up to 5 items from the last 60 days. Link the original publisher; write our own one-line takeaway, never copy their text.
 4. Keep pains, solutions, hook and kpi unless the evidence changed. Every hook option tag must still match deadline tags.
-5. Every text needs "it", "en" and "fa"; write it for a busy business owner, short and concrete, no hype.
+5. Every text needs ${langs(prev.country).map((l) => `"${l}"`).join(" and ")} (other languages are translated later); write it for a busy business owner, short and concrete, no hype. Write it natively in each language, never translated word for word.
 6. Culture and language profile ("voice"): how people of this trade in this country really talk and decide. If it is missing, research it (trade press, association sites, job ads, forums of the trade, in the country's language); otherwise keep it and correct only what you can show is wrong. Fields: address (formal/informal per language), tone, glossary (at least 8 terms the trade itself uses, each {term: {<lang>: word}, means, required: true for the words a page must use}), roles, documents, trust (what makes them trust a supplier), avoid ({<lang>: [words that read translated or generic]}), pictures {show, avoid} (what real workplaces of this trade in this country look like). Never fill "reviewed": only a person from the trade sets it.
 Shapes for lists that are still empty: pains [{"text": {"it": "...", "en": "...", "fa": "..."}, "sources": [source]}], solutions [{"title": {lang}, "outcome": {lang}}], deadlines [{"id", "tags": [..], "date": "YYYY-MM-DD" | null, "title": {lang}, "what": {lang}, "offer": {lang}, "sources": [source]}], news [{"date", "publisher", "url", "title": {lang}, "takeaway": {lang}}]; overview {"text": {lang}, "sources": [source]}.
 Sources: {name, url, date (YYYY-MM-DD, the day you read it), kind: "official" | "press" | "association"}.
@@ -38,7 +42,8 @@ export async function researchHub(prev: HubResearch, now = new Date(), lessons: 
     // inside a time-limited run (host request) think less, so the answer arrives in time
     effort: deadline ? "medium" : "high",
     ...(deadline ? { deadline } : {}),
-    webSearch: { maxUses: 25 },
+    // inside a time-limited run fewer searches, so the answer arrives in time
+    webSearch: { maxUses: deadline ? 10 : 25 },
     messages: [{ role: "user", content: instructions(prev, today, lessons) }],
   });
   if (r.stop === "refusal") throw new Error("research refused by the model");
