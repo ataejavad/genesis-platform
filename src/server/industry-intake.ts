@@ -92,7 +92,7 @@ export async function startIndustry(db: Db, actor: Actor, text: string, deps: { 
   }
   // research now (the factory picks rows asked for by hand first)
   const status: SiteStatus = site?.status === "live" ? "live" : site && site.status !== "paused" ? (site.status as SiteStatus) : "researching";
-  await setSiteStatus(db, actor, slug, country, status, { nextResearchAt: now });
+  await setSiteStatus(db, actor, slug, country, status, { nextResearchAt: now, lastError: null });
   invalidateCatalog();
   const result: IntakeResult = { industry: slug, country, name: ind.name.en ?? slug, nace: ind.nace, locales, newIndustry, newSite: !site, summary: "" };
   result.summary = `${result.name} (${result.nace.join(", ")}) · ${country} · ${locales.join(", ")}${site ? " · already there: research asked again" : ""}`;
