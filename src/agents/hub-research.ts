@@ -46,6 +46,8 @@ export async function researchHub(prev: HubResearch, now = new Date(), lessons: 
   const parsed = repairShape({ ...normalise(extractJson(r.text)), researchedAt: today, researcher: `hub-builder research step (${r.model})` });
   if (!parsed.success) throw new Error(`research answer has the wrong shape: ${parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
   const research = parsed.data;
+  // the check's notes stay with the research, so the person sees what it caught
+  if (parsed.dropped.length) research.researcher += ` · check dropped ${parsed.dropped.join("; ")}`;
   if (research.industry !== prev.industry || research.country !== prev.country) throw new Error("research answered for another hub");
   // a trade reader's review is a person's act: the model can never add or keep one it was not given
   if (research.voice) research.voice = { ...research.voice, reviewed: prev.voice?.reviewed ?? {} };
@@ -95,5 +97,22 @@ export function repairShape(input: Record<string, unknown>) {
     if (!fixed) break;
     parsed = researchSchema.safeParse(input);
   }
-  return parsed;
+  // what still fails inside a list (a deadline without its offer, a news item without a link) is dropped and named;
+  // the rest of the answer is kept, so one broken item does not throw away a whole research run
+  const dropped: string[] = [];
+  for (let round = 0; round < 3 && !parsed.success; round++) {
+    const bad = new Map<string, Set<number>>();
+    for (const i of parsed.error.issues) {
+      const [list, idx] = i.path;
+      if (typeof list === "string" && DROPPABLE.has(list) && typeof idx === "number") bad.set(list, (bad.get(list) ?? new Set()).add(idx));
+    }
+    if (!bad.size) break;
+    for (const [list, idxs] of bad) {
+      dropped.push(`${list} ${[...idxs].map((n) => n + 1).join(",")}`);
+      input[list] = (input[list] as unknown[]).filter((_, n) => !idxs.has(n));
+    }
+    parsed = researchSchema.safeParse(input);
+  }
+  return Object.assign(parsed, { dropped });
 }
+const DROPPABLE = new Set(["pains", "deadlines", "news", "solutions", "media"]);
