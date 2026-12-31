@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
-import { addressWords, claimIssues, plainSources } from "@/agents/trade-pack-writer";
+import { addressWords, claimIssues, plainSources, repairPackShape } from "@/agents/trade-pack-writer";
+import { extractJson } from "@/providers/llm";
+import { loadPackFiles } from "@/server/trades";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -78,5 +80,22 @@ describe("hub research answer shape", () => {
     expect(why[1]).toMatch(/^names: .*La Pergola/);
     expect(why[1]).not.toMatch(/Legend Partner/);
     expect(why[2]).toMatch(/^promises: .*Zero missed/);
+  });
+
+  it("a text written only in the country's language gets English copied in (dental practices DE)", () => {
+    const base = starterResearch({ industry: "dental", country: "DE", label: { en: "Dental" }, headline: { en: "Dental" } }, ["86.23"]);
+    const voice = { address: { de: "Sie" }, tone: { en: "plain" }, glossary: ["Zahnersatz", "Prophylaxe", "Recall"].map((w) => ({ term: { de: w }, means: { en: w }, required: true })), roles: [], documents: [], trust: [], avoid: {}, pictures: { show: { en: "practice" }, avoid: { en: "stock" } } };
+    const r = repairShape(JSON.parse(JSON.stringify({ ...base, voice })));
+    expect(r.success).toBe(true);
+    expect(r.data?.voice?.address).toEqual({ de: "Sie", en: "Sie" });
+  });
+
+  it("repairs a pack whose texts came as plain strings, and a long answer with a broken quote (bakery, glass)", () => {
+    const pack = JSON.parse(JSON.stringify(loadPackFiles().find((p) => p.industry === "metal")!));
+    pack.segments[0].stages = pack.segments[0].stages.map((t: { en: string }) => t.en);
+    const r = repairPackShape(pack);
+    expect(r.success).toBe(true);
+    expect(r.data?.segments[0].stages[0]).toHaveProperty("en");
+    expect(extractJson('```json\n{"a": "the 12" pipe", "b": 1}\n```')).toEqual({ a: 'the 12" pipe', b: 1 });
   });
 });

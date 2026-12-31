@@ -159,6 +159,9 @@ export function repairShape(input: Record<string, unknown>) {
       const v = parent[key];
       if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
       else if (i.expected === "object" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = { en: v.join("; ") }), fixed++;
+      // a text written only in the country's language ({"de": "Sie"}): the texts need English too, so it is copied
+      // there until the translation step writes it (dental practices DE, 2026-12-31)
+      else if (i.expected === "string" && v === undefined && key === "en" && Object.values(parent).some((x) => typeof x === "string" && x)) (parent.en = Object.values(parent).find((x) => typeof x === "string" && x)), fixed++;
       // a text in one language written as a list ("roles": {"de": ["Glaser", "Monteur"]}) becomes one line
       else if (i.expected === "string" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = v.join(", ")), fixed++;
       else if (i.expected === "array" && v === undefined && key === "sources") (parent[key] = []), fixed++;

@@ -1,3 +1,4 @@
+import { jsonrepair } from "jsonrepair";
 import type { Env } from "../registry";
 import { chosen, KINDS, providerStatus } from "../registry";
 import { anthropicLlm } from "./anthropic";
@@ -120,8 +121,17 @@ export function extractJson(text: string, open: "{" | "[" = "{"): unknown {
   } catch (err) {
     // small models often leave a trailing comma before } or ]: the one repair that cannot change a value
     const fixed = raw.replace(/,(\s*[}\]])/g, "$1");
-    if (fixed === raw) throw err;
-    return JSON.parse(fixed);
+    try {
+      return JSON.parse(fixed);
+    } catch {
+      // long answers (a whole trade pack, 25k characters) slip on syntax: a quote inside a text left unescaped, a
+      // missing comma, a comment. jsonrepair fixes the syntax only; the schema check after it still judges the content.
+      try {
+        return JSON.parse(jsonrepair(raw));
+      } catch {
+        throw err;
+      }
+    }
   }
 }
 
