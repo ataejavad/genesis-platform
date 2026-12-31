@@ -91,7 +91,7 @@ export type DoorMore = {
   example: string;
   preview: Partial<Record<DoorKind, { title: string; rows: Row[] }>>;
   trust: string;
-  or: string; continueWith: string; notYet: string; noAccount: string;
+  or: string; orWith: string; continueWith: string; notYet: string; noAccount: string;
   next: string; change: string; forgot: string;
   remember: string; legal: string;
 };
@@ -104,7 +104,7 @@ const moreEn: DoorMore = {
     signup: { title: "What you get on day one", rows: [{ n: "01", t: "your company file, filled from public sources" }, { n: "02", t: "suggested buyers and suppliers for your trade" }, { n: "03", t: "answers in your dashboard; prices always wait for your yes" }] },
   },
   trust: "Encrypted connection · data stored in Frankfurt (EU) · GDPR",
-  or: "or", continueWith: "Continue with", notYet: "Not available yet. Please continue with your email.",
+  or: "or", orWith: "or continue with", continueWith: "Continue with", notYet: "Not available yet. Please continue with your email.",
   noAccount: "We have no account with that email yet. Create one, or sign in with your email.",
   next: "Continue", change: "Change", forgot: "Forgot password?", remember: "Keep me signed in", legal: "Privacy and terms",
 };
@@ -116,7 +116,7 @@ const moreIt: DoorMore = {
     signup: { title: "Cosa ricevete dal primo giorno", rows: [{ n: "01", t: "il fascicolo aziendale, compilato da fonti pubbliche" }, { n: "02", t: "acquirenti e fornitori suggeriti per il vostro settore" }, { n: "03", t: "risposte nella dashboard; i prezzi aspettano sempre il vostro sì" }] },
   },
   trust: "Connessione cifrata · dati a Francoforte (UE) · GDPR",
-  or: "oppure", continueWith: "Continua con", notYet: "Non ancora disponibile. Continuate con la vostra email.",
+  or: "oppure", orWith: "oppure continua con", continueWith: "Continua con", notYet: "Non ancora disponibile. Continuate con la vostra email.",
   noAccount: "Non abbiamo ancora un account con questa email. Createne uno o accedete con l'email.",
   next: "Continua", change: "Cambia", forgot: "Password dimenticata?", remember: "Resta connesso", legal: "Privacy e condizioni",
 };
@@ -128,7 +128,7 @@ const moreDe: DoorMore = {
     signup: { title: "Was Sie ab Tag eins bekommen", rows: [{ n: "01", t: "Ihre Firmenakte, aus öffentlichen Quellen gefüllt" }, { n: "02", t: "passende Käufer und Lieferanten Ihrer Branche" }, { n: "03", t: "Antworten im Dashboard; Preise warten immer auf Ihr Ja" }] },
   },
   trust: "Verschlüsselte Verbindung · Daten in Frankfurt (EU) · DSGVO",
-  or: "oder", continueWith: "Weiter mit", notYet: "Noch nicht verfügbar. Bitte mit Ihrer E-Mail fortfahren.",
+  or: "oder", orWith: "oder weiter mit", continueWith: "Weiter mit", notYet: "Noch nicht verfügbar. Bitte mit Ihrer E-Mail fortfahren.",
   noAccount: "Zu dieser E-Mail gibt es noch kein Konto. Legen Sie eines an oder melden Sie sich mit der E-Mail an.",
   next: "Weiter", change: "Ändern", forgot: "Passwort vergessen?", remember: "Angemeldet bleiben", legal: "Datenschutz und AGB",
 };
@@ -140,7 +140,7 @@ const moreFa: DoorMore = {
     signup: { title: "از روز اول چه می‌گیرید", rows: [{ n: "۰۱", t: "پرونده شرکت شما، پر شده از منابع عمومی" }, { n: "۰۲", t: "خریدار و تأمین‌کننده پیشنهادی برای صنعت شما" }, { n: "۰۳", t: "پاسخ در داشبورد؛ قیمت‌ها همیشه منتظر تأیید شما می‌مانند" }] },
   },
   trust: "اتصال رمزگذاری‌شده · داده‌ها در فرانکفورت (اتحادیه اروپا) · GDPR",
-  or: "یا", continueWith: "ادامه با", notYet: "هنوز فعال نیست. لطفاً با ایمیل خود ادامه دهید.",
+  or: "یا", orWith: "یا ورود با", continueWith: "ادامه با", notYet: "هنوز فعال نیست. لطفاً با ایمیل خود ادامه دهید.",
   noAccount: "هنوز حسابی با این ایمیل نداریم. یک حساب بسازید یا با ایمیل وارد شوید.",
   next: "ادامه", change: "تغییر", forgot: "رمز را فراموش کرده‌اید؟", remember: "مرا وارد نگه دار", legal: "حریم خصوصی و شرایط",
 };

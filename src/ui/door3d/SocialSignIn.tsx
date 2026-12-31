@@ -43,17 +43,26 @@ export function SocialSignIn({ t, on, next, back }: { t: DoorMore; on: string[];
     setNote(null);
     await authClient.signIn.social({ provider: id as "google", callbackURL: next, errorCallbackURL: `${back}?error=social` });
   }
+  const big = COMPANIES.slice(0, 2);
+  const small = COMPANIES.slice(2);
   return (
     <div className="d3-social">
-      <div className="d3-social-grid">
-        {COMPANIES.map((c) => (
-          <button key={c.id} type="button" className={on.includes(c.id) ? "" : "off"} onClick={() => go(c.id)} aria-label={`${t.continueWith} ${c.label}`} title={`${t.continueWith} ${c.label}`}>
-            <Mark id={c.id} /><span>{c.label}</span>
+      <div className="d3-or"><span>{t.orWith}</span></div>
+      <div className="d3-social-big">
+        {big.map((c) => (
+          <button key={c.id} type="button" className={on.includes(c.id) ? "" : "off"} onClick={() => go(c.id)}>
+            <Mark id={c.id} /><span>{t.continueWith} {c.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="d3-social-small">
+        {small.map((c) => (
+          <button key={c.id} type="button" className={on.includes(c.id) ? "" : "off"} onClick={() => go(c.id)} aria-label={`${t.continueWith} ${c.label}`} title={c.label}>
+            <Mark id={c.id} />
           </button>
         ))}
       </div>
       {note && <p className="d3-note" role="status">{note}</p>}
-      <div className="d3-or"><span>{t.or}</span></div>
     </div>
   );
 }
