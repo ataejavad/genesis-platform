@@ -40,6 +40,8 @@ export type FactoryDeps = {
   budgetMs?: number;
   /** tests: run even without a connected model */
   force?: boolean;
+  /** industries whose pack is written again although one is already drafted (a new revision of the same draft) */
+  redoPacks?: string[];
 };
 
 export type FactoryRun = { started: string[]; researched: string[]; translated: string[]; packs: string[]; failed: string[]; waiting: string[]; drafts: number; unchanged: number; blocked: string[] };
@@ -87,7 +89,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
     .sort((a, b) => rank(a) - rank(b) || Number(!!a.lastError) - Number(!!b.lastError));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
-    if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
+    if (!canResearch || run.researched.length + run.failed.length >= (deps.budgetMs ? FACTORY.researchPerRun : FACTORY.researchPerRun * 3) || !(await agentStatus(db, "hub-research")).allowed) {
       run.waiting.push(key);
       continue;
     }
@@ -160,7 +162,8 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
   const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
   const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
-  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
+  // a run without a time limit (GitHub Actions) writes up to three packs, so one failing trade does not block the rest
+  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: deps.budgetMs ? FACTORY.packsPerRun : FACTORY.packsPerRun * 3, redo: deps.redoPacks, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
   run.packs.push(...packs.drafted);
   run.failed.push(...packs.failed);
   run.waiting.push(...packs.waiting.map((w) => `pack ${w}`));

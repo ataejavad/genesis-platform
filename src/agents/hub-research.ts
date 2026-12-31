@@ -121,6 +121,21 @@ export function normalise(raw: unknown) {
         return { ...o, term: typeof term === "string" ? { [lang]: term } : term, means: typeof means === "string" ? { en: means } : means };
       });
     }
+    // roles and documents written as objects ({"title": {...}, "responsibility": {...}}): the name, with what it is in brackets
+    for (const k of ["roles", "documents"]) {
+      if (!Array.isArray(v[k])) continue;
+      v[k] = (v[k] as unknown[]).map((x) => {
+        if (!x || typeof x !== "object" || Array.isArray(x) || "en" in x) return x;
+        const o = x as Record<string, unknown>;
+        const main = o.title ?? o.name ?? o.role ?? o.document ?? o.term;
+        const more = o.responsibility ?? o.description ?? o.what ?? o.purpose ?? o.means;
+        const asMap = (m: unknown) => (typeof m === "string" ? { en: m } : m && typeof m === "object" && !Array.isArray(m) ? (m as Record<string, unknown>) : null);
+        const a = asMap(main);
+        if (!a) return x;
+        const b = asMap(more) ?? {};
+        return Object.fromEntries(Object.entries(a).filter(([, t]) => typeof t === "string").map(([l, t]) => [l, typeof b[l] === "string" && b[l] ? `${t} (${b[l]})` : t]));
+      });
+    }
     r.voice = v;
   }
   if (r.overview && typeof r.overview === "object" && !("text" in (r.overview as object)) && langMap(r.overview)) r.overview = { text: r.overview, sources: [] };
@@ -144,6 +159,11 @@ export function repairShape(input: Record<string, unknown>) {
       const v = parent[key];
       if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
       else if (i.expected === "object" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = { en: v.join("; ") }), fixed++;
+      // a text written only in the country's language ({"de": "Sie"}): the texts need English too, so it is copied
+      // there until the translation step writes it (dental practices DE, 2026-12-31)
+      else if (i.expected === "string" && v === undefined && key === "en" && Object.values(parent).some((x) => typeof x === "string" && x)) (parent.en = Object.values(parent).find((x) => typeof x === "string" && x)), fixed++;
+      // a text in one language written as a list ("roles": {"de": ["Glaser", "Monteur"]}) becomes one line
+      else if (i.expected === "string" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = v.join(", ")), fixed++;
       else if (i.expected === "array" && v === undefined && key === "sources") (parent[key] = []), fixed++;
       // a list written as one sentence ("trust": "references from nearby shops") becomes a list of one
       else if (i.expected === "array" && (typeof v === "string" || (v && typeof v === "object" && !Array.isArray(v)))) (parent[key] = [v]), fixed++;

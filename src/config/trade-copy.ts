@@ -29,6 +29,8 @@ export type TradeCopy = {
   incentive: string;
   incentiveNote: string;
   sample: string;
+  /** buyers and suppliers section: real marketplace listings only, or this invitation when there are none yet */
+  market: { empty: string; need: string; offer: string; buyer: string; supplier: string };
   preview: string;
   notIndexed: string;
   ways: { kicker: string; title: string; items: { b: string; i: string; s: string }[]; open: string };
@@ -38,6 +40,7 @@ export type TradeCopy = {
 };
 
 const en: TradeCopy = {
+  market: { empty: "No company in this trade here has posted on the marketplace yet. Be the first: say what you need or what you offer, and we look for the other side.", need: "Post a need", offer: "Post an offer", buyer: "Needs", supplier: "Offers" },
   section: "industries",
   news: "news",
   menu: { industries: "Industries", services: "Services", insights: "Insights", about: "About", check: "Free company check", signIn: "Sign in", home: "Home" },
@@ -91,6 +94,7 @@ const en: TradeCopy = {
 };
 
 const it: TradeCopy = {
+  market: { empty: "Nessuna impresa di questo settore qui ha ancora pubblicato sul marketplace. Sii la prima: scrivi cosa ti serve o cosa offri, e cerchiamo noi l'altra parte.", need: "Pubblica una richiesta", offer: "Pubblica un'offerta", buyer: "Cerca", supplier: "Offre" },
   section: "settori",
   news: "notizie",
   menu: { industries: "Settori", services: "Servizi", insights: "Approfondimenti", about: "Chi siamo", check: "Check-up gratuito", signIn: "Accedi", home: "Home" },
@@ -144,6 +148,7 @@ const it: TradeCopy = {
 };
 
 const de: TradeCopy = {
+  market: { empty: "Noch kein Betrieb dieser Branche hier hat im Marktplatz etwas eingestellt. Seien Sie der erste: Sagen Sie, was Sie brauchen oder anbieten, und wir suchen die andere Seite.", need: "Bedarf einstellen", offer: "Angebot einstellen", buyer: "Sucht", supplier: "Bietet" },
   section: "branchen",
   news: "nachrichten",
   menu: { industries: "Branchen", services: "Leistungen", insights: "Wissen", about: "Über uns", check: "Kostenloser Check", signIn: "Anmelden", home: "Start" },
@@ -198,6 +203,7 @@ const de: TradeCopy = {
 
 const fa: TradeCopy = {
   ...en,
+  market: { empty: "هنوز هیچ شرکتی از این صنف در این کشور در بازارگاه آگهی نداده است. اولین باشید: بگویید چه نیازی دارید یا چه عرضه می‌کنید تا طرف مقابل را برایتان پیدا کنیم.", need: "ثبت تقاضا", offer: "ثبت عرضه", buyer: "نیاز", supplier: "عرضه" },
   section: "industries",
   news: "news",
   menu: { industries: "صنایع", services: "خدمات", insights: "دانستنی‌ها", about: "درباره‌ی ما", check: "بررسی رایگان شرکت", signIn: "ورود", home: "خانه" },

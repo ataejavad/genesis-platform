@@ -125,7 +125,9 @@ describe("Gemini free-tier quota", () => {
   it("reads model JSON with a trailing comma", async () => {
     const { extractJson } = await import("@/providers/llm");
     expect(extractJson('Here: {"a": [1, 2,], "b": "x",\n}')).toEqual({ a: [1, 2], b: "x" });
-    expect(() => extractJson("{a: 1}")).toThrow();
+    // syntax slips are repaired (the schema check after it judges the content); text without any object still throws
+    expect(extractJson("{a: 1}")).toEqual({ a: 1 });
+    expect(() => extractJson("no answer, sorry")).toThrow();
   });
 
   it("a model that does not answer in time hands over to the next one", async () => {

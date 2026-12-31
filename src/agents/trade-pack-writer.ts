@@ -1,4 +1,5 @@
 import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import { SCENE_PROPS } from "@/config/scene-props";
 import type { HubDoc, HubResearch } from "@/server/hubs";
 import { cultureCheck, type CultureIssue, packIssues } from "@/server/trade-culture";
 import { buildTradeDoc, tradePackSchema, type TradePack, textsOf } from "@/server/trades";
@@ -31,13 +32,17 @@ export type PackWriterInput = {
 
 export type PackWriterResult = { pack: TradePack; issues: CultureIssue[]; rounds: number; usage: { input: number; output: number } };
 
-/** The reference pack in English only: enough to show the shape, too little to copy another trade's text in another language. */
-function englishOnly(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(englishOnly);
+/**
+ * The reference pack as a shape only: every text becomes a placeholder with its length, so the writer sees which
+ * fields exist and how long each text is, but has no other trade's sentences to copy (glass pack 2026-12-31 kept
+ * copying 9-19 texts of the reference). Keys, times, service ids and pictogram names stay as they are.
+ */
+function shapeOnly(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(shapeOnly);
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    if (typeof o.en === "string" && Object.values(o).every((x) => typeof x === "string")) return { en: o.en };
-    return Object.fromEntries(Object.entries(o).filter(([k]) => k !== "example" && k !== "media").map(([k, x]) => [k, englishOnly(x)]));
+    if (typeof o.en === "string" && Object.values(o).every((x) => typeof x === "string")) return { en: `<${o.en.split(/\s+/).filter(Boolean).length} words>` };
+    return Object.fromEntries(Object.entries(o).filter(([k]) => k !== "example" && k !== "media").map(([k, x]) => [k, k === "buyers" || k === "suppliers" ? [] : shapeOnly(x)]));
   }
   return v;
 }
@@ -51,7 +56,7 @@ const countryBrief = (r: HubResearch) => ({
 });
 
 export function packPrompt(input: PackWriterInput, langs: string[], fix: CultureIssue[] = []) {
-  const ref = JSON.stringify(englishOnly(input.reference));
+  const ref = JSON.stringify(shapeOnly(input.reference));
   return `You write the industry page of "${input.industry.name.en ?? input.industry.slug}" (industry id "${input.industry.slug}", NACE ${input.industry.nace.join(", ")}) for Legend Partner, a company that sets up AI and digital services for small firms.
 Write it as one JSON "trade pack" in exactly these languages: ${langs.join(", ")}. Every text field is an object with one key per language.
 
@@ -60,15 +65,17 @@ Rules:
 2. Everything specific (laws, deadlines, incentives, numbers) must come from the research below. If a moment of the day exists only in one country's law, set "country" to that country code and put the research source URLs in "sources". Never invent figures, company names, customers or quotes.
 3. The page shows how each service works INSIDE this trade, in its words: segments = 1-5 sub-trades with the job they really do; the day = 5-8 moments of a normal working day (times HH:MM in order) where one of these services helps: ${input.services.join(", ")} (service.ref must be one of them); each moment states where the money is, what they put in, the fee type (no amounts) and what they get back.
 4. levels = 6 items (L0 to L5) of how far the business runs with our help; board columns = 4 stages of their own order flow, cards in the trade's words.
+4b. Each segment gets "props": for each of its 4 stages, 1-3 objects the opening 3D scene draws for that stage, chosen from: ${SCENE_PROPS.join(", ")} (the work you would see at that step). "lanes.buyers" and "lanes.suppliers" stay empty lists: the page shows real marketplace listings there, never examples.
 5. "slug" = the word people of the trade search for, per language, lowercase-hyphenated (no country). "industry" = "${input.industry.slug}". "scene" = "general". Leave out "media" and "example".
 6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike.
+7. No made-up specifics: every price, amount of money and percentage must appear in the research; otherwise describe it in words ("a few cents a kilo", "a better margin"). Plain example data of the example shop (a quote number, a batch size) is fine. Never name a business, person or customer that is not in the research: use roles ("a trattoria nearby", "the bar on the corner"). Never promise a result ("zero missed orders", "guaranteed", "never again", "100%"): say what the service does.
 ${fix.length ? `\nYour previous answer failed these checks; fix every one:\n${fix.map((i) => `- ${i.lang ? `[${i.lang}] ` : ""}${i.where}: ${i.why}`).join("\n")}\n` : ""}${input.lessons?.length ? `\nWhat we learned from earlier pages (follow it):\n${input.lessons.map((l) => `- ${l}`).join("\n")}\n` : ""}
 The research per country:
 \`\`\`json
 ${JSON.stringify(input.research.map(countryBrief))}
 \`\`\`
 
-The structure to follow (an approved page of ANOTHER trade, English only: copy its shape, never its content):
+The structure to follow (the shape of an approved page of another trade: each "<N words>" is a text of about that length you write for THIS trade):
 \`\`\`json
 ${ref}
 \`\`\`
@@ -77,6 +84,56 @@ Reply with the complete trade pack as one JSON object in a \`\`\`json block and 
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+const PROMISES = /\b(zero|guarantee[ds]?|never (?:miss|lose|again)|no more|always on time|every single|100\s?%)\b/i;
+const OWN_NAMES = new Set(["legend partner", "legend circle", "persona"]);
+const numKey = (n: string) => n.replace(/\s/g, "").replace(",", ".").replace(/\.0+$/, "");
+
+/**
+ * Claims a page may only make with a source (Javad's standing rules: no unsourced numbers, professional wording;
+ * first real bakery pack 2026-12-31 had "€0.22/kg", "68% margin", "Trattoria La Pergola" and "zero missed orders").
+ * Money and percentages must appear in the research; a proper name (two or more capitalised words inside a text) must appear in the
+ * research or the glossary; a promised result is never allowed. English texts are checked (every language follows them).
+ */
+export function claimIssues(pack: TradePack, research: HubResearch[]): CultureIssue[] {
+  const out: CultureIssue[] = [];
+  const known = JSON.stringify(research).toLowerCase();
+  const knownNums = new Set((known.match(/\d+(?:[.,]\d+)*/g) ?? []).map(numKey));
+  const texts = textsOf(pack).map((t) => t.en);
+  const numbers = new Set<string>();
+  const names = new Set<string>();
+  const promises = new Set<string>();
+  for (const t of texts) {
+    // money and percentages are claims about the market or a result: they need the research. Plain numbers are the
+    // example shop's own data (quote 318, a 100 l buffer, follow-up on day 3, 7 and 14), as in the approved packs.
+    for (const m of t.matchAll(/€\s?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*\s?(?:%|€|eur\b|euros?\b|per ?cent)/gi)) {
+      const n = numKey((m[0].match(/\d+(?:[.,]\d+)*/) ?? [""])[0]);
+      if (!knownNums.has(n)) numbers.add(m[0].trim());
+    }
+    // a name of a business or person: capitalised words with a name particle ("La Pergola", "Forno Da Mario"), a
+    // company form ("Rossi Srl"), or capitalised words in the middle of a sentence. Title-case labels ("Bread
+    // Production", "Cost & Energy Sync") are headings, not names (bakery and glass, 2026-12-31).
+    const words = t.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ]/.test(w));
+    const sentence = words.length >= 6 && words.filter((w) => /^[a-zà-ÿ]/.test(w)).length / words.length >= 0.5;
+    for (const m of t.matchAll(/[A-Z][a-zà-ÿ'’]+(?:\s+(?:(?:di|del|della|da|la|le|il|lo|de|von|van|&)\s+)?[A-Z][a-zà-ÿ'’]+)+(?:\s+(?:Srl|S\.r\.l\.|SpA|GmbH|Ltd|AG|KG|Sas|Snc))?/g)) {
+      const raw = m[0].replace(/['’]s$/, "");
+      const before = t.slice(0, m.index).trimEnd();
+      const opens = !before || /[.!?:·—–-]$/.test(before);
+      const particle = /\s(?:La|Le|Il|Lo|Da|Di|Del|Della|De|Von|Van|El|Los|Las)\s/.test(` ${raw} `) || /\b(?:Srl|S\.r\.l\.|SpA|GmbH|Ltd|AG|KG|Sas|Snc)$/.test(raw);
+      if (!particle && (opens || !sentence)) continue;
+      // at the start of a text or sentence the first word is just capitalised ("Trattoria La Pergola" → "La Pergola")
+      const name = opens ? raw.replace(/^\S+\s+/, "") : raw;
+      if (!/^[A-Z]\S*\s+(?:\S+\s+)?[A-Z]/.test(name) || OWN_NAMES.has(name.toLowerCase())) continue;
+      if (!known.includes(name.toLowerCase())) names.add(name);
+    }
+    const p = t.match(PROMISES);
+    if (p) promises.add(t.length > 80 ? `${t.slice(0, 77)}…` : t);
+  }
+  if (numbers.size) out.push({ level: "error", lang: "en", where: "numbers", why: `numbers not in the research: ${[...numbers].slice(0, 8).join(", ")} (say it in words or use a researched figure)` });
+  if (names.size) out.push({ level: "error", lang: "en", where: "names", why: `names not in the research: ${[...names].slice(0, 8).join(", ")} (use a role, e.g. "a trattoria nearby")` });
+  if (promises.size) out.push({ level: "error", lang: "en", where: "promises", why: `promised results: ${[...promises].slice(0, 4).map((x) => `"${x}"`).join("; ")} (say what the service does, not a guaranteed outcome)` });
+  return out;
+}
 
 /** Checks only the writer needs: another trade's text copied, a service we do not offer, a language missing. */
 export function writerIssues(pack: TradePack, input: PackWriterInput, langs: string[]): CultureIssue[] {
@@ -104,11 +161,136 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
 }
 
 /**
+ * The scene objects are a picture aid, never a reason to refuse a pack: whatever form they came in ({"0": […]}, one
+ * name per stage, unknown names), they are reduced to four lists of known objects, or left out (the page then picks
+ * objects from the stage names). Bakery and glass 2026-12-31.
+ */
+export function tidyProps(raw: Record<string, unknown>): void {
+  if (!Array.isArray(raw.segments)) return;
+  const known = new Set<string>(SCENE_PROPS);
+  for (const seg of raw.segments as Record<string, unknown>[]) {
+    if (!seg || typeof seg !== "object" || seg.props === undefined) continue;
+    const list = Array.isArray(seg.props) ? seg.props : seg.props && typeof seg.props === "object" ? Object.values(seg.props) : [];
+    const stages = list.slice(0, 4).map((x) => (Array.isArray(x) ? x : [x]).map((y) => String(y).toLowerCase().trim()).filter((y) => known.has(y)).slice(0, 3));
+    if (stages.length === 4 && stages.some((x) => x.length)) seg.props = stages;
+    else delete seg.props;
+  }
+}
+
+/**
+ * Text slots in the wrong form: a plain string where a text per language belongs becomes {"en": …} (bakery 2026-12-31:
+ * every stage written as a plain string), a text object where a plain value belongs gives its English. Only the form
+ * is repaired; every check on the content still runs.
+ */
+export function repairPackShape(candidate: Record<string, unknown>) {
+  let parsed = tradePackSchema.safeParse(candidate);
+  for (let round = 0; round < 6 && !parsed.success; round++) {
+    let fixed = 0;
+    for (const i of parsed.error.issues) {
+      if (i.code !== "invalid_type" || !i.path.length) continue;
+      const parent = i.path.slice(0, -1).reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<PropertyKey, unknown>)[k as PropertyKey] : undefined), candidate) as Record<PropertyKey, unknown> | undefined;
+      if (!parent || typeof parent !== "object") continue;
+      const key = i.path[i.path.length - 1] as PropertyKey;
+      const v = parent[key];
+      if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
+      else if (i.expected === "string" && v && typeof v === "object" && typeof (v as { en?: unknown }).en === "string") (parent[key] = (v as { en: string }).en), fixed++;
+    }
+    if (!fixed) break;
+    parsed = tradePackSchema.safeParse(candidate);
+  }
+  return parsed;
+}
+
+/**
+ * A source's name, address, date and kind are one plain value each. The model sometimes writes the name per language
+ * ({"en": "Istat", "it": "Istat"}, bakery pack 2026-12-31): the English one (or the first) is kept.
+ */
+export function plainSources(v: unknown): void {
+  if (Array.isArray(v)) return v.forEach(plainSources);
+  if (!v || typeof v !== "object") return;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "sources" && Array.isArray(x)) {
+      for (const src of x) {
+        if (!src || typeof src !== "object") continue;
+        const o = src as Record<string, unknown>;
+        for (const f of ["name", "url", "date", "kind"]) {
+          const val = o[f];
+          if (val && typeof val === "object" && !Array.isArray(val)) {
+            const m = val as Record<string, unknown>;
+            const pick = typeof m.en === "string" ? m.en : Object.values(m).find((y) => typeof y === "string");
+            if (pick !== undefined) o[f] = pick;
+          }
+        }
+      }
+    } else plainSources(x);
+  }
+}
+
+/**
+ * Address words must be plain lowercase-hyphenated letters (/fa-it/<section>/<word>). A word with accents loses them
+ * ("pâtisserie" → "patisserie"); a word in a script without Latin letters (Persian, 2026-12-31 glass pack) uses the
+ * English word, because the page itself is still in that language.
+ */
+export function addressWords(slug: unknown): unknown {
+  if (!slug || typeof slug !== "object" || Array.isArray(slug)) return slug;
+  const plain = (w: unknown) => (typeof w === "string" ? w.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "");
+  const out = Object.fromEntries(Object.entries(slug as Record<string, unknown>).map(([l, w]) => [l, plain(w)]));
+  for (const l of Object.keys(out)) if (!out[l] && out.en) out[l] = out.en;
+  return Object.fromEntries(Object.entries(out).filter(([, w]) => w));
+}
+
+/**
+ * Writes one language into every text of a pack that lacks it, in one call: the texts go as a numbered list, the
+ * answer is {"1": "…"}. The model gets that language's trade words, form of address and tone from the culture
+ * profiles, and is told to write as people of the trade say it there, not to translate word for word.
+ */
+export async function fillLanguage(pack: TradePack, l: string, input: PackWriterInput, usage: { input: number; output: number }): Promise<number> {
+  const missing = textsOf(pack).filter((t) => !(t as Record<string, string>)[l]?.trim());
+  if (!missing.length) return 0;
+  const voices = input.research.map((r) => r.voice).filter((v): v is NonNullable<typeof v> => !!v);
+  const pick = (m: unknown) => (m && typeof m === "object" ? ((m as Record<string, string>)[l] ?? "") : "");
+  const words = [...new Set(voices.flatMap((v) => v.glossary.filter((g) => g.term[l]).map((g) => `${g.term[l]}${g.means.en ? ` (${g.means.en})` : ""}`)))];
+  const address = [...new Set(voices.map((v) => pick(v.address)).filter(Boolean))].join("; ");
+  const tone = [...new Set(voices.map((v) => pick(v.tone)).filter(Boolean))].join("; ");
+  const avoid = [...new Set(voices.flatMap((v) => v.avoid[l] ?? []))];
+  const prompt = `You write the "${l}" version of an industry page for "${input.industry.name.en ?? input.industry.slug}" (Legend Partner sets up AI and digital services for small firms).
+Write each text below in language "${l}" the way people in this trade say it in that language: their own words, not a word-for-word translation.
+${words.length ? `Use these trade words where they fit: ${words.join(", ")}.` : ""}
+${address ? `Address the reader: ${address}.` : ""}${tone ? ` Tone: ${tone}.` : ""}
+${avoid.length ? `Never use: ${avoid.join(", ")}.` : ""}
+Keep names, numbers, dates, law names and units exactly. Keep each text about as long as the English one.
+Answer with one JSON object only, {"1": "...", "2": "...", ...}, one entry per number.
+
+${missing.map((t, n) => `${n + 1}. ${t.en}`).join("\n")}`;
+  const r = await llm().complete({ tier: "deep", maxTokens: 30000, effort: "medium", messages: [{ role: "user", content: prompt }] });
+  usage.input += r.usage.input ?? 0;
+  usage.output += r.usage.output ?? 0;
+  let ans: Record<string, unknown> = {};
+  try {
+    ans = (extractJson(r.text) as Record<string, unknown>) ?? {};
+  } catch {
+    return 0;
+  }
+  let done = 0;
+  missing.forEach((t, n) => {
+    const v = ans[String(n + 1)];
+    if (typeof v === "string" && v.trim()) ((t as Record<string, string>)[l] = v.trim()), done++;
+  });
+  return done;
+}
+
+/**
  * `deadline` = inside a time-limited run (the host ends a web request at 300 s): the pack is written in English in one
  * round with less thinking, so it arrives in time; the native languages follow in a run without that limit.
  */
+/**
+ * Test phase (Javad 2026-12-31: "write the text in English only for now, we are testing"): packs are written in
+ * English only. Set to false to write every language the industry's sites need (each missing one via fillLanguage).
+ */
+export const PACK_WRITER = { englishOnly: true };
+
 export async function writeTradePack(input: PackWriterInput, maxRounds = 2, deadline?: number): Promise<PackWriterResult> {
-  const langs = deadline ? ["en"] : [...new Set(["en", ...input.langs])];
+  const langs = deadline || PACK_WRITER.englishOnly ? ["en"] : [...new Set(["en", ...input.langs])];
   if (deadline) maxRounds = 1;
   const usage = { input: 0, output: 0 };
   let fix: CultureIssue[] = [];
@@ -123,7 +305,9 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
     try {
       const raw = extractJson(r.text) as Record<string, unknown>;
       // the parts a model never decides: who the pack is for, the scene, pictures and the example business
-      const parsed = tradePackSchema.safeParse({ ...raw, industry: input.industry.slug, scene: "general", media: [], example: undefined });
+      plainSources(raw);
+      tidyProps(raw);
+      const parsed = repairPackShape({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
       if (!parsed.success) {
         fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];
         last = { pack: null, issues: fix };
@@ -137,7 +321,14 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
       last = { pack: null, issues: fix };
       continue;
     }
-    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs)];
+    // a language the answer left half-written is written in its own, smaller call (glass and bakery 2026-12-31: one
+    // answer in four languages left 55-89 texts out); each call writes in that language from the trade's own words
+    if (!deadline)
+      for (const l of langs.filter((x) => x !== "en")) {
+        await fillLanguage(pack, l, input, usage);
+        if (!pack.slug[l]) pack.slug[l] = pack.slug.en;
+      }
+    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs), ...claimIssues(pack, input.research)];
     last = { pack, issues };
     if (!issues.some((i) => i.level === "error")) return { pack, issues, rounds: round, usage };
     fix = issues.filter((i) => i.level === "error");

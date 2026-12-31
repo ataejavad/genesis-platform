@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
+import { termVariants } from "@/server/trade-culture";
+import { addressWords, claimIssues, plainSources, repairPackShape, tidyProps } from "@/agents/trade-pack-writer";
+import { extractJson } from "@/providers/llm";
+import { loadPackFiles } from "@/server/trades";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -35,5 +39,81 @@ describe("hub research answer shape", () => {
     expect(out.voice.glossary).toEqual([{ term: { it: "lievito madre" }, means: { en: "sourdough starter" } }]);
     const out2 = normalise({ country: "IT", voice: { glossary: [{ word: "forno", meaning: "oven" }] } }) as { voice: { glossary: unknown[] } };
     expect(out2.voice.glossary).toEqual([{ word: "forno", meaning: "oven", term: { it: "forno" }, means: { en: "oven" } }]);
+  });
+
+  it("joins a text in one language that came back as a list (glass-DE roles, 2026-12-31)", () => {
+    const base = starterResearch({ industry: "glass", country: "DE", label: { en: "Glass" }, headline: { en: "Glass" } }, ["23.1"]);
+    const voice = { address: { en: "formal", de: "Sie" }, tone: { en: "plain" }, glossary: ["Isolierglas", "Glaserei", "Aufmaß"].map((w) => ({ term: { de: w }, means: { en: w }, required: true })), roles: [{ en: ["glazier", "fitter"], de: ["Glaser", "Monteur"] }], documents: [{ en: ["quote"], de: ["Angebot"] }], trust: [], avoid: {}, pictures: { show: { en: "workshop" }, avoid: { en: "stock" } } };
+    const r = repairShape(JSON.parse(JSON.stringify({ ...base, voice })));
+    expect(r.success).toBe(true);
+    expect(r.data?.voice?.roles[0]).toEqual({ en: "glazier, fitter", de: "Glaser, Monteur" });
+  });
+
+  it("counts a glossary word written with alternatives when the page uses one of them (glass pack, 2026-12-31)", () => {
+    expect(termVariants("tempered glass / toughened glass")).toEqual(["tempered glass", "toughened glass"]);
+    expect(termVariants("insulating glass unit (IGU) / double glazing")).toEqual(["insulating glass unit (igu)", "insulating glass unit", "igu", "double glazing"]);
+    expect(termVariants("lievito madre")).toEqual(["lievito madre"]);
+  });
+
+  it("reads roles written as objects with a title and what the person does (glass-DE, second run)", () => {
+    const out = normalise({ country: "DE", voice: { roles: [{ title: { en: "glazier", de: "Glaser" }, responsibility: { en: "cuts and fits", de: "schneidet und setzt ein" } }], documents: [{ name: "Aufmaß" }] } }) as { voice: { roles: unknown[]; documents: unknown[] } };
+    expect(out.voice.roles).toEqual([{ en: "glazier (cuts and fits)", de: "Glaser (schneidet und setzt ein)" }]);
+    expect(out.voice.documents).toEqual([{ en: "Aufmaß" }]);
+  });
+
+  it("makes address words plain: accents go, a word without Latin letters uses the English one", () => {
+    expect(addressWords({ en: "Glass Processing", it: "vetrerìa", fa: "شیشه‌گری" })).toEqual({ en: "glass-processing", it: "vetreria", fa: "glass-processing" });
+  });
+
+  it("keeps one plain source name when the model wrote it per language (bakery pack, third run)", () => {
+    const raw = { day: { moments: [{ sources: [{ name: { en: "Istat", it: "Istat (it)" }, url: "https://www.istat.it" }] }] } };
+    plainSources(raw);
+    expect(raw.day.moments[0].sources[0]).toEqual({ name: "Istat", url: "https://www.istat.it" });
+  });
+
+  it("refuses unsourced money and percentages, invented names and promised results (bakery pack, 2026-12-31)", () => {
+    const pack = { hero: { h1: { en: "Ovens loaded at dawn." }, lede: { en: "Energy €0.22/kg, target margin 68%, fines from €6,000." } }, problem: { cards: [{ title: { en: "Trattoria La Pergola" }, detail: { en: "Call from Legend Partner about quote 318" } }] }, back: { en: "Zero missed orders from the first week." } };
+    const research = [{ deadlines: [{ what: { en: "Fines from 6.000 euro (Ministero della Salute)" } }] }];
+    const why = claimIssues(pack as never, research as never).map((i) => `${i.where}: ${i.why}`);
+    expect(why[0]).toMatch(/^numbers: .*€0\.22, 68%/);
+    expect(why[0]).not.toMatch(/6,000|318/);
+    expect(why[1]).toMatch(/^names: .*La Pergola/);
+    expect(why[1]).not.toMatch(/Legend Partner/);
+    expect(why[2]).toMatch(/^promises: .*Zero missed/);
+  });
+
+  it("a text written only in the country's language gets English copied in (dental practices DE)", () => {
+    const base = starterResearch({ industry: "dental", country: "DE", label: { en: "Dental" }, headline: { en: "Dental" } }, ["86.23"]);
+    const voice = { address: { de: "Sie" }, tone: { en: "plain" }, glossary: ["Zahnersatz", "Prophylaxe", "Recall"].map((w) => ({ term: { de: w }, means: { en: w }, required: true })), roles: [], documents: [], trust: [], avoid: {}, pictures: { show: { en: "practice" }, avoid: { en: "stock" } } };
+    const r = repairShape(JSON.parse(JSON.stringify({ ...base, voice })));
+    expect(r.success).toBe(true);
+    expect(r.data?.voice?.address).toEqual({ de: "Sie", en: "Sie" });
+  });
+
+  it("repairs a pack whose texts came as plain strings, and a long answer with a broken quote (bakery, glass)", () => {
+    const pack = JSON.parse(JSON.stringify(loadPackFiles().find((p) => p.industry === "metal")!));
+    pack.segments[0].stages = pack.segments[0].stages.map((t: { en: string }) => t.en);
+    const r = repairPackShape(pack);
+    expect(r.success).toBe(true);
+    expect(r.data?.segments[0].stages[0]).toHaveProperty("en");
+    expect(extractJson('```json\n{"a": "the 12" pipe", "b": 1}\n```')).toEqual({ a: 'the 12" pipe', b: 1 });
+  });
+
+  it("scene objects in any form are tidied or left out, never a reason to refuse a pack", () => {
+    const raw = { segments: [{ props: { a: ["oven", "dough"], b: "van", c: ["spaceship"], d: ["counter"] } }, { props: ["oven", "x"] }, { props: "nonsense" }] };
+    tidyProps(raw as never);
+    expect(raw.segments[0].props).toEqual([["oven", "dough"], ["van"], [], ["counter"]]);
+    expect(raw.segments[1].props).toBeUndefined();
+    expect(raw.segments[2].props).toBeUndefined();
+    expect(() => extractJson("")).toThrow(/no JSON in it \(0 chars\)/);
+  });
+
+  it("title-case headings are not names; names with a particle, a company form or inside a sentence are", () => {
+    const pack = { a: { en: "Traditional Bakeries" }, b: { en: "Cost & Energy Sync" }, c: { en: "What Legend Partner's team sets up" }, d: { en: "Trattoria La Pergola" }, e: { en: "Order for Rossi Panifici Srl" }, f: { en: "Every morning the van leaves for the Bar Centrale with fresh rolls" } };
+    const why = claimIssues(pack as never, [] as never).find((i) => i.where === "names")?.why ?? "";
+    expect(why).toMatch(/La Pergola/);
+    expect(why).toMatch(/Rossi Panifici Srl/);
+    expect(why).toMatch(/Bar Centrale/);
+    expect(why).not.toMatch(/Traditional Bakeries|Energy Sync|Legend Partner/);
   });
 });

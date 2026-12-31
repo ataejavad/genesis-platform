@@ -7,6 +7,15 @@ on:
     # 10:15 and 15:15 Rome time (winter), when the free AI quota is fresh
     - cron: "15 9,14 * * *"
   workflow_dispatch:
+    inputs:
+      show:
+        description: "Only print this industry's trade-pack drafts (e.g. bakery); empty = run the factory"
+        required: false
+        default: ""
+      redo:
+        description: "Write these industries' pack again (e.g. bakery), as a new revision of the draft"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -37,5 +46,12 @@ jobs:
       - run: npm ci
         if: steps.setup.outputs.skip != '1'
       - run: npx tsx scripts/hub-factory-run.ts
-        if: steps.setup.outputs.skip != '1'
+        if: steps.setup.outputs.skip != '1' && inputs.show == ''
+        env:
+          REDO_PACKS: ${{ inputs.redo }}
+        timeout-minutes: 25
+      - run: npx tsx scripts/show-pack.ts "$SHOW"
+        if: steps.setup.outputs.skip != '1' && inputs.show != ''
+        env:
+          SHOW: ${{ inputs.show }}
         timeout-minutes: 25
