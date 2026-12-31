@@ -121,6 +121,21 @@ export function normalise(raw: unknown) {
         return { ...o, term: typeof term === "string" ? { [lang]: term } : term, means: typeof means === "string" ? { en: means } : means };
       });
     }
+    // roles and documents written as objects ({"title": {...}, "responsibility": {...}}): the name, with what it is in brackets
+    for (const k of ["roles", "documents"]) {
+      if (!Array.isArray(v[k])) continue;
+      v[k] = (v[k] as unknown[]).map((x) => {
+        if (!x || typeof x !== "object" || Array.isArray(x) || "en" in x) return x;
+        const o = x as Record<string, unknown>;
+        const main = o.title ?? o.name ?? o.role ?? o.document ?? o.term;
+        const more = o.responsibility ?? o.description ?? o.what ?? o.purpose ?? o.means;
+        const asMap = (m: unknown) => (typeof m === "string" ? { en: m } : m && typeof m === "object" && !Array.isArray(m) ? (m as Record<string, unknown>) : null);
+        const a = asMap(main);
+        if (!a) return x;
+        const b = asMap(more) ?? {};
+        return Object.fromEntries(Object.entries(a).filter(([, t]) => typeof t === "string").map(([l, t]) => [l, typeof b[l] === "string" && b[l] ? `${t} (${b[l]})` : t]));
+      });
+    }
     r.voice = v;
   }
   if (r.overview && typeof r.overview === "object" && !("text" in (r.overview as object)) && langMap(r.overview)) r.overview = { text: r.overview, sources: [] };
