@@ -66,3 +66,13 @@ html[lang^="fa"] header.h3d, html[lang^="fa"] header.h3d * { font-family: "Vazir
 
 /* Language suggestion sits above the fixed header until the visitor answers */
 .lang-suggest { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: #fff; color: #111318; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+
+/* Sign in / Sign up (Javad 2026-12-31): tidy buttons at the top right, a little larger than the small links */
+header.h3d .util{opacity:1}header.h3d .util>a,header.h3d .util .lang-switch,header.h3d .util>*:not(.acct){opacity:.7}
+header.h3d .util .acct{display:inline-flex;gap:8px;align-items:center;margin-inline-start:4px}
+header.h3d .util .ab{font:600 13px/1 Inter,system-ui,sans-serif;padding:7px 14px;border-radius:999px;text-decoration:none!important;border:1px solid currentColor;opacity:1}
+header.h3d .util .ab.up{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
+header.h3d .util .ab:hover{filter:brightness(1.08)}
+html[lang^="fa"] header.h3d .util .ab{font-family:"Vazirmatn",system-ui,sans-serif!important}
+header.h3d .msign{display:none;font:600 13px/1 Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid currentColor;text-decoration:none;color:inherit}
+@media(max-width:1100px){header.h3d .msign{display:inline-block}}

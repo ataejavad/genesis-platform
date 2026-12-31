@@ -10,7 +10,7 @@ export type Nav3DCopy = {
   intro: { products: [string, string]; solutions: [string, string]; industries: [string, string] };
   prod: NavGroup[]; sol: NavGroup[];
   ind: { g: string; all: NavItem; explore: NavItem; soon: string; live: string };
-  util: { insights: string; future: string; about: string; investors: string; partners: string; signIn: string; client: string; partner: string };
+  util: { insights: string; future: string; about: string; investors: string; partners: string; signIn: string; signUp: string; client: string; partner: string };
   sound: string; check: string; menu: string;
 };
 
@@ -29,7 +29,7 @@ const en: Nav3DCopy = {
     { g: "How to start", items: [{ t: "One service", s: "For one clear problem.", to: "/services" }, { t: "Package", s: "Several services joined, by level or by trade.", to: "/packages" }, { t: "Dedicated solution", s: "When nothing ready-made fits.", to: "/dedicated" }, { t: "Consulting", s: "When you do not know where to start yet.", to: "/consulting" }] },
   ],
   ind: { g: "Industries", all: { t: "All industries", s: "Pick your trade, then your country.", to: "/industries" }, explore: { t: "Explore every trade", s: "The full list, by sector.", to: "/explore" }, soon: "Coming", live: "Live" },
-  util: { insights: "Insights", future: "Future research", about: "About", investors: "Investors", partners: "Partners", signIn: "Sign in", client: "Client login", partner: "Partner login" },
+  util: { insights: "Insights", future: "Future research", about: "About", investors: "Investors", partners: "Partners", signIn: "Sign in", signUp: "Sign up", client: "Client login", partner: "Partner login" },
   sound: "Sound", check: "Free company check", menu: "Menu",
 };
 
@@ -48,7 +48,7 @@ const it: Nav3DCopy = {
     { g: "Come iniziare", items: [{ t: "Un servizio", s: "Per un problema chiaro.", to: "/services" }, { t: "Pacchetto", s: "Più servizi insieme, per livello o per settore.", to: "/packages" }, { t: "Soluzione dedicata", s: "Quando niente di pronto va bene.", to: "/dedicated" }, { t: "Consulenza", s: "Quando non sai ancora da dove partire.", to: "/consulting" }] },
   ],
   ind: { g: "Settori", all: { t: "Tutti i settori", s: "Scegli il tuo mestiere, poi il paese.", to: "/industries" }, explore: { t: "Esplora tutti i mestieri", s: "L'elenco completo, per comparto.", to: "/explore" }, soon: "In arrivo", live: "Attivo" },
-  util: { insights: "Approfondimenti", future: "Ricerca sul futuro", about: "Chi siamo", investors: "Investitori", partners: "Partner", signIn: "Accedi", client: "Area clienti", partner: "Area partner" },
+  util: { insights: "Approfondimenti", future: "Ricerca sul futuro", about: "Chi siamo", investors: "Investitori", partners: "Partner", signIn: "Accedi", signUp: "Registrati", client: "Area clienti", partner: "Area partner" },
   sound: "Suono", check: "Check aziendale gratuito", menu: "Menu",
 };
 
@@ -67,7 +67,7 @@ const de: Nav3DCopy = {
     { g: "So starten Sie", items: [{ t: "Eine Leistung", s: "Für ein klares Problem.", to: "/services" }, { t: "Paket", s: "Mehrere Leistungen zusammen, nach Stufe oder Branche.", to: "/packages" }, { t: "Individuelle Lösung", s: "Wenn nichts Fertiges passt.", to: "/dedicated" }, { t: "Beratung", s: "Wenn Sie noch nicht wissen, wo Sie anfangen sollen.", to: "/consulting" }] },
   ],
   ind: { g: "Branchen", all: { t: "Alle Branchen", s: "Erst Ihr Handwerk, dann Ihr Land.", to: "/industries" }, explore: { t: "Alle Gewerke entdecken", s: "Die vollständige Liste, nach Sektor.", to: "/explore" }, soon: "Demnächst", live: "Live" },
-  util: { insights: "Insights", future: "Zukunftsforschung", about: "Über uns", investors: "Investoren", partners: "Partner", signIn: "Anmelden", client: "Kunden-Login", partner: "Partner-Login" },
+  util: { insights: "Insights", future: "Zukunftsforschung", about: "Über uns", investors: "Investoren", partners: "Partner", signIn: "Anmelden", signUp: "Registrieren", client: "Kunden-Login", partner: "Partner-Login" },
   sound: "Ton", check: "Kostenloser Unternehmens-Check", menu: "Menü",
 };
 
@@ -86,7 +86,7 @@ const fa: Nav3DCopy = {
     { g: "راه شروع", items: [{ t: "یک خدمت", s: "برای یک مشکل روشن.", to: "/services" }, { t: "بسته", s: "چند خدمت با هم، بر اساس سطح یا صنف.", to: "/packages" }, { t: "راه‌حل اختصاصی", s: "وقتی هیچ چیز آماده‌ای جور نیست.", to: "/dedicated" }, { t: "مشاوره", s: "وقتی هنوز نمی‌دانید از کجا شروع کنید.", to: "/consulting" }] },
   ],
   ind: { g: "صنایع", all: { t: "همهٔ صنایع", s: "اول صنف، بعد کشور.", to: "/industries" }, explore: { t: "کاوش همهٔ صنف‌ها", s: "فهرست کامل، بر اساس بخش.", to: "/explore" }, soon: "به‌زودی", live: "فعال" },
-  util: { insights: "تحلیل‌ها", future: "آینده‌پژوهی", about: "دربارهٔ ما", investors: "سرمایه‌گذاران", partners: "همکاران", signIn: "ورود", client: "ورود مشتریان", partner: "ورود همکاران" },
+  util: { insights: "تحلیل‌ها", future: "آینده‌پژوهی", about: "دربارهٔ ما", investors: "سرمایه‌گذاران", partners: "همکاران", signIn: "ورود", signUp: "ثبت‌نام", client: "ورود مشتریان", partner: "ورود همکاران" },
   sound: "صدا", check: "چک رایگان شرکت", menu: "منو",
 };
 
