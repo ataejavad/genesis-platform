@@ -6,7 +6,8 @@ import { copyFor } from "@/config/site-copy";
 import { regionName, tradeCopy } from "@/config/trade-copy";
 import { BRAND } from "@/mock/data";
 import { getTradePage, hreflangs, siteLocaleOf, type TradePage as Page } from "@/server/trades";
-import { TradeNews, TradePage } from "@/ui/trade/TradePage";
+import { TradeNews, TradePage, type CommunityItem } from "@/ui/trade/TradePage";
+import { marketList } from "@/server/market";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,14 @@ export default async function Trade(props: Props) {
         }]
       : []),
   ];
-  const props2 = { page, brand: BRAND, consent: c.newsletter.consent.replace("{brand}", BRAND), consentNeeded: c.newsletter.consentNeeded, error: c.newsletter.error, ok: c.newsletter.ok };
+  // partners and community: only companies that chose to list on the marketplace, in this country
+  const community: CommunityItem[] =
+    page.view === "page"
+      ? (await Promise.all((["offer", "need"] as const).map((kind) => marketList(getDb(), { kind, country: page.country, lang: page.lang, limit: 4 }).catch(() => []))))
+          .flat()
+          .map((x) => ({ kind: x.kind as "need" | "offer", title: x.title, areaName: x.areaName }))
+      : [];
+  const props2 = { page, brand: BRAND, consent: c.newsletter.consent.replace("{brand}", BRAND), consentNeeded: c.newsletter.consentNeeded, error: c.newsletter.error, ok: c.newsletter.ok, community };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />

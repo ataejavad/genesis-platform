@@ -32,6 +32,7 @@ export type TradeCopy = {
   preview: string;
   notIndexed: string;
   ways: { kicker: string; title: string; items: { b: string; i: string; s: string }[]; open: string };
+  community: { kicker: string; title: string; lede: string; listed: string; none: string; board: string; partner: { b: string; s: string; cta: string }; follow: { b: string; s: string; cta: string }; need: string; offer: string };
   newsPage: { title: string; lede: string; back: string; none: string };
   footer: string;
 };
@@ -72,6 +73,18 @@ const en: TradeCopy = {
       { b: "Consulting", i: "Not sure where to start.", s: "A free 30-minute talk, or a fixed-price AI diagnosis that tells you where the money is." },
     ],
     open: "Open →",
+  },
+  community: {
+    kicker: "Partners and community",
+    title: "The companies of this trade, in one place.",
+    lede: "Firms that chose to be listed, partners who deliver with us, and the weekly letter of the trade. Nobody appears here without saying yes.",
+    listed: "On the marketplace in {country}",
+    none: "No company of this country has listed yet. The first listing is free.",
+    board: "Open the buyers and suppliers board →",
+    partner: { b: "Deliver with us", s: "Suppliers, freelancers and service firms of this trade deliver under our name, with clear protocols and fast payouts.", cta: "Become a partner →" },
+    follow: { b: "The trade’s weekly letter", s: "One email on Monday: what changed in your trade and country, each with one takeaway.", cta: "Follow the news →" },
+    need: "Need",
+    offer: "Offer",
   },
   newsPage: { title: "News", lede: "What changed, with the source and what it means for you. Updated from the sources named on each item.", back: "← Back to the industry page", none: "News for this market is being researched." },
   footer: "Facts carry their source. Listings and the example business are marked as examples.",
@@ -114,6 +127,18 @@ const it: TradeCopy = {
     ],
     open: "Apri →",
   },
+  community: {
+    kicker: "Partner e community",
+    title: "Le imprese di questo mestiere, in un unico posto.",
+    lede: "Aziende che hanno scelto di comparire, partner che lavorano con noi e la lettera settimanale del settore. Nessuno compare qui senza aver detto sì.",
+    listed: "Sul marketplace in {country}",
+    none: "Nessuna azienda di questo paese si è ancora iscritta. Il primo annuncio è gratuito.",
+    board: "Apri la bacheca acquirenti e fornitori →",
+    partner: { b: "Lavora con noi", s: "Fornitori, freelance e società di servizi di questo settore lavorano a nostro nome, con protocolli chiari e pagamenti rapidi.", cta: "Diventa partner →" },
+    follow: { b: "La lettera settimanale del settore", s: "Una email il lunedì: cosa è cambiato nel tuo mestiere e nel tuo paese, ognuna con un punto chiave.", cta: "Segui le notizie →" },
+    need: "Richiesta",
+    offer: "Offerta",
+  },
   newsPage: { title: "Notizie", lede: "Cosa è cambiato, con la fonte e cosa significa per te. Aggiornate dalle fonti indicate su ogni notizia.", back: "← Torna alla pagina del settore", none: "Le notizie per questo mercato sono in fase di ricerca." },
   footer: "Ogni dato riporta la sua fonte. Annunci e azienda di esempio sono indicati come esempi.",
 };
@@ -155,6 +180,18 @@ const de: TradeCopy = {
     ],
     open: "Öffnen →",
   },
+  community: {
+    kicker: "Partner und Community",
+    title: "Die Betriebe dieser Branche, an einem Ort.",
+    lede: "Firmen, die gelistet sein wollen, Partner, die mit uns liefern, und der Wochenbrief der Branche. Niemand erscheint hier ohne sein Ja.",
+    listed: "Auf dem Marktplatz in {country}",
+    none: "Noch kein Unternehmen aus diesem Land ist gelistet. Der erste Eintrag ist kostenlos.",
+    board: "Zur Börse für Käufer und Lieferanten →",
+    partner: { b: "Liefern Sie mit uns", s: "Lieferanten, Freelancer und Dienstleister dieser Branche liefern unter unserem Namen, mit klaren Protokollen und schnellen Auszahlungen.", cta: "Partner werden →" },
+    follow: { b: "Der Wochenbrief der Branche", s: "Eine E-Mail am Montag: was sich in Ihrer Branche und Ihrem Land geändert hat, jeweils mit einer Kernaussage.", cta: "Nachrichten folgen →" },
+    need: "Bedarf",
+    offer: "Angebot",
+  },
   newsPage: { title: "Nachrichten", lede: "Was sich geändert hat, mit Quelle und Bedeutung für Sie.", back: "← Zurück zur Branchenseite", none: "Nachrichten für diesen Markt werden recherchiert." },
   footer: "Fakten tragen ihre Quelle. Anzeigen und Beispielbetrieb sind als Beispiele gekennzeichnet.",
 };
@@ -173,6 +210,18 @@ const fa: TradeCopy = {
   fee: "هزینه",
   back: "چه به دست می‌آورید",
   forYou: "برای شما",
+  community: {
+    kicker: "شرکا و جامعه",
+    title: "شرکت‌های این صنف، در یک جا.",
+    lede: "شرکت‌هایی که خودشان خواسته‌اند دیده شوند، شرکایی که با ما تحویل می‌دهند و نامهٔ هفتگی صنف. هیچ‌کس بدون بله گفتن اینجا نمی‌آید.",
+    listed: "در بازارگاه، {country}",
+    none: "هنوز هیچ شرکتی از این کشور ثبت نشده است. اولین آگهی رایگان است.",
+    board: "باز کردن تابلوی خریداران و تأمین‌کنندگان ←",
+    partner: { b: "با ما تحویل دهید", s: "تأمین‌کنندگان، فریلنسرها و شرکت‌های خدماتی این صنف با نام ما تحویل می‌دهند، با پروتکل روشن و پرداخت سریع.", cta: "شریک شوید ←" },
+    follow: { b: "نامهٔ هفتگی صنف", s: "یک ایمیل دوشنبه: آنچه در صنف و کشور شما تغییر کرد، هر کدام با یک نکتهٔ کلیدی.", cta: "دنبال کردن خبرها ←" },
+    need: "نیاز",
+    offer: "پیشنهاد",
+  },
 };
 
 const COPY: Record<string, TradeCopy> = { en, it, de, fa };
