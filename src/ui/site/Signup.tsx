@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { companies, pick, type L } from "@/mock/site";
 import { type Industry, industryOfKey } from "@/lib/catalog";
 import { rememberIndustry } from "@/ui/site/Remember";
+import type { PersonaPublicCopy } from "@/config/persona-public-copy";
 import { doorProgress, doorState } from "@/ui/door3d/Stack3D";
 
 // Sign-up without an industry picker (doc 15 §6ه.2): the onboarding agent looks the company up in public
@@ -15,19 +16,26 @@ type Found = { nace: string; name: L; industry?: string; city?: string; country:
 // the database, src/server/catalog.ts#classifyText); no list of trades lives in this file.
 type Lookup = { industries: Industry[]; sectors: { subs: { nace: string; name: L; industry?: string }[] }[] };
 
-export function Signup({ locale, country, catalog }: { locale: string; country: string; catalog: Lookup }) {
+// The account step reuses "Start your Persona, free" (src/server/persona-start.ts): a real customer account + owner, the
+// email with the set-your-password link (proves the address is theirs), the website read. Same answer for a known email.
+export function Signup({ locale, country, catalog, start, brand }: { locale: string; country: string; catalog: Lookup; start: PersonaPublicCopy["start"]; brand: string }) {
   const { industries } = catalog;
   const t = (fa: string, en: string, it: string, de: string) => ({ fa, en, it, de } as Record<string, string>)[locale.slice(0, 2)] ?? en;
-  const [step, setStep] = useState<"name" | "looking" | "confirm" | "describe" | "done">("name");
+  const [step, setStep] = useState<"name" | "looking" | "confirm" | "describe" | "account" | "done">("name");
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [sending, setSending] = useState<"idle" | "sending" | "error">("idle");
+  const [hp, setHp] = useState(""); // honeypot
   // the 3D stack beside the form follows the steps: a name lifts L0, the lookup L1, a confirmed industry L2-L3, done = all
   useEffect(() => {
     if (step === "done") doorState("ok");
-    else doorProgress({ name: name.trim() ? 1 / 6 : 0, looking: 2 / 6, describe: (text.trim() ? 3 : 2) / 6, confirm: 4 / 6 }[step]);
-  }, [step, name, text]);
+    else doorProgress({ name: name.trim() ? 1 / 6 : 0, looking: 2 / 6, describe: (text.trim() ? 3 : 2) / 6, confirm: 3 / 6, account: (/.+@.+\..+/.test(email) ? 5 : 4) / 6 }[step]);
+  }, [step, name, text, email]);
   const countryName = (cc: string) => new Intl.DisplayNames([locale.slice(0, 2), "en"], { type: "region" }).of(cc);
 
   const lookup = () => {
@@ -57,7 +65,15 @@ export function Signup({ locale, country, catalog }: { locale: string; country: 
   const confirm = () => {
     const ind = industries.find((i) => i.slug === found?.industry);
     if (ind?.live) rememberIndustry(ind.slug);
-    setStep("done");
+    setStep("account");
+  };
+  const create = async () => {
+    setSending("sending");
+    const res = await fetch("/api/v1/persona/start", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ company: name.trim() || text.trim().slice(0, 120), website, industry: found?.industry ?? null, email, country: found?.country ?? country, locale, consent: true, consentText: start.consent.replace("{brand}", brand), phone: hp }),
+    }).catch(() => null);
+    if (res?.ok) { setSending("idle"); setStep("done"); } else setSending("error");
   };
   const hub = found && industries.find((i) => i.slug === found.industry && i.live && i.countries.some((f) => f.country === found.country));
 
@@ -98,16 +114,28 @@ export function Signup({ locale, country, catalog }: { locale: string; country: 
           </div>
         </div>
       )}
-      {step === "done" && found && (
+      {step === "account" && (
+        <form className="stack" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); void create(); }}>
+          <label className="field">{t("ایمیل کاری شما", "Your work email", "La vostra email di lavoro", "Ihre geschäftliche E-Mail")}<input type="email" required autoFocus autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field">{t("وب‌سایت شرکت (اختیاری)", "Company website (optional)", "Sito aziendale (facoltativo)", "Firmenwebsite (optional)")}<input type="text" inputMode="url" autoComplete="url" dir="ltr" placeholder="www.example.com" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+          <input type="text" name="phone" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
+          <label className="row small" style={{ alignItems: "flex-start", gap: 8, flexWrap: "nowrap" }}><input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "auto", marginTop: 4 }} /><span>{start.consent.replace("{brand}", brand)}</span></label>
+          <button className="btn primary" disabled={!consent || sending === "sending"}>{sending === "sending" ? "…" : t("ساخت حساب", "Create my account", "Crea il mio account", "Konto anlegen")}</button>
+          {sending === "error" && <p role="alert" style={{ margin: 0 }}>{start.error}</p>}
+          <div className="muted small">{t("یک لینک برای انتخاب رمز به این ایمیل می‌فرستیم. با آن وارد داشبورد خود می‌شوید.", "We email you a link to choose your password. It takes you straight into your dashboard.", "Vi inviamo via email un link per scegliere la password. Vi porta direttamente nella vostra area.", "Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort wählen. Er führt Sie direkt in Ihren Bereich.")}</div>
+        </form>
+      )}
+      {step === "done" && (
         <div className="stack" style={{ gap: 12 }} aria-live="polite">
-          {hub ? (
+          <div className="callout ok" role="status"><b>✓ {start.sent}</b></div>
+          {!found ? null : hub ? (
             <div className="callout ai">✓ {t("داشبورد شما برای این صنعت آماده شد:", "Your dashboard is set up for", "La vostra area è pronta per", "Ihr Bereich ist eingerichtet für")} <b>{hub.icon} {pick(hub.name, locale)} · {countryName(found.country)}</b>. {t("محتوا، راه‌حل‌ها و مشاور شما تخصصی همین صنعت است.", "Content, solutions and your advisor are specialised for it.", "Contenuti, soluzioni e il vostro consulente sono specializzati per questo settore.", "Inhalte, Lösungen und Ihr Berater sind darauf spezialisiert.")}</div>
           ) : (
             <div className="callout">✓ {t("هنوز هاب تخصصی برای این صنعت نداریم. همین حالا می‌توانید از همه چیز با محتوای عمومی استفاده کنید. صنعت شما به‌عنوان تقاضا ثبت شد و وقتی هابش باز شود اول به شما خبر می‌دهیم.", "We don't have a specialist hub for this industry yet. You can use everything now with general content. Your industry is logged as demand, and you'll be the first to know when its hub opens.", "Non abbiamo ancora un hub dedicato a questo settore. Potete usare subito tutto con contenuti generali. Il vostro settore è registrato come richiesta e sarete i primi a sapere quando apre il suo hub.", "Für diese Branche haben wir noch keinen eigenen Hub. Sie können schon jetzt alles mit allgemeinen Inhalten nutzen. Ihre Branche ist als Bedarf vermerkt, und Sie erfahren als Erste, wenn ihr Hub startet.")}</div>
           )}
           <div className="row">
-            <Link className="btn primary" href="/portal">{t("رفتن به داشبورد من", "Go to my dashboard", "Vai alla mia area", "Zu meinem Bereich")}</Link>
-            {hub && <Link className="btn" href={`/${locale}/hub/${hub.slug}/${found.country.toLowerCase()}`}>{t("هاب صنعت من", "My industry hub", "L'hub del mio settore", "Hub meiner Branche")}</Link>}
+            <Link className="btn" href="/portal/login">{t("ورود به داشبورد", "Sign in to my dashboard", "Accedi alla mia area", "Zu meinem Bereich anmelden")}</Link>
+            {hub && found && <Link className="btn" href={`/${locale}/hub/${hub.slug}/${found.country.toLowerCase()}`}>{t("هاب صنعت من", "My industry hub", "L'hub del mio settore", "Hub meiner Branche")}</Link>}
           </div>
         </div>
       )}

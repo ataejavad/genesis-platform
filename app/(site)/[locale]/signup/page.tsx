@@ -3,6 +3,8 @@ import { DoorStage } from "@/ui/door3d/DoorStage";
 import { visitorCountries } from "@/ui/site/country";
 import { Signup } from "@/ui/site/Signup";
 import { getCatalog } from "@/server/catalog";
+import { personaPublicCopy } from "@/config/persona-public-copy";
+import { BRAND } from "@/mock/data";
 
 export const metadata: Metadata = { title: "Sign up" };
 
@@ -14,7 +16,7 @@ export default async function SignupPage({ params }: { params: Promise<{ locale:
   const country = (await visitorCountries(locale))[0] ?? "DE";
   return (
     <DoorStage door="signup" lang={locale} title={T[locale.slice(0, 2)] ?? T.en} inSite>
-      <Signup locale={locale} country={country} catalog={{ industries: (await getCatalog()).industries, sectors: [] }} />
+      <Signup locale={locale} country={country} catalog={{ industries: (await getCatalog()).industries, sectors: [] }} start={personaPublicCopy(locale).start} brand={BRAND} />
     </DoorStage>
   );
 }
