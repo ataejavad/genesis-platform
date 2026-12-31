@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { contentItems, industrySites } from "@/db/schema";
-import { researchEnabled, researchHub } from "@/agents/hub-research";
+import { researchEnabled, researchHub, researchVoice } from "@/agents/hub-research";
 import { missingLangs, modelTranslator, translateEnabled, translateResearch, type Translator } from "@/agents/translate";
 import { LOCALES, type Locale } from "@/config/locales";
 import type { Actor } from "./actor";
@@ -32,6 +32,8 @@ const actor: Actor = { type: "system", id: "hub-factory" };
 
 export type FactoryDeps = {
   research?: (prev: HubResearch, now: Date, lessons: string[]) => Promise<{ research: HubResearch }>;
+  /** culture profile on its own (a timed run researches facts first and the voice in a later run) */
+  voice?: (prev: HubResearch, now: Date) => Promise<{ research: HubResearch }>;
   translate?: Translator;
   writePack?: typeof writeTradePack;
   /** time this run may take (a web request on Vercel ends at 300 s): a slow research leaves the pack for the next run */
@@ -107,6 +109,22 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
     }
   }
   if (run.researched.length) latest = await latestResearch(db);
+
+  // 2b. culture profile for a researched site that has none yet (its own smaller answer, when this run researched nothing)
+  const doVoice = deps.voice ?? (deps.research ? undefined : (p: HubResearch, n: Date) => researchVoice(p, n, deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined));
+  const needVoice = sites.filter((s) => { const r = find(s)?.research; return r && !r.voice && !r.researcher.startsWith("new site"); });
+  if (doVoice && (deps.force || deps.voice || researchEnabled()) && !run.researched.length && !run.failed.length && needVoice.length && (await agentStatus(db, "hub-research")).allowed) {
+    const s = needVoice[0];
+    const key = `${s.industry}-${s.country}`;
+    try {
+      const { research } = await runAgent(db, "hub-research", "voice", () => doVoice(find(s)!.research, now), { hub: key });
+      await db.transaction((tx) => saveResearch(tx, actor, research, "agent"));
+      run.researched.push(`${key} (voice)`);
+      latest = await latestResearch(db);
+    } catch (err) {
+      run.failed.push(`${key} (voice): ${err instanceof Error ? err.message.slice(0, 300) : "voice research failed"}`);
+    }
+  } else if (needVoice.length) run.waiting.push(...needVoice.map((s) => `${s.industry}-${s.country} (voice)`));
 
   // 3. translations for the languages each site is published in (light model, cached per sentence)
   const canTranslate = deps.force || deps.translate || translateEnabled();
