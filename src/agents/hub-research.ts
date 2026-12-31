@@ -144,6 +144,8 @@ export function repairShape(input: Record<string, unknown>) {
       const v = parent[key];
       if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
       else if (i.expected === "object" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = { en: v.join("; ") }), fixed++;
+      // a text in one language written as a list ("roles": {"de": ["Glaser", "Monteur"]}) becomes one line
+      else if (i.expected === "string" && Array.isArray(v) && v.every((x) => typeof x === "string")) (parent[key] = v.join(", ")), fixed++;
       else if (i.expected === "array" && v === undefined && key === "sources") (parent[key] = []), fixed++;
       // a list written as one sentence ("trust": "references from nearby shops") becomes a list of one
       else if (i.expected === "array" && (typeof v === "string" || (v && typeof v === "object" && !Array.isArray(v)))) (parent[key] = [v]), fixed++;

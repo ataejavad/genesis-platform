@@ -29,6 +29,24 @@ const walk = (v: unknown, out: string[] = []): string[] => {
 };
 const norm = (s: string) => s.toLocaleLowerCase().replace(/[’`]/g, "'");
 
+/**
+ * The ways a glossary word can appear on the page. Research often writes one entry as "tempered glass / toughened
+ * glass" or "insulating glass unit (IGU)": the page uses one of those, never the whole entry, so each counts.
+ */
+export function termVariants(term: string): string[] {
+  const out = new Set<string>();
+  for (const part of term.split(/\s+\/\s+|;\s*/)) {
+    const p = part.trim();
+    if (!p) continue;
+    out.add(norm(p));
+    const bare = p.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    if (bare) out.add(norm(bare));
+    for (const m of p.matchAll(/\(([^)]+)\)/g)) if (m[1].trim().length >= 2) out.add(norm(m[1].trim()));
+  }
+  return [...out].filter((x) => x.length >= 2);
+}
+const uses = (text: string, term: string) => termVariants(term).some((v) => text.includes(v));
+
 /** The words a visitor reads on one version: trade pack + the country research in the same language. */
 export function pageText(pack: TradeDoc, doc: HubDoc | null) {
   const { voice: _v, ...country } = doc ?? ({} as Partial<HubDoc>);
@@ -46,7 +64,7 @@ export function cultureCheck(pack: TradeDoc, doc: HubDoc | null, country: string
   const terms = v.glossary.filter((g) => g.term[l]);
   if (terms.length < MIN_TRADE_WORDS) out.push({ level: "error", lang: l, where: "glossary", why: `the profile has only ${terms.length} trade words in this language (needs ${MIN_TRADE_WORDS})` });
   const required = terms.filter((g) => g.required);
-  const found = required.filter((g) => text.includes(norm(g.term[l])));
+  const found = required.filter((g) => uses(text, g.term[l]));
   if (required.length && found.length < Math.min(MIN_TRADE_WORDS, required.length)) {
     out.push({ level: "error", lang: l, where: "words", why: `reads generic: uses ${found.length} of the trade's ${required.length} key words (${required.map((g) => g.term[l]).join(", ")})` });
   } else {

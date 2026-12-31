@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
+import { termVariants } from "@/server/trade-culture";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -35,5 +36,19 @@ describe("hub research answer shape", () => {
     expect(out.voice.glossary).toEqual([{ term: { it: "lievito madre" }, means: { en: "sourdough starter" } }]);
     const out2 = normalise({ country: "IT", voice: { glossary: [{ word: "forno", meaning: "oven" }] } }) as { voice: { glossary: unknown[] } };
     expect(out2.voice.glossary).toEqual([{ word: "forno", meaning: "oven", term: { it: "forno" }, means: { en: "oven" } }]);
+  });
+
+  it("joins a text in one language that came back as a list (glass-DE roles, 2026-12-31)", () => {
+    const base = starterResearch({ industry: "glass", country: "DE", label: { en: "Glass" }, headline: { en: "Glass" } }, ["23.1"]);
+    const voice = { address: { en: "formal", de: "Sie" }, tone: { en: "plain" }, glossary: ["Isolierglas", "Glaserei", "Aufmaß"].map((w) => ({ term: { de: w }, means: { en: w }, required: true })), roles: [{ en: ["glazier", "fitter"], de: ["Glaser", "Monteur"] }], documents: [{ en: ["quote"], de: ["Angebot"] }], trust: [], avoid: {}, pictures: { show: { en: "workshop" }, avoid: { en: "stock" } } };
+    const r = repairShape(JSON.parse(JSON.stringify({ ...base, voice })));
+    expect(r.success).toBe(true);
+    expect(r.data?.voice?.roles[0]).toEqual({ en: "glazier, fitter", de: "Glaser, Monteur" });
+  });
+
+  it("counts a glossary word written with alternatives when the page uses one of them (glass pack, 2026-12-31)", () => {
+    expect(termVariants("tempered glass / toughened glass")).toEqual(["tempered glass", "toughened glass"]);
+    expect(termVariants("insulating glass unit (IGU) / double glazing")).toEqual(["insulating glass unit (igu)", "insulating glass unit", "igu", "double glazing"]);
+    expect(termVariants("lievito madre")).toEqual(["lievito madre"]);
   });
 });
