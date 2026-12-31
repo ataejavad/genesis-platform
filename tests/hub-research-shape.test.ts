@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
-import { addressWords, claimIssues, plainSources, repairPackShape } from "@/agents/trade-pack-writer";
+import { addressWords, claimIssues, plainSources, repairPackShape, tidyProps } from "@/agents/trade-pack-writer";
 import { extractJson } from "@/providers/llm";
 import { loadPackFiles } from "@/server/trades";
 
@@ -97,5 +97,14 @@ describe("hub research answer shape", () => {
     expect(r.success).toBe(true);
     expect(r.data?.segments[0].stages[0]).toHaveProperty("en");
     expect(extractJson('```json\n{"a": "the 12" pipe", "b": 1}\n```')).toEqual({ a: 'the 12" pipe', b: 1 });
+  });
+
+  it("scene objects in any form are tidied or left out, never a reason to refuse a pack", () => {
+    const raw = { segments: [{ props: { a: ["oven", "dough"], b: "van", c: ["spaceship"], d: ["counter"] } }, { props: ["oven", "x"] }, { props: "nonsense" }] };
+    tidyProps(raw as never);
+    expect(raw.segments[0].props).toEqual([["oven", "dough"], ["van"], [], ["counter"]]);
+    expect(raw.segments[1].props).toBeUndefined();
+    expect(raw.segments[2].props).toBeUndefined();
+    expect(() => extractJson("")).toThrow(/no JSON in it \(0 chars\)/);
   });
 });

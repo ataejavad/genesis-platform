@@ -153,6 +153,23 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
 }
 
 /**
+ * The scene objects are a picture aid, never a reason to refuse a pack: whatever form they came in ({"0": […]}, one
+ * name per stage, unknown names), they are reduced to four lists of known objects, or left out (the page then picks
+ * objects from the stage names). Bakery and glass 2026-12-31.
+ */
+export function tidyProps(raw: Record<string, unknown>): void {
+  if (!Array.isArray(raw.segments)) return;
+  const known = new Set<string>(SCENE_PROPS);
+  for (const seg of raw.segments as Record<string, unknown>[]) {
+    if (!seg || typeof seg !== "object" || seg.props === undefined) continue;
+    const list = Array.isArray(seg.props) ? seg.props : seg.props && typeof seg.props === "object" ? Object.values(seg.props) : [];
+    const stages = list.slice(0, 4).map((x) => (Array.isArray(x) ? x : [x]).map((y) => String(y).toLowerCase().trim()).filter((y) => known.has(y)).slice(0, 3));
+    if (stages.length === 4 && stages.some((x) => x.length)) seg.props = stages;
+    else delete seg.props;
+  }
+}
+
+/**
  * Text slots in the wrong form: a plain string where a text per language belongs becomes {"en": …} (bakery 2026-12-31:
  * every stage written as a plain string), a text object where a plain value belongs gives its English. Only the form
  * is repaired; every check on the content still runs.
@@ -281,6 +298,7 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
       const raw = extractJson(r.text) as Record<string, unknown>;
       // the parts a model never decides: who the pack is for, the scene, pictures and the example business
       plainSources(raw);
+      tidyProps(raw);
       const parsed = repairPackShape({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
       if (!parsed.success) {
         fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];

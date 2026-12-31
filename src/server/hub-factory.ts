@@ -89,7 +89,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
     .sort((a, b) => rank(a) - rank(b) || Number(!!a.lastError) - Number(!!b.lastError));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;
-    if (!canResearch || run.researched.length + run.failed.length >= FACTORY.researchPerRun || !(await agentStatus(db, "hub-research")).allowed) {
+    if (!canResearch || run.researched.length + run.failed.length >= (deps.budgetMs ? FACTORY.researchPerRun : FACTORY.researchPerRun * 3) || !(await agentStatus(db, "hub-research")).allowed) {
       run.waiting.push(key);
       continue;
     }
