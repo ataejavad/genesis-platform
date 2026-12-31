@@ -89,5 +89,5 @@ describe("ops watchdog", () => {
     expect(await reach(new Date("2026-11-30T10:00:00Z"))).toEqual([]); // Monday: the day to record, no reminder yet
     expect(await reach(new Date("2026-12-01T10:00:00Z"))).toEqual([]); // week of 23 Nov is recorded
     expect(await reach(new Date("2026-12-08T10:00:00Z"))).toEqual(["media_reach:2026-11-30"]);
-  });
+  }, 20_000); // five full watchdog runs: on a busy CI runner this passed 5 s twice (2026-12-31)
 });

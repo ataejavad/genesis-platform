@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { DoorStage } from "@/ui/door3d/DoorStage";
 import { PasswordInput } from "@/ui/shared/PasswordInput";
 
 // Where the reset link lands (?token=…). Sets the new password; every device is signed out.
@@ -34,8 +35,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main dir="ltr" style={{ maxWidth: 400, margin: "12vh auto", padding: 16 }}>
-      <h1>New password</h1>
+    <DoorStage door="team" lang="en" title="New password" tabs={false}>
       <div className="card stack">
         {done ? (
           <>
@@ -56,6 +56,6 @@ export default function ResetPasswordPage() {
           </form>
         )}
       </div>
-    </main>
+    </DoorStage>
   );
 }
