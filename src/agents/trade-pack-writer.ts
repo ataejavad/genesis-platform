@@ -104,6 +104,31 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
 }
 
 /**
+ * A source's name, address, date and kind are one plain value each. The model sometimes writes the name per language
+ * ({"en": "Istat", "it": "Istat"}, bakery pack 2026-12-31): the English one (or the first) is kept.
+ */
+export function plainSources(v: unknown): void {
+  if (Array.isArray(v)) return v.forEach(plainSources);
+  if (!v || typeof v !== "object") return;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "sources" && Array.isArray(x)) {
+      for (const src of x) {
+        if (!src || typeof src !== "object") continue;
+        const o = src as Record<string, unknown>;
+        for (const f of ["name", "url", "date", "kind"]) {
+          const val = o[f];
+          if (val && typeof val === "object" && !Array.isArray(val)) {
+            const m = val as Record<string, unknown>;
+            const pick = typeof m.en === "string" ? m.en : Object.values(m).find((y) => typeof y === "string");
+            if (pick !== undefined) o[f] = pick;
+          }
+        }
+      }
+    } else plainSources(x);
+  }
+}
+
+/**
  * Address words must be plain lowercase-hyphenated letters (/fa-it/<section>/<word>). A word with accents loses them
  * ("pâtisserie" → "patisserie"); a word in a script without Latin letters (Persian, 2026-12-31 glass pack) uses the
  * English word, because the page itself is still in that language.
@@ -136,6 +161,7 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
     try {
       const raw = extractJson(r.text) as Record<string, unknown>;
       // the parts a model never decides: who the pack is for, the scene, pictures and the example business
+      plainSources(raw);
       const parsed = tradePackSchema.safeParse({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
       if (!parsed.success) {
         fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];
