@@ -1,0 +1,673 @@
+{
+ "industry": "installers",
+ "country": "IT",
+ "nace": [
+  "F43.21",
+  "F43.22",
+  "F43.29"
+ ],
+ "researchedAt": "2026-12-27",
+ "researcher": "industry-template research, run in a Claude session from the sources named on each item",
+ "name": {
+  "it": "Impiantisti e installatori",
+  "en": "Installers: electrical, plumbing, heating and cooling",
+  "fa": "نصاب‌ها و تأسیساتی‌ها (برق، لوله‌کشی، گرمایش، سرمایش)"
+ },
+ "tagline": {
+  "it": "Scadenze, incentivi e strumenti per chi installa impianti in Italia. Aggiornato ogni settimana, con le fonti.",
+  "en": "Deadlines, incentives and tools for installers in Italy. Updated weekly, with sources.",
+  "fa": "مهلت‌ها، مشوق‌ها و ابزارها برای نصاب‌های تأسیسات در ایتالیا. هر هفته به‌روز، با منبع."
+ },
+ "site": {
+  "label": {
+   "en": "Installers",
+   "it": "Impianti",
+   "de": "Installateure",
+   "fa": "تأسیسات"
+  },
+  "headline": {
+   "en": "Less paperwork, more jobs on site.",
+   "it": "Meno pratiche, più cantieri.",
+   "de": "Weniger Papierkram, mehr Baustellen.",
+   "fa": "کاغذبازی کمتر، کار بیشتر سر پروژه."
+  }
+ },
+ "overview": {
+  "text": {
+   "it": "Elettricisti, idraulici, termotecnici e frigoristi sono il cuore dei lavori specializzati: in Italia il settore conta oltre un milione di occupati. Il lavoro c'è (pompe di calore, fotovoltaico, ristrutturazioni), ma le imprese sono schiacciate tra pratiche per gli incentivi, nuove regole sui gas refrigeranti e mancanza di personale.",
+   "en": "Electricians, plumbers, heating and cooling technicians are the core of specialised construction: in Italy the sector employs over one million people. Demand is there (heat pumps, solar, renovations), but firms are squeezed between incentive paperwork, new refrigerant rules and a shortage of staff.",
+   "fa": "برق‌کارها، لوله‌کش‌ها و تکنسین‌های گرمایش و سرمایش هسته اصلی کارهای تخصصی ساختمانی‌اند: این بخش در ایتالیا بیش از یک میلیون نفر شاغل دارد. کار هست (پمپ حرارتی، خورشیدی، بازسازی)، اما شرکت‌ها بین کاغذبازی مشوق‌ها، قوانین تازه گازهای مبرد و کمبود نیرو گیر افتاده‌اند."
+  },
+  "sources": [
+   {
+    "name": "Eurostat sbs_sc_ovw 2024 (via market-selection run 2026-10-23)",
+    "url": "https://ec.europa.eu/eurostat/databrowser/view/sbs_sc_ovw/default/table",
+    "date": "2026-10-23",
+    "kind": "official"
+   }
+  ]
+ },
+ "pains": [
+  {
+   "text": {
+    "it": "Pratiche per incentivi e nuove piattaforme (Conto Termico, bonus casa, Modello Unico per le rinnovabili) assorbono ore di ufficio.",
+    "en": "Incentive paperwork and new platforms (Conto Termico, home bonuses, the single form for renewables) eat office hours.",
+    "fa": "کاغذبازی مشوق‌ها و سامانه‌های تازه (Conto Termico، بن‌های بازسازی، فرم واحد انرژی‌های تجدیدپذیر) ساعت‌ها وقت دفتری می‌گیرد."
+   },
+   "sources": [
+    {
+     "name": "Confartigianato",
+     "url": "https://www.confartigianato.it/2026/10/rinnovabili-gli-installatori-al-ministero-dellambiente-servono-chiarimenti-urgenti-sul-nuovo-modello-unico/",
+     "date": "2026-10-08",
+     "kind": "association"
+    }
+   ]
+  },
+  {
+   "text": {
+    "it": "Trovare tecnici è sempre più difficile: le imprese artigiane del settore diminuiscono e i posti vacanti nelle costruzioni sono al 2,5%.",
+    "en": "Finding technicians keeps getting harder: artisan firms are shrinking and construction job vacancies are at 2.5%.",
+    "fa": "پیدا کردن تکنسین هر روز سخت‌تر است: شرکت‌های پیشه‌وری کم می‌شوند و نرخ جای خالی شغلی در ساختمان ۲٫۵٪ است."
+   },
+   "sources": [
+    {
+     "name": "ItaliaOggi",
+     "url": "https://www.italiaoggi.it/diritto-e-fisco/lavoro-e-previdenza/trovare-un-idraulico-o-un-elettricista-sara-sempre-piu-difficile-crollano-gli-artigiani-in-italia-a130ja46",
+     "date": "2026-10-23",
+     "kind": "press"
+    },
+    {
+     "name": "Eurostat jvs_a_rate_r2",
+     "url": "https://ec.europa.eu/eurostat/databrowser/view/jvs_a_rate_r2/default/table",
+     "date": "2026-10-23",
+     "kind": "official"
+    }
+   ]
+  },
+  {
+   "text": {
+    "it": "Rapportini di intervento, preventivi e agenda spesso ancora su carta o WhatsApp: si fattura tardi e si perdono ore.",
+    "en": "Job reports, quotes and scheduling often still on paper or WhatsApp: invoices go out late and hours are lost.",
+    "fa": "گزارش کار، پیش‌فاکتور و برنامه‌ریزی اغلب هنوز روی کاغذ یا واتس‌اپ است: فاکتور دیر صادر می‌شود و ساعت‌ها هدر می‌رود."
+   },
+   "sources": [
+    {
+     "name": "TeamSystem Magazine",
+     "url": "https://www.teamsystem.com/magazine/construction/gestione-digitale-rapporti-intervento/",
+     "date": "2026-10-23",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "text": {
+    "it": "I costi dell'energia sono saliti molto in pochi mesi e i clienti chiedono come risparmiare.",
+    "en": "Energy costs rose sharply within a few months, and customers ask how to save.",
+    "fa": "هزینه انرژی در چند ماه به‌شدت بالا رفته و مشتری‌ها می‌پرسند چطور صرفه‌جویی کنند."
+   },
+   "sources": [
+    {
+     "name": "Nordest24 (CNA Padova e Rovigo)",
+     "url": "https://www.nordest24.it/padova-giornata-impiantista-2026-costi-energia-aumenti-70-percento",
+     "date": "2026-10-03",
+     "kind": "press"
+    }
+   ]
+  }
+ ],
+ "deadlines": [
+  {
+   "id": "bonus-casa-2027",
+   "tags": [
+    "heatpump",
+    "clima",
+    "solar",
+    "electric"
+   ],
+   "date": null,
+   "when": {
+    "en": "Budget law 2027 · final Senate vote due by 30 Dec",
+    "it": "Legge di bilancio 2027 · voto finale al Senato entro il 30 dic"
+   },
+   "title": {
+    "en": "Home bonuses 2027: 50% on the main home, heat pumps back in",
+    "it": "Bonus casa 2027: 50% sulla prima casa, tornano le pompe di calore"
+   },
+   "what": {
+    "en": "The budget bill approved by the Chamber on 21 December keeps 50% for work on the main home (36% otherwise), with a €96,000 cap per unit, and brings heat pumps, hybrid systems and heat-pump water heaters back among eligible work. Boilers running only on fossil fuels stay excluded.",
+    "it": "Il ddl di bilancio approvato dalla Camera il 21 dicembre conferma il 50% sull’abitazione principale (36% negli altri casi), con tetto di 96.000 € per unità, e riporta tra gli interventi agevolati pompe di calore, sistemi ibridi e scaldacqua a pompa di calore. Restano escluse le caldaie solo a combustibili fossili."
+   },
+   "offer": {
+    "en": "We put the right rate and the customer's saving into every quote, and file the ENEA notice on time.",
+    "it": "Mettiamo l’aliquota giusta e il risparmio del cliente in ogni preventivo, e inviamo la comunicazione ENEA nei tempi."
+   },
+   "sources": [
+    {
+     "name": "Edilportale",
+     "url": "https://www.edilportale.com/news/2026/12/normativa/ecobonus-2027-reinserite-pompe-di-calore-e-geotermia_113357_15.html",
+     "date": "2026-12-22",
+     "kind": "press"
+    },
+    {
+     "name": "Il Gazzettino",
+     "url": "https://www.ilgazzettino.it/economia/news/bonus_casa_2027_novita_pompe_calore_nuove_regole_immobili_vincolati-9966556.html",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "fgas-2027",
+   "tags": [
+    "heatpump",
+    "clima"
+   ],
+   "date": "2027-01-01",
+   "title": {
+    "en": "F-gas: monobloc units and small air-water splits with GWP 150 or more leave the market",
+    "it": "F-gas: escono dal mercato monoblocchi e piccoli split aria-acqua con GWP da 150 in su"
+   },
+   "what": {
+    "en": "Under Regulation (EU) 2024/573, from 1 January 2027 monobloc units up to 50 kW and air-water splits up to 12 kW using refrigerants with GWP of 150 or more (R32 included) may no longer be placed on the market. Units already delivered can still be sold, installed and serviced.",
+    "it": "Con il Regolamento (UE) 2024/573, dal 1° gennaio 2027 monoblocchi fino a 50 kW e split aria-acqua fino a 12 kW con refrigeranti a GWP da 150 in su (anche R32) non possono più essere immessi sul mercato. Le macchine già consegnate si possono ancora vendere, installare e manutenere."
+   },
+   "offer": {
+    "en": "We check your stock and quotes for affected models and switch your price list to R290 units in time.",
+    "it": "Controlliamo magazzino e preventivi per i modelli interessati e aggiorniamo il listino con macchine R290 in tempo."
+   },
+   "sources": [
+    {
+     "name": "Selectra",
+     "url": "https://selectra.net/energia/attualita/pompa-di-calore-monoblocco-2027-stop-r32-propano",
+     "date": "2026-11-01",
+     "kind": "press"
+    },
+    {
+     "name": "Certifico",
+     "url": "https://www.certifico.com/component/acym/archive/5092-regolamento-ue-2024-573-regolamento-f-gas-coordinato-ed-13-0-2026",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "conto-termico-90",
+   "tags": [
+    "heatpump",
+    "solar",
+    "boiler"
+   ],
+   "date": null,
+   "when": {
+    "en": "90 days from the end of works",
+    "it": "Entro 90 giorni dalla fine lavori"
+   },
+   "title": {
+    "en": "Conto Termico 3.0: drafts deleted, files due within 90 days",
+    "it": "Conto Termico 3.0: bozze cancellate, pratica entro 90 giorni"
+   },
+   "what": {
+    "en": "The corrective decree was signed on 26 November 2026. On 18 December the GSE announced that all draft applications on the Portaltermico will be deleted and must be filled in again under the new rules; the 90-day limit from the end of works still applies.",
+    "it": "Il decreto correttivo è stato firmato il 26 novembre 2026. Il 18 dicembre il GSE ha annunciato che tutte le bozze sul Portaltermico saranno cancellate e andranno ricompilate con le nuove regole; resta il limite di 90 giorni dalla fine lavori."
+   },
+   "offer": {
+    "en": "We save your customers' documents outside the portal, track each 90-day deadline and refile drafts as soon as the portal reopens.",
+    "it": "Salviamo i documenti dei clienti fuori dal portale, seguiamo ogni scadenza dei 90 giorni e ricompiliamo le bozze appena il portale riapre."
+   },
+   "sources": [
+    {
+     "name": "Studio Di Meo",
+     "url": "https://studiodimeo.it/approfondimenti/conto-termico-3-0-correttivo-bozze-portaltermico/",
+     "date": "2026-12-19",
+     "kind": "press"
+    },
+    {
+     "name": "BibLus",
+     "url": "https://biblus.acca.it/conto-termico-come-funziona/",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "patente-crediti",
+   "tags": [
+    "site"
+   ],
+   "date": null,
+   "title": {
+    "it": "Patente a crediti obbligatoria nei cantieri",
+    "en": "Credit-based licence required on construction sites",
+    "fa": "گواهی امتیازی (Patente a crediti) در کارگاه‌های ساختمانی الزامی است"
+   },
+   "what": {
+    "it": "Dal 1° ottobre 2024 imprese e lavoratori autonomi che operano fisicamente in cantieri temporanei o mobili devono avere la patente a crediti (D.L. 19/2024, art. 27 D.Lgs. 81/2008): si parte da 30 crediti e servono almeno 15 per lavorare. Esenti le imprese con SOA dalla III classifica. Senza patente la sanzione è di almeno 6.000 euro.",
+    "en": "Since 1 October 2024, firms and self-employed people working physically on temporary or mobile sites need the credit-based licence (Decree-Law 19/2024, art. 27 Legislative Decree 81/2008): you start with 30 credits and need at least 15 to work. Firms with SOA class III or higher are exempt. Working without it costs at least €6,000.",
+    "fa": "از ۱ اکتبر ۲۰۲۴ شرکت‌ها و کارکنان مستقلی که در کارگاه‌های موقت یا سیار کار می‌کنند باید گواهی امتیازی داشته باشند (D.L. 19/2024): شروع با ۳۰ امتیاز و حداقل ۱۵ امتیاز برای کار. شرکت‌های دارای SOA رده III به بالا معاف‌اند. کار بدون گواهی دست‌کم ۶٬۰۰۰ یورو جریمه دارد."
+   },
+   "offer": {
+    "it": "Controllo crediti e documenti di sicurezza in un'unica scheda per ogni cantiere.",
+    "en": "Credits and safety documents checked in one sheet per site.",
+    "fa": "کنترل امتیازها و مدارک ایمنی در یک برگه برای هر کارگاه."
+   },
+   "sources": [
+    {
+     "name": "Euroconference News (circolare INL n. 4/2024)",
+     "url": "https://www.ecnews.it/lavoro/news-del-giorno/patente-crediti-nei-cantieri-le-prime-istruzioni-inl/",
+     "date": "2026-10-23",
+     "kind": "press"
+    },
+    {
+     "name": "LentePubblica",
+     "url": "https://lentepubblica.it/cittadini-e-imprese/patente-crediti-cantiere-edilizio/",
+     "date": "2026-10-23",
+     "kind": "press"
+    }
+   ],
+   "when": {
+    "en": "In force since 1 Oct 2024",
+    "it": "In vigore dal 1° ott 2024"
+   }
+  }
+ ],
+ "news": [
+  {
+   "date": "2026-12-22",
+   "publisher": "Edilportale",
+   "url": "https://www.edilportale.com/news/2026/12/normativa/ecobonus-2027-reinserite-pompe-di-calore-e-geotermia_113357_15.html",
+   "tag": {
+    "en": "Incentives",
+    "it": "Incentivi"
+   },
+   "title": {
+    "en": "Ecobonus 2027: heat pumps and geothermal back in the budget bill",
+    "it": "Ecobonus 2027: reinserite pompe di calore e geotermia"
+   },
+   "summary": {
+    "en": "The Chamber approved the bill on 21 December: 50% on the main home, 36% otherwise, €96,000 cap; fossil-only boilers excluded. Senate vote expected by 30 December.",
+    "it": "La Camera ha approvato il testo il 21 dicembre: 50% sulla prima casa, 36% negli altri casi, tetto 96.000 €; escluse le caldaie solo fossili. Voto del Senato atteso entro il 30 dicembre."
+   },
+   "takeaway": {
+    "en": "Quote heat pumps with the 2027 rate now, and say it depends on the final vote.",
+    "it": "Fai già i preventivi pompa di calore con l’aliquota 2027, indicando che dipende dal voto finale."
+   }
+  },
+  {
+   "date": "2026-12-19",
+   "publisher": "Studio Di Meo",
+   "url": "https://studiodimeo.it/approfondimenti/conto-termico-3-0-correttivo-bozze-portaltermico/",
+   "tag": {
+    "en": "Incentives",
+    "it": "Incentivi"
+   },
+   "title": {
+    "en": "Conto Termico 3.0: the GSE will delete all drafts on the portal",
+    "it": "Conto Termico 3.0: il GSE cancella tutte le bozze sul portale"
+   },
+   "summary": {
+    "en": "After the corrective decree of 26 November, draft applications must be filled in again under the new rules.",
+    "it": "Dopo il decreto correttivo del 26 novembre, le bozze vanno ricompilate con le nuove regole."
+   },
+   "takeaway": {
+    "en": "Download every document from your drafts today and list each job's end-of-works date.",
+    "it": "Scarica oggi tutti i documenti delle bozze e segna la data di fine lavori di ogni intervento."
+   }
+  },
+  {
+   "date": "2026-11-01",
+   "publisher": "Selectra",
+   "url": "https://selectra.net/energia/attualita/pompa-di-calore-monoblocco-2027-stop-r32-propano",
+   "tag": {
+    "en": "Law and deadlines",
+    "it": "Norme e scadenze"
+   },
+   "title": {
+    "en": "From 2027 R32 monobloc heat pumps leave the market",
+    "it": "Dal 2027 stop alle pompe di calore monoblocco a R32"
+   },
+   "summary": {
+    "en": "New monobloc units with GWP of 150 or more can no longer be placed on the market; stock already delivered can be installed.",
+    "it": "Le nuove monoblocco con GWP da 150 in su non possono più essere immesse sul mercato; le macchine già consegnate si possono installare."
+   },
+   "takeaway": {
+    "en": "Check which models in your quotes are R32 monobloc and offer the R290 version.",
+    "it": "Verifica quali modelli nei tuoi preventivi sono monoblocco R32 e proponi la versione R290."
+   }
+  }
+ ],
+ "solutions": [
+  {
+   "title": {
+    "it": "Rapportini e agenda digitali",
+    "en": "Digital job reports and scheduling",
+    "fa": "گزارش کار و برنامه‌ریزی دیجیتال"
+   },
+   "outcome": {
+    "it": "Rapportino firmato sul telefono e fattura lo stesso giorno.",
+    "en": "Job report signed on the phone and invoiced the same day.",
+    "fa": "گزارش کار روی گوشی امضا می‌شود و همان روز فاکتور می‌رود."
+   }
+  },
+  {
+   "title": {
+    "it": "Pratiche incentivi senza carta",
+    "en": "Paperless incentive files",
+    "fa": "پرونده مشوق‌ها بدون کاغذ"
+   },
+   "outcome": {
+    "it": "Conto Termico, bonus casa e Modello Unico pronti con tutti i documenti e le scadenze sotto controllo.",
+    "en": "Conto Termico, home bonuses and the single form ready with every document, deadlines tracked.",
+    "fa": "Conto Termico، بن‌های بازسازی و فرم واحد با همه مدارک آماده و مهلت‌ها زیر کنترل."
+   }
+  },
+  {
+   "title": {
+    "it": "Nessuna chiamata persa",
+    "en": "No missed calls",
+    "fa": "هیچ تماسی از دست نمی‌رود"
+   },
+   "outcome": {
+    "it": "Le richieste di intervento e preventivo arrivano in agenda anche quando sei in cantiere.",
+    "en": "Service and quote requests land in your calendar even while you are on site.",
+    "fa": "درخواست‌های سرویس و پیش‌فاکتور حتی وقتی سر کار هستید وارد تقویم می‌شوند."
+   }
+  },
+  {
+   "title": {
+    "it": "Preventivi rapidi e conformi",
+    "en": "Fast, compliant quotes",
+    "fa": "پیش‌فاکتور سریع و مطابق قوانین"
+   },
+   "outcome": {
+    "it": "Preventivo in giornata con listini aggiornati, incentivo applicabile e alternative a basso GWP.",
+    "en": "Same-day quote with current price lists, the applicable incentive and low-GWP alternatives.",
+    "fa": "پیش‌فاکتور همان روز با قیمت‌های به‌روز، مشوق قابل‌اعمال و جایگزین‌های کم‌GWP."
+   }
+  }
+ ],
+ "hook": {
+  "id": "scadenzario",
+  "title": {
+   "it": "Quali scadenze e incentivi valgono per te?",
+   "en": "Which deadlines and incentives apply to you?",
+   "fa": "کدام مهلت‌ها و مشوق‌ها شامل شما می‌شود؟"
+  },
+  "promise": {
+   "it": "30 secondi, gratis. Ricevi l'elenco personale e, se vuoi, un promemoria prima di ogni scadenza.",
+   "en": "30 seconds, free. Get your personal list and, if you like, a reminder before each deadline.",
+   "fa": "۳۰ ثانیه، رایگان. فهرست شخصی‌تان را بگیرید و اگر بخواهید پیش از هر مهلت یادآوری."
+  },
+  "questions": [
+   {
+    "id": "work",
+    "multi": true,
+    "label": {
+     "it": "Cosa installi?",
+     "en": "What do you install?",
+     "fa": "چه چیزی نصب می‌کنید؟"
+    },
+    "options": [
+     {
+      "tag": "heatpump",
+      "label": {
+       "it": "Pompe di calore",
+       "en": "Heat pumps",
+       "fa": "پمپ حرارتی"
+      }
+     },
+     {
+      "tag": "clima",
+      "label": {
+       "it": "Climatizzatori",
+       "en": "Air conditioners",
+       "fa": "کولر گازی"
+      }
+     },
+     {
+      "tag": "solar",
+      "label": {
+       "it": "Fotovoltaico e solare termico",
+       "en": "Solar PV and solar thermal",
+       "fa": "خورشیدی"
+      }
+     },
+     {
+      "tag": "boiler",
+      "label": {
+       "it": "Caldaie",
+       "en": "Boilers",
+       "fa": "دیگ و پکیج"
+      }
+     },
+     {
+      "tag": "electric",
+      "label": {
+       "it": "Impianti elettrici",
+       "en": "Electrical systems",
+       "fa": "تأسیسات برق"
+      }
+     }
+    ]
+   },
+   {
+    "id": "site",
+    "multi": false,
+    "label": {
+     "it": "Lavori anche in cantieri edili?",
+     "en": "Do you also work on building sites?",
+     "fa": "در کارگاه‌های ساختمانی هم کار می‌کنید؟"
+    },
+    "options": [
+     {
+      "tag": "site",
+      "label": {
+       "it": "Sì",
+       "en": "Yes",
+       "fa": "بله"
+      }
+     },
+     {
+      "tag": "",
+      "label": {
+       "it": "No",
+       "en": "No",
+       "fa": "نه"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "kpi": {
+  "name": "Opt-in qualificati al mese dallo scadenzario",
+  "target": 40,
+  "northStar": "Check-up prenotati da questo hub"
+ },
+ "voice": {
+  "address": {
+   "en": "Informal 'tu' in Italian web copy, as between tradespeople; 'Lei' in contracts. English: plain and direct.",
+   "it": "‘Tu’ nei testi web, come tra artigiani; ‘Lei’ nei contratti."
+  },
+  "tone": {
+   "en": "Words of the van and the building site: sopralluogo, cantiere, pratiche, scadenze. Concrete numbers and dates, never marketing adjectives.",
+   "it": "Parole del furgone e del cantiere: sopralluogo, cantiere, pratiche, scadenze. Numeri e date concreti, mai aggettivi di marketing."
+  },
+  "glossary": [
+   {
+    "term": {
+     "it": "sopralluogo",
+     "en": "sopralluogo"
+    },
+    "means": {
+     "en": "Site visit before the quote",
+     "it": "Visita prima del preventivo"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "preventivo",
+     "en": "quote"
+    },
+    "means": {
+     "en": "Quote for the job",
+     "it": "Offerta per il lavoro"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "DiCo",
+     "en": "DiCo"
+    },
+    "means": {
+     "en": "Declaration of conformity of the installation (DM 37/08)",
+     "it": "Dichiarazione di conformità dell’impianto (DM 37/08)"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "rapportino",
+     "en": "job report"
+    },
+    "means": {
+     "en": "Report of the work done, signed by the customer",
+     "it": "Resoconto dell’intervento firmato dal cliente"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "pratiche",
+     "en": "paperwork"
+    },
+    "means": {
+     "en": "Incentive and compliance files",
+     "it": "Pratiche di incentivi e conformità"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "libretto di impianto",
+     "en": "libretto di impianto"
+    },
+    "means": {
+     "en": "System logbook for heating and cooling",
+     "it": "Libretto dell’impianto termico"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "Conto Termico",
+     "en": "Conto Termico"
+    },
+    "means": {
+     "en": "GSE incentive for heat pumps and renewables",
+     "it": "Incentivo GSE per pompe di calore e rinnovabili"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "cantiere",
+     "en": "on site"
+    },
+    "means": {
+     "en": "Building site / job site",
+     "it": "Cantiere"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "F-gas",
+     "en": "F-gas"
+    },
+    "means": {
+     "en": "Fluorinated gases rules and certificates",
+     "it": "Norme e certificati sui gas fluorurati"
+    },
+    "required": false
+   }
+  ],
+  "roles": [
+   {
+    "en": "Owner-installer (titolare)",
+    "it": "Titolare impiantista"
+   },
+   {
+    "en": "Technician on call",
+    "it": "Tecnico reperibile"
+   },
+   {
+    "en": "Office for paperwork",
+    "it": "Ufficio pratiche"
+   },
+   {
+    "en": "Condominium administrator",
+    "it": "Amministratore di condominio"
+   }
+  ],
+  "documents": [
+   {
+    "en": "Declaration of conformity (DiCo)",
+    "it": "Dichiarazione di conformità (DiCo)"
+   },
+   {
+    "en": "Libretto di impianto",
+    "it": "Libretto di impianto"
+   },
+   {
+    "en": "Job report",
+    "it": "Rapportino di intervento"
+   },
+   {
+    "en": "GSE and ENEA files",
+    "it": "Pratiche GSE ed ENEA"
+   },
+   {
+    "en": "F-gas database entry",
+    "it": "Comunicazione banca dati F-gas"
+   }
+  ],
+  "trust": [
+   {
+    "en": "Deadlines with official sources",
+    "it": "Scadenze con fonti ufficiali"
+   },
+   {
+    "en": "Real brands and refrigerants in examples (R290, R32)",
+    "it": "Refrigeranti reali negli esempi (R290, R32)"
+   },
+   {
+    "en": "Association references (CNA Installazione Impianti, Confartigianato Impianti, Assoclima)",
+    "it": "Riferimenti ad associazioni (CNA Installazione Impianti, Confartigianato Impianti, Assoclima)"
+   }
+  ],
+  "avoid": {
+   "it": [
+    "soluzioni impiantistiche innovative",
+    "installatore professionista certificato di eccellenza",
+    "quotazione"
+   ],
+   "en": [
+    "HVAC company",
+    "plumbing solutions"
+   ]
+  },
+  "pictures": {
+   "show": {
+    "en": "Italian installers at work: heat pump on a balcony, boiler room, technician with manifold gauges, van with tools, a sopralluogo in a real home. Licensed for commercial use, source recorded.",
+    "it": "Impiantisti italiani al lavoro: pompa di calore sul balcone, centrale termica, tecnico con il gruppo manometrico, furgone attrezzato, un sopralluogo in una casa vera. Con licenza commerciale, fonte registrata."
+   },
+   "avoid": {
+    "en": "US-style HVAC stock photos, rooftop chillers of shopping malls, people in suits, foreign plugs and signs.",
+    "it": "Foto stock americane di HVAC, chiller sui tetti dei centri commerciali, persone in giacca, prese e insegne straniere."
+   }
+  },
+  "reviewed": {}
+ }
+}

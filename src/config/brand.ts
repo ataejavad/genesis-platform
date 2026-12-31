@@ -9,6 +9,8 @@ export const BRAND = {
   // Company slogan, chosen by Javad 2026-12-16 after 10 rounds; the descriptor always goes with it (SLOGAN below)
   tagline: "Don't worry. Call your Legend Partner.",
   positioning: "Your partner for growing and running your company.",
+  // where customers write to us (help line in every email footer); the company profile email wins when set
+  contactEmail: "team@legendpartner.com",
   symbol: { name: "Pact 2", files: { color: "/brand/symbol.svg", reversed: "/brand/symbol-reversed.svg", appIcon: "/brand/app-icon.svg" } },
   colors: {
     ink: "#111318",

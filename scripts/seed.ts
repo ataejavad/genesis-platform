@@ -7,6 +7,8 @@ import { seedDelivery } from "../src/server/projects";
 import { importTaxonomy } from "../src/server/catalog";
 import { importResearchFiles, syncIndustrySites } from "../src/server/industry-sites";
 import { ensureAdmin, MIN_PASSWORD } from "../src/server/team-login";
+import { importTradePacks } from "../src/server/trades";
+import { startRequestedIndustries } from "../src/server/industry-intake";
 
 // Creates the internal organisation and the admin login. Safe to run again: runs on every deploy.
 // ADMIN_EMAIL / ADMIN_PASSWORD always win, so changing them in the hosting settings + a redeploy resets the login.
@@ -45,9 +47,23 @@ await seedDelivery(db);
 // site row → one draft per language; only changed pages wait for approval (risk tiers)
 const tax = await importTaxonomy(db);
 for (const t of tax.filter((x) => x.imported)) console.log(`taxonomy: ${t.scheme} ${t.version}, ${t.nodes} codes imported`);
-const files = await importResearchFiles(db, { type: "system", id: "seed" });
-if (files) console.log(`industry sites: ${files} research file(s) imported`);
-const sites = await syncIndustrySites(db, { type: "system", id: "seed" });
-console.log(`industry sites: ${sites.sites} researched, ${sites.drafts} page(s) sent for approval, ${sites.unchanged} unchanged`);
-for (const b of sites.blocked) console.warn(`⚠ industry site not built: ${b}`);
+// Preview deploys share the live database: they never write research, pages or trade packs there (they read the files
+// in data/ directly, src/server/trades.ts tradeFileMode). Only the production deploy imports them.
+if (process.env.VERCEL_ENV === "preview") {
+  console.log("preview deploy: research files, industry pages and trade packs NOT imported (previews read data/ files)");
+} else {
+  // industries asked for as data (data/industry-requests/*.json, one sentence each): each request id starts once
+  const req = await startRequestedIndustries(db, { type: "system", id: "seed" });
+  for (const r of req.started) console.log(`industry started: ${r}`);
+  for (const r of req.failed) console.warn(`⚠ industry request not started: ${r}`);
+  const files = await importResearchFiles(db, { type: "system", id: "seed" });
+  if (files) console.log(`industry sites: ${files} research file(s) imported`);
+  const sites = await syncIndustrySites(db, { type: "system", id: "seed" });
+  console.log(`industry sites: ${sites.sites} researched, ${sites.drafts} page(s) sent for approval, ${sites.unchanged} unchanged`);
+  for (const b of sites.blocked) console.warn(`⚠ industry site not built: ${b}`);
+  // trade packs (data/trades/*.json): one draft per language, a person approves (new page = high risk)
+  const packs = await importTradePacks(db, { type: "system", id: "seed" });
+  console.log(`industry pages: ${packs.drafts} trade pack(s) sent for approval, ${packs.unchanged} unchanged`);
+  for (const b of packs.blocked) console.warn(`⚠ trade pack not sent: ${b}`);
+}
 await db.$client.end();

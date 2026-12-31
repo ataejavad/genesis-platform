@@ -31,6 +31,9 @@ export type DecisionAsk = {
  */
 export type ApprovalPress = { target: "approval" | "ask"; id: string; decision: "approved" | "rejected"; by: string; allowed: boolean; ack: (text: string) => Promise<void> };
 
+/** A typed message from the founder's chat; `reply` answers it in the same chat. */
+export type AdminText = { text: string; by: string; allowed: boolean; reply: (text: string) => Promise<void> };
+
 export type AdminChatStatus = { connected: boolean; url?: string; pending?: number; lastError?: string | null };
 
 export type AdminChat = {
@@ -42,6 +45,8 @@ export type AdminChat = {
   askDecision: (a: DecisionAsk) => Promise<string>;
   /** reads the provider's webhook: "forbidden" (bad secret), null (not a button press) or the press */
   readPress: (headers: Headers, body: unknown) => Promise<ApprovalPress | "forbidden" | null>;
+  /** a typed message from the founder (e.g. "/industry bakeries, Italy"): null when it is not one, or not from the founder's chat */
+  readText?: (headers: Headers, body: unknown) => Promise<AdminText | "forbidden" | null>;
   /** points the provider's button presses at our webhook (one click in the cockpit instead of a manual API call) */
   connect?: (webhookUrl: string) => Promise<void>;
   /** whether button presses reach us (cockpit status) */

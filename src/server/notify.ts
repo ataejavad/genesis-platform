@@ -10,6 +10,7 @@ import { CODE_WHAT, EXPIRED_WHAT, MONTHLY_NEXT, NEEDS_COPY, NEXT_NONE, ORDER_NEX
 import type { Db, DbOrTx } from "@/db";
 import { rooms, trustProfiles, accessGrants, platforms, exchangePosts } from "@/db/schema";
 import { trustCopy } from "@/config/trust-copy";
+import { emailCopyFor } from "@/config/email-copy";
 import { shouldNotify } from "./rooms";
 import { isGuest, roomLink as guestRoomLink } from "./guests";
 import { replyAddress } from "./inbound-email";
@@ -200,13 +201,15 @@ export async function notifyEvent(db: Db, e: Event) {
       const [inv] = await db.select().from(invoices).where(eq(invoices.id, id!));
       if (!inv) return;
       const [co] = await db.select().from(companyProfile).where(eq(companyProfile.id, "main"));
-      // online payment on and within the limit: the request email leads with the pay link (bank details stay below it)
+      // online payment on and within the limit: the request email leads with the pay link (bank details stay below it).
+      // Requests and reminders always link to the signed pay page of THIS request (no sign-in needed; bank details + QR
+      // when online payment is off), never to the portal, which asks a customer who is not signed in to log in first.
       const offer = offerFor(await onlineState(db), inv);
       const template: Template = e.type === "invoice.requested" ? (offer.link ? "invoiceOnline" : "invoice") : e.type === "invoice.issued" ? "issued" : (`reminder${Math.min(4, Math.max(1, Number(p.level ?? 1)))}` as Template);
       // a request that a saved card is about to pay needs no email; a failed charge sends its own
       if (e.type === "invoice.requested" && offer.link && (inv.kind === "subscription" || inv.kind === "milestone") && (await hasSavedCard(db, inv.orgId))) return;
       for (const r of await customerPeople(db, inv.orgId))
-        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: offer.link && e.type === "invoice.reminded" ? offer.link : `${appUrl()}/portal/billing`, pay: offer.link }, e.id);
+        await queue(db, r, template, { title: inv.title, amount: money(inv.totalEur, r.locale), due: day(inv.dueAt, r.locale), reference: inv.reference, number: inv.number, holder: co?.legalName ?? (await ourName(db)), iban: co?.iban ?? "—", link: e.type === "invoice.issued" ? `${appUrl()}/portal/billing` : payLink(inv.id), pay: offer.link }, e.id);
       return;
     }
     case "invoice.charge_failed":
@@ -570,9 +573,12 @@ export async function queueCode(db: DbOrTx, to: { email: string; locale: string;
 
 export async function sendQueued(db: Db, mailer: Mailer, limit = 20, now = new Date()) {
   const due = await db.select().from(notifications).where(and(eq(notifications.status, "queued"), lt(notifications.attempts, 5))).orderBy(asc(notifications.createdAt)).limit(limit);
+  // our legal details + contact address for the footer of the branded frame (src/server/email-layout.ts)
+  const [co] = due.length ? await db.select().from(companyProfile).where(eq(companyProfile.id, "main")) : [];
+  const legal = (lang: string) => (co?.legalName ? [co.legalName, co.address, co.vatId ? `${emailCopyFor(lang).vat} ${co.vatId}` : null].filter(Boolean).join(" · ") : undefined);
   for (const n of due) {
     try {
-      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined });
+      await mailer.send({ to: n.email, subject: n.subject, text: n.body, unsubscribeUrl: n.unsubscribeUrl ?? undefined, replyTo: n.replyTo ?? undefined, locale: n.locale, audience: n.audience, legal: legal(n.locale), helpEmail: co?.email ?? undefined });
       await db.update(notifications).set({ status: "sent", sentAt: now, attempts: n.attempts + 1, error: null }).where(eq(notifications.id, n.id));
     } catch (err) {
       const failed = n.attempts + 1 >= 5;

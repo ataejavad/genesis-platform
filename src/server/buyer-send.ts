@@ -121,7 +121,7 @@ export async function sendApprovedBuyers(db: Db, deps: SendDeps, now = new Date(
       if (channel === "email") {
         const optout = `${deps.appUrl}/api/v1/buyers/optout?t=${l.id}`;
         const foot = (FOOT[l.message.lang] ?? FOOT.en)(org, optout);
-        ref = await deps.mailer!.send({ to: l.email!, subject: l.message.subject ?? org, text: `${l.message.local}\n\n${foot}`, unsubscribeUrl: optout, replyTo: p.replyTo ?? undefined, fromName: org });
+        ref = await deps.mailer!.send({ to: l.email!, subject: l.message.subject ?? org, text: `${l.message.local}\n\n${foot}`, unsubscribeUrl: optout, replyTo: p.replyTo ?? undefined, fromName: org, layout: "plain" });
         sent++;
       } else {
         ref = `call:${await deps.voice!.call({

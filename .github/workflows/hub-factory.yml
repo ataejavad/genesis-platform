@@ -1,0 +1,41 @@
+name: Hub factory (no time limit)
+# Runs the hub factory (research → translation → pages → trade pack) in GitHub Actions instead of a web request,
+# because a deep web research can take longer than the host's 300 s limit. Free GitHub minutes.
+# Repository secrets: FACTORY_DATABASE_URL (the live database, read + write) and GEMINI_API_KEY. Without them it does nothing.
+on:
+  schedule:
+    # 10:15 and 15:15 Rome time (winter), when the free AI quota is fresh
+    - cron: "15 9,14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-factory
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.FACTORY_DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Is it set up?
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$GEMINI_API_KEY" ]; then echo "::notice::FACTORY_DATABASE_URL / GEMINI_API_KEY not set: skipped"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.setup.outputs.skip != '1'
+      - uses: actions/setup-node@v4
+        if: steps.setup.outputs.skip != '1'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.setup.outputs.skip != '1'
+      - run: npx tsx scripts/hub-factory-run.ts
+        if: steps.setup.outputs.skip != '1'
+        timeout-minutes: 25

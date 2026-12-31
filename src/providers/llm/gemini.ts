@@ -42,7 +42,7 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
           generationConfig: { maxOutputTokens: req.maxTokens, ...(budget !== undefined && think ? { thinkingConfig: { thinkingBudget: budget } } : {}) },
           ...(req.webSearch ? { tools: [{ google_search: {} }] } : {}),
         }),
-        signal: AbortSignal.timeout(req.timeoutMs ?? 600_000),
+        signal: AbortSignal.timeout(Math.max(1000, Math.min(req.timeoutMs ?? 600_000, req.deadline ? req.deadline - Date.now() : Infinity))),
       });
       // the free tier answers 503 (busy) or 429 (rate limit) often: try again twice, 2 s then 6 s later
       // a model too busy to answer in time counts like a 503: the next model is tried
@@ -50,7 +50,7 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
         try {
           return await send(m, think);
         } catch (err) {
-          if (err instanceof Error && /timeout|aborted/i.test(`${err.name} ${err.message}`)) return Response.json({ error: { message: `no answer within ${Math.round((req.timeoutMs ?? 600_000) / 1000)} s` } }, { status: 504 });
+          if (err instanceof Error && /timeout|aborted/i.test(`${err.name} ${err.message}`)) return Response.json({ error: { message: req.deadline ? "no answer before this run's time limit" : `no answer within ${Math.round((req.timeoutMs ?? 600_000) / 1000)} s` } }, { status: 504 });
           throw err;
         }
       };
@@ -66,6 +66,7 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
           if (r.status !== 503 && r.status !== 429) break;
           // "exceeded your current quota" does not clear in seconds: no point waiting
           if (r.status === 429 && /current quota/i.test(await r.clone().text().catch(() => ""))) break;
+          if (req.deadline && req.deadline - Date.now() < wait + 20_000) break;
           await new Promise((ok) => setTimeout(ok, wait));
           r = await timed(m, think);
         }
@@ -79,6 +80,8 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
       const tried: string[] = [];
       for (const next of models.slice(1)) {
         if (![429, 404, 503, 504].includes(res.status)) break;
+        // no time left for another model: say so instead of being cut off by the host
+        if (req.deadline && req.deadline - Date.now() < 20_000) break;
         tried.push(`${used}: ${res.status}${quotaLine(((await res.clone().json().catch(() => ({}))) as { error?: GeminiError }).error)}`);
         used = next;
         res = await attempt(next);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { industryAction, type Result, runFactory, siteAction, siteOp } from "./actions";
+import { industryAction, type Result, runFactory, siteAction, siteOp, type StartResult, startIndustryAction, tradeLive, undoStartAction } from "./actions";
 
 function Status({ state }: { state: Result }) {
   return state ? <span className={`badge ${state.ok ? "ok" : "warn"}`} role="status" style={{ whiteSpace: "normal" }}>{state.message}</span> : null;
@@ -80,4 +80,40 @@ export function SiteOps({ industry, country, status }: { industry: string; count
 export function RunFactory() {
   const [state, action, pending] = useActionState<Result, FormData>(runFactory, null);
   return <form action={action} className="row" style={{ gap: 6 }}><button className="btn primary" disabled={pending}>{pending ? "Running…" : "▶ Run hub factory now"}</button><Status state={state} /></form>;
+}
+
+export function TradeLive({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState<Result, FormData>(tradeLive, null);
+  return (
+    <form action={action} className="row" style={{ gap: 6 }}>
+      <input type="hidden" name="on" value={on ? "0" : "1"} />
+      <button className={`btn ${on ? "" : "primary"}`} disabled={pending}>{on ? "Back to preview" : "Go live"}</button>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** One sentence in any language starts an industry × country; the result says what was understood, with Undo. */
+export function StartIndustry() {
+  const [state, action, pending] = useActionState<StartResult, FormData>(startIndustryAction, null);
+  const [undone, undoAction, undoing] = useActionState<Result, FormData>(undoStartAction, null);
+  return (
+    <div>
+      <form action={action} className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+        <input name="sentence" required minLength={3} placeholder="e.g. bakeries, Italy · نانوایی، ایتالیا · panifici in Italia" style={{ flex: "1 1 320px" }} />
+        <button className="btn primary" disabled={pending}>{pending ? "Starting… (research can take a minute)" : "Start"}</button>
+      </form>
+      <div className="row" style={{ gap: 6, marginTop: 6 }}>
+        <Status state={state} />
+        {state?.ok && state.undo && !undone?.ok && (
+          <form action={undoAction}>
+            <input type="hidden" name="industry" value={state.undo.industry} />
+            <input type="hidden" name="country" value={state.undo.country} />
+            <button className="btn" disabled={undoing}>Undo</button>
+          </form>
+        )}
+        <Status state={undone} />
+      </div>
+    </div>
+  );
 }

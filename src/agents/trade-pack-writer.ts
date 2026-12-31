@@ -1,0 +1,139 @@
+import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import type { HubDoc, HubResearch } from "@/server/hubs";
+import { cultureCheck, type CultureIssue, packIssues } from "@/server/trade-culture";
+import { buildTradeDoc, tradePackSchema, type TradePack, textsOf } from "@/server/trades";
+
+/*
+ * Trade-pack writer (2026-12-27, Javad: the engine itself writes each industry page in that trade's words and
+ * culture). Input = the industry row, its researched countries with their culture and language profile, and one
+ * approved pack as a format reference only. Output = a trade pack written natively in every language the industry's
+ * sites need (never translated from English), checked by packIssues; a failed check gets one repair round.
+ * No web search: everything it may state comes from the research. It never adds pictures (they need a licence and a
+ * source) or an example business, and always uses the general opening scene until a trade scene is drawn.
+ */
+
+export const packWriterEnabled = () => llmEnabled();
+
+export type PackWriterInput = {
+  industry: { slug: string; name: Record<string, string>; nace: string[] };
+  /** latest research per country of the industry, each with its culture profile (voice) */
+  research: HubResearch[];
+  /** languages the industry's sites are published in; English is always written (x-default) */
+  langs: string[];
+  /** an approved pack, shown only for its structure */
+  reference: TradePack;
+  /** the general services a day moment may point at (service.ref), from the approved packs */
+  services: string[];
+  /** template phrases every approved pack shares (news follow line …): reusing them is not copying */
+  shared?: string[];
+  lessons?: string[];
+};
+
+export type PackWriterResult = { pack: TradePack; issues: CultureIssue[]; rounds: number; usage: { input: number; output: number } };
+
+/** The reference pack in English only: enough to show the shape, too little to copy another trade's text in another language. */
+function englishOnly(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(englishOnly);
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (typeof o.en === "string" && Object.values(o).every((x) => typeof x === "string")) return { en: o.en };
+    return Object.fromEntries(Object.entries(o).filter(([k]) => k !== "example" && k !== "media").map(([k, x]) => [k, englishOnly(x)]));
+  }
+  return v;
+}
+
+const countryBrief = (r: HubResearch) => ({
+  country: r.country,
+  voice: r.voice ?? null,
+  pains: r.pains.map((p) => ({ text: p.text, sources: p.sources.map((s) => s.url) })),
+  deadlines: r.deadlines.map((d) => ({ id: d.id, date: d.date, title: d.title, what: d.what, offer: d.offer, sources: d.sources.map((s) => ({ name: s.name, url: s.url })) })),
+  solutions: r.solutions.map((s) => ({ title: s.title, outcome: s.outcome })),
+});
+
+export function packPrompt(input: PackWriterInput, langs: string[], fix: CultureIssue[] = []) {
+  const ref = JSON.stringify(englishOnly(input.reference));
+  return `You write the industry page of "${input.industry.name.en ?? input.industry.slug}" (industry id "${input.industry.slug}", NACE ${input.industry.nace.join(", ")}) for Legend Partner, a company that sets up AI and digital services for small firms.
+Write it as one JSON "trade pack" in exactly these languages: ${langs.join(", ")}. Every text field is an object with one key per language.
+
+Rules:
+1. Write each language NATIVELY, as a person of this trade in that country talks: use the culture and language profile of each country below (form of address, tone, roles, documents, trust signals). Use the glossary words marked required in the language's texts; never use the words listed under "avoid". Do not translate from English: an Italian text must read as if written in Italian first.
+2. Everything specific (laws, deadlines, incentives, numbers) must come from the research below. If a moment of the day exists only in one country's law, set "country" to that country code and put the research source URLs in "sources". Never invent figures, company names, customers or quotes.
+3. The page shows how each service works INSIDE this trade, in its words: segments = 1-5 sub-trades with the job they really do; the day = 5-8 moments of a normal working day (times HH:MM in order) where one of these services helps: ${input.services.join(", ")} (service.ref must be one of them); each moment states where the money is, what they put in, the fee type (no amounts) and what they get back.
+4. levels = 6 items (L0 to L5) of how far the business runs with our help; board columns = 4 stages of their own order flow, cards in the trade's words.
+5. "slug" = the word people of the trade search for, per language, lowercase-hyphenated (no country). "industry" = "${input.industry.slug}". "scene" = "general". Leave out "media" and "example".
+6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike.
+${fix.length ? `\nYour previous answer failed these checks; fix every one:\n${fix.map((i) => `- ${i.lang ? `[${i.lang}] ` : ""}${i.where}: ${i.why}`).join("\n")}\n` : ""}${input.lessons?.length ? `\nWhat we learned from earlier pages (follow it):\n${input.lessons.map((l) => `- ${l}`).join("\n")}\n` : ""}
+The research per country:
+\`\`\`json
+${JSON.stringify(input.research.map(countryBrief))}
+\`\`\`
+
+The structure to follow (an approved page of ANOTHER trade, English only: copy its shape, never its content):
+\`\`\`json
+${ref}
+\`\`\`
+
+Reply with the complete trade pack as one JSON object in a \`\`\`json block and nothing after it.`;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Checks only the writer needs: another trade's text copied, a service we do not offer, a language missing. */
+export function writerIssues(pack: TradePack, input: PackWriterInput, langs: string[]): CultureIssue[] {
+  const out: CultureIssue[] = [];
+  const shared = new Set((input.shared ?? []).map(norm));
+  const refTexts = new Set(textsOf(input.reference).map((t) => norm(t.en)).filter((t) => t.length > 30 && !shared.has(t)));
+  const copied = textsOf(pack).filter((t) => refTexts.has(norm(t.en)));
+  if (copied.length) out.push({ level: "error", where: "texts", why: `${copied.length} text(s) copied from the reference trade: write this trade's own` });
+  for (const m of pack.day.moments) if (!input.services.includes(m.service.ref)) out.push({ level: "error", where: "day", why: `service "${m.service.ref}" is not one we offer (use: ${input.services.join(", ")})` });
+  for (const l of langs) {
+    const missing = textsOf(pack).filter((t) => !(t as Record<string, string>)[l]?.trim()).length;
+    if (missing) out.push({ level: "error", lang: l, where: "texts", why: `${missing} text(s) not written in this language` });
+    if (!pack.slug[l]) out.push({ level: "error", lang: l, where: "address", why: "no address word in this language" });
+  }
+  // the same culture check the page gets before it may go public, per country × language the profile covers
+  for (const r of input.research.filter((x) => x.voice)) {
+    for (const l of langs.filter((x) => r.voice!.glossary.some((g) => g.term[x]))) {
+      const doc = buildTradeDoc(pack, l);
+      if (!doc) continue;
+      const country = { voice: r.voice, media: [], overview: { text: (r.overview.text as Record<string, string>)[l] ?? "" } } as unknown as HubDoc;
+      out.push(...cultureCheck(doc, country, r.country).filter((i) => i.where !== "trade reader").map((i) => ({ ...i, where: `${r.country} ${i.where}` })));
+    }
+  }
+  return out;
+}
+
+export async function writeTradePack(input: PackWriterInput, maxRounds = 2): Promise<PackWriterResult> {
+  const langs = [...new Set(["en", ...input.langs])];
+  const usage = { input: 0, output: 0 };
+  let fix: CultureIssue[] = [];
+  let last: { pack: TradePack | null; issues: CultureIssue[] } = { pack: null, issues: [] };
+  for (let round = 1; round <= maxRounds; round++) {
+    const r = await llm().complete({ tier: "deep", maxTokens: 60000, effort: "high", messages: [{ role: "user", content: packPrompt(input, langs, fix) }] });
+    usage.input += r.usage.input ?? 0;
+    usage.output += r.usage.output ?? 0;
+    if (r.stop === "refusal") throw new Error("pack writer refused");
+    if (r.stop === "max_tokens") throw new Error("pack answer was cut off (max_tokens)");
+    let pack: TradePack;
+    try {
+      const raw = extractJson(r.text) as Record<string, unknown>;
+      // the parts a model never decides: who the pack is for, the scene, pictures and the example business
+      const parsed = tradePackSchema.safeParse({ ...raw, industry: input.industry.slug, scene: "general", media: [], example: undefined });
+      if (!parsed.success) {
+        fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];
+        last = { pack: null, issues: fix };
+        continue;
+      }
+      pack = parsed.data;
+    } catch {
+      fix = [{ level: "error", where: "format", why: "the answer was not one valid JSON object" }];
+      last = { pack: null, issues: fix };
+      continue;
+    }
+    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs)];
+    last = { pack, issues };
+    if (!issues.some((i) => i.level === "error")) return { pack, issues, rounds: round, usage };
+    fix = issues.filter((i) => i.level === "error");
+  }
+  throw new Error(`pack not usable after ${maxRounds} round(s): ${last.issues.filter((i) => i.level === "error").map((i) => i.why).join("; ").slice(0, 400)}`);
+}

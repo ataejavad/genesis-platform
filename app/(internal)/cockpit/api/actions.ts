@@ -9,6 +9,7 @@ import { adminChatFromEnv, sendWaitingAsks } from "@/server/admin-chat";
 import { companySearchFromEnv } from "@/providers/company-search";
 import { peopleSearchFromEnv } from "@/providers/people-search";
 import { mailerFromEnv } from "@/server/mailer";
+import { render } from "@/config/notify-copy";
 import { inboundFromEnv } from "@/providers/inbound-email";
 import targets from "../../../../data/outreach/targets.json";
 
@@ -17,13 +18,20 @@ export type Result = { ok: boolean; message: string } | null;
 
 const fail = (err: unknown): Result => ({ ok: false, message: err instanceof Error ? err.message.slice(0, 300) : "failed" });
 
-export async function testEmail(): Promise<Result> {
+/** A sample email in our branded frame (demo payment request), to the admin or to an address typed in the box. */
+export async function testEmail(_prev: Result, form: FormData): Promise<Result> {
   const user = await requireAdmin();
   const mailer = mailerFromEnv();
   if (!mailer) return { ok: false, message: "No email company set: add BREVO_API_KEY and MAIL_FROM, then redeploy" };
+  const typed = String(form.get("to") ?? "").trim();
+  if (typed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) return { ok: false, message: "That is not an email address" };
+  const to = typed || user.email;
+  const lang = String(form.get("lang") ?? "en");
+  const app = (process.env.APP_URL ?? process.env.BETTER_AUTH_URL ?? "").replace(/\/$/, "");
+  const sample = render("invoiceOnline", lang, { company: "Legend Partner", name: "Javad", title: "Sample – monthly service", amount: "€ 290,00", due: "15/01/2027", reference: "SAMPLE-001", holder: "Legend Partner", iban: "IT00 X000 0000 0000 0000 0000 000", pay: `${app}/portal/billing` });
   try {
-    const id = await mailer.send({ to: user.email, subject: "Genesis: test email", text: `This test email came from Genesis through ${mailer.provider}. Email works.` });
-    return { ok: true, message: `Sent to ${user.email} (${mailer.provider} ${id})` };
+    const id = await mailer.send({ to, subject: `[Sample] ${sample.subject}`, text: sample.body, locale: lang, audience: "customer" });
+    return { ok: true, message: `Sample sent to ${to} (${mailer.provider} ${id})` };
   } catch (err) {
     return fail(err);
   }

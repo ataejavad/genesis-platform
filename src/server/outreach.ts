@@ -337,7 +337,7 @@ export async function sendDueEmails(db: Db, mailer: Mailer, now = new Date(), ca
       continue;
     }
     try {
-      const id = await mailer.send({ to: c.email, subject: t.subject ?? p.name, text: t.body, unsubscribeUrl: t.body.match(/https?:\S+optout\?t=[\w-]+/)?.[0] });
+      const id = await mailer.send({ to: c.email, subject: t.subject ?? p.name, text: t.body, unsubscribeUrl: t.body.match(/https?:\S+optout\?t=[\w-]+/)?.[0], layout: "plain" });
       await db.transaction(async (tx) => {
         await tx.update(touches).set({ status: "sent", sentAt: now, outcome: id }).where(eq(touches.id, t.id));
             await moveStage(tx, { type: "system", id: "outbox" }, p.id, "contacted", now, "email:sent");

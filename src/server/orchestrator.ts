@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { researchBacklog } from "./outbound-run";
 import type { Db } from "@/db";
 import { jobRuns } from "@/db/schema";
@@ -12,7 +12,7 @@ import { billSubscriptions, dunning } from "./finance";
 import { customerHealthWeek, monthlyResults } from "./health";
 import { checkExperiments } from "./improve";
 import { leadReminders } from "./lead-reminders";
-import { hubFactory } from "./hub-factory";
+import { factoryWorkWaiting, hubFactory } from "./hub-factory";
 import { publishDue, todayPost, weeklyDrafts } from "./media";
 import { futureDrafts } from "./future";
 import { dailyRadar } from "./radar";
@@ -72,7 +72,17 @@ export const JOBS: JobDef[] = [
   // after the free AI quota resets (midnight Pacific = 09:00 Rome): companies saved without research get it
   { id: "outbound.research", what: "Research companies saved without it; rewrite their drafts with the personal line", schedule: { daily: "09:30" }, run: (db, d, now) => researchBacklog(db, { type: "system", id: "research-backlog" }, { adminChat: d.adminChat }, now) },
   // after the free AI quota resets: one site researched, two translated, changed pages drafted (risk tiers decide who approves)
-  { id: "hubs.factory", what: "Hub factory: industry × country site rows → research (web) → translations → pages (new pages and changed facts to Javad, news and translations publish by themselves)", schedule: { daily: "10:00" }, run: (db, _d, now) => hubFactory(db, now) },
+  { id: "hubs.factory", what: "Hub factory: industry × country site rows → research (web, with culture profile) → translations → pages (new pages and changed facts to Javad, news and translations publish by themselves) → trade pack for a new industry (to Javad)", schedule: { daily: "10:00" }, run: (db, _d, now) => hubFactory(db, now, { budgetMs: 240_000 }) },
+  // a row Javad started by hand, or a pack still to write, does not wait for tomorrow: hourly, at most 4 working runs a day
+  { id: "hubs.followup", what: "Hub factory follow-up: every hour while a row asked for by hand waits for research or a researched industry has no trade pack yet (at most 4 working runs a day, free AI quota; only 09:00-21:00 Rome time, when the free quota is fresh and Javad can see the result)", schedule: { every: 60 }, run: async (db, _d, now) => {
+    const hour = Number(parts(now).time.slice(0, 2));
+    if (hour < 9 || hour >= 21) return { ran: false, why: "outside 09:00-21:00" };
+    const why = await factoryWorkWaiting(db, now);
+    if (!why) return { ran: false, why: "nothing waiting" };
+    const today = await db.select({ result: jobRuns.result }).from(jobRuns).where(and(eq(jobRuns.job, "hubs.followup"), gte(jobRuns.startedAt, new Date(now.getTime() - 864e5))));
+    if (today.filter((r) => (r.result as { ran?: boolean } | null)?.ran !== false).length > 4) return { ran: false, why: "4 runs today already" };
+    return { ran: true, why, ...(await hubFactory(db, now, { budgetMs: 240_000 })) };
+  } },
   { id: "persona.renewals", what: "Company brains: contracts whose notice date is within 30 days → one reminder to the customer", schedule: { daily: "07:45" }, outward: true, run: (db, _d, now) => renewalAlerts(db, now) },
   { id: "brain.sync", what: "Connected apps → Brains: each company's Gmail (senders + subjects) and Slack channel since the last read; frequent contacts become suggested facts", schedule: { every: 360 }, run: (db, _d, now) => syncBrain(db, now) },
   { id: "trust.refresh", what: "Trust hub: checks past their date expire, VAT and LEI asked again 30 days before they lapse, every level and trust score recomputed from real work", schedule: { daily: "04:30" }, run: (db, _d, now) => trustRefresh(db, now) },

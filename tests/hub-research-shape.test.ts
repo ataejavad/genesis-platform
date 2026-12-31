@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { normalise, repairShape } from "@/agents/hub-research";
+import { starterResearch } from "@/server/industry-sites";
+
+describe("hub research answer shape", () => {
+  it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
+    expect(normalise({ pains: ["a", { it: "b", en: "b" }, { pain: { en: "c" } }] })).toEqual({
+      pains: [{ text: { en: "a" }, sources: [] }, { text: { it: "b", en: "b" }, sources: [] }, { pain: { en: "c" }, text: { en: "c" }, sources: [] }],
+    });
+  });
+
+  it("turns text slots written as plain strings into English texts, so the check only names real problems", () => {
+    const base = starterResearch({ industry: "glass", country: "DE", label: { en: "Glass" }, headline: { en: "Glass" } }, ["23.1"]);
+    const raw = JSON.parse(JSON.stringify({ ...base, voice: { address: { en: "formal", de: "Sie" }, tone: "sachlich", glossary: ["Isolierglas", "Glaserei", "Aufmaß"].map((w) => ({ term: { de: w }, means: `${w} (trade word)`, required: true })), roles: [], documents: [], trust: "references from nearby shops", avoid: {}, pictures: { show: ["workshop", "site"], avoid: "stock photos" } } }));
+    const r = repairShape(raw);
+    expect(r.success).toBe(true);
+    expect(r.data?.voice?.glossary[0].means).toEqual({ en: "Isolierglas (trade word)" });
+    expect(r.data?.voice?.trust).toEqual([{ en: "references from nearby shops" }]);
+    expect(r.data?.voice?.pictures.show).toEqual({ en: "workshop; site" });
+  });
+
+  it("drops list items that still fail and names them, keeping the rest", () => {
+    const base = starterResearch({ industry: "installers", country: "GB", label: { en: "Installers" }, headline: { en: "Installers" } }, ["43.22"]);
+    const src = [{ name: "gov.uk", url: "https://www.gov.uk/x", date: "2026-12-01", kind: "official" }];
+    const dl = (id: string, offer?: object) => ({ id, tags: ["all"], date: null, title: { en: id }, what: { en: id }, ...(offer ? { offer } : {}), sources: src });
+    const raw = JSON.parse(JSON.stringify({ ...base, deadlines: [dl("a", { en: "check" }), dl("b"), dl("c")] }));
+    const r = repairShape(raw);
+    expect(r.success).toBe(true);
+    expect(r.data?.deadlines.map((d) => d.id)).toEqual(["a"]);
+    expect(r.dropped).toEqual(["deadlines 2,3"]);
+  });
+
+  it("reads a glossary written as a map or with other field names", () => {
+    const out = normalise({ country: "IT", voice: { glossary: { "lievito madre": "sourdough starter" } } }) as { voice: { glossary: unknown[] } };
+    expect(out.voice.glossary).toEqual([{ term: { it: "lievito madre" }, means: { en: "sourdough starter" } }]);
+    const out2 = normalise({ country: "IT", voice: { glossary: [{ word: "forno", meaning: "oven" }] } }) as { voice: { glossary: unknown[] } };
+    expect(out2.voice.glossary).toEqual([{ word: "forno", meaning: "oven", term: { it: "forno" }, means: { en: "oven" } }]);
+  });
+});

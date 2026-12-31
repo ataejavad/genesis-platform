@@ -1,0 +1,860 @@
+{
+ "industry": "metal",
+ "country": "IT",
+ "nace": [
+  "C25.11",
+  "C25.12",
+  "C25.62"
+ ],
+ "researchedAt": "2026-12-27",
+ "researcher": "industry-template research, run in a Claude session from the sources named on each item",
+ "name": {
+  "it": "Carpenteria metallica e lavorazioni meccaniche",
+  "en": "Metal fabrication and machining",
+  "fa": "ساخت سازه‌های فلزی و ماشین‌کاری"
+ },
+ "tagline": {
+  "it": "Costi, obblighi e incentivi per chi lavora il metallo in Italia. Aggiornato ogni settimana, con le fonti.",
+  "en": "Costs, obligations and incentives for metalworking firms in Italy. Updated weekly, with sources.",
+  "fa": "هزینه‌ها، الزام‌ها و مشوق‌ها برای شرکت‌های فلزکاری در ایتالیا. هر هفته به‌روز، با منبع."
+ },
+ "site": {
+  "label": {
+   "en": "Metalwork",
+   "it": "Metalmeccanica",
+   "de": "Metallbau",
+   "fa": "فلزکاری"
+  },
+  "headline": {
+   "en": "Quotes in hours, documents always ready.",
+   "it": "Preventivi in ore, documenti sempre pronti.",
+   "de": "Angebote in Stunden, Unterlagen immer bereit.",
+   "fa": "پیش‌فاکتور در چند ساعت، مدارک همیشه آماده."
+  }
+ },
+ "overview": {
+  "text": {
+   "it": "L'Italia è specializzata nei prodotti in metallo più della media europea: quasi 6.000 imprese con 20–249 addetti e oltre 600.000 occupati. Molte sono officine conto terzi, dove i preventivi da disegno si fanno ancora a mano mentre acciaio ed energia cambiano prezzo ogni mese.",
+   "en": "Italy is more specialised in metal products than the EU average: almost 6,000 firms with 20–249 staff and over 600,000 jobs. Many are job shops where quotes from drawings are still done by hand while steel and energy prices move every month.",
+   "fa": "ایتالیا در محصولات فلزی از میانگین اروپا تخصصی‌تر است: نزدیک ۶٬۰۰۰ شرکت با ۲۰ تا ۲۴۹ نفر و بیش از ۶۰۰ هزار شاغل. بسیاری کارگاه‌های پیمانکاری‌اند که پیش‌فاکتور از روی نقشه هنوز دستی است، در حالی که قیمت فولاد و انرژی هر ماه تغییر می‌کند."
+  },
+  "sources": [
+   {
+    "name": "Eurostat sbs_sc_ovw 2024 (via market-selection run 2026-10-23)",
+    "url": "https://ec.europa.eu/eurostat/databrowser/view/sbs_sc_ovw/default/table",
+    "date": "2026-10-23",
+    "kind": "official"
+   }
+  ]
+ },
+ "pains": [
+  {
+   "text": {
+    "en": "Quotes from drawings are still done by hand. Cutting, bending and welding are worked out one by one: hours of the ufficio tecnico, and offers that arrive late.",
+    "it": "I preventivi dai disegni si fanno ancora a mano. Taglio, piega e saldatura calcolati uno per uno: ore di ufficio tecnico e offerte che arrivano tardi."
+   },
+   "sources": [
+    {
+     "name": "Hexagon (Radan Radquote)",
+     "url": "https://hexagon.com/it/products/radan-radquote",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "Itis Magazine",
+     "url": "https://www.itismagazine.it/tecnologie/quanto-costa-una-lavorazioni-cnc-te-lo-dice-quotify",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "text": {
+    "en": "Steel prices rise and move. Price lists need constant updates, and a quote that holds too long eats the margin.",
+    "it": "Il prezzo dell’acciaio sale e cambia. I listini vanno aggiornati di continuo, e un preventivo valido troppo a lungo mangia il margine."
+   },
+   "sources": [
+    {
+     "name": "Siderweb / Anima Confindustria, Sep 2026",
+     "url": "https://www.siderweb.com/articoli/news/731972-acciaio-prezzi-in-rialzo-e-incertezza-il-punto-di-anima-confindustria",
+     "date": "2026-12-27",
+     "kind": "association"
+    }
+   ]
+  },
+  {
+   "text": {
+    "en": "Orders are weak, costs are high. Almost one metalworking firm in four has started crisis or restructuring procedures.",
+    "it": "Ordini deboli, costi alti. Quasi un’impresa metalmeccanica su quattro ha avviato procedure di crisi o ristrutturazione."
+   },
+   "sources": [
+    {
+     "name": "AGI on Federmeccanica's 179th survey, Sep 2026",
+     "url": "https://www.agi.it/economia/news/2026-09-17/effetti-guerra-imprese-federmeccanica-39109719/",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "text": {
+    "en": "A trade Italy leads in. Almost 6,000 firms with 20 to 249 staff and over 600,000 jobs: more specialised than the EU average.",
+    "it": "Un settore in cui l’Italia è leader. Quasi 6.000 imprese da 20 a 249 addetti e oltre 600.000 posti di lavoro: più specializzati della media UE."
+   },
+   "sources": [
+    {
+     "name": "Eurostat sbs_sc_ovw",
+     "url": "https://ec.europa.eu/eurostat/databrowser/view/sbs_sc_ovw/default/table",
+     "date": "2026-12-27",
+     "kind": "official"
+    }
+   ]
+  }
+ ],
+ "deadlines": [
+  {
+   "id": "cbam-declarant",
+   "tags": [
+    "import"
+   ],
+   "date": null,
+   "when": {
+    "en": "In force since 1 Jan 2026",
+    "it": "In vigore dal 1° gen 2026"
+   },
+   "title": {
+    "en": "CBAM: authorised declarant above 50 tonnes a year",
+    "it": "CBAM: dichiarante autorizzato sopra 50 tonnellate l’anno"
+   },
+   "what": {
+    "en": "Importing more than 50 tonnes a year of iron, steel or aluminium from outside the EU now needs authorised-declarant status. Crossing the threshold triggers the obligations for the whole year.",
+    "it": "Chi importa da fuori UE più di 50 tonnellate l’anno di ferro, acciaio o alluminio deve essere dichiarante autorizzato. Superare la soglia fa scattare gli obblighi per tutto l’anno."
+   },
+   "offer": {
+    "en": "We count your tonnes by customs code, apply for the status and collect emissions data from suppliers.",
+    "it": "Contiamo le tue tonnellate per codice doganale, chiediamo l’autorizzazione e raccogliamo i dati sulle emissioni dai fornitori."
+   },
+   "sources": [
+    {
+     "name": "Edotto",
+     "url": "https://edotto.com/articolo/cbam-avvio-dal-1-gennaio-2026-obblighi-per-importatori",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "Customs Support",
+     "url": "https://www.customssupport.com/it/cbam-aggiornamenti-2026/",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "patente-crediti",
+   "tags": [
+    "site"
+   ],
+   "date": null,
+   "when": {
+    "en": "In force (D.L. 19/2024)",
+    "it": "In vigore (D.L. 19/2024)"
+   },
+   "title": {
+    "en": "Patente a crediti for building sites",
+    "it": "Patente a crediti per i cantieri"
+   },
+   "what": {
+    "en": "Firms working on building sites need the credit-based licence: 30 starting credits, at least 15 to work. SOA class III or higher is exempt. Fines start at €6,000.",
+    "it": "Chi lavora nei cantieri deve avere la patente a crediti: 30 crediti iniziali, almeno 15 per lavorare. Esentate le imprese SOA dalla classe III. Sanzioni da 6.000 €."
+   },
+   "offer": {
+    "en": "We check your credits and crew papers before each site.",
+    "it": "Controlliamo crediti e documenti della squadra prima di ogni cantiere."
+   },
+   "sources": [
+    {
+     "name": "ecnews",
+     "url": "https://www.ecnews.it/",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "LentePubblica",
+     "url": "https://www.lentepubblica.it/",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "cpr-dop",
+   "tags": [
+    "structural"
+   ],
+   "date": "2027-01-08",
+   "when": {
+    "en": "8 January 2027",
+    "it": "8 gennaio 2027"
+   },
+   "title": {
+    "en": "Construction Products Regulation: penalties start",
+    "it": "Regolamento prodotti da costruzione: partono le sanzioni"
+   },
+   "what": {
+    "en": "Regulation (EU) 2024/3110 asks for an electronic declaration of performance; its penalties apply from 8 January 2027. EN 1090 stays valid until replaced.",
+    "it": "Il Regolamento (UE) 2024/3110 chiede la dichiarazione di prestazione elettronica; le sanzioni si applicano dall’8 gennaio 2027. La EN 1090 resta valida finché non viene sostituita."
+   },
+   "offer": {
+    "en": "We keep the electronic DoP and the EN 1090 file current for every commessa.",
+    "it": "Teniamo aggiornati DoP elettronica e fascicolo EN 1090 per ogni commessa."
+   },
+   "sources": [
+    {
+     "name": "Certifico",
+     "url": "https://certifico.com/component/acym/archive/746-regolamento-ue-2024-3110-regolamento-prodotti-da-costruzione-cpr-si-applica-dal-08-gennaio-2026",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "ANCE",
+     "url": "https://ance.it/wp-content/uploads/allegati/Approfondimento_CPR.pdf",
+     "date": "2026-12-27",
+     "kind": "official"
+    }
+   ]
+  },
+  {
+   "id": "machinery-regulation",
+   "tags": [
+    "machines"
+   ],
+   "date": "2027-01-20",
+   "when": {
+    "en": "20 January 2027",
+    "it": "20 gennaio 2027"
+   },
+   "title": {
+    "en": "New Machinery Regulation replaces the directive",
+    "it": "Il nuovo Regolamento Macchine sostituisce la direttiva"
+   },
+   "what": {
+    "en": "Regulation (EU) 2023/1230 applies to anyone who builds machines or modifies them substantially: technical file, risk assessment, instructions that may be digital.",
+    "it": "Il Regolamento (UE) 2023/1230 vale per chi costruisce macchine o le modifica in modo sostanziale: fascicolo tecnico, valutazione dei rischi, istruzioni anche digitali."
+   },
+   "offer": {
+    "en": "We check your technical file and prepare digital instructions before the date.",
+    "it": "Verifichiamo il tuo fascicolo tecnico e prepariamo le istruzioni digitali prima della scadenza."
+   },
+   "sources": [
+    {
+     "name": "Certifico",
+     "url": "https://certifico.com/macchine/regolamento-ue-2023-1230",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "CNA Modena",
+     "url": "https://www.mo.cna.it/wp-content/uploads/2023/11/2023_Regolamento-macchine-approfondimento.pdf",
+     "date": "2026-12-27",
+     "kind": "association"
+    }
+   ]
+  },
+  {
+   "id": "cbam-downstream",
+   "tags": [
+    "import",
+    "all"
+   ],
+   "date": "2028-01-01",
+   "when": {
+    "en": "1 January 2028 · proposal",
+    "it": "1° gennaio 2028 · proposta"
+   },
+   "title": {
+    "en": "CBAM extended to finished steel and aluminium parts",
+    "it": "CBAM esteso ai prodotti finiti in acciaio e alluminio"
+   },
+   "what": {
+    "en": "About 180 downstream products may be covered from 2028. Parliament adopted its position on 16 September 2026; talks with the Council follow. Less competition from imported parts, higher cost for imported components.",
+    "it": "Dal 2028 potrebbero rientrare circa 180 prodotti a valle. Il Parlamento ha adottato la sua posizione il 16 settembre 2026; seguono i negoziati con il Consiglio. Meno concorrenza dai pezzi importati, costi più alti per i componenti importati."
+   },
+   "offer": {
+    "en": "We map your non-EU purchases and show a 2028 cost scenario.",
+    "it": "Mappiamo i tuoi acquisti extra UE e ti mostriamo uno scenario di costo 2028."
+   },
+   "sources": [
+    {
+     "name": "AlCircle",
+     "url": "https://www.alcircle.com/news/mpe-backs-cbam-extension-from-2028-into-downstream-aluminium-steel-amp-iron-products-117134",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "SteelOrbis",
+     "url": "https://www.steelorbis.com/steel-news/latest-news/european-parliament-backs-cbam-extension-to-cover-downstream-steel-products-1477646.htm",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  },
+  {
+   "id": "iperammortamento",
+   "tags": [
+    "invest"
+   ],
+   "date": "2028-09-30",
+   "when": {
+    "en": "Until 30 September 2028",
+    "it": "Fino al 30 settembre 2028"
+   },
+   "title": {
+    "en": "Iperammortamento for Industry 4.0 machines",
+    "it": "Iperammortamento per macchine Industria 4.0"
+   },
+   "what": {
+    "en": "Law 199/2025 raises the deductible cost of interconnected machines made in the EU or EEA: +180% up to €2.5m, +100% from €2.5m to €10m, +50% from €10m to €20m, with GSE notifications.",
+    "it": "La Legge 199/2025 maggiora il costo deducibile delle macchine interconnesse prodotte in UE o SEE: +180% fino a 2,5 mln €, +100% da 2,5 a 10 mln €, +50% da 10 a 20 mln €, con comunicazioni al GSE."
+   },
+   "offer": {
+    "en": "We prepare the whole file: interconnection appraisal, made-in-EU proof and GSE notices.",
+    "it": "Prepariamo tutta la pratica: perizia di interconnessione, prova di origine UE e comunicazioni GSE."
+   },
+   "sources": [
+    {
+     "name": "We Wealth",
+     "url": "https://www.we-wealth.com/news/iper-ammortamento-2026-regole-e-vantaggi-per-investimenti-4-0",
+     "date": "2026-12-27",
+     "kind": "press"
+    },
+    {
+     "name": "MySolution",
+     "url": "https://www.mysolution.it/fisco/strumenti/schede-pratiche/2026/01/iper-ammortamento/",
+     "date": "2026-12-27",
+     "kind": "press"
+    }
+   ]
+  }
+ ],
+ "news": [
+  {
+   "date": "2026-12-22",
+   "publisher": "Siderweb",
+   "url": "https://www.siderweb.com/articoli/news/733319-germania-il-rottame-torna-a-salire-a-dicembre",
+   "title": {
+    "en": "German scrap prices rise again in December",
+    "it": "Germania: il rottame torna a salire a dicembre"
+   },
+   "takeaway": {
+    "en": "Input costs are turning up again. Keep the steel-price validity in your quotes short and re-check open quotes.",
+    "it": "I costi delle materie prime tornano a salire. Tieni breve la validità del prezzo acciaio nei preventivi e ricontrolla quelli aperti."
+   },
+   "summary": {
+    "en": "After falls in October and November, German scrap rose by 2.1% on average in December; cut E1 grade gained almost €20 a tonne.",
+    "it": "Dopo i cali di ottobre e novembre, a dicembre il rottame tedesco è salito in media del 2,1%; il tagliato E1 ha guadagnato quasi 20 € a tonnellata."
+   },
+   "tag": {
+    "en": "Steel prices",
+    "it": "Prezzi acciaio"
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "publisher": "QuotidianoB2B",
+   "url": "https://quotidianob2b.it/manifattura/metalmeccanica-terzo-trimestre-2026-federmeccanica-margini-cigs/",
+   "title": {
+    "en": "Seven firms in ten lost margin in the third quarter",
+    "it": "Sette imprese su dieci hanno perso margine nel terzo trimestre"
+   },
+   "takeaway": {
+    "en": "Know your real cost per job before you quote again: a quote that ignores this quarter's costs sells at a loss.",
+    "it": "Conosci il costo reale di ogni commessa prima di quotare di nuovo: un preventivo che ignora i costi di questo trimestre vende in perdita."
+   },
+   "summary": {
+    "en": "About 70% of metalworking firms saw their operating margin fall; 46% could not pass any cost increase on to their prices.",
+    "it": "Circa il 70% delle imprese metalmeccaniche ha visto calare il margine operativo; il 46% non è riuscito a scaricare sui prezzi alcun aumento dei costi."
+   },
+   "tag": {
+    "en": "Market",
+    "it": "Mercato"
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "publisher": "Fortune Italia",
+   "url": "https://www.fortuneita.com/2026/12/10/federmeccanica-produzione-calo-occupazione-2026/",
+   "title": {
+    "en": "Federmeccanica: output down 0.8%, more firms see shrinking orders",
+    "it": "Federmeccanica: produzione −0,8%, più imprese con ordini in calo"
+   },
+   "takeaway": {
+    "en": "Local orders stay weak into 2027. Old quotes and buyers abroad are the fastest places to look for work.",
+    "it": "Gli ordini locali restano deboli fino al 2027. Vecchi preventivi e clienti esteri sono i posti più rapidi dove cercare lavoro."
+   },
+   "summary": {
+    "en": "Metalworking output fell 0.8% in the third quarter; the share of firms with shrinking order books rose from 25% to 31%, and 16% plan staff cuts.",
+    "it": "Nel terzo trimestre la produzione metalmeccanica è scesa dello 0,8%; le imprese con portafoglio ordini in calo sono passate dal 25% al 31%, e il 16% prevede riduzioni di personale."
+   },
+   "tag": {
+    "en": "Market",
+    "it": "Mercato"
+   }
+  },
+  {
+   "date": "2026-12-09",
+   "publisher": "Siderweb",
+   "url": "https://www.siderweb.com/articoli/news/733105-assofermet-acciai-si-allarga-la-forbice-tra-prezzi-e-volumi",
+   "title": {
+    "en": "Stockholders: November the hardest month, prices up while volumes fall",
+    "it": "Distributori: novembre il mese più duro, prezzi su e volumi giù"
+   },
+   "takeaway": {
+    "en": "Weak volumes give buyers room to negotiate: ask two stockholders for prices before your next big steel order.",
+    "it": "Volumi deboli danno margine di trattativa a chi compra: chiedi prezzi a due distributori prima del prossimo ordine grosso di acciaio."
+   },
+   "summary": {
+    "en": "Assofermet Acciai reports long-product volumes roughly halved year on year while prices rose.",
+    "it": "Assofermet Acciai segnala volumi dei lunghi quasi dimezzati su base annua, mentre i prezzi salivano."
+   },
+   "tag": {
+    "en": "Steel prices",
+    "it": "Prezzi acciaio"
+   }
+  },
+  {
+   "date": "2026-09-24",
+   "publisher": "Siderweb",
+   "url": "https://www.siderweb.com/articoli/news/731972-acciaio-prezzi-in-rialzo-e-incertezza-il-punto-di-anima-confindustria",
+   "title": {
+    "en": "Anima Confindustria: steel prices up, uncertainty high",
+    "it": "Anima Confindustria: prezzi acciaio in rialzo, incertezza alta"
+   },
+   "takeaway": {
+    "en": "State how long the steel price holds in every quote.",
+    "it": "Indica in ogni preventivo fino a quando vale il prezzo dell’acciaio."
+   },
+   "summary": {
+    "en": "Rising and unstable steel prices expected for the coming months.",
+    "it": "Prezzi dell’acciaio in aumento e instabili attesi per i prossimi mesi."
+   },
+   "tag": {
+    "en": "Steel prices",
+    "it": "Prezzi acciaio"
+   }
+  },
+  {
+   "date": "2026-09-16",
+   "publisher": "SteelOrbis",
+   "url": "https://www.steelorbis.com/steel-news/latest-news/european-parliament-backs-cbam-extension-to-cover-downstream-steel-products-1477646.htm",
+   "title": {
+    "en": "Parliament backs CBAM for finished steel parts from 2028",
+    "it": "Il Parlamento UE sostiene il CBAM sui prodotti finiti in acciaio dal 2028"
+   },
+   "takeaway": {
+    "en": "If you buy parts from outside the EU, map them now; imported competition may get dearer.",
+    "it": "Se compri pezzi fuori UE, mappali ora; la concorrenza importata potrebbe costare di più."
+   },
+   "summary": {
+    "en": "The European Parliament supports extending CBAM to about 180 downstream products; talks with the Council follow.",
+    "it": "Il Parlamento europeo sostiene l’estensione del CBAM a circa 180 prodotti a valle; seguono i negoziati con il Consiglio."
+   },
+   "tag": {
+    "en": "Law and deadlines",
+    "it": "Norme e scadenze"
+   }
+  },
+  {
+   "date": "2026-01-01",
+   "publisher": "We Wealth",
+   "url": "https://www.we-wealth.com/news/iper-ammortamento-2026-regole-e-vantaggi-per-investimenti-4-0",
+   "title": {
+    "en": "Iperammortamento: +180% for 4.0 machines until September 2028",
+    "it": "Iperammortamento: +180% per macchine 4.0 fino a settembre 2028"
+   },
+   "takeaway": {
+    "en": "Plan machine purchases before 30 September 2028, and check made-in-EU before you sign.",
+    "it": "Pianifica gli acquisti di macchine prima del 30 settembre 2028 e verifica l’origine UE prima di firmare."
+   },
+   "summary": {
+    "en": "Law 199/2025 raises the deductible cost of interconnected machines made in the EU or EEA, with GSE notifications.",
+    "it": "La Legge 199/2025 maggiora il costo deducibile delle macchine interconnesse prodotte in UE o SEE, con comunicazioni al GSE."
+   },
+   "tag": {
+    "en": "Incentives",
+    "it": "Incentivi"
+   }
+  }
+ ],
+ "solutions": [
+  {
+   "title": {
+    "it": "Preventivo da disegno in minuti",
+    "en": "Quote from a drawing in minutes",
+    "fa": "پیش‌فاکتور از روی نقشه در چند دقیقه"
+   },
+   "outcome": {
+    "it": "Carichi DXF o STEP e ottieni tempi e costi di taglio, piega e saldatura con il prezzo aggiornato dell'acciaio.",
+    "en": "Upload a DXF or STEP and get cutting, bending and welding time and cost with the current steel price.",
+    "fa": "فایل DXF یا STEP را بدهید و زمان و هزینه برش، خم و جوش را با قیمت روز فولاد بگیرید."
+   }
+  },
+  {
+   "title": {
+    "it": "Dossier iperammortamento",
+    "en": "Super-depreciation file",
+    "fa": "پرونده استهلاک افزوده"
+   },
+   "outcome": {
+    "it": "Tutto pronto per la maggiorazione: interconnessione, Made in UE, comunicazioni GSE.",
+    "en": "Everything ready for the uplift: interconnection, Made in EU, GSE notifications.",
+    "fa": "همه چیز برای افزایش استهلاک آماده: اتصال، ساخت اروپا، اطلاعیه‌های GSE."
+   }
+  },
+  {
+   "title": {
+    "it": "CBAM senza sorprese",
+    "en": "CBAM without surprises",
+    "fa": "CBAM بدون غافلگیری"
+   },
+   "outcome": {
+    "it": "Tonnellate monitorate, status di dichiarante e dati dei fornitori raccolti in automatico.",
+    "en": "Tonnage monitored, declarant status and supplier data collected automatically.",
+    "fa": "تناژ زیر نظر، مجوز اظهارکننده و داده تأمین‌کننده‌ها خودکار جمع می‌شود."
+   }
+  },
+  {
+   "title": {
+    "it": "Documenti EN 1090 e DoP elettronica",
+    "en": "EN 1090 documents and electronic DoP",
+    "fa": "مدارک EN 1090 و DoP الکترونیکی"
+   },
+   "outcome": {
+    "it": "Fascicolo tecnico per commessa generato dai dati di produzione.",
+    "en": "A technical file per order generated from production data.",
+    "fa": "پرونده فنی هر سفارش از داده‌های تولید ساخته می‌شود."
+   }
+  }
+ ],
+ "hook": {
+  "id": "metal-it-check",
+  "title": {
+   "en": "Which of this applies to your shop?",
+   "it": "Cosa vale per la tua officina?"
+  },
+  "promise": {
+   "en": "Two minutes, free: the rules that apply, what they mean for you, and where the money is.",
+   "it": "Due minuti, gratis: le norme che valgono, cosa significano per te e dove sono i soldi."
+  },
+  "questions": [
+   {
+    "id": "work",
+    "multi": true,
+    "label": {
+     "en": "What does your shop do?",
+     "it": "Cosa fa la tua officina?"
+    },
+    "options": [
+     {
+      "tag": "structural",
+      "label": {
+       "en": "Structural steel (EN 1090)",
+       "it": "Carpenteria strutturale (EN 1090)"
+      }
+     },
+     {
+      "tag": "machines",
+      "label": {
+       "en": "Build or modify machines",
+       "it": "Costruisco o modifico macchine"
+      }
+     },
+     {
+      "tag": "site",
+      "label": {
+       "en": "Install on building sites",
+       "it": "Monto in cantiere"
+      }
+     },
+     {
+      "tag": "import",
+      "label": {
+       "en": "Buy steel or aluminium outside the EU",
+       "it": "Compro acciaio o alluminio fuori UE"
+      }
+     }
+    ]
+   },
+   {
+    "id": "invest",
+    "multi": false,
+    "label": {
+     "en": "Are you buying a machine before September 2028?",
+     "it": "Comprerai una macchina entro settembre 2028?"
+    },
+    "options": [
+     {
+      "tag": "invest",
+      "label": {
+       "en": "Yes",
+       "it": "Sì"
+      }
+     },
+     {
+      "tag": "",
+      "label": {
+       "en": "No",
+       "it": "No"
+      }
+     },
+     {
+      "tag": "invest",
+      "label": {
+       "en": "Not sure",
+       "it": "Non so"
+      }
+     }
+    ]
+   }
+  ],
+  "calc": {
+   "kind": "uplift",
+   "when": "invest",
+   "label": {
+    "en": "Machine you plan to buy, €",
+    "it": "Macchina che vuoi comprare, €"
+   },
+   "bands": [
+    {
+     "upTo": 2500000,
+     "rate": 1.8
+    },
+    {
+     "upTo": 10000000,
+     "rate": 1.0
+    },
+    {
+     "upTo": 20000000,
+     "rate": 0.5
+    }
+   ],
+   "taxRate": 0.24,
+   "result": {
+    "en": "extra deductible cost (iperammortamento); lower IRES at 24%, spread over the depreciation years",
+    "it": "maggior costo deducibile (iperammortamento); IRES più bassa al 24%, distribuita negli anni di ammortamento"
+   }
+  }
+ },
+ "kpi": {
+  "name": "Check metallo completati con opt-in al mese",
+  "target": 30,
+  "northStar": "Check-up prenotati da questo hub"
+ },
+ "voice": {
+  "address": {
+   "en": "Informal 'tu' in Italian web copy, as between artisans and small manufacturers; formal 'Lei' only in contracts and first sales emails. English: plain and direct.",
+   "it": "‘Tu’ nei testi web, come tra artigiani e piccoli produttori; ‘Lei’ solo in contratti e prime email commerciali."
+  },
+  "tone": {
+   "en": "Practical shop-floor language: numbers, materials, machines and dates. No marketing adjectives; say what happens in the officina.",
+   "it": "Linguaggio da officina: numeri, materiali, macchine e date. Niente aggettivi di marketing; dire cosa succede in officina."
+  },
+  "glossary": [
+   {
+    "term": {
+     "it": "preventivo",
+     "en": "preventivi"
+    },
+    "means": {
+     "en": "Quote for a job, usually from a drawing",
+     "it": "Offerta per un lavoro, di solito da disegno"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "commessa",
+     "en": "commessa"
+    },
+    "means": {
+     "en": "One customer job/order followed through production",
+     "it": "Un lavoro del cliente seguito in produzione"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "ufficio tecnico",
+     "en": "ufficio tecnico"
+    },
+    "means": {
+     "en": "The shop's engineering/estimating office",
+     "it": "L’ufficio che fa disegni e preventivi"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "conto terzi",
+     "en": "job shop"
+    },
+    "means": {
+     "en": "Shop working to customers' drawings",
+     "it": "Officina che lavora su disegno del cliente"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "EN 1090",
+     "en": "EN 1090"
+    },
+    "means": {
+     "en": "Standard for structural steel execution and CE marking",
+     "it": "Norma per l’esecuzione di strutture in acciaio e marcatura CE"
+    },
+    "required": true
+   },
+   {
+    "term": {
+     "it": "DXF",
+     "en": "DXF"
+    },
+    "means": {
+     "en": "2D drawing file format",
+     "it": "Formato file di disegno 2D"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "piegatura",
+     "en": "press brake"
+    },
+    "means": {
+     "en": "Bending of sheet metal",
+     "it": "Piegatura della lamiera"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "RdO",
+     "en": "RdO"
+    },
+    "means": {
+     "en": "Request for quotation from a buyer",
+     "it": "Richiesta d’offerta di un cliente"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "DoP",
+     "en": "DoP"
+    },
+    "means": {
+     "en": "Declaration of performance (CPR)",
+     "it": "Dichiarazione di prestazione (CPR)"
+    },
+    "required": false
+   },
+   {
+    "term": {
+     "it": "titolare",
+     "en": "owner"
+    },
+    "means": {
+     "en": "Owner who runs the shop",
+     "it": "Il titolare che guida l’officina"
+    },
+    "required": false
+   }
+  ],
+  "roles": [
+   {
+    "en": "Owner (titolare)",
+    "it": "Titolare"
+   },
+   {
+    "en": "Estimator in the ufficio tecnico",
+    "it": "Tecnico preventivista"
+   },
+   {
+    "en": "Shop-floor manager (capo officina)",
+    "it": "Capo officina"
+   },
+   {
+    "en": "Welding coordinator (EN ISO 14731)",
+    "it": "Coordinatore di saldatura"
+   }
+  ],
+  "documents": [
+   {
+    "en": "Quote (preventivo) with steel-price validity",
+    "it": "Preventivo con validità del prezzo acciaio"
+   },
+   {
+    "en": "Order confirmation with drawing revision",
+    "it": "Conferma d’ordine con revisione disegno"
+   },
+   {
+    "en": "3.1 material certificates",
+    "it": "Certificati materiale 3.1"
+   },
+   {
+    "en": "WPS and welder qualifications",
+    "it": "WPS e qualifiche saldatori"
+   },
+   {
+    "en": "Declaration of performance (DoP), EN 1090 FPC",
+    "it": "DoP e controllo di produzione EN 1090"
+   },
+   {
+    "en": "Delivery note (DDT)",
+    "it": "DDT"
+   }
+  ],
+  "trust": [
+   {
+    "en": "Named sources and dates on every rule",
+    "it": "Fonti e date su ogni norma"
+   },
+   {
+    "en": "Real machines, materials and tolerances in examples",
+    "it": "Macchine, materiali e tolleranze reali negli esempi"
+   },
+   {
+    "en": "Association references (UCIMU, Federmeccanica, CNA, Confartigianato)",
+    "it": "Riferimenti ad associazioni (UCIMU, Federmeccanica, CNA, Confartigianato)"
+   },
+   {
+    "en": "A person to call, not only a form",
+    "it": "Una persona da chiamare, non solo un modulo"
+   }
+  ],
+  "avoid": {
+   "it": [
+    "soluzioni digitali",
+    "trasformazione digitale a 360",
+    "officina 4.0 rivoluzionaria",
+    "quotazione"
+   ],
+   "en": [
+    "metal company",
+    "factory solutions",
+    "digital journey"
+   ]
+  },
+  "pictures": {
+   "show": {
+    "en": "Real Italian job shops: laser and press brake at work, drawings with dimensions, welded frames, galvanised parts, the owner at the bench. Photos licensed for commercial use, source recorded.",
+    "it": "Officine italiane reali: laser e piegatrice al lavoro, disegni quotati, telai saldati, pezzi zincati, il titolare al banco. Foto con licenza commerciale, fonte registrata."
+   },
+   "avoid": {
+    "en": "Stock sparks without work, robots of car plants, people in suits, other countries' plates and signs.",
+    "it": "Scintille da stock senza lavoro, robot dell’automotive, persone in giacca e cravatta, targhe e insegne di altri paesi."
+   }
+  },
+  "reviewed": {}
+ }
+}

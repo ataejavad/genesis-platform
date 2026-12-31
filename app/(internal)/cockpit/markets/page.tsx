@@ -8,7 +8,8 @@ import { latestResearch } from "@/server/industry-sites";
 import { jobBoard } from "@/server/orchestrator";
 import { taxonomyNodes } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { IndustryEditor, RunFactory, SiteEditor, SiteOps } from "./Forms";
+import { IndustryEditor, RunFactory, SiteEditor, SiteOps, StartIndustry, TradeLive } from "./Forms";
+import { tradeStatus } from "@/server/trades";
 import { checkupFunnel } from "@/server/checkup";
 import { PageHead } from "@/ui/Shell";
 
@@ -30,6 +31,7 @@ export default async function Markets() {
     hubStatus(db).catch(() => []), checkupFunnel(db).catch(() => []), marketFilters(db), listIndustriesRaw(db), listSites(db), latestResearch(db),
     db.select({ code: taxonomyNodes.code, name: taxonomyNodes.name }).from(taxonomyNodes).where(eq(taxonomyNodes.scheme, "apqc")), jobBoard(db),
   ]);
+  const trade = await tradeStatus(db).catch(() => null);
   const demand = await demandWithoutHub(db, inds.map((h) => h.slug));
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
   const factory = jobs.find((j) => j.id === "hubs.factory");
@@ -42,6 +44,10 @@ export default async function Markets() {
         {steps.map(([icon, title, what]) => (
           <div key={title} className="stage"><div className="node"><b>{icon} {title}</b><div className="muted small">{what}</div></div></div>
         ))}
+      </div>
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-head"><h3>Start an industry</h3><span className="more muted small">One sentence, any language: the trade and the country. The system finds the NACE code, names and languages, adds the rows and starts the hub factory. Also in Telegram: /industry bakeries, Italy. Nothing goes public before you approve.</span></div>
+        <StartIndustry />
       </div>
       <div className="card table-wrap" style={{ marginBottom: 16 }}>
         <div className="card-head"><h3>Industry × country sites</h3><span className="badge ok">rows</span><span className="more muted small">Hub factory: daily 10:00 · last run {factory?.lastAt ? new Date(factory.lastAt).toISOString().slice(0, 16).replace("T", " ") : "never"} {factory?.ok === false && <span className="badge warn">failed: {factory.error}</span>}</span><RunFactory /></div>
@@ -95,6 +101,23 @@ export default async function Markets() {
             ))}
           </tbody></table>
       </div>
+      {trade && (
+        <div className="card table-wrap" style={{ marginBottom: 16 }}>
+          <div className="card-head"><h3>Industry pages · country × language</h3><span className={`badge ${trade.live ? "ok" : "gray"}`}>{trade.live ? "live" : trade.files ? "preview (files)" : "preview"}</span><span className="more muted small">One address per country × language (/it-it/settori/…). Indexed only when ready, read by someone from the trade, and the switch is on.</span>{!trade.files && <TradeLive on={trade.live} />}</div>
+          <table className="table"><thead><tr><th>Industry</th><th>Version</th><th>Address</th><th>State</th><th>Culture check</th></tr></thead>
+            <tbody>{trade.versions.map((v) => (
+              <tr key={v.industry + v.country + v.lang}>
+                <td><b>{name(v.industry)}</b></td>
+                <td className="small">{v.country} · {v.lang}</td>
+                <td className="small"><a href={v.path} target="_blank" rel="noreferrer">{v.path}</a></td>
+                <td><span className={`badge ${v.indexable ? "ok" : v.ready ? "" : "gray"}`}>{v.indexable ? "indexed" : v.ready ? "ready, noindex" : "coming"}</span></td>
+                <td className="small">{v.issues.length ? v.issues.map((i, n) => <div key={n} style={{ color: i.level === "error" ? "var(--bad, #b42318)" : undefined }}>{i.level === "error" ? "✗" : "!"} {i.why}</div>) : <span className="muted">clean</span>}</td>
+              </tr>
+            ))}
+            {!trade.versions.length && <tr><td colSpan={5} className="muted">No approved trade pack yet: the packs in data/trades wait in Approvals.</td></tr>}</tbody></table>
+          {trade.withoutPack.length > 0 && <p className="muted small" style={{ margin: "8px 12px" }}>Industries with a site row but no trade pack yet (the hub factory writes one once a country is researched with its culture profile; until then they keep the old hub page): {trade.withoutPack.map(name).join(", ")}.</p>}
+        </div>
+      )}
       {filters.map((f) => (
         <div key={f.country} className="card table-wrap" style={{ marginBottom: 16 }}>
           <div className="card-head"><h3>Market selection · {f.country}</h3><span className="badge ok">run {f.day}</span><span className="more muted small">Data year {String(f.period)} · {f.dropped} divisions dropped (no data or no target firms) · approve or pause each filter: a paused filter stops the company finder.</span></div>
