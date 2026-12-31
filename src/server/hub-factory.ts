@@ -160,7 +160,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
   const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
   const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
-  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun });
+  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
   run.packs.push(...packs.drafted);
   run.failed.push(...packs.failed);
   run.waiting.push(...packs.waiting.map((w) => `pack ${w}`));

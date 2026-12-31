@@ -103,13 +103,18 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
   return out;
 }
 
-export async function writeTradePack(input: PackWriterInput, maxRounds = 2): Promise<PackWriterResult> {
-  const langs = [...new Set(["en", ...input.langs])];
+/**
+ * `deadline` = inside a time-limited run (the host ends a web request at 300 s): the pack is written in English in one
+ * round with less thinking, so it arrives in time; the native languages follow in a run without that limit.
+ */
+export async function writeTradePack(input: PackWriterInput, maxRounds = 2, deadline?: number): Promise<PackWriterResult> {
+  const langs = deadline ? ["en"] : [...new Set(["en", ...input.langs])];
+  if (deadline) maxRounds = 1;
   const usage = { input: 0, output: 0 };
   let fix: CultureIssue[] = [];
   let last: { pack: TradePack | null; issues: CultureIssue[] } = { pack: null, issues: [] };
   for (let round = 1; round <= maxRounds; round++) {
-    const r = await llm().complete({ tier: "deep", maxTokens: 60000, effort: "high", messages: [{ role: "user", content: packPrompt(input, langs, fix) }] });
+    const r = await llm().complete({ tier: "deep", maxTokens: 60000, effort: deadline ? "medium" : "high", ...(deadline ? { deadline } : {}), messages: [{ role: "user", content: packPrompt(input, langs, fix) }] });
     usage.input += r.usage.input ?? 0;
     usage.output += r.usage.output ?? 0;
     if (r.stop === "refusal") throw new Error("pack writer refused");
