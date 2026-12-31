@@ -17,7 +17,7 @@ import { siteHref } from "@/config/site-structure";
 import { getDb } from "@/db";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
-import { Drop, SiteChip } from "@/ui/site/SiteNav";
+import { Nav3D } from "@/ui/site3d/Nav3D";
 import { CornerChat } from "@/ui/site/CornerChat";
 import { futureCopy } from "@/config/future";
 import { consultingCopy } from "@/config/consulting-copy";
@@ -77,79 +77,10 @@ export default async function SiteLayout({ children, params }: { children: React
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <LanguageSuggest locale={locale} />
-        {/* One header for the mother site and every industry site (doc 00 §9.8): only the chip changes. */}
-        <header className="lp-head">
-          <div className="lp-wrap bar">
-            <Link className="brand" href={home}>
-              <span className="logo">L</span>
-              <span className="name">{siteName}</span>
-            </Link>
-            <SiteChip sites={sites.map((x) => ({ key: `${x.industry}-${x.country.toLowerCase()}`, label: x.name }))} />
-            <nav className="main" aria-label="main">
-              {/* Redesign 2026-12-26: five items. Services follow the one path (free check → Grow → Run → Independent);
-                  marketplace and AI transformation sit inside Services; investors moved to the footer. */}
-              <Drop className="lp-drop tf-drop" summary={<>{hc.nav.services} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/checkup`}><span>{hc.nav.check}</span></Link>
-                  <Link href={`${home}/services#path`}><span>{hc.nav.journey}</span><span className="st">L0–L5</span></Link>
-                  <Link href={`${home}/transformation`}><span>{hc.ways.items[0].t}</span></Link>
-                  <Link href={`${home}/services#single`}><span>{hc.nav.single}</span></Link>
-                  <Link href={`${home}/marketplace`}><span>{mk.eyebrow}</span></Link>
-                  <Link className="all" href={`${home}/services`}>{hc.nav.all} →</Link>
-                </div>
-              </Drop>
-              <Drop className="lp-drop" summary={<>{s.nav.industry} ▾</>}>
-                <div className="panel">
-                  {sites.map((x) => (
-                    <Link key={x.href} href={x.href}>
-                      <span>{x.name}</span>
-                      <span className={`st ${x.live ? "live" : ""}`}>{x.live ? s.nav.live : s.nav.soon}</span>
-                    </Link>
-                  ))}
-                  <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
-                </div>
-              </Drop>
-              <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-              {/* Insights with its Future research sub-section (Javad 2026-12-13) */}
-              <Drop className="lp-drop tf-drop" summary={<>{s.nav.insights} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/media`}><span>{c.media.back}</span></Link>
-                  <Link href={`${home}/media/future`}><span>{futureCopy(locale).label}</span><span className="st">2030</span></Link>
-                </div>
-              </Drop>
-              <Link href={`${home}/about`}>{hc.nav.about}</Link>
-            </nav>
-            <div className="right">
-              <LanguageSwitcher locale={locale} />
-              <Drop className="lp-drop lp-login" summary={<>{s.nav.login} ▾</>}>
-                <div className="panel">
-                  <Link href="/portal">{c.nav.login}</Link>
-                  <Link href="/partner">{c.nav.partnerLogin}</Link>
-                </div>
-              </Drop>
-              <Link className="lp-btn or sm cta" href={`${home}/checkup`}>{hc.nav.check}</Link>
-            </div>
-            <Drop className="lp-mobile" summary={<>☰ {s.nav.menu}</>}>
-              <div className="sheet">
-                <span className="grp">{s.nav.industry}</span>
-                {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
-                <span className="grp">{siteName}</span>
-                <Link href={`${home}/services`}>{hc.nav.services}</Link>
-                <Link href={`${home}/services#path`}>· {hc.nav.journey}</Link>
-                <Link href={`${home}/transformation`}>· {hc.ways.items[0].t}</Link>
-                <Link href={`${home}/services#single`}>· {hc.nav.single}</Link>
-                <Link href={`${home}/marketplace`}>· {mk.eyebrow}</Link>
-                <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-                <Link href={`${home}/media`}>{s.nav.insights}</Link>
-                <Link href={`${home}/about`}>{hc.nav.about}</Link>
-                <span className="grp">{s.nav.login}</span>
-                <Link href="/portal">{c.nav.login}</Link>
-                <Link href="/partner">{c.nav.partnerLogin}</Link>
-                <LanguageSwitcher locale={locale} />
-                <Link className="lp-btn or" style={{ marginTop: 16 }} href={`${home}/checkup`}>{hc.nav.check}</Link>
-              </div>
-            </Drop>
-          </div>
+        {/* 3D site header (Javad 2026-12-31: the 3D sample replaces the live design; grouping like nvidia.com, 2026-12-27) */}
+        <Nav3D locale={locale} sites={sites.map((x) => ({ name: x.name, href: x.href, live: x.live }))} />
+        {/* the personal strip: under the header on plain pages, a small bar at the bottom on 3D pages */}
+        <div className="lp-strip3">
           {v.general && v.who && v.profile.industry ? (
             <GeneralStrip who={v.who} locale={locale} fc={fc} />
           ) : v.fy && v.who ? (
@@ -159,7 +90,7 @@ export default async function SiteLayout({ children, params }: { children: React
               ✦ {c.nav.myIndustry}: <b>{mine.icon} {pick(mine.name, locale)}</b>{myHub && <> · <Link href={myHub.href}>{c.hubs.open} →</Link></>} · <Link href={`${home}/explore`}>{c.nav.change}</Link>
             </div>
           )}
-        </header>
+        </div>
         <div id="main" className="lp">{children}</div>
         <footer className="lp-foot">
           {/* company slogan as the endline of every page, with its descriptor; never under the logo (Javad 2026-12-16) */}

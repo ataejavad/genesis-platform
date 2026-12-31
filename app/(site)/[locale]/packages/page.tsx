@@ -1,9 +1,15 @@
-import { permanentRedirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Page3D } from "@/ui/site3d/Page3D";
+import { meta3d } from "@/ui/site3d/meta";
 
 type Props = { params: Promise<{ locale: string }> };
 
-// "Packages" merged into the one AI transformation path (Javad 2026-12-13): old links land on the path table.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return meta3d("packages", (await params).locale, "/packages");
+}
+
+// Packages (Javad ok 2026-12-27 "How to start"): several services joined, by level L2–L4 or by trade.
 export default async function PackagesPage({ params }: Props) {
   const { locale } = await params;
-  permanentRedirect(`/${locale}/transformation#path`);
+  return <main><Page3D name="packages" locale={locale} /></main>;
 }

@@ -309,7 +309,7 @@ const en: HomeCopy = {
       name: "Dedicated solution",
       d: "A problem not in our list, diagnosed and solved for a fixed price.",
       lv: "L0–L5",
-      to: "transformation#custom",
+      to: "dedicated#custom",
     },
     {
       name: "AI consultation and diagnosis",
@@ -634,7 +634,7 @@ const it: HomeCopy = {
       name: "Soluzione dedicata",
       d: "Un problema non in elenco, diagnosticato e risolto a prezzo fisso.",
       lv: "L0–L5",
-      to: "transformation#custom",
+      to: "dedicated#custom",
     },
     {
       name: "Consulenza e diagnosi AI",
@@ -959,7 +959,7 @@ const de: HomeCopy = {
       name: "Individuelle Lösung",
       d: "Ein Problem, das nicht in der Liste steht, diagnostiziert und zum Festpreis gelöst.",
       lv: "L0–L5",
-      to: "transformation#custom",
+      to: "dedicated#custom",
     },
     {
       name: "KI-Beratung und Diagnose",
@@ -1284,7 +1284,7 @@ const fa: HomeCopy = {
       name: "راه‌حل اختصاصی",
       d: "مسئله‌ای که در فهرست ما نیست، با قیمت ثابت تشخیص داده و حل می‌شود.",
       lv: "L0–L5",
-      to: "transformation#custom",
+      to: "dedicated#custom",
     },
     {
       name: "مشاوره و تشخیص هوش مصنوعی",

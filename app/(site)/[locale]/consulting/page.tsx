@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CONSULTING_NEEDS, consultingCopy } from "@/config/consulting-copy";
 import { TalkCta } from "@/ui/site/TalkCta";
+import { Page3D } from "@/ui/site3d/Page3D";
 import "@/ui/site/transformation.css";
 import "@/ui/site/scouting.css";
 import "@/ui/site/consulting.css";
@@ -50,19 +51,8 @@ export default async function ConsultingPage({ params }: Props) {
     <main className="tf sc cn">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <section className="lp-hero">
-        <div className="lp-wrap tf-hero">
-          <span className="lp-eyebrow">{t.hero.kicker}</span>
-          <h1>{t.hero.title[0]} <em>{t.hero.title[1]}</em></h1>
-          <p className="lead">{t.hero.lead}</p>
-          <div className="ctas">
-            <TalkCta label={t.hero.cta} needs={CONSULTING_NEEDS.talk} />
-            <a className="lp-btn ghost" href="#offers">{t.hero.cta2}</a>
-          </div>
-          <ul className="tf-proof">{t.hero.proof.map((p) => <li key={p}>{p}</li>)}</ul>
-        </div>
-      </section>
-
+      {/* 3D story (Javad 2026-12-31), then the three offers with their request buttons, how, why and the FAQ */}
+      <Page3D name="consulting" locale={locale}>
       <section className="lp-sec" id="offers">
         <div className="lp-wrap">
           <span className="lp-eyebrow">{t.offers.kicker}</span>
@@ -81,7 +71,7 @@ export default async function ConsultingPage({ params }: Props) {
               </article>
             ))}
           </div>
-          <p className="cn-custom">{t.offers.custom} <Link href={`/${locale}/transformation#custom`}>{t.offers.customCta} →</Link></p>
+          <p className="cn-custom">{t.offers.custom} <Link href={`/${locale}/dedicated#custom`}>{t.offers.customCta} →</Link></p>
         </div>
       </section>
 
@@ -141,6 +131,7 @@ export default async function ConsultingPage({ params }: Props) {
           <TalkCta label={t.end.cta} needs={CONSULTING_NEEDS[talk.id]} />
         </div>
       </section>
+      </Page3D>
     </main>
   );
 }

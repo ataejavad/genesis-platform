@@ -41,6 +41,8 @@ type Offer = { next: Next; solution: string | null; needs: string[] };
 
 /** Session key a page button leaves for the corner chat: what the visitor asked for and the tags the lead carries. */
 export const TALK_KEY = "lp:talk";
+/** Session key the 3D home hero leaves: the visitor's first sentence for the corner chat. */
+export const ASK_KEY = "lp:ask";
 
 const SPEECH_LANG: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fa: "fa-IR" };
 
@@ -86,6 +88,21 @@ export function Conversation({ defs, industry: initial, locale, entrance, source
     take();
     window.addEventListener("lp:talk", take);
     return () => window.removeEventListener("lp:talk", take);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [free]);
+  // The 3D home's hero field (2026-12-31): what the visitor typed there opens the corner chat and is sent as their first message.
+  useEffect(() => {
+    if (!free) return;
+    const ask = () => {
+      const t = sessionStorage.getItem(ASK_KEY);
+      if (!t) return;
+      sessionStorage.removeItem(ASK_KEY);
+      void handle(t.slice(0, 500));
+    };
+    const later = () => setTimeout(ask, 60);
+    ask();
+    window.addEventListener("lp:ask", later);
+    return () => window.removeEventListener("lp:ask", later);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [free]);
   // A visitor who left before unlocking gets their result back on the next visit (no email needed).

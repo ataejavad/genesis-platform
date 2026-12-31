@@ -23,6 +23,7 @@ import { heroCopy } from "@/config/hero-copy";
 import { homeCopy } from "@/config/home-copy";
 import { HomeHow, Journey, Ways } from "@/ui/site/HomePath";
 import { FrontDesk } from "@/ui/site/FrontDesk";
+import { Page3D } from "@/ui/site3d/Page3D";
 
 const brand = process.env.SITE_NAME ?? "Legend Partner";
 
@@ -73,67 +74,79 @@ export default async function LocaleHome({ params, searchParams }: Props) {
 
   return (
     <main>
-      {myHub && !v.general && (
-        <div className="lp-sample" style={{ background: "var(--brand-soft)" }}>
-          ✦ {as === "glas-becker" && <>{c.personal.welcome}, Thomas · </>}{c.personal.yourHub}: <b>{myHub.icon} {pick(myHub.name, locale)} {myHub.flag}</b> · <Link href={myHub.href}>{c.hubs.open} →</Link>
-        </div>
-      )}
-
-      {/* First screen (Javad 2026-12-26, third version): headline + ONE chat box (demand, supply, find buyers, company check) */}
-      <section className="lp-hero lp-hero-fd">
-        <div className="lp-wrap grid">
-          <div>
-            <span className="lp-eyebrow">{hc.hero.kicker}</span>
-            <h1 className="lp-fd-h1">{hc.hero.title[0]} <em>{hc.hero.title[1]}</em></h1>
-            <p className="lead">{hc.hero.lead}</p>
-            <ul className="lp-fd-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
+      {/* 3D home (Javad 2026-12-31): the story first, then the live parts of the old home, so nothing is lost */}
+      <Page3D name="home" locale={locale}>
+        {myHub && !v.general && (
+          <div className="lp-sample" style={{ background: "var(--brand-soft)" }}>
+            ✦ {as === "glas-becker" && <>{c.personal.welcome}, Thomas · </>}{c.personal.yourHub}: <b>{myHub.icon} {pick(myHub.name, locale)} {myHub.flag}</b> · <Link href={myHub.href}>{c.hubs.open} →</Link>
           </div>
-          <FrontDesk locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, countries[0])} country={countries[0] ?? "IT"} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} />
-        </div>
-        <div className="lp-wrap lp-hero-trust">
-          <ContactStrip s={s} proof={s.home.proof.slice(1)} />
-        </div>
-      </section>
-
-      {/* Javad 2026-12-26: the journey L0–L5 first (Persona as the thread, services inside their level), then the three ways in */}
-      <Journey c={hc} locale={locale} />
-      <Ways c={hc} locale={locale} />
-      <HomeHow c={hc} />
-
-      <section className="lp-sec" id="industries">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{hc.hubs.eyebrow}</span>
-          <h2 className="big">{hc.hubs.title}</h2>
-          <p className="lede">{hc.hubs.sub}</p>
-          <SiteCards s={s} locale={locale} sites={sites} countries={await visitorCountries(locale)} />
-        </div>
-      </section>
-
-      <section className="lp-sec" id="insights">
-        <div className="lp-wrap">
-          <div className="lp-head-row">
+        )}
+        {/* the 60-second check: company, VAT, demand or supply (the old first screen) */}
+        <section className="lp-hero lp-hero-fd" id="start">
+          <div className="lp-wrap grid">
             <div>
-              <span className="lp-eyebrow">{s.nav.insights}</span>
-              <h2 className="big">{s.home.insightsTitle}</h2>
-              <p className="lede">{s.home.insightsSub}</p>
+              <span className="lp-eyebrow">{hc.hero.kicker}</span>
+              <h2 className="lp-fd-h1">{hc.hero.title[0]} <em>{hc.hero.title[1]}</em></h2>
+              <p className="lead">{hc.hero.lead}</p>
+              <ul className="lp-fd-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
-            <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/media`}>{c.media.back} →</Link>
+            <FrontDesk locale={locale} h={h} q={s.quick} brand={brand} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} where={whereName(locale, countries[0])} country={countries[0] ?? "IT"} trades={trades} initial={mine && !v.general ? trades.find((t) => t.industry === mine.slug) : undefined} />
           </div>
-          <InsightGrid items={insights} locale={locale} />
-        </div>
-      </section>
-
-
-      <section className="lp-wrap" style={{ paddingTop: 88 }}>
-        <div className="lp-band">
-          <div>
-            <h2>{hc.band.title}</h2>
-            <p>{hc.band.sub}</p>
+          <div className="lp-wrap lp-hero-trust">
+            <ContactStrip s={s} proof={s.home.proof.slice(1)} />
           </div>
-          <Link className="lp-btn dark" href={checkup}>{hc.band.cta} →</Link>
-        </div>
-      </section>
+        </section>
+
+        <MonthlyReport s={s} />
+
+        <section className="lp-sec" id="industries">
+          <div className="lp-wrap">
+            <span className="lp-eyebrow">{hc.hubs.eyebrow}</span>
+            <h2 className="big">{hc.hubs.title}</h2>
+            <p className="lede">{hc.hubs.sub}</p>
+            <SiteCards s={s} locale={locale} sites={sites} countries={await visitorCountries(locale)} />
+          </div>
+        </section>
+
+        <section className="lp-sec" id="insights">
+          <div className="lp-wrap">
+            <div className="lp-head-row">
+              <div>
+                <span className="lp-eyebrow">{s.nav.insights}</span>
+                <h2 className="big">{s.home.insightsTitle}</h2>
+                <p className="lede">{s.home.insightsSub}</p>
+              </div>
+              <Link className="lp-btn line sm" style={{ marginBottom: 40 }} href={`/${locale}/media`}>{c.media.back} →</Link>
+            </div>
+            <InsightGrid items={insights} locale={locale} />
+          </div>
+        </section>
+      </Page3D>
     </main>
+  );
+}
+
+/** One-page monthly report, as an example (Javad 2026-12-31: keep it on the new home). Figures are labelled as an example. */
+function MonthlyReport({ s }: { s: ReturnType<typeof structureCopy> }) {
+  const r = s.home.report;
+  return (
+    <section className="lp-sec paper" id="report">
+      <div className="lp-wrap" style={{ display: "grid", gap: 32, gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", alignItems: "center" }}>
+        <div>
+          <span className="lp-eyebrow">{s.home.how.kicker}</span>
+          <h2 className="big">{s.home.how.title}</h2>
+          <p className="lede">{s.home.how.sub}</p>
+        </div>
+        <div className="card" style={{ padding: 24 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}><b>{r.title}</b><span className="badge">{r.tag}</span></div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, margin: "18px 0" }}>
+            {r.kpis.map((k) => <div key={k.l}><div style={{ font: "800 28px Archivo" }}>{k.v}</div><div className="muted small">{k.l}</div></div>)}
+          </div>
+          {r.rows.map((x) => <div key={x.t} className="row small" style={{ justifyContent: "space-between", borderTop: "1px solid var(--line)", padding: "8px 0" }}><span>{x.t}</span><b>{x.s}</b></div>)}
+          <p className="muted small" style={{ marginTop: 10 }}>{r.note}</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -171,11 +184,12 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
   const picked = pool.slice(0, Math.max(3, Math.min(6, Math.floor(pool.length / 3) * 3)));
   return (
     <main>
-      <section className="lp-hero lp-hero-fd">
+      <Page3D name="home" locale={locale}>
+      <section className="lp-hero lp-hero-fd" id="start">
         <div className="lp-wrap grid">
           <div>
             <span className="lp-eyebrow">{known ? fillIn(fc.check.kicker, { company: p.company!.name }) : `${v.trade} · ${new Intl.DisplayNames([locale.slice(0, 2)], { type: "region" }).of(cc) ?? cc}`}</span>
-            <h1 className="lp-fd-h1">{hc.hero.title[0]} <em>{hc.hero.title[1]}</em></h1>
+            <h2 className="lp-fd-h1">{hc.hero.title[0]} <em>{hc.hero.title[1]}</em></h2>
             <p className="lead">{hc.hero.lead}</p>
             <ul className="lp-fd-trust">{h.trust.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
@@ -186,8 +200,6 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
         </div>
       </section>
 
-      <Journey c={hc} locale={locale} />
-      <Ways c={hc} locale={locale} />
 
       <section className="lp-sec paper" id="for-you">
         <div className="lp-wrap">
@@ -252,6 +264,7 @@ function PersonalHome({ locale, v, sites, trades, countries }: PersonalProps) {
           <Link className="lp-btn dark" href={checkup}>{fc.band.cta} →</Link>
         </div>
       </section>
+      </Page3D>
     </main>
   );
 }

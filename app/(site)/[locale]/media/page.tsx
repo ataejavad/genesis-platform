@@ -10,6 +10,7 @@ import { listPublished } from "@/server/content";
 import { listIndustrySites } from "@/server/industry-sites";
 import { companyWide, publicMedia } from "@/server/media";
 import { InsightGrid } from "@/ui/site/Insights";
+import { Page3D } from "@/ui/site3d/Page3D";
 import { futureInsight, hubInsight, pageInsight, postInsight, postKind } from "@/ui/site/insight-items";
 import { futureCopy } from "@/config/future";
 import { listFuture } from "@/server/future";
@@ -55,9 +56,14 @@ export default async function Media({ params, searchParams }: { params: Promise<
   const filter = kinds.includes(k as InsightKind) ? (k as InsightKind) : null;
   const items = filter ? all.filter((i) => i.k === filter) : all;
   const hubs = sites.filter((x) => x.live).map((h) => hubInsight(h, locale, c));
+  // the 3D tunnel and mosaic show the newest real pieces (no example titles once there is content)
+  const shapes = ["big", "tall", "", "wide", "", "", "tall", ""];
+  const art = all.slice(0, 8).map((i, n) => ({ t: i.title, k: c.media.kinds[i.k], tr: i.meta || "", c: shapes[n] ?? "", h: [18, 30, 200, 40, 210, 24, 160, 260][n] ?? 30, u: i.href }));
   return (
-    <main className="lp-wrap section" style={{ paddingTop: 48, paddingBottom: 72 }}>
-      <h1 className="lp-page-title">{c.media.title}</h1>
+    <main>
+      <Page3D name="insights" locale={locale} data={{ art }}>
+      <div className="lp-wrap section" style={{ paddingTop: 48, paddingBottom: 72 }}>
+      <h2 className="lp-page-title">{c.media.title}</h2>
       <p className="lead muted" style={{ margin: "0 0 16px", maxWidth: 760 }}>{c.media.sub}</p>
       <div className="row" style={{ marginBottom: 28 }}>
         <a className="lp-btn or sm" href="#newsletter">{c.media.newsletter}</a>
@@ -84,6 +90,8 @@ export default async function Media({ params, searchParams }: { params: Promise<
           <InsightGrid items={hubs} locale={locale} />
         </section>
       )}
+      </div>
+      </Page3D>
     </main>
   );
 }
