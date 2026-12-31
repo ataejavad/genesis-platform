@@ -161,7 +161,10 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
 
   // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
   const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
-  const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
+  const writer = await agentStatus(db, "trade-pack-writer");
+  const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && writer.allowed;
+  // say why packs wait instead of a bare "next run" (2026-12-31: the monthly budget ran out and nothing said so)
+  if (!writer.allowed) run.blocked.push(`pack writer ${writer.stopped ? "held by the emergency stop" : !writer.enabled ? "switched off" : writer.paused ? "paused" : `over its monthly budget (€${writer.spentEur.toFixed(2)} of €${writer.budgetEur}, resets on the 1st)`}`);
   // a run without a time limit (GitHub Actions) writes up to three packs, so one failing trade does not block the rest
   const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: deps.budgetMs ? FACTORY.packsPerRun : FACTORY.packsPerRun * 3, redo: deps.redoPacks, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
   run.packs.push(...packs.drafted);
