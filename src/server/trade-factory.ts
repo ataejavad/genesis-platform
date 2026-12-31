@@ -30,14 +30,16 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
   const items = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   // an industry has a pack when a file is in Git or any language of it is drafted, waiting or published (not only rejected)
   const has = new Set([...files.map((p) => p.industry), ...items.filter((i) => i.status !== "rejected").map((i) => i.slug.replace(/^trade-pack\//, ""))]);
-  // an industry whose pack failed in the last 6 hours waits, so one hard case does not hold up the others
-  const failedRecently = new Set(
-    (await db.select({ meta: agentRuns.meta }).from(agentRuns).where(and(eq(agentRuns.agent, "trade-pack-writer"), eq(agentRuns.ok, false), gte(agentRuns.createdAt, new Date(Date.now() - 6 * 36e5)))))
-      .map((r) => String((r.meta as { industry?: string }).industry ?? "")),
-  );
+  // an industry whose pack failed in the last 6 hours waits, so one hard case does not hold up the others; when several
+  // failed, the one that failed longest ago goes first, so they take turns instead of the same one being retried
+  const lastFail = new Map<string, number>();
+  for (const r of await db.select({ meta: agentRuns.meta, at: agentRuns.createdAt }).from(agentRuns).where(and(eq(agentRuns.agent, "trade-pack-writer"), eq(agentRuns.ok, false), gte(agentRuns.createdAt, new Date(Date.now() - 6 * 36e5))))) {
+    const ind = String((r.meta as { industry?: string }).industry ?? "");
+    lastFail.set(ind, Math.max(lastFail.get(ind) ?? 0, r.at.getTime()));
+  }
   const industries = (await listIndustriesRaw(db))
     .filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug))
-    .sort((a, b) => Number(failedRecently.has(a.slug)) - Number(failedRecently.has(b.slug)));
+    .sort((a, b) => (lastFail.get(a.slug) ?? 0) - (lastFail.get(b.slug) ?? 0));
   if (!industries.length) return run;
   const latest = (await latestResearch(db)).map((x) => x.research);
   const reference = files[0];

@@ -104,6 +104,19 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
 }
 
 /**
+ * Address words must be plain lowercase-hyphenated letters (/fa-it/<section>/<word>). A word with accents loses them
+ * ("pâtisserie" → "patisserie"); a word in a script without Latin letters (Persian, 2026-12-31 glass pack) uses the
+ * English word, because the page itself is still in that language.
+ */
+export function addressWords(slug: unknown): unknown {
+  if (!slug || typeof slug !== "object" || Array.isArray(slug)) return slug;
+  const plain = (w: unknown) => (typeof w === "string" ? w.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "");
+  const out = Object.fromEntries(Object.entries(slug as Record<string, unknown>).map(([l, w]) => [l, plain(w)]));
+  for (const l of Object.keys(out)) if (!out[l] && out.en) out[l] = out.en;
+  return Object.fromEntries(Object.entries(out).filter(([, w]) => w));
+}
+
+/**
  * `deadline` = inside a time-limited run (the host ends a web request at 300 s): the pack is written in English in one
  * round with less thinking, so it arrives in time; the native languages follow in a run without that limit.
  */
@@ -123,7 +136,7 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
     try {
       const raw = extractJson(r.text) as Record<string, unknown>;
       // the parts a model never decides: who the pack is for, the scene, pictures and the example business
-      const parsed = tradePackSchema.safeParse({ ...raw, industry: input.industry.slug, scene: "general", media: [], example: undefined });
+      const parsed = tradePackSchema.safeParse({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
       if (!parsed.success) {
         fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];
         last = { pack: null, issues: fix };

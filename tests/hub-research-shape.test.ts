@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
+import { addressWords } from "@/agents/trade-pack-writer";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -50,5 +51,15 @@ describe("hub research answer shape", () => {
     expect(termVariants("tempered glass / toughened glass")).toEqual(["tempered glass", "toughened glass"]);
     expect(termVariants("insulating glass unit (IGU) / double glazing")).toEqual(["insulating glass unit (igu)", "insulating glass unit", "igu", "double glazing"]);
     expect(termVariants("lievito madre")).toEqual(["lievito madre"]);
+  });
+
+  it("reads roles written as objects with a title and what the person does (glass-DE, second run)", () => {
+    const out = normalise({ country: "DE", voice: { roles: [{ title: { en: "glazier", de: "Glaser" }, responsibility: { en: "cuts and fits", de: "schneidet und setzt ein" } }], documents: [{ name: "Aufmaß" }] } }) as { voice: { roles: unknown[]; documents: unknown[] } };
+    expect(out.voice.roles).toEqual([{ en: "glazier (cuts and fits)", de: "Glaser (schneidet und setzt ein)" }]);
+    expect(out.voice.documents).toEqual([{ en: "Aufmaß" }]);
+  });
+
+  it("makes address words plain: accents go, a word without Latin letters uses the English one", () => {
+    expect(addressWords({ en: "Glass Processing", it: "vetrerìa", fa: "شیشه‌گری" })).toEqual({ en: "glass-processing", it: "vetreria", fa: "glass-processing" });
   });
 });
