@@ -23,13 +23,15 @@ type Write = typeof writeTradePack;
 
 const langOf = (l: string) => LOCALES[l as Locale]?.lang ?? l.slice(0, 2);
 
-export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Write; enabled: boolean; limit?: number; files?: TradePack[]; deadline?: number }): Promise<PackRun> {
+export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Write; enabled: boolean; limit?: number; files?: TradePack[]; deadline?: number; redo?: string[] }): Promise<PackRun> {
   const run: PackRun = { drafted: [], waiting: [], failed: [] };
   const files = opts.files ?? loadPackFiles();
   const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
   const items = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   // an industry has a pack when a file is in Git or any language of it is drafted, waiting or published (not only rejected)
   const has = new Set([...files.map((p) => p.industry), ...items.filter((i) => i.status !== "rejected").map((i) => i.slug.replace(/^trade-pack\//, ""))]);
+  // asked to write again (a draft that failed review): the new pack becomes a new revision of the same draft
+  for (const r of opts.redo ?? []) if (!files.some((p) => p.industry === r)) has.delete(r);
   // an industry whose pack failed in the last 6 hours waits, so one hard case does not hold up the others; when several
   // failed, the one that failed longest ago goes first, so they take turns instead of the same one being retried
   const lastFail = new Map<string, number>();
@@ -39,7 +41,7 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
   }
   const industries = (await listIndustriesRaw(db))
     .filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug))
-    .sort((a, b) => (lastFail.get(a.slug) ?? 0) - (lastFail.get(b.slug) ?? 0));
+    .sort((a, b) => Number(opts.redo?.includes(b.slug) ?? false) - Number(opts.redo?.includes(a.slug) ?? false) || (lastFail.get(a.slug) ?? 0) - (lastFail.get(b.slug) ?? 0));
   if (!industries.length) return run;
   const latest = (await latestResearch(db)).map((x) => x.research);
   const reference = files[0];

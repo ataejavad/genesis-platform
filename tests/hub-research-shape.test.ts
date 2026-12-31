@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
-import { addressWords, plainSources } from "@/agents/trade-pack-writer";
+import { addressWords, claimIssues, plainSources } from "@/agents/trade-pack-writer";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -67,5 +67,16 @@ describe("hub research answer shape", () => {
     const raw = { day: { moments: [{ sources: [{ name: { en: "Istat", it: "Istat (it)" }, url: "https://www.istat.it" }] }] } };
     plainSources(raw);
     expect(raw.day.moments[0].sources[0]).toEqual({ name: "Istat", url: "https://www.istat.it" });
+  });
+
+  it("refuses unsourced money and percentages, invented names and promised results (bakery pack, 2026-12-31)", () => {
+    const pack = { hero: { h1: { en: "Ovens loaded at dawn." }, lede: { en: "Energy €0.22/kg, target margin 68%, fines from €6,000." } }, problem: { cards: [{ title: { en: "Trattoria La Pergola" }, detail: { en: "Call from Legend Partner about quote 318" } }] }, back: { en: "Zero missed orders from the first week." } };
+    const research = [{ deadlines: [{ what: { en: "Fines from 6.000 euro (Ministero della Salute)" } }] }];
+    const why = claimIssues(pack as never, research as never).map((i) => `${i.where}: ${i.why}`);
+    expect(why[0]).toMatch(/^numbers: .*€0\.22, 68%/);
+    expect(why[0]).not.toMatch(/6,000|318/);
+    expect(why[1]).toMatch(/^names: .*La Pergola/);
+    expect(why[1]).not.toMatch(/Legend Partner/);
+    expect(why[2]).toMatch(/^promises: .*Zero missed/);
   });
 });

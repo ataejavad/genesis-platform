@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "../src/db";
 import { contentItems } from "../src/db/schema";
 import { PACK_SLUG } from "../src/server/trades";
+import { latestResearch } from "../src/server/industry-sites";
 
 async function main() {
   const industry = (process.argv[2] ?? "").trim();
@@ -20,6 +21,11 @@ async function main() {
       body = JSON.parse(r.body);
     } catch {}
     console.log(typeof body === "string" ? body : JSON.stringify(body, null, 1));
+  }
+  // the research each country's page is built from (for a local preview of the page)
+  for (const { research } of (await latestResearch(db)).filter((x) => x.research.industry === industry)) {
+    console.log(`=== research ${research.industry}-${research.country} · ${research.researchedAt}`);
+    console.log(JSON.stringify(research));
   }
   process.exit(0);
 }

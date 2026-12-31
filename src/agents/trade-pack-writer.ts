@@ -62,6 +62,7 @@ Rules:
 4. levels = 6 items (L0 to L5) of how far the business runs with our help; board columns = 4 stages of their own order flow, cards in the trade's words.
 5. "slug" = the word people of the trade search for, per language, lowercase-hyphenated (no country). "industry" = "${input.industry.slug}". "scene" = "general". Leave out "media" and "example".
 6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike.
+7. No made-up specifics: every price, amount of money and percentage must appear in the research; otherwise describe it in words ("a few cents a kilo", "a better margin"). Plain example data of the example shop (a quote number, a batch size) is fine. Never name a business, person or customer that is not in the research: use roles ("a trattoria nearby", "the bar on the corner"). Never promise a result ("zero missed orders", "guaranteed", "never again", "100%"): say what the service does.
 ${fix.length ? `\nYour previous answer failed these checks; fix every one:\n${fix.map((i) => `- ${i.lang ? `[${i.lang}] ` : ""}${i.where}: ${i.why}`).join("\n")}\n` : ""}${input.lessons?.length ? `\nWhat we learned from earlier pages (follow it):\n${input.lessons.map((l) => `- ${l}`).join("\n")}\n` : ""}
 The research per country:
 \`\`\`json
@@ -77,6 +78,48 @@ Reply with the complete trade pack as one JSON object in a \`\`\`json block and 
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+const PROMISES = /\b(zero|guarantee[ds]?|never (?:miss|lose|again)|no more|always on time|every single|100\s?%)\b/i;
+const OWN_NAMES = new Set(["legend partner", "legend circle", "persona"]);
+const numKey = (n: string) => n.replace(/\s/g, "").replace(",", ".").replace(/\.0+$/, "");
+
+/**
+ * Claims a page may only make with a source (Javad's standing rules: no unsourced numbers, professional wording;
+ * first real bakery pack 2026-12-31 had "€0.22/kg", "68% margin", "Trattoria La Pergola" and "zero missed orders").
+ * Money and percentages must appear in the research; a proper name (two or more capitalised words inside a text) must appear in the
+ * research or the glossary; a promised result is never allowed. English texts are checked (every language follows them).
+ */
+export function claimIssues(pack: TradePack, research: HubResearch[]): CultureIssue[] {
+  const out: CultureIssue[] = [];
+  const known = JSON.stringify(research).toLowerCase();
+  const knownNums = new Set((known.match(/\d+(?:[.,]\d+)*/g) ?? []).map(numKey));
+  const texts = textsOf(pack).map((t) => t.en);
+  const numbers = new Set<string>();
+  const names = new Set<string>();
+  const promises = new Set<string>();
+  for (const t of texts) {
+    // money and percentages are claims about the market or a result: they need the research. Plain numbers are the
+    // example shop's own data (quote 318, a 100 l buffer, follow-up on day 3, 7 and 14), as in the approved packs.
+    for (const m of t.matchAll(/€\s?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*\s?(?:%|€|eur\b|euros?\b|per ?cent)/gi)) {
+      const n = numKey((m[0].match(/\d+(?:[.,]\d+)*/) ?? [""])[0]);
+      if (!knownNums.has(n)) numbers.add(m[0].trim());
+    }
+    for (const m of t.matchAll(/[A-Z][a-zà-ÿ'’]+(?:\s+(?:(?:di|del|della|da|la|le|il|lo|de|von|van|&)\s+)?[A-Z][a-zà-ÿ'’]+)+/g)) {
+      const before = t.slice(0, m.index).trimEnd();
+      // at the start of a text or sentence the first word is just capitalised: the rest may still be a name
+      // ("Trattoria La Pergola" → "La Pergola")
+      const name = !before || /[.!?:·—–-]$/.test(before) ? m[0].replace(/^\S+\s+/, "") : m[0];
+      if (!/^[A-Z]\S*\s+(?:\S+\s+)?[A-Z]/.test(name) || OWN_NAMES.has(name.toLowerCase())) continue;
+      if (!known.includes(name.toLowerCase())) names.add(name);
+    }
+    const p = t.match(PROMISES);
+    if (p) promises.add(t.length > 80 ? `${t.slice(0, 77)}…` : t);
+  }
+  if (numbers.size) out.push({ level: "error", lang: "en", where: "numbers", why: `numbers not in the research: ${[...numbers].slice(0, 8).join(", ")} (say it in words or use a researched figure)` });
+  if (names.size) out.push({ level: "error", lang: "en", where: "names", why: `names not in the research: ${[...names].slice(0, 8).join(", ")} (use a role, e.g. "a trattoria nearby")` });
+  if (promises.size) out.push({ level: "error", lang: "en", where: "promises", why: `promised results: ${[...promises].slice(0, 4).map((x) => `"${x}"`).join("; ")} (say what the service does, not a guaranteed outcome)` });
+  return out;
+}
 
 /** Checks only the writer needs: another trade's text copied, a service we do not offer, a language missing. */
 export function writerIssues(pack: TradePack, input: PackWriterInput, langs: string[]): CultureIssue[] {
@@ -229,7 +272,7 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
         await fillLanguage(pack, l, input, usage);
         if (!pack.slug[l]) pack.slug[l] = pack.slug.en;
       }
-    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs)];
+    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs), ...claimIssues(pack, input.research)];
     last = { pack, issues };
     if (!issues.some((i) => i.level === "error")) return { pack, issues, rounds: round, usage };
     fix = issues.filter((i) => i.level === "error");

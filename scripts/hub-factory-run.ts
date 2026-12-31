@@ -12,7 +12,9 @@ async function main() {
   const db = getDb();
   const base = JOBS.find((j) => j.id === "hubs.factory")!;
   // no time budget here: research thinks fully and may take as long as the model needs (step timeout 25 min)
-  const job = { ...base, run: (d: typeof db, _deps: unknown, now: Date) => hubFactory(d, now) };
+  // REDO_PACKS=bakery,glass: write those industries' packs again as a new revision of their draft
+  const redoPacks = (process.env.REDO_PACKS ?? "").split(",").map((x) => x.trim()).filter((x) => /^[a-z0-9-]+$/.test(x));
+  const job = { ...base, run: (d: typeof db, _deps: unknown, now: Date) => hubFactory(d, now, { redoPacks }) };
   const ok = await runJob(db, tickDepsFromEnv(), job as typeof base, new Date(), true);
   const { jobRuns } = await import("../src/db/schema");
   const { desc, eq } = await import("drizzle-orm");
