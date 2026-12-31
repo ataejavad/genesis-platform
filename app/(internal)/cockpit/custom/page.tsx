@@ -20,7 +20,7 @@ export default async function CustomCockpit() {
   const won = rows.filter((r) => r.status === "won").length;
   return (
     <main>
-      <PageHead title="Dedicated requests" crumbs="Cockpit › Growth" sub="Problems companies describe on /transformation#custom, the solutions page and the site chat. The filter only suggests; you answer within one working day: a paid diagnosis at a fixed price (credited to the project), a listed solution that covers it, or an honest decline. The email goes out in the company's language. Three similar requests = make it a catalogue product." />
+      <PageHead title="Dedicated requests" crumbs="Cockpit › Growth" sub="Problems companies describe on /dedicated#custom, the solutions page and the site chat. The filter only suggests; you answer within one working day: a paid diagnosis at a fixed price (credited to the project), a listed solution that covers it, or an honest decline. The email goes out in the company's language. Three similar requests = make it a catalogue product." />
       <section className="grid g4" style={{ marginBottom: 18 }}>
         <div className="card stat"><div className="label">Waiting for your answer</div><div className="value">{open.length}</div><div className="muted small">{late} past 1 working day</div></div>
         <div className="card stat"><div className="label">Diagnoses offered</div><div className="value">{rows.filter((r) => r.status === "diagnosis" || (r.diagnosisEur !== null && r.status === "won")).length}</div></div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { structureCopy } from "@/config/structure-copy";
-import { Levels, Stairs } from "@/ui/site/Structure";
+import { Page3D } from "@/ui/site3d/Page3D";
 import { PersonaNetwork } from "@/ui/site/PersonaNetwork";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -23,19 +23,8 @@ export default async function PersonaPage({ params }: Props) {
   const market = `/${locale}/marketplace`;
   return (
     <main>
-      <section className="lp-hero">
-        <div className="lp-wrap grid" style={{ paddingBottom: 72 }}>
-          <div>
-            <span className="lp-eyebrow">{s.nav.persona}</span>
-            <h1>{p.title}</h1>
-            <p className="lead" style={{ fontSize: 22, color: "#fff" }}>{p.sub}</p>
-            <p className="lead">{p.story}</p>
-            <div className="ctas"><Link className="lp-btn or" href={start}>{p.cta} →</Link><Link className="lp-btn ghost" href={market}>{p.cta2}</Link></div>
-          </div>
-          <Stairs s={s} locale={locale} />
-        </div>
-      </section>
-
+      {/* 3D story first (Javad 2026-12-31), then the sourced facts, how to start, the network and the rules */}
+      <Page3D name="persona" locale={locale}>
       <section className="lp-sec">
         <div className="lp-wrap">
           <span className="lp-eyebrow">{p.why.eyebrow}</span>
@@ -115,15 +104,6 @@ export default async function PersonaPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="lp-sec dark">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{s.nav.packages}</span>
-          <h2 className="big">{s.home.levelsTitle}</h2>
-          <p className="lede">{s.home.levelsSub}</p>
-          <Levels s={s} locale={locale} />
-        </div>
-      </section>
-
       <section className="lp-sec tight">
         <div className="lp-wrap">
           <h2 className="big">{p.notTitle}</h2>
@@ -134,6 +114,7 @@ export default async function PersonaPage({ params }: Props) {
           </div>
         </div>
       </section>
+      </Page3D>
     </main>
   );
 }

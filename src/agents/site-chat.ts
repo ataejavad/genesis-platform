@@ -46,7 +46,7 @@ export function catalogue(locale: string, trades: Trade[]) {
       // AI consulting & diagnosis (Javad 2026-12-18): free 30-min talk, fixed-price diagnosis (credited), AI training; prices not published
       { name: consultingCopy(locale).meta.title, what: consultingCopy(locale).meta.description, page: `/${locale}/consulting` },
       // + the dedicated solution for problems we do not list (Javad 2026-12-12): answer within one working day
-      { name: customCopy(locale).title, what: customCopy(locale).sub, page: `/${locale}/transformation#custom` },
+      { name: customCopy(locale).title, what: customCopy(locale).sub, page: `/${locale}/dedicated#custom` },
       // one cost service (2026-12-13): "Buy smarter" is the only cost-cutting offer; paid from verified savings
       { name: buySellCopy(locale).buyer.title, what: buySellCopy(locale).buyer.outcome, page: `/${locale}/buy-sell`, status: buySellCopy(locale).buyer.status },
       // Persona (Javad 2026-12-13): level 5 of the path, fixed monthly fee, NEVER free; the free entry is the check-up + company file

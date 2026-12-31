@@ -67,6 +67,8 @@ npm run dev                     # app on :3000
 npm run worker                  # in a second terminal
 ```
 
+On Vercel, set `BETTER_AUTH_SECRET` for **Production and Preview**: without it a preview build answers every sign-in with a 500 ("You are using the default secret").
+
 Or with Docker: `docker compose -f docker-compose.yml -f docker-compose.db.yml up --build`.
 
 Tests need a throwaway Postgres: `TEST_DATABASE_URL=postgres://…/genesis_test npm test`.

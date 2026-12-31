@@ -55,7 +55,7 @@ export function Concierge({ locale, c, brand, checkups, visitorIndustry, llm, in
         <p className="muted small">{c.chat.disclosure} {chatCopy(locale).privacy}</p>
         <Conversation defs={checkups} industry={visitorIndustry} locale={locale} entrance="home" source="home" c={c} brand={brand} llm={llm} onUserText={heard} free greeting={c.chat.hello.replace("{brand}", brand)} />
         {/* a problem we do not list: the dedicated solution entry (Javad 2026-12-12) */}
-        <Link className="cs-chat" href={`/${locale}/transformation#custom`}>✦ {customCopy(locale).chat} →</Link>
+        <Link className="cs-chat" href={`/${locale}/dedicated#custom`}>✦ {customCopy(locale).chat} →</Link>
       </div>
       <div className="live">
         <div className="muted small" style={{ fontWeight: 700 }}>✦ {c.chat.live}</div>

@@ -1,32 +1,58 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { doorMore } from "@/config/door-copy";
 import type { PortalCopy } from "@/config/portal-copy";
 import { authClient } from "@/lib/auth-client";
+import { SocialSignIn } from "@/ui/door3d/SocialSignIn";
 import { PasswordInput } from "@/ui/shared/PasswordInput";
 
-export function LoginForm({ t, next }: { t: PortalCopy["login"]; next: string }) {
+function shake() {
+  const el = document.querySelector(".door3d");
+  el?.classList.remove("d3-err");
+  void (el as HTMLElement | null)?.offsetWidth;
+  el?.classList.add("d3-err");
+}
+
+/**
+ * Client and partner sign-in, modelled on the big sign-ins (Google, Microsoft, Stripe, NVIDIA, PatternFly):
+ * Email and password together on one screen (password managers fill both; Smashing Magazine 2024 on the 2-page pattern),
+ * then "or continue with" the other accounts below the main button (Javad 2026-12-31 19:55).
+ */
+export function LoginForm({ t, next, lang = "en", social = [], back = "/portal/login" }: {
+  t: PortalCopy["login"]; next: string; lang?: string; social?: string[]; back?: string;
+}) {
+  const m = doorMore(lang);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
-  // sent here because the signed-in account belongs to another door (e.g. a customer opening /partner)
-  const [wrongDoor, setWrongDoor] = useState(false);
-  useEffect(() => setWrongDoor(new URLSearchParams(window.location.search).has("error")), []);
+  const [flag, setFlag] = useState<string | null>(null);
+  useEffect(() => setFlag(new URLSearchParams(window.location.search).get("error")), []);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
     const form = new FormData(e.currentTarget);
-    const { error } = await authClient.signIn.email({ email: String(form.get("email")), password: String(form.get("password")) });
+    setBusy(true);
+    const { error } = await authClient.signIn.email({ email: String(form.get("email")).trim(), password: String(form.get("password")), rememberMe: form.get("remember") === "on" });
     setBusy(false);
     setError(Boolean(error));
-    if (!error) window.location.href = next;
+    if (error) shake();
+    else window.location.href = next;
   }
   return (
-    <form onSubmit={onSubmit} className="card stack">
-      <label className="field">{t.email}<input name="email" type="email" required autoComplete="email" dir="ltr" /></label>
-      <label className="field">{t.password}<PasswordInput name="password" required autoComplete="current-password" showLabel={t.show} hideLabel={t.hide} /></label>
-      <button className="btn primary" disabled={busy}>{busy ? "…" : t.go}</button>
-      {error && <p role="alert" style={{ color: "var(--bad)", margin: 0 }}>{t.bad}</p>}
-      {!error && wrongDoor && <p role="alert" style={{ color: "var(--warn, var(--bad))", margin: 0 }}>{t.wrongDoor}</p>}
-    </form>
+    <div className="d3-login">
+      <form onSubmit={onSubmit} className="card stack">
+        <label className="field">{t.email}<input name="email" type="email" required autoComplete="username" dir="ltr" inputMode="email" /></label>
+        <label className="field">
+          <span className="d3-label-row">{t.password}<a className="d3-forgot" href="/login/forgot">{m.forgot}</a></span>
+          <PasswordInput name="password" required autoComplete="current-password" showLabel={t.show} hideLabel={t.hide} />
+        </label>
+        <label className="d3-check"><input type="checkbox" name="remember" defaultChecked />{m.remember}</label>
+        {error && <p role="alert" style={{ margin: 0 }}>{t.bad}</p>}
+        {!error && flag === "social" && <p role="alert" style={{ margin: 0 }}>{m.noAccount}</p>}
+        {!error && flag && flag !== "social" && <p role="alert" style={{ margin: 0 }}>{t.wrongDoor}</p>}
+        <button className="btn primary" disabled={busy} aria-busy={busy}>{busy ? <span className="d3-spin" aria-hidden="true" /> : null}{t.go}</button>
+      </form>
+      <SocialSignIn t={m} on={social} next={next} back={back} />
+    </div>
   );
 }

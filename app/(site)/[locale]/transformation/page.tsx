@@ -6,7 +6,7 @@ import { pathCopy } from "@/config/path";
 import { structureCopy } from "@/config/structure-copy";
 import { transformationCopy } from "@/config/transformation-copy";
 import { customCopy } from "@/config/custom-copy";
-import { CustomSection } from "@/ui/site/CustomSection";
+import { Page3D } from "@/ui/site3d/Page3D";
 import { listIndustrySites } from "@/server/industry-sites";
 import { visitorCountries } from "@/ui/site/country";
 import { Groups, SiteCards } from "@/ui/site/Structure";
@@ -64,147 +64,23 @@ export default async function TransformationPage({ params }: Props) {
     <main className="tf">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <section className="lp-hero">
-        <div className="lp-wrap tf-hero">
-          <span className="lp-eyebrow">{t.hero.kicker}</span>
-          <h1>{t.hero.title[0]} <em>{t.hero.title[1]}</em></h1>
-          <p className="lead">{t.hero.lead}</p>
-          <div className="ctas">
-            <Link className="lp-btn or" href={checkup}>{t.hero.cta} →</Link>
-            <a className="lp-btn ghost" href="#path">{t.hero.cta2}</a>
-          </div>
-          <ul className="tf-proof">{t.hero.proof.map((p) => <li key={p}>{p}</li>)}</ul>
-          <p className="tf-custom-link"><a href="#custom">{cs.chat} →</a></p>
-        </div>
-      </section>
-
-      <section className="lp-sec" id="what">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{t.terms.kicker}</span>
-          <h2 className="big">{t.terms.title}</h2>
-          <div className="tf-terms">
-            {t.terms.items.map((x, i) => (
-              <article key={x.t}>
-                <span className="n">0{i + 1}</span>
-                <h3>{x.t}</h3>
-                <p>{x.d}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="lp-sec paper" id="results">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{t.outcomes.kicker}</span>
-          <h2 className="big">{t.outcomes.title}</h2>
-          <p className="lede">{t.outcomes.sub}</p>
-          <div className="lp-doors">
-            {t.outcomes.items.map((d, i) => (
-              <div key={d.k} className={`lp-door ${i === 2 ? "hl" : ""}`}>
-                <span className="num">0{i + 1}</span>
-                <span className="k">{d.k}</span>
-                <h3>{d.t}</h3>
-                <p>{d.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="lp-sec dark" id="path">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{t.path.kicker}</span>
-          <h2 className="big">{pc.title}</h2>
-          <p className="lede">{pc.sub}</p>
-          <PathTable locale={locale} from="transformation" />
-        </div>
-      </section>
-
-      {/* Consulting & diagnosis (Javad 2026-12-18): the paid first step into the path */}
-      <section className="lp-sec paper" id="consulting">
-        <div className="lp-wrap">
-          <ConsultingStrip locale={locale} />
-        </div>
-      </section>
-
-      <section className="lp-sec" id="areas">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{t.areas.kicker}</span>
-          <h2 className="big">{t.areas.title}</h2>
-          <p className="lede">{t.areas.sub}</p>
-          <Groups s={s} locale={locale} query="?from=transformation" extra={await whiteLabelProducts()} />
-        </div>
-      </section>
-
-      {/* Technology Scouting & Integration (Javad 2026-12-12): keeps the transformation current */}
-      <section className="lp-sec dark" id="technology-scouting">
-        <div className="lp-wrap">
-          <ScoutingStrip locale={locale} />
-        </div>
-      </section>
-
-      <section className="lp-sec paper" id="how">
-        <div className="lp-wrap tf-two">
-          <div>
-            <span className="lp-eyebrow">{t.how.kicker}</span>
-            <h2 className="big">{t.how.title}</h2>
-            <ul className="tf-how">
-              {t.how.items.map((x) => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
-            </ul>
-          </div>
-          <div>
-            <span className="lp-eyebrow">{t.report.kicker}</span>
-            <h2 className="big">{t.report.title}</h2>
-            <p className="lede" style={{ marginBottom: 20 }}>{t.report.sub}</p>
-            <div className="tf-report" role="img" aria-label={`${t.report.card} (${t.report.tag}). ${t.report.kpis.map((k) => `${k.v} ${k.l}`).join(", ")}.`}>
-              <div className="hd"><b>{t.report.card}</b><span>{t.report.tag}</span></div>
-              <div className="kp">{t.report.kpis.map((k, i) => <div key={k.l} className={i === 0 ? "o" : ""}><b className="num">{k.v}</b><span>{k.l}</span></div>)}</div>
-              <p className="note">{t.report.note}</p>
+      {/* the path L0–L5 as the 3D story (Javad 2026-12-31); the FAQ with its search terms stays for search engines */}
+      <Page3D name="path" locale={locale}>
+      <section className="lp-sec paper" id="faq">
+          <div className="lp-wrap">
+            <span className="lp-eyebrow">{t.faq.kicker}</span>
+            <h2 className="big">{t.faq.title}</h2>
+            <div className="tf-faq">
+              {faq.map((f) => (
+                <details key={f.q}>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="lp-sec dark" id="custom">
-        <div className="lp-wrap">
-          <CustomSection locale={locale} from="transformation" />
-        </div>
-      </section>
-
-      {sites.length > 0 && (
-        <section className="lp-sec" id="industries">
-          <div className="lp-wrap">
-            <span className="lp-eyebrow">{t.industry.kicker}</span>
-            <h2 className="big">{t.industry.title}</h2>
-            <p className="lede">{t.industry.sub}</p>
-            <SiteCards s={s} locale={locale} sites={sites} countries={await visitorCountries(locale)} />
-          </div>
         </section>
-      )}
-
-      <section className="lp-sec paper" id="faq">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{t.faq.kicker}</span>
-          <h2 className="big">{t.faq.title}</h2>
-          <div className="tf-faq">
-            {faq.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="lp-sec dark">
-        <div className="lp-wrap tf-end">
-          <h2 className="big">{t.end.title}</h2>
-          <p className="lede">{t.end.sub}</p>
-          <Link className="lp-btn or" href={checkup}>{t.end.cta} →</Link>
-        </div>
-      </section>
+      </Page3D>
     </main>
   );
 }

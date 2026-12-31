@@ -28,7 +28,7 @@ export async function GET() {
     // AI consulting & diagnosis (Javad 2026-12-18): free talk, fixed-price diagnosis, AI training; no hourly fees
     ...Object.keys(LOCALES).map((l) => `- [${consultingCopy(l).meta.title}](${base}/${l}/consulting): ${consultingCopy(l).meta.description}`),
     // problems we do not list: a dedicated solution, answer within one working day (POST /api/v1/custom-requests)
-    ...Object.keys(LOCALES).map((l) => `- [${customCopy(l).title}](${base}/${l}/transformation#custom): ${customCopy(l).sub}`),
+    ...Object.keys(LOCALES).map((l) => `- [${customCopy(l).title}](${base}/${l}/dedicated#custom): ${customCopy(l).sub}`),
     "",
     // the one AI transformation path (Javad 2026-12-13): a level = share of 12 core processes (APQC) that run on their own
     "## AI transformation path (L0–L5)",

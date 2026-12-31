@@ -13,7 +13,8 @@ import { propsFor } from "@/config/scene-props";
  * scroll effects on top after load. Nothing here names a trade or a country.
  */
 
-type Props = { page: Page; brand: string; consent: string; consentNeeded: string; error: string; ok: string };
+export type CommunityItem = { kind: "need" | "offer"; title: string; areaName: string };
+type Props = { page: Page; brand: string; consent: string; consentNeeded: string; error: string; ok: string; community?: CommunityItem[] };
 
 const hh = (t: string) => t;
 const hours = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
@@ -192,7 +193,7 @@ export function TradeNews({ page, consent, consentNeeded, error, ok }: Props) {
   );
 }
 
-export function TradePage({ page, consent, consentNeeded, error, ok }: Props) {
+export function TradePage({ page, consent, consentNeeded, error, ok, community }: Props) {
   const t = tradeCopy(page.lang);
   const p = page.pack;
   const doc = page.doc;
@@ -454,6 +455,25 @@ export function TradePage({ page, consent, consentNeeded, error, ok }: Props) {
             </div>
           </div>
           <div className="end8"><a className="btn" href={`${site}/checkup?industry=${page.industry}&from=trade-${page.country.toLowerCase()}`}>{p.check.cta}</a><span style={{ color: "#c4c8cf" }}>{p.check.ctaNote}</span></div>
+        </section>
+
+        <section className="comm" id="community" data-bg="#111318" data-fg="#f3f1ec" data-name={t.community.kicker}>
+          <div className="wk">{t.community.kicker}</div>
+          <h2>{t.community.title}</h2>
+          <p className="lede">{t.community.lede}</p>
+          <div className="cgrid">
+            <div className="cc">
+              <b>{t.community.listed.replace("{country}", country)}</b>
+              {community?.length ? (
+                <ul>{community.slice(0, 4).map((x, i) => <li key={i}><small>{x.kind === "need" ? t.community.need : t.community.offer}{x.areaName ? ` · ${x.areaName}` : ""}</small>{x.title}</li>)}</ul>
+              ) : (
+                <span>{t.community.none}</span>
+              )}
+              <a href={`${site}/marketplace#listings`}>{t.community.board}</a>
+            </div>
+            <div className="cc"><b>{t.community.partner.b}</b><span>{t.community.partner.s}</span><a href={`${site}/partners`}>{t.community.partner.cta}</a></div>
+            <div className="cc"><b>{t.community.follow.b}</b><span>{t.community.follow.s}</span><a href={page.version.newsPath}>{t.community.follow.cta}</a></div>
+          </div>
         </section>
 
         <section className="ways" data-bg="#f4f1ea" data-fg="#111318" data-name={t.ways.kicker}>

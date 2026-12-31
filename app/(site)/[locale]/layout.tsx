@@ -5,7 +5,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, LOCALES } from "@/config/locales";
 import { copyFor } from "@/config/site-copy";
-import { servicesCopy } from "@/config/services-copy";
 import { pick } from "@/mock/site";
 import { visitorIndustry } from "@/ui/site/country";
 import { liveOf } from "@/lib/catalog";
@@ -18,11 +17,9 @@ import { siteHref } from "@/config/site-structure";
 import { getDb } from "@/db";
 import { listIndustrySites } from "@/server/industry-sites";
 import { structureCopy } from "@/config/structure-copy";
-import { Drop, SiteChip } from "@/ui/site/SiteNav";
+import { Nav3D } from "@/ui/site3d/Nav3D";
 import { CornerChat } from "@/ui/site/CornerChat";
-import { transformationCopy } from "@/config/transformation-copy";
 import { futureCopy } from "@/config/future";
-import { scoutingCopy } from "@/config/scouting-copy";
 import { consultingCopy } from "@/config/consulting-copy";
 import { Concierge } from "@/ui/site/Concierge";
 import { checkupDefsFor } from "@/ui/site/checkup-defs";
@@ -36,6 +33,7 @@ import { siteContact } from "@/config/site-media";
 import { sloganFor } from "@/config/brand";
 import "../../ui.css";
 import "../../site.css";
+import { homeCopy } from "@/config/home-copy";
 import "@/ui/site/transformation.css";
 import { marketCopy } from "@/config/market-copy";
 
@@ -57,6 +55,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const mine = await visitorIndustry();
   const s = structureCopy(locale);
   const mk = marketCopy(locale);
+  const hc = homeCopy(locale);
   const slogan = sloganFor(locale);
   const contact = siteContact();
   const sites = (await listIndustrySites(getDb(), locale).catch(() => [])).map((x) => ({ ...x, href: siteHref(locale, x), name: x.label }));
@@ -70,7 +69,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const myHub = theirs[0];
   const soon = v.fy?.cards.filter((x) => x.kind === "deadline" && x.daysLeft !== null && x.daysLeft <= 90).length ?? 0;
   return (
-    <html lang={lang} dir={dir}>
+    <html lang={lang} dir={dir} className="light-site">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" />
@@ -78,94 +77,10 @@ export default async function SiteLayout({ children, params }: { children: React
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <LanguageSuggest locale={locale} />
-        {/* One header for the mother site and every industry site (doc 00 §9.8): only the chip changes. */}
-        <header className="lp-head">
-          <div className="lp-wrap bar">
-            <Link className="brand" href={home}>
-              <span className="logo">L</span>
-              <span className="name">{siteName}</span>
-            </Link>
-            <SiteChip sites={sites.map((x) => ({ key: `${x.industry}-${x.country.toLowerCase()}`, label: x.name }))} />
-            <nav className="main" aria-label="main">
-              <Drop className="lp-drop" summary={<>{s.nav.industry} ▾</>}>
-                <div className="panel">
-                  {sites.map((x) => (
-                    <Link key={x.href} href={x.href}>
-                      <span>{x.name}</span>
-                      <span className={`st ${x.live ? "live" : ""}`}>{x.live ? s.nav.live : s.nav.soon}</span>
-                    </Link>
-                  ))}
-                  <Link className="all" href={`${home}#industries`}>{s.nav.allSites} →</Link>
-                </div>
-              </Drop>
-              {/* Two service groups (Javad 2026-12-13): AI transformation = the path L0–L5 (with Technology Scouting and Persona, L5) · Solutions = single results */}
-              <Drop className="lp-drop tf-drop" summary={<>{transformationCopy(locale).nav} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/transformation`}><span>{transformationCopy(locale).meta.title}</span></Link>
-                  <Link href={`${home}/transformation#path`}><span>{s.nav.packages}</span><span className="st">L0–L5</span></Link>
-                  <Link href={`${home}/technology-scouting`}><span>{scoutingCopy(locale).meta.title}</span></Link>
-                  <Link href={`${home}/consulting`}><span>{consultingCopy(locale).hero.kicker}</span></Link>
-                  <Link href={`${home}/persona`}><span>{s.nav.persona}</span><span className="st">L5</span></Link>
-                </div>
-              </Drop>
-              <Link href={`${home}/market`}>{s.nav.solutions}</Link>
-              {/* Marketplace (Javad 2026-12-26): its own section, Demand · Supply · Companies · Agents */}
-              <Drop className="lp-drop tf-drop" summary={<>{mk.eyebrow} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/marketplace?tab=demand`}><span>{mk.tabs.demand}</span></Link>
-                  <Link href={`${home}/marketplace?tab=supply`}><span>{mk.tabs.supply}</span></Link>
-                  <Link href={`${home}/marketplace?tab=companies`}><span>{mk.tabs.companies}</span></Link>
-                  <Link href={`${home}/marketplace?tab=agents`}><span>{mk.tabs.agents}</span><span className="st">AI</span></Link>
-                </div>
-              </Drop>
-              {/* Insights with its Future research sub-section (Javad 2026-12-13) */}
-              <Drop className="lp-drop tf-drop" summary={<>{s.nav.insights} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/media`}><span>{c.media.back}</span></Link>
-                  <Link href={`${home}/media/future`}><span>{futureCopy(locale).label}</span><span className="st">2030</span></Link>
-                </div>
-              </Drop>
-              {/* Investors (Javad 2026-12-18): concept, how to invest, register interest; information only, no offer */}
-              <Drop className="lp-drop tf-drop" summary={<>{investorsCopy(locale).menu.label} ▾</>}>
-                <div className="panel">
-                  <Link href={`${home}/investors#model`}><span>{investorsCopy(locale).menu.concept}</span></Link>
-                  <Link href={`${home}/investors#how`}><span>{investorsCopy(locale).menu.how}</span></Link>
-                  <Link href={`${home}/investors#ways`}><span>{investorsCopy(locale).menu.interest}</span></Link>
-                </div>
-              </Drop>
-            </nav>
-            <div className="right">
-              <LanguageSwitcher locale={locale} />
-              <Drop className="lp-drop lp-login" summary={<>{s.nav.login} ▾</>}>
-                <div className="panel">
-                  <Link href="/portal">{c.nav.login}</Link>
-                  <Link href="/partner">{c.nav.partnerLogin}</Link>
-                </div>
-              </Drop>
-              <Link className="lp-btn or sm cta" href={`${home}/checkup`}>{s.nav.cta}</Link>
-            </div>
-            <Drop className="lp-mobile" summary={<>☰ {s.nav.menu}</>}>
-              <div className="sheet">
-                <span className="grp">{s.nav.industry}</span>
-                {sites.filter((x) => x.live).map((x) => <Link key={x.href} href={x.href}>{x.name}</Link>)}
-                <span className="grp">{siteName}</span>
-                <Link href={`${home}/transformation`}>{transformationCopy(locale).nav}</Link>
-                <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).nav}</Link>
-                <Link href={`${home}/consulting`}>{consultingCopy(locale).nav}</Link>
-                <Link href={`${home}/persona`}>{s.nav.persona} · L5</Link>
-                <Link href={`${home}/market`}>{s.nav.solutions}</Link>
-                <Link href={`${home}/marketplace`}>{mk.eyebrow}</Link>
-                <Link href={`${home}/media`}>{s.nav.insights}</Link>
-                <Link href={`${home}/media/future`}>· {futureCopy(locale).label}</Link>
-                <Link href={`${home}/investors`}>{investorsCopy(locale).menu.label}</Link>
-                <span className="grp">{s.nav.login}</span>
-                <Link href="/portal">{c.nav.login}</Link>
-                <Link href="/partner">{c.nav.partnerLogin}</Link>
-                <LanguageSwitcher locale={locale} />
-                <Link className="lp-btn or" style={{ marginTop: 16 }} href={`${home}/checkup`}>{s.nav.cta}</Link>
-              </div>
-            </Drop>
-          </div>
+        {/* 3D site header (Javad 2026-12-31: the 3D sample replaces the live design; grouping like nvidia.com, 2026-12-27) */}
+        <Nav3D locale={locale} sites={sites.map((x) => ({ name: x.name, href: x.href, live: x.live }))} />
+        {/* the personal strip: under the header on plain pages, a small bar at the bottom on 3D pages */}
+        <div className="lp-strip3">
           {v.general && v.who && v.profile.industry ? (
             <GeneralStrip who={v.who} locale={locale} fc={fc} />
           ) : v.fy && v.who ? (
@@ -175,7 +90,7 @@ export default async function SiteLayout({ children, params }: { children: React
               ✦ {c.nav.myIndustry}: <b>{mine.icon} {pick(mine.name, locale)}</b>{myHub && <> · <Link href={myHub.href}>{c.hubs.open} →</Link></>} · <Link href={`${home}/explore`}>{c.nav.change}</Link>
             </div>
           )}
-        </header>
+        </div>
         <div id="main" className="lp">{children}</div>
         <footer className="lp-foot">
           {/* company slogan as the endline of every page, with its descriptor; never under the logo (Javad 2026-12-16) */}
@@ -191,7 +106,7 @@ export default async function SiteLayout({ children, params }: { children: React
             <div className="cols">
               <div className="col">
                 <div className="brand"><span className="logo">L</span>{siteName}</div>
-                <p style={{ maxWidth: 340 }}>{s.persona.title}: {s.persona.sub}</p>
+                <p style={{ maxWidth: 340 }}>{hc.hero.kicker}. {hc.hero.title.join(" ")}</p>
               </div>
               <div className="col">
                 <b>{s.nav.industry}</b>
@@ -199,15 +114,14 @@ export default async function SiteLayout({ children, params }: { children: React
                 <Link href={`${home}/explore`}>{c.nav.explore}</Link>
               </div>
               <div className="col">
-                <b>{s.nav.solutions}</b>
-                <Link href={`${home}/transformation`}>{transformationCopy(locale).meta.title}</Link>
-                <Link href={`${home}/technology-scouting`}>{scoutingCopy(locale).meta.title}</Link>
+                <b>{hc.nav.services}</b>
+                <Link href={`${home}/checkup`}>{hc.nav.check}</Link>
+                <Link href={`${home}/services#path`}>{hc.nav.journey}</Link>
+                <Link href={`${home}/transformation`}>{hc.ways.items[0].t}</Link>
+                <Link href={`${home}/services#single`}>{hc.nav.single}</Link>
                 <Link href={`${home}/consulting`}>{consultingCopy(locale).hero.kicker}</Link>
-                <Link href={`${home}/market`}>{s.nav.solutions}</Link>
                 <Link href={`${home}/persona`}>{s.nav.persona}</Link>
-                <Link href={`${home}/checkup`}>{c.nav.checkup}</Link>
-                <Link href={`${home}/tools`}>{c.nav.tools}</Link>
-                <Link href={`${home}/services`}>{servicesCopy(locale).nav}</Link>
+                <Link href={`${home}/services`}>{hc.nav.all}</Link>
               </div>
               <div className="col">
                 <b>{c.footer.company}</b>

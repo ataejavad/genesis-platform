@@ -11,7 +11,7 @@
  * Cockpit › Systems and › API & connections show the active provider per kind from `providerBoard()`.
  */
 
-export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "inbound_email" | "tenders";
+export type ProviderKind = "llm" | "email" | "voice" | "admin_chat" | "whatsapp" | "company_search" | "people_search" | "storage" | "payments" | "einvoice" | "vat_check" | "company_registry" | "social" | "news_feed" | "analytics" | "embeddings" | "mailbox" | "team_chat" | "app_access" | "inbound_email" | "tenders" | "sign_in";
 
 export type ProviderOption = {
   id: string;
@@ -262,6 +262,21 @@ export const KINDS: KindDef[] = [
     options: [
       { id: "brevo", label: "Brevo inbound parsing (MX of a reply subdomain → our webhook)", keys: ["INBOUND_EMAIL_DOMAIN", "INBOUND_EMAIL_SECRET"], state: "ready", note: "Free with the Brevo account. Needs two MX records on the reply subdomain and the webhook created once (guide business-plan/ops/reply-by-email-setup.md)." },
       { id: "none", label: "No replies by email: room emails link to the room", keys: [], state: "ready", fallback: true },
+    ],
+  },
+  {
+    kind: "sign_in",
+    label: "Sign in with another account",
+    why: "clients and partners sign in with Google, Microsoft, Apple, Facebook, GitHub or LinkedIn (only accounts we already know)",
+    env: "SIGN_IN_PROVIDER",
+    options: [
+      { id: "email", label: "Email and password only", keys: [], state: "ready", fallback: true },
+      { id: "google", label: "Google", keys: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], state: "ready", extra: true, note: "Free. Google Cloud console › OAuth client; redirect URL <APP_URL>/api/auth/callback/google." },
+      { id: "microsoft", label: "Microsoft", keys: ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"], state: "ready", extra: true, note: "Free. Azure › App registrations; redirect URL <APP_URL>/api/auth/callback/microsoft." },
+      { id: "apple", label: "Apple", keys: ["APPLE_CLIENT_ID", "APPLE_CLIENT_SECRET"], state: "ready", extra: true, note: "Needs an Apple Developer account (99 USD/year)." },
+      { id: "facebook", label: "Facebook", keys: ["FACEBOOK_CLIENT_ID", "FACEBOOK_CLIENT_SECRET"], state: "ready", extra: true, note: "Free. Meta for Developers › Facebook Login." },
+      { id: "github", label: "GitHub", keys: ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"], state: "ready", extra: true, note: "Free. GitHub › Settings › Developer settings › OAuth Apps." },
+      { id: "linkedin", label: "LinkedIn", keys: ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"], state: "ready", extra: true, note: "Free. LinkedIn developer app with 'Sign In with LinkedIn using OpenID Connect'." },
     ],
   },
 ];

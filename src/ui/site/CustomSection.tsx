@@ -49,7 +49,7 @@ export function CustomBand({ locale }: { locale: string }) {
         <h2>{c.title}</h2>
         <p>{c.sub}</p>
       </div>
-      <a className="lp-btn or" href={`/${locale}/transformation#custom`}>{c.cta} →</a>
+      <a className="lp-btn or" href={`/${locale}/dedicated#custom`}>{c.cta} →</a>
     </div>
   );
 }

@@ -2049,6 +2049,18 @@ export const personaModules = pgTable(
 
 /* ───────────── Site visitors (Javad 2026-12-11): what we learn about each visitor, for personalisation and marketing ───────────── */
 
+// Free-check funnel (Javad 2026-12-31): anonymous daily counts of how many visitors open the free company check and
+// how many get a result. A number per day and step, nothing about the person, so no consent is needed.
+export const funnelDays = pgTable(
+  "funnel_days",
+  {
+    day: text("day").notNull(),
+    step: text("step").notNull(),
+    n: integer("n").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.step] })],
+);
+
 // One row per browser that accepted all cookies, or that we recognise (email link, "remember me", login). Nothing is
 // stored for visitors who only allowed necessary cookies. The company (CRM) is the prospect row it links to; the person
 // becomes a lead only through the normal capture with consent. Anonymous rows are deleted after 13 months (retention.ts).

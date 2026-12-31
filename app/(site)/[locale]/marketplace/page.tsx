@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Page3D } from "@/ui/site3d/Page3D";
 import Link from "next/link";
 import { getDb } from "@/db";
 import { LOCALES } from "@/config/locales";
@@ -57,21 +58,9 @@ export default async function Marketplace({ params, searchParams }: Props) {
   const tabLabel: Record<Tab, string> = { demand: m.tabs.demand, supply: m.tabs.supply, companies: m.tabs.companies, agents: m.tabs.agents };
   return (
     <main>
-      <section className="lp-sec dark lp-mk-hero">
-        <div className="lp-wrap">
-          <span className="lp-eyebrow">{m.eyebrow}</span>
-          <h1>{m.title}</h1>
-          <p className="lede">{m.sub}</p>
-          <div className="lp-mk-flow" aria-label={c.flow.caption}>
-            <div className="node you">{c.flow.you}</div>
-            <div className="link" aria-hidden="true">⇄</div>
-            <div className="node hub"><span className="dot" />{c.flow.market}</div>
-            <div className="link" aria-hidden="true">⇄</div>
-            <div className="node pair"><span>{c.flow.others}</span><span>{c.flow.assistants}</span></div>
-          </div>
-          <ol className="mk-rules">{m.rules.map((r, i) => <li key={r}><b>{String(i + 1).padStart(2, "0")}</b>{r}</li>)}</ol>
-        </div>
-      </section>
+      {/* 3D story (Javad 2026-12-31), then the real board, company cards and the listing form */}
+      <Page3D name="marketplace" locale={locale}>
+      <span id="listings" />
       <section className="lp-sec paper" id="market">
         <div className="lp-wrap">
           <nav className="mk-tabs" aria-label={m.eyebrow}>
@@ -118,6 +107,7 @@ export default async function Marketplace({ params, searchParams }: Props) {
           </div>
         </div>
       </section>}
+      </Page3D>
     </main>
   );
 }

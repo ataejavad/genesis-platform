@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { tx } from "@/config/tx";
+import { DoorStage } from "@/ui/door3d/DoorStage";
 import { visitorCountries } from "@/ui/site/country";
 import { Signup } from "@/ui/site/Signup";
 import { getCatalog } from "@/server/catalog";
+import { personaPublicCopy } from "@/config/persona-public-copy";
+import { BRAND } from "@/mock/data";
 
 export const metadata: Metadata = { title: "Sign up" };
+
+// form title per language; the scene text beside it comes from door-copy
+const T: Record<string, string> = { en: "Create your company account", it: "Create l'account della vostra azienda", de: "Firmenkonto anlegen", fa: "ساخت حساب شرکت" };
 
 export default async function SignupPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const country = (await visitorCountries(locale))[0] ?? "DE";
   return (
-    <main className="wrap-site section">
-      <h1>{tx(locale, "ساخت حساب شرکت", "Create your company account")}</h1>
-      <p className="sub muted">{tx(locale, "یک دقیقه. ما صنعت شما را پیدا می‌کنیم تا همه چیز از روز اول تخصصی باشد.", "One minute. We find your industry so everything is specialised from day one.")}</p>
-      <Signup locale={locale} country={country} catalog={{ industries: (await getCatalog()).industries, sectors: [] }} />
-    </main>
+    <DoorStage door="signup" lang={locale} title={T[locale.slice(0, 2)] ?? T.en} inSite>
+      <Signup locale={locale} country={country} catalog={{ industries: (await getCatalog()).industries, sectors: [] }} start={personaPublicCopy(locale).start} brand={BRAND} />
+    </DoorStage>
   );
 }
