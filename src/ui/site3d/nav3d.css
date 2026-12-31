@@ -59,3 +59,10 @@ header.h3d a{color:inherit}
 /* widgets that float over the 3D pages keep their own colours, whatever colour the page has scrolled to */
 .lp-corner,.lp-strip3,.cookie{color:#111318}
 .lp-foot{color:var(--ink-muted,#9aa0a8);position:relative;z-index:2}
+
+/* Persian: the 3D pages use Latin fonts; Persian text needs Vazirmatn */
+html[lang^="fa"] [data-p3d], html[lang^="fa"] [data-p3d] :not(code):not(pre),
+html[lang^="fa"] header.h3d, html[lang^="fa"] header.h3d * { font-family: "Vazirmatn", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+
+/* Language suggestion sits above the fixed header until the visitor answers */
+.lang-suggest { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: #fff; color: #111318; box-shadow: 0 2px 12px rgba(0,0,0,.12); }

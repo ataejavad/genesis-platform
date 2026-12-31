@@ -22,7 +22,11 @@ export function translate(s: string, dict: Record<string, string>): string {
   const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
   for (const k of keys) {
     const v = dict[k];
-    if (k.length >= 10) s = s.split(k).join(v);
+    if (k.length >= 10) {
+      s = s.split(k).join(v);
+      // inside the page scripts an apostrophe is written \'
+      if (k.includes("'")) s = s.split(k.replace(/'/g, "\\'")).join(v);
+    }
     else for (const [a, b] of [[`'${k}'`, `'${v}'`], [`"${k}"`, `"${v}"`], [`>${k}<`, `>${v}<`], ["`" + k + "`", "`" + v + "`"]]) s = s.split(a).join(b);
   }
   return s;
