@@ -110,11 +110,19 @@ export function claimIssues(pack: TradePack, research: HubResearch[]): CultureIs
       const n = numKey((m[0].match(/\d+(?:[.,]\d+)*/) ?? [""])[0]);
       if (!knownNums.has(n)) numbers.add(m[0].trim());
     }
-    for (const m of t.matchAll(/[A-Z][a-zà-ÿ'’]+(?:\s+(?:(?:di|del|della|da|la|le|il|lo|de|von|van|&)\s+)?[A-Z][a-zà-ÿ'’]+)+/g)) {
+    // a name of a business or person: capitalised words with a name particle ("La Pergola", "Forno Da Mario"), a
+    // company form ("Rossi Srl"), or capitalised words in the middle of a sentence. Title-case labels ("Bread
+    // Production", "Cost & Energy Sync") are headings, not names (bakery and glass, 2026-12-31).
+    const words = t.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ]/.test(w));
+    const sentence = words.length >= 6 && words.filter((w) => /^[a-zà-ÿ]/.test(w)).length / words.length >= 0.5;
+    for (const m of t.matchAll(/[A-Z][a-zà-ÿ'’]+(?:\s+(?:(?:di|del|della|da|la|le|il|lo|de|von|van|&)\s+)?[A-Z][a-zà-ÿ'’]+)+(?:\s+(?:Srl|S\.r\.l\.|SpA|GmbH|Ltd|AG|KG|Sas|Snc))?/g)) {
+      const raw = m[0].replace(/['’]s$/, "");
       const before = t.slice(0, m.index).trimEnd();
-      // at the start of a text or sentence the first word is just capitalised: the rest may still be a name
-      // ("Trattoria La Pergola" → "La Pergola")
-      const name = !before || /[.!?:·—–-]$/.test(before) ? m[0].replace(/^\S+\s+/, "") : m[0];
+      const opens = !before || /[.!?:·—–-]$/.test(before);
+      const particle = /\s(?:La|Le|Il|Lo|Da|Di|Del|Della|De|Von|Van|El|Los|Las)\s/.test(` ${raw} `) || /\b(?:Srl|S\.r\.l\.|SpA|GmbH|Ltd|AG|KG|Sas|Snc)$/.test(raw);
+      if (!particle && (opens || !sentence)) continue;
+      // at the start of a text or sentence the first word is just capitalised ("Trattoria La Pergola" → "La Pergola")
+      const name = opens ? raw.replace(/^\S+\s+/, "") : raw;
       if (!/^[A-Z]\S*\s+(?:\S+\s+)?[A-Z]/.test(name) || OWN_NAMES.has(name.toLowerCase())) continue;
       if (!known.includes(name.toLowerCase())) names.add(name);
     }

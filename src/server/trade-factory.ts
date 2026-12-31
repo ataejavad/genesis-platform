@@ -64,7 +64,7 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
     try {
       const lessons = (await lessonsFor(db, "content").catch(() => [])).map((l) => l.text);
       const write = opts.write ?? writeTradePack;
-      const { pack } = await runAgent(db, "trade-pack-writer", "write", () => write({ industry: { slug: ind.slug, name: ind.name, nace: ind.nace }, research, langs, reference, services, shared, lessons }, 2, opts.deadline), { industry: ind.slug, langs });
+      const { pack } = await runAgent(db, "trade-pack-writer", "write", () => write({ industry: { slug: ind.slug, name: ind.name, nace: ind.nace }, research, langs, reference, services, shared, lessons }, opts.deadline ? 1 : 3, opts.deadline), { industry: ind.slug, langs });
       const { drafts, issues } = tradeDrafts(pack);
       if (!drafts.length) throw new Error(issues.filter((i) => i.level === "error").map((i) => i.why).join("; ") || "no language could be drafted");
       for (const d of drafts) await createDraft(db, actor, d);
