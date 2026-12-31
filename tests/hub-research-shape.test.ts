@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
-import { addressWords } from "@/agents/trade-pack-writer";
+import { addressWords, plainSources } from "@/agents/trade-pack-writer";
 
 describe("hub research answer shape", () => {
   it("repairs pains written as a sentence or a bare language map, and keeps the rest for the check", () => {
@@ -61,5 +61,11 @@ describe("hub research answer shape", () => {
 
   it("makes address words plain: accents go, a word without Latin letters uses the English one", () => {
     expect(addressWords({ en: "Glass Processing", it: "vetrerìa", fa: "شیشه‌گری" })).toEqual({ en: "glass-processing", it: "vetreria", fa: "glass-processing" });
+  });
+
+  it("keeps one plain source name when the model wrote it per language (bakery pack, third run)", () => {
+    const raw = { day: { moments: [{ sources: [{ name: { en: "Istat", it: "Istat (it)" }, url: "https://www.istat.it" }] }] } };
+    plainSources(raw);
+    expect(raw.day.moments[0].sources[0]).toEqual({ name: "Istat", url: "https://www.istat.it" });
   });
 });
