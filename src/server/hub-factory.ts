@@ -113,7 +113,9 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // 2b. culture profile for a researched site that has none yet (its own smaller answer, when this run researched nothing)
   const doVoice = deps.voice ?? (deps.research ? undefined : (p: HubResearch, n: Date) => researchVoice(p, n, deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined));
   const needVoice = sites.filter((s) => { const r = find(s)?.research; return r && !r.voice && !r.researcher.startsWith("new site"); });
-  if (doVoice && (deps.force || deps.voice || researchEnabled()) && !run.researched.length && !run.failed.length && needVoice.length && (await agentStatus(db, "hub-research")).allowed) {
+  // a trade pack that can be written goes first (it needs the run's time); the voice waits for the next run
+  const packFirst = deps.budgetMs ? (await packsWaiting(db, latest)) > 0 : false;
+  if (doVoice && !packFirst && (deps.force || deps.voice || researchEnabled()) && !run.researched.length && !run.failed.length && needVoice.length && (await agentStatus(db, "hub-research")).allowed) {
     const s = needVoice[0];
     const key = `${s.industry}-${s.country}`;
     try {
@@ -177,8 +179,12 @@ export async function factoryWorkWaiting(db: Db, now = new Date()) {
   if (sites.some((s) => s.nextResearchAt && s.nextResearchAt <= now)) return "research asked for";
   const all = await latestResearch(db);
   if (sites.some((s) => all.find((x) => x.research.industry === s.industry && x.research.country === s.country)?.research.researcher.startsWith("new site"))) return "new site waiting for research";
+  return (await packsWaiting(db, all)) ? "trade pack to write" : null;
+}
+
+/** Industries whose research (with a culture profile) is done but that have no trade pack yet. */
+async function packsWaiting(db: Db, all?: Awaited<ReturnType<typeof latestResearch>>) {
   const packs = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   const has = new Set([...loadPackFiles().map((p) => p.industry), ...packs.filter((p) => p.status !== "rejected").map((p) => p.slug.replace(/^trade-pack\//, ""))]);
-  const researched = all.map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry));
-  return researched.length ? "trade pack to write" : null;
+  return (all ?? (await latestResearch(db))).map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry)).length;
 }
