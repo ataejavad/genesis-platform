@@ -107,4 +107,13 @@ describe("hub research answer shape", () => {
     expect(raw.segments[2].props).toBeUndefined();
     expect(() => extractJson("")).toThrow(/no JSON in it \(0 chars\)/);
   });
+
+  it("title-case headings are not names; names with a particle, a company form or inside a sentence are", () => {
+    const pack = { a: { en: "Traditional Bakeries" }, b: { en: "Cost & Energy Sync" }, c: { en: "What Legend Partner's team sets up" }, d: { en: "Trattoria La Pergola" }, e: { en: "Order for Rossi Panifici Srl" }, f: { en: "Every morning the van leaves for the Bar Centrale with fresh rolls" } };
+    const why = claimIssues(pack as never, [] as never).find((i) => i.where === "names")?.why ?? "";
+    expect(why).toMatch(/La Pergola/);
+    expect(why).toMatch(/Rossi Panifici Srl/);
+    expect(why).toMatch(/Bar Centrale/);
+    expect(why).not.toMatch(/Traditional Bakeries|Energy Sync|Legend Partner/);
+  });
 });
