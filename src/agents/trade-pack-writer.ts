@@ -142,11 +142,57 @@ export function addressWords(slug: unknown): unknown {
 }
 
 /**
+ * Writes one language into every text of a pack that lacks it, in one call: the texts go as a numbered list, the
+ * answer is {"1": "…"}. The model gets that language's trade words, form of address and tone from the culture
+ * profiles, and is told to write as people of the trade say it there, not to translate word for word.
+ */
+export async function fillLanguage(pack: TradePack, l: string, input: PackWriterInput, usage: { input: number; output: number }): Promise<number> {
+  const missing = textsOf(pack).filter((t) => !(t as Record<string, string>)[l]?.trim());
+  if (!missing.length) return 0;
+  const voices = input.research.map((r) => r.voice).filter((v): v is NonNullable<typeof v> => !!v);
+  const pick = (m: unknown) => (m && typeof m === "object" ? ((m as Record<string, string>)[l] ?? "") : "");
+  const words = [...new Set(voices.flatMap((v) => v.glossary.filter((g) => g.term[l]).map((g) => `${g.term[l]}${g.means.en ? ` (${g.means.en})` : ""}`)))];
+  const address = [...new Set(voices.map((v) => pick(v.address)).filter(Boolean))].join("; ");
+  const tone = [...new Set(voices.map((v) => pick(v.tone)).filter(Boolean))].join("; ");
+  const avoid = [...new Set(voices.flatMap((v) => v.avoid[l] ?? []))];
+  const prompt = `You write the "${l}" version of an industry page for "${input.industry.name.en ?? input.industry.slug}" (Legend Partner sets up AI and digital services for small firms).
+Write each text below in language "${l}" the way people in this trade say it in that language: their own words, not a word-for-word translation.
+${words.length ? `Use these trade words where they fit: ${words.join(", ")}.` : ""}
+${address ? `Address the reader: ${address}.` : ""}${tone ? ` Tone: ${tone}.` : ""}
+${avoid.length ? `Never use: ${avoid.join(", ")}.` : ""}
+Keep names, numbers, dates, law names and units exactly. Keep each text about as long as the English one.
+Answer with one JSON object only, {"1": "...", "2": "...", ...}, one entry per number.
+
+${missing.map((t, n) => `${n + 1}. ${t.en}`).join("\n")}`;
+  const r = await llm().complete({ tier: "deep", maxTokens: 30000, effort: "medium", messages: [{ role: "user", content: prompt }] });
+  usage.input += r.usage.input ?? 0;
+  usage.output += r.usage.output ?? 0;
+  let ans: Record<string, unknown> = {};
+  try {
+    ans = (extractJson(r.text) as Record<string, unknown>) ?? {};
+  } catch {
+    return 0;
+  }
+  let done = 0;
+  missing.forEach((t, n) => {
+    const v = ans[String(n + 1)];
+    if (typeof v === "string" && v.trim()) ((t as Record<string, string>)[l] = v.trim()), done++;
+  });
+  return done;
+}
+
+/**
  * `deadline` = inside a time-limited run (the host ends a web request at 300 s): the pack is written in English in one
  * round with less thinking, so it arrives in time; the native languages follow in a run without that limit.
  */
+/**
+ * Test phase (Javad 2026-12-31: "write the text in English only for now, we are testing"): packs are written in
+ * English only. Set to false to write every language the industry's sites need (each missing one via fillLanguage).
+ */
+export const PACK_WRITER = { englishOnly: true };
+
 export async function writeTradePack(input: PackWriterInput, maxRounds = 2, deadline?: number): Promise<PackWriterResult> {
-  const langs = deadline ? ["en"] : [...new Set(["en", ...input.langs])];
+  const langs = deadline || PACK_WRITER.englishOnly ? ["en"] : [...new Set(["en", ...input.langs])];
   if (deadline) maxRounds = 1;
   const usage = { input: 0, output: 0 };
   let fix: CultureIssue[] = [];
@@ -176,6 +222,13 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
       last = { pack: null, issues: fix };
       continue;
     }
+    // a language the answer left half-written is written in its own, smaller call (glass and bakery 2026-12-31: one
+    // answer in four languages left 55-89 texts out); each call writes in that language from the trade's own words
+    if (!deadline)
+      for (const l of langs.filter((x) => x !== "en")) {
+        await fillLanguage(pack, l, input, usage);
+        if (!pack.slug[l]) pack.slug[l] = pack.slug.en;
+      }
     const issues = [...packIssues(pack), ...writerIssues(pack, input, langs)];
     last = { pack, issues };
     if (!issues.some((i) => i.level === "error")) return { pack, issues, rounds: round, usage };
