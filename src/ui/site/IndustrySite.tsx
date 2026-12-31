@@ -208,7 +208,7 @@ export function IndustrySite({ locale, site, facts, doc, s, c, brand, now = new 
               {openTenders.length ? (
                 <table><tbody>{openTenders.map((x) => <tr key={x.title.en}><td>{pick(x.title, locale)}</td><td className="num" style={{ textAlign: "end" }}>{x.value}<br /><span className="small">{x.deadline}</span></td></tr>)}</tbody></table>
               ) : <p className="small">{s.site.tendersEmpty}</p>}
-              <Link className="lp-btn or block" href={`/${locale}/tools${q}#tenders`}>{s.site.tendersCta} →</Link>
+              {/* tender alert sign-up removed (Javad 2026-12-31); the open tenders stay listed here */}
             </div>
             {doc && (
               <div style={{ marginTop: 24 }}>
