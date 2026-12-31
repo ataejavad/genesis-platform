@@ -40,6 +40,8 @@ export type FactoryDeps = {
   budgetMs?: number;
   /** tests: run even without a connected model */
   force?: boolean;
+  /** industries whose pack is written again although one is already drafted (a new revision of the same draft) */
+  redoPacks?: string[];
 };
 
 export type FactoryRun = { started: string[]; researched: string[]; translated: string[]; packs: string[]; failed: string[]; waiting: string[]; drafts: number; unchanged: number; blocked: string[] };
@@ -161,7 +163,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
   const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
   // a run without a time limit (GitHub Actions) writes up to three packs, so one failing trade does not block the rest
-  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: deps.budgetMs ? FACTORY.packsPerRun : FACTORY.packsPerRun * 3, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
+  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: deps.budgetMs ? FACTORY.packsPerRun : FACTORY.packsPerRun * 3, redo: deps.redoPacks, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
   run.packs.push(...packs.drafted);
   run.failed.push(...packs.failed);
   run.waiting.push(...packs.waiting.map((w) => `pack ${w}`));
