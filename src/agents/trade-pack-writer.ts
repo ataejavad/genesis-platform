@@ -153,6 +153,30 @@ export function writerIssues(pack: TradePack, input: PackWriterInput, langs: str
 }
 
 /**
+ * Text slots in the wrong form: a plain string where a text per language belongs becomes {"en": …} (bakery 2026-12-31:
+ * every stage written as a plain string), a text object where a plain value belongs gives its English. Only the form
+ * is repaired; every check on the content still runs.
+ */
+export function repairPackShape(candidate: Record<string, unknown>) {
+  let parsed = tradePackSchema.safeParse(candidate);
+  for (let round = 0; round < 6 && !parsed.success; round++) {
+    let fixed = 0;
+    for (const i of parsed.error.issues) {
+      if (i.code !== "invalid_type" || !i.path.length) continue;
+      const parent = i.path.slice(0, -1).reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<PropertyKey, unknown>)[k as PropertyKey] : undefined), candidate) as Record<PropertyKey, unknown> | undefined;
+      if (!parent || typeof parent !== "object") continue;
+      const key = i.path[i.path.length - 1] as PropertyKey;
+      const v = parent[key];
+      if (i.expected === "object" && typeof v === "string") (parent[key] = { en: v }), fixed++;
+      else if (i.expected === "string" && v && typeof v === "object" && typeof (v as { en?: unknown }).en === "string") (parent[key] = (v as { en: string }).en), fixed++;
+    }
+    if (!fixed) break;
+    parsed = tradePackSchema.safeParse(candidate);
+  }
+  return parsed;
+}
+
+/**
  * A source's name, address, date and kind are one plain value each. The model sometimes writes the name per language
  * ({"en": "Istat", "it": "Istat"}, bakery pack 2026-12-31): the English one (or the first) is kept.
  */
@@ -257,7 +281,7 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
       const raw = extractJson(r.text) as Record<string, unknown>;
       // the parts a model never decides: who the pack is for, the scene, pictures and the example business
       plainSources(raw);
-      const parsed = tradePackSchema.safeParse({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
+      const parsed = repairPackShape({ ...raw, slug: addressWords(raw.slug), industry: input.industry.slug, scene: "general", media: [], example: undefined });
       if (!parsed.success) {
         fix = [{ level: "error", where: "format", why: parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }];
         last = { pack: null, issues: fix };
