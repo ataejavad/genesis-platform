@@ -1,4 +1,5 @@
 import { extractJson, llm, llmEnabled } from "@/providers/llm";
+import { SCENE_PROPS } from "@/config/scene-props";
 import type { HubDoc, HubResearch } from "@/server/hubs";
 import { cultureCheck, type CultureIssue, packIssues } from "@/server/trade-culture";
 import { buildTradeDoc, tradePackSchema, type TradePack, textsOf } from "@/server/trades";
@@ -31,13 +32,17 @@ export type PackWriterInput = {
 
 export type PackWriterResult = { pack: TradePack; issues: CultureIssue[]; rounds: number; usage: { input: number; output: number } };
 
-/** The reference pack in English only: enough to show the shape, too little to copy another trade's text in another language. */
-function englishOnly(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(englishOnly);
+/**
+ * The reference pack as a shape only: every text becomes a placeholder with its length, so the writer sees which
+ * fields exist and how long each text is, but has no other trade's sentences to copy (glass pack 2026-12-31 kept
+ * copying 9-19 texts of the reference). Keys, times, service ids and pictogram names stay as they are.
+ */
+function shapeOnly(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(shapeOnly);
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    if (typeof o.en === "string" && Object.values(o).every((x) => typeof x === "string")) return { en: o.en };
-    return Object.fromEntries(Object.entries(o).filter(([k]) => k !== "example" && k !== "media").map(([k, x]) => [k, englishOnly(x)]));
+    if (typeof o.en === "string" && Object.values(o).every((x) => typeof x === "string")) return { en: `<${o.en.split(/\s+/).filter(Boolean).length} words>` };
+    return Object.fromEntries(Object.entries(o).filter(([k]) => k !== "example" && k !== "media").map(([k, x]) => [k, k === "buyers" || k === "suppliers" ? [] : shapeOnly(x)]));
   }
   return v;
 }
@@ -51,7 +56,7 @@ const countryBrief = (r: HubResearch) => ({
 });
 
 export function packPrompt(input: PackWriterInput, langs: string[], fix: CultureIssue[] = []) {
-  const ref = JSON.stringify(englishOnly(input.reference));
+  const ref = JSON.stringify(shapeOnly(input.reference));
   return `You write the industry page of "${input.industry.name.en ?? input.industry.slug}" (industry id "${input.industry.slug}", NACE ${input.industry.nace.join(", ")}) for Legend Partner, a company that sets up AI and digital services for small firms.
 Write it as one JSON "trade pack" in exactly these languages: ${langs.join(", ")}. Every text field is an object with one key per language.
 
@@ -60,6 +65,7 @@ Rules:
 2. Everything specific (laws, deadlines, incentives, numbers) must come from the research below. If a moment of the day exists only in one country's law, set "country" to that country code and put the research source URLs in "sources". Never invent figures, company names, customers or quotes.
 3. The page shows how each service works INSIDE this trade, in its words: segments = 1-5 sub-trades with the job they really do; the day = 5-8 moments of a normal working day (times HH:MM in order) where one of these services helps: ${input.services.join(", ")} (service.ref must be one of them); each moment states where the money is, what they put in, the fee type (no amounts) and what they get back.
 4. levels = 6 items (L0 to L5) of how far the business runs with our help; board columns = 4 stages of their own order flow, cards in the trade's words.
+4b. Each segment gets "props": for each of its 4 stages, 1-3 objects the opening 3D scene draws for that stage, chosen from: ${SCENE_PROPS.join(", ")} (the work you would see at that step). "lanes.buyers" and "lanes.suppliers" stay empty lists: the page shows real marketplace listings there, never examples.
 5. "slug" = the word people of the trade search for, per language, lowercase-hyphenated (no country). "industry" = "${input.industry.slug}". "scene" = "general". Leave out "media" and "example".
 6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike.
 7. No made-up specifics: every price, amount of money and percentage must appear in the research; otherwise describe it in words ("a few cents a kilo", "a better margin"). Plain example data of the example shop (a quote number, a batch size) is fine. Never name a business, person or customer that is not in the research: use roles ("a trattoria nearby", "the bar on the corner"). Never promise a result ("zero missed orders", "guaranteed", "never again", "100%"): say what the service does.
@@ -69,7 +75,7 @@ The research per country:
 ${JSON.stringify(input.research.map(countryBrief))}
 \`\`\`
 
-The structure to follow (an approved page of ANOTHER trade, English only: copy its shape, never its content):
+The structure to follow (the shape of an approved page of another trade: each "<N words>" is a text of about that length you write for THIS trade):
 \`\`\`json
 ${ref}
 \`\`\`

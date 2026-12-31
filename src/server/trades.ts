@@ -1,3 +1,5 @@
+import { SCENE_PROPS } from "@/config/scene-props";
+import { listListings } from "./marketplace";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
@@ -57,7 +59,7 @@ const shape = <T extends z.ZodType>(t: T) =>
     seo: z.object({ title: t, description: t }),
     hero: z.object({ h1: t, lede: t, hint: t }),
     segments: z
-      .array(z.object({ key: urlWord, name: t, part: t, stages: z.array(t).length(4), lines: z.array(z.object({ label: t, value: t })).min(2).max(5), quoteTitle: t, quoteFoot: t }))
+      .array(z.object({ key: urlWord, name: t, part: t, stages: z.array(t).length(4), props: z.array(z.array(z.enum(SCENE_PROPS)).max(3)).length(4).optional(), lines: z.array(z.object({ label: t, value: t })).min(2).max(5), quoteTitle: t, quoteFoot: t }))
       .min(1)
       .max(5),
     problem: z.object({ kicker: t, title: t, cards: z.array(z.object({ title: t, detail: t, status: t, late: z.boolean().default(false) })).min(3).max(10) }),
@@ -102,8 +104,9 @@ const shape = <T extends z.ZodType>(t: T) =>
       lede: t,
       buyer: t,
       supplier: t,
-      buyers: z.array(z.object({ where: t, what: t, detail: t })).min(3),
-      suppliers: z.array(z.object({ where: t, what: t, detail: t })).min(3),
+      // no longer shown (2026-12-31: invented listings with city names); real marketplace listings take their place
+      buyers: z.array(z.object({ where: t, what: t, detail: t })).default([]),
+      suppliers: z.array(z.object({ where: t, what: t, detail: t })).default([]),
       note: t,
     }),
     news: z.object({ kicker: t, title: t, takeaway: t, all: t, follow: t, followText: t }),
@@ -293,7 +296,10 @@ export type TradePage = {
   view: "page" | "news";
   live: boolean;
   preview: boolean;
+  /** real marketplace listings of this industry in this country (opt-in companies): what they need and offer */
+  market: { buyers: MarketLine[]; suppliers: MarketLine[] };
 };
+export type MarketLine = { who: string; what: string; url: string };
 
 type Ctx = { files?: boolean; now?: Date };
 
@@ -335,7 +341,13 @@ export async function getTradePage(db: Db, market: string, slug: string, rest: s
   if (!mine) return null;
   const versions = all.map(({ doc: _doc, ...v }) => v);
   const { doc, ...version } = mine;
-  return { lang: m.lang, country: m.country, industry, pack: packs.get(industry)!.get(m.lang)!, doc, version, versions, view: rest[0] ? "news" : "page", live, preview: files };
+  // only real listings (opt-in, approved): no invented buyers or suppliers on an industry page
+  const listings = await listListings(db, { locale: siteLocaleOf(m.lang), industry, country: m.country }).catch(() => []);
+  const board = {
+    buyers: listings.flatMap((l) => l.needs.slice(0, 2).map((what) => ({ who: l.name, what, url: l.url }))).slice(0, 8),
+    suppliers: listings.flatMap((l) => l.offers.slice(0, 2).map((what) => ({ who: l.name, what, url: l.url }))).slice(0, 8),
+  };
+  return { lang: m.lang, country: m.country, industry, pack: packs.get(industry)!.get(m.lang)!, doc, version, versions, view: rest[0] ? "news" : "page", live, preview: files, market: board };
 }
 
 /** hreflang set: every indexable version of the industry, the same on each of them (one-way links are ignored). */

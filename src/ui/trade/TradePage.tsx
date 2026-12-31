@@ -5,6 +5,7 @@ import { Art } from "./art";
 import { FollowForm } from "./FollowForm";
 import { NewsFilter } from "./NewsFilter";
 import { TradeMotion, type MotionData } from "./TradeMotion";
+import { propsFor } from "@/config/scene-props";
 
 /*
  * The one industry template (Javad 2026-12-27): every word is server-rendered from the trade pack, the culture profile
@@ -208,7 +209,8 @@ export function TradePage({ page, consent, consentNeeded, error, ok }: Props) {
     lang: page.lang,
     locale: `${page.lang}-${page.country}`,
     scene: p.scene,
-    segments: p.segments.map((s) => ({ key: s.key, stages: s.stages })),
+    // the trade's own objects per stage for the opening scene: the writer's choice, else from the stage names
+    segments: p.segments.map((s) => ({ key: s.key, stages: s.stages, props: propsFor(s.stages, s.props) })),
     columns: p.levels.columns,
     board: p.levels.items.map((l) => l.cards),
     levelIds: ["L0", "L1", "L2", "L3", "L4", "L5"],
@@ -371,19 +373,29 @@ export function TradePage({ page, consent, consentNeeded, error, ok }: Props) {
         </section>
 
         <section id="s6" data-bg="#efebe2" data-fg="#111318" data-name={t.bar.jump[5]}>
-          <div className="hd6"><div className="kick">{p.lanes.kicker}</div><h2>{p.lanes.title}</h2><p className="lede">{p.lanes.lede}</p></div>
-          <div className="lanes">
-            {[p.lanes.buyers, p.lanes.suppliers].map((list, k) => (
-              <div className={`lane${k ? " sup" : ""}`} id={`ln${k + 1}`} key={k}>
-                {[0, 1, 2].flatMap((copy) =>
-                  list.map((x, i) => (
-                    <div className="it6" key={`${copy}-${i}`} aria-hidden={copy ? "true" : undefined}><small>{k ? p.lanes.supplier : p.lanes.buyer} · {x.where}</small><b>{x.what}</b><span>{x.detail}</span></div>
-                  )),
-                )}
+          <div className="hd6"><div className="kick">{p.lanes.kicker}</div><h2>{p.lanes.title}</h2>{page.market.buyers.length + page.market.suppliers.length ? <p className="lede">{p.lanes.lede}</p> : null}</div>
+          {page.market.buyers.length + page.market.suppliers.length ? (
+            <div className="lanes">
+              {[page.market.buyers, page.market.suppliers].map((list, k) => (
+                <div className={`lane${k ? " sup" : ""}`} id={`ln${k + 1}`} key={k}>
+                  {[0, 1, 2].flatMap((copy) =>
+                    list.map((x, i) => (
+                      <a className="it6" href={x.url} key={`${copy}-${i}`} aria-hidden={copy ? "true" : undefined} tabIndex={copy ? -1 : undefined}><small>{k ? t.market.supplier : t.market.buyer} · {x.who}</small><b>{x.what}</b></a>
+                    )),
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            // no invented listings (Javad's rule): until a company of this trade posts, the section invites the first one
+            <div className="mkempty">
+              <p>{t.market.empty}</p>
+              <div className="mkbtns">
+                <a className="btn" href={`${site}/marketplace?tab=demand`}>{t.market.need}</a>
+                <a className="btn ghost" href={`${site}/marketplace?tab=supply`}>{t.market.offer}</a>
               </div>
-            ))}
-          </div>
-          <div className="samp">{p.lanes.note}</div>
+            </div>
+          )}
         </section>
 
         <section id="s7" data-bg="#f4f1ea" data-fg="#111318" data-name={t.bar.jump[6]}>

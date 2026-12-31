@@ -13,7 +13,7 @@ export type MotionData = {
   lang: string;
   locale: string;
   scene: string;
-  segments: { key: string; stages: string[] }[];
+  segments: { key: string; stages: string[]; props: string[][] }[];
   columns: string[];
   board: Card[][][];
   levelIds: string[];
@@ -367,7 +367,7 @@ export function TradeMotion({ data }: { data: MotionData }) {
         suy += (uy - suy) * 0.12; sup += (up - sup) * 0.12;
         const pp = reduce ? Math.max(p1, 1) : p1;
         const yaw = -0.65 + pp * 1.1 + suy + (reduce ? 0 : Math.sin(performance.now() / 2600) * 0.05), pit = -(0.48 + sup);
-        const r = scene.draw({ ctx: px, W: pc.width, H: pc.height, p: pp, seg, yaw, pit, dpr: DPR, mobile: innerWidth < 900, time });
+        const r = scene.draw({ ctx: px, W: pc.width, H: pc.height, p: pp, seg, yaw, pit, dpr: DPR, mobile: innerWidth < 900, time, props: D.segments[seg]?.props });
         if (r.emit) emit = [r.emit[0], r.emit[1]];
         if (r.st !== lastStage) {
           const stn = $("stn");
