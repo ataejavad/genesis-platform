@@ -45,7 +45,6 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <a href={`${home}/partners`}>{n.util.partners}</a>
           <span className="sep" />
           <LanguageSwitcher locale={locale} />
-          <a className="plogin" href="/partner">{n.util.partner}</a>
           <span className="acct">
             <a className="ab in" href="/portal/login">{n.util.signIn}</a>
             <a className="ab up" href={`${home}/signup`}>{n.util.signUp}</a>
@@ -87,7 +86,6 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <a href={`${home}/partners`}>{n.util.partners}</a>
           <a href="/portal/login">{n.util.signIn}</a>
           <a href={`${home}/signup`}>{n.util.signUp}</a>
-          <a href="/partner">{n.util.partner}</a>
         </div>
         <div className="mlang"><LanguageSwitcher locale={locale} /></div>
         <a className="mcta" href={`${home}/checkup`}>{n.check}</a>
