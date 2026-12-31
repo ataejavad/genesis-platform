@@ -115,3 +115,4 @@ html.light-site .cookie{z-index:60}
 .mc.wide{flex:none}.mc.wide .ml{display:grid;grid-template-columns:repeat(var(--cols),minmax(190px,230px));column-gap:26px}
 .mfoot{margin-top:18px;display:flex;flex-direction:column;gap:8px}
 .mfoot a{color:#ff5a1f;text-decoration:none;font:600 14px Inter}.mfoot a:hover{text-decoration:underline}
+header.h3d .msign,.rollbtn{white-space:nowrap}
