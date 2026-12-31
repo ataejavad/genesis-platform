@@ -4,7 +4,9 @@ import { NavIcon } from "@/ui/NavIcon";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
+import { FONTS_3D } from "@/ui/door3d/fonts";
+import "@/ui/door3d/portal3d.css";
 import { LANG_NAMES, PORTAL_LANGS } from "@/config/portal-copy";
 import { workspaceCopy } from "@/config/workspace-copy";
 import { authClient } from "@/lib/auth-client";
@@ -23,11 +25,36 @@ export function AppShell({ door, nav, brand, company, user, banner, lang, langLa
   const f = workspaceCopy(lang).fold;
   const home = nav[0]?.href;
   const active = (href: string) => (href === home ? path === href : path.startsWith(href));
+  // the light that follows the pointer over cards and tiles (3D look, 2026-12-31): one listener, two CSS variables
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      const card = (e.target as HTMLElement).closest?.<HTMLElement>(".card, .tile, .ws-tile, .kanban .task");
+      if (!card) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    };
+    el.addEventListener("pointermove", move);
+    return () => { el.removeEventListener("pointermove", move); cancelAnimationFrame(raf); };
+  }, []);
+  // phones: the menu is one sideways bar; keep the open section in view
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 1000px)").matches) return;
+    root.current?.querySelector<HTMLElement>(".sidebar nav a.active")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [path]);
   return (
-    <div className={`shell${folded ? " nav-folded" : ""}`}>
+    <div ref={root} className={`shell s3d${folded ? " nav-folded" : ""}`}>
+      <link rel="stylesheet" href={FONTS_3D} precedence="default" />
       <a className="skip" href="#main">Skip to content</a>
       <aside className="sidebar">
-        <div className="brand"><span className="logo">L</span><span className="lbl">{brand}</span></div>
+        <div className="brand"><span className="logo">L</span><i className="lg3" aria-hidden /><span className="lbl">{brand}</span></div>
         <div className="door">{door}</div>
         <nav>
           {nav.map((n) => (
@@ -55,7 +82,7 @@ export function AppShell({ door, nav, brand, company, user, banner, lang, langLa
             <button className="btn sm" onClick={async () => { await authClient.signOut(); window.location.href = loginPath; }} aria-label="Sign out">⎋</button>
           </div>
         </header>
-        <div className="content" id="main">{children}</div>
+        <div className="content" id="main"><div className="s3d-page" key={path}>{children}</div></div>
       </div>
     </div>
   );

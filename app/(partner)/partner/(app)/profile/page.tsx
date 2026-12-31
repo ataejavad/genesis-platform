@@ -7,6 +7,7 @@ import { DOC_KINDS, documentsFor } from "@/server/partners";
 import { saveDocument } from "@/ui/partner/actions";
 import { IbanForm } from "@/ui/partner/IbanForm";
 import { PageHead } from "@/ui/Shell";
+import { IdCard3D } from "@/ui/door3d/IdCard3D";
 
 export default async function PartnerProfile() {
   const { partner, lang } = await requirePartner();
@@ -16,11 +17,14 @@ export default async function PartnerProfile() {
   return (
     <main className="stack" style={{ maxWidth: 860 }}>
       <PageHead title={p.title} sub={p.sub} />
-      <div className="card small stack">
-        <div><b>{partner.name}</b> · <span className="ltr">{partner.email}</span></div>
-        <div>{p.country}: {partner.country} · {p.languages}: {partner.languages.join(", ") || "–"}</div>
-        <div>{p.skills}: {partner.skills.map((s) => skillLabel(s, lang)).join(", ")}</div>
-      </div>
+      {/* profile card in the 3D look; the stack shows how many documents are verified (one slab each, up to six) */}
+      <IdCard3D kicker={t.door} name={partner.name} sub={partner.email} lit={Math.min(6, Math.max(1, docs.filter((d) => d.status === "ok").length))}
+        facts={[
+          { label: p.country, value: partner.country },
+          { label: p.languages, value: partner.languages.join(", ") || "–" },
+          { label: p.skills, value: partner.skills.map((s) => skillLabel(s, lang)).join(", ") || "–" },
+          { label: p.docStatus.ok ?? "OK", value: `${docs.filter((d) => d.status === "ok").length} / ${docs.length}` },
+        ]} />
       <IbanForm t={moneyCopy(lang).iban} iban={partner.iban} name={partner.billingName ?? partner.name} />
       <div className="card list">
         {docs.map((d) => (

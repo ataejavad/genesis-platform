@@ -1,6 +1,7 @@
 "use client";
 
 import { appsCopy } from "@/config/apps-copy";
+import { Stack3D } from "@/ui/door3d/Stack3D";
 import { offeringsCopy } from "@/config/offerings-copy";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { PartnerCopy } from "@/config/partner-copy";
@@ -225,7 +226,8 @@ export function PortalChat(props: Props) {
       <section className="ws-main">
         {empty ? (
           <div className="ws-empty">
-            <img src="/brand/symbol.svg" alt="" width={40} height={40} className="ws-mark" />
+            {/* the company file as the 3D stack of the site: one lit level per sixth of the Persona that is filled */}
+            <div className="ws-stack"><Stack3D mini labels={false} lit={Math.max(1, Math.round(((panel?.completeness ?? 0) / 100) * 6))} /></div>
             <h1>{greeting(lang, name)}</h1>
             <p className="muted">{w.sub[side]}</p>
             {props.doors && <div className="ws-doors">{props.doors}</div>}

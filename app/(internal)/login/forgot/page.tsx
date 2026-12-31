@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { DoorStage } from "@/ui/door3d/DoorStage";
 
 // "Forgot password?" for the team login. The link goes by email and, for the founder, also to the phone (Telegram).
 export default function ForgotPasswordPage() {
@@ -22,8 +23,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main dir="ltr" style={{ maxWidth: 400, margin: "12vh auto", padding: 16 }}>
-      <h1>Forgot password</h1>
+    <DoorStage door="team" lang="en" title="Forgot password" tabs={false}>
       {sent ? (
         <div className="card stack">
           <p style={{ margin: 0 }}>If this email has a login, a link to choose a new password is on its way: by email and, for the founder account, also in Telegram.</p>
@@ -38,6 +38,6 @@ export default function ForgotPasswordPage() {
           <Link href="/login" className="small">Back to login</Link>
         </form>
       )}
-    </main>
+    </DoorStage>
   );
 }

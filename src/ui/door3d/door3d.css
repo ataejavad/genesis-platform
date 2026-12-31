@@ -1,0 +1,75 @@
+/* 3D door pages: sign-in (client, partner, team), sign-up, invitation (2026-12-31, look of the 3D site). */
+.door3d{--or:#ff5a1f;--ink:#0b0d12;--paper:#f4f1ea;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,.85fr);min-height:100svh;background:var(--ink);color:#f3f1ec;font:16px/1.55 Inter,Vazirmatn,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.door3d.in-site{min-height:calc(100svh - 104px)}
+.d3-scene{position:relative;overflow:hidden;isolation:isolate;min-height:420px}
+.d3-scene:before{content:'';position:absolute;inset:-20%;z-index:-1;background:radial-gradient(40% 45% at 62% 58%,rgba(255,120,60,.16),transparent 70%),radial-gradient(35% 30% at 20% 20%,rgba(255,255,255,.05),transparent 70%)}
+.d3-canvas{position:absolute;inset:0}
+.d3-logo{position:absolute;top:28px;inset-inline-start:clamp(20px,4vw,56px);z-index:2;display:flex;gap:10px;align-items:center;font:800 18px Archivo,Inter,sans-serif;color:#f3f1ec;text-decoration:none!important}
+.d3-logo i{width:22px;height:22px;background:var(--or);clip-path:polygon(0 0,40% 0,40% 60%,100% 60%,100% 100%,0 100%)}
+.d3-copy{position:absolute;inset-inline-start:clamp(20px,4vw,56px);bottom:clamp(28px,6vh,64px);max-width:min(560px,80%);z-index:2;pointer-events:none}
+.d3-copy small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--or);margin-bottom:12px}
+.d3-copy h2{margin:0;font:800 clamp(38px,4.6vw,72px)/.98 Archivo,Inter,sans-serif;letter-spacing:-.035em;color:#f3f1ec;text-wrap:balance}
+.d3-copy p{margin:18px 0 0;font-size:clamp(15px,1.2vw,18px);color:#c4c8cf;max-width:44ch}
+.d3-copy em{display:block;margin-top:18px;font:italic 16px 'Instrument Serif',Georgia,serif;color:#8d939c}
+.d3-panel{background:var(--paper);color:#111318;display:flex;align-items:center;justify-content:center;padding:clamp(28px,5vw,72px) clamp(20px,4vw,56px);position:relative}
+.d3-panel-in{width:100%;max-width:420px;animation:d3in .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes d3in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.d3-tabs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#e9e5dc;border-radius:999px;padding:4px;margin-bottom:34px}
+.d3-panel .d3-tabs a{position:relative;z-index:1;text-align:center;padding:9px 10px;border-radius:999px;font:600 14px Inter,Vazirmatn,sans-serif;color:#5e636c;text-decoration:none!important;transition:color .25s,background .25s,box-shadow .25s}
+.d3-panel .d3-tabs a:hover{color:#111318}
+.d3-panel .d3-tabs a.on{background:#111318;color:#fff;box-shadow:0 6px 16px rgba(17,19,24,.22)}
+.d3-panel h1{margin:0 0 8px;font:800 clamp(28px,2.6vw,38px)/1.05 Archivo,Inter,sans-serif;letter-spacing:-.03em;color:#111318}
+.d3-sub{margin:0 0 22px;color:#5e636c}
+.d3-panel h1+form,.d3-panel h1+.card,.d3-panel h1+div{margin-top:24px}
+/* the existing forms, restyled without touching their logic */
+.d3-panel .card{background:none;border:0;box-shadow:none;padding:0;border-radius:0}
+.d3-panel .stack{gap:16px}
+.d3-panel label.field{font:600 13px Inter,Vazirmatn,sans-serif;color:#3b3f46;gap:8px}
+.d3-panel input,.d3-panel select,.d3-panel textarea{background:#fff;border:1.5px solid #dcd7cc;border-radius:14px;padding:13px 15px;font:16px Inter,Vazirmatn,sans-serif;color:#111318;transition:border-color .2s,box-shadow .2s,transform .2s}
+.d3-panel input:hover,.d3-panel textarea:hover{border-color:#bfb8aa}
+.d3-panel input:focus,.d3-panel select:focus,.d3-panel textarea:focus{outline:0;border-color:var(--or);box-shadow:0 0 0 4px rgba(255,90,31,.15)}
+.d3-panel .pw input{padding-inline-end:46px}
+.d3-panel .btn.primary{position:relative;justify-content:center;width:100%;border:0;border-radius:999px;padding:15px 22px;background:#111318;color:#fff;font:700 16px Archivo,Inter,Vazirmatn,sans-serif;letter-spacing:-.01em;overflow:hidden;transition:transform .2s,box-shadow .25s;box-shadow:0 10px 24px rgba(17,19,24,.18)}
+.d3-panel .btn.primary:before{content:'';position:absolute;inset:0;background:var(--or);transform:translateX(-101%);transition:transform .45s cubic-bezier(.2,.7,.2,1);z-index:-1}
+.d3-panel .btn.primary{isolation:isolate}
+.d3-panel .btn.primary:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(255,90,31,.3)}
+.d3-panel .btn.primary:hover:before{transform:none}
+.d3-panel .btn.primary:after{content:'→';margin-inline-start:8px;transition:transform .25s}
+[dir=rtl] .d3-panel .btn.primary:after{content:'←'}
+.d3-panel .btn.primary:hover:after{transform:translateX(4px)}
+[dir=rtl] .d3-panel .btn.primary:hover:after{transform:translateX(-4px)}
+.d3-panel .btn.primary:disabled{opacity:.7;cursor:progress}
+.d3-panel [role=alert]{background:#fdecea;border-radius:12px;padding:10px 14px;font-size:14px}
+.d3-panel a{color:#c93c0a}
+.d3-panel .muted{color:#5e636c}
+.d3-more{display:grid;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid #e2ddd2;font-size:14px;color:#5e636c}
+.d3-more a{font-weight:600;text-decoration:none}
+.d3-more a:hover{text-decoration:underline}
+.d3-more .d3-back{color:#5e636c;font-weight:500}
+.d3-panel .other-logins{display:none}
+/* shake on a wrong password: the form answers together with the stack */
+.door3d.d3-err .d3-panel-in form{animation:d3shake .45s}
+@keyframes d3shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+/* Persian: Vazirmatn everywhere, no negative letter spacing */
+.door3d[dir=rtl],.door3d[dir=rtl] *{font-family:Vazirmatn,system-ui,sans-serif!important;letter-spacing:0!important}
+@media (prefers-color-scheme: dark){
+  .d3-panel{background:#14161c;color:#eceae6}
+  .d3-panel h1{color:#f3f1ec}.d3-panel label.field{color:#c4c8cf}.d3-sub,.d3-panel .muted,.d3-more,.d3-more .d3-back{color:#9aa0a8}
+  .d3-panel input,.d3-panel select,.d3-panel textarea{background:#0e1014;border-color:#2a2e37;color:#f3f1ec}
+  .d3-tabs{background:#1e2129}.d3-tabs a{color:#9aa0a8}.d3-panel .d3-tabs a:hover{color:#fff}.d3-panel .d3-tabs a.on{background:#f3f1ec;color:#111318}
+  .d3-panel .btn.primary{background:#f3f1ec;color:#111318}.d3-panel .btn.primary:hover{color:#fff}
+  .d3-more{border-color:#2a2e37}.d3-panel a{color:#ff7a45}
+  .d3-panel [role=alert]{background:#3a1513}
+}
+@media (max-width:900px){
+  .door3d{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .d3-scene{min-height:46svh}
+  .d3-copy{bottom:22px;max-width:88%}
+  .d3-copy h2{font-size:clamp(30px,8vw,44px)}
+  .d3-copy p,.d3-copy em{display:none}
+  .d3-panel{align-items:flex-start;padding-top:32px}
+  .door3d.in-site{min-height:calc(100svh - 76px)}
+}
+@media (prefers-reduced-motion: reduce){.d3-panel-in,.door3d.d3-err .d3-panel-in form{animation:none}}
+.d3-arr{font-style:normal;display:inline-block}[dir=rtl] .d3-arr{transform:scaleX(-1)}
+.d3-more .d3-team{color:#9aa0a8;font-weight:500;font-size:12.5px}
