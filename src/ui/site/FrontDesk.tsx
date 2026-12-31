@@ -35,6 +35,11 @@ type Props = {
  * VAT number, formerly its own box under the headline). Typing without a door goes to demand or supply by the words.
  * "#find-buyers" anywhere on the page opens the buyers door.
  */
+/** Free-check funnel: one anonymous count per opening (no cookie, no personal data). */
+function countOpen() {
+  fetch("/api/v1/funnel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: "check_open" }), keepalive: true }).catch(() => {});
+}
+
 export function FrontDesk({ locale, h, q, brand, contact, where, country, trades, initial, known, fy }: Props) {
   const lang = locale.slice(0, 2);
   const x = exchangeCopy(lang);
@@ -48,6 +53,13 @@ export function FrontDesk({ locale, h, q, brand, contact, where, country, trades
         setDoor("buyers");
         document.getElementById("front-desk")?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
+      // the "Free company check" button under the home title (Javad 2026-12-31): the check starts here, in this box
+      if (window.location.hash === "#free-check") {
+        setDoor("check");
+        countOpen();
+        document.getElementById("front-desk")?.scrollIntoView({ block: "center" });
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -57,6 +69,7 @@ export function FrontDesk({ locale, h, q, brand, contact, where, country, trades
   const open = (d: Door, t = "") => {
     setTyped(t);
     setDoor(d);
+    if (d === "check") countOpen();
     track("front_desk_open", { door: d, typed: !!t });
   };
   const doors: { d: Door; t: string; s: string; ico: React.ReactNode }[] = [

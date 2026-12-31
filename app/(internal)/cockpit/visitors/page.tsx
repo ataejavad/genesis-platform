@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { RETENTION } from "@/server/retention";
 import { visitorBoard } from "@/server/visitor";
+import { funnelReport } from "@/server/funnel";
 import { PageHead } from "@/ui/Shell";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ const LEVELS = ["L0 country only", "L1 trade / needs", "L2 60-sec check", "L3 ou
 // Site visitors (Javad 2026-12-11): who comes to the public site, what they want, and whether the personalised blocks bring leads.
 export default async function Visitors() {
   const b = await visitorBoard(getDb());
+  const f = await funnelReport(getDb());
   const List = ({ title, rows }: { title: string; rows: [string, number][] }) => (
     <div className="card">
       <b>{title}</b>
@@ -29,6 +31,15 @@ export default async function Visitors() {
         <div className="card stat"><div className="label">Prospects back from our emails</div><div className="value">{b.recognized}</div><div className="muted small">warm: call or write today</div></div>
         <div className="card stat"><div className="label">Leads from "for you" blocks</div><div className="value">{b.leadsFromBlocks}</div><div className="muted small">KPI: do personal blocks bring leads?</div></div>
         <div className="card stat"><div className="label">Companies known</div><div className="value">{b.companies.length}</div><div className="muted small">from check, email link or login</div></div>
+      </section>
+      <section className="card" style={{ marginBottom: 18 }}>
+        <b>Free company check funnel (last {f.days} days)</b>
+        <div className="row small" style={{ gap: 16, flexWrap: "wrap", marginTop: 8 }}>
+          <span>Opened: <b>{f.opened}</b></span>
+          <span>Got the 60-second result: <b>{f.result}</b>{f.resultRate !== null ? ` (${f.resultRate}%)` : ""}</span>
+          <span>Finished the full check: <b>{f.finished}</b></span>
+        </div>
+        <p className="muted small" style={{ margin: "6px 0 0" }}>Anonymous counts, no cookie. Javad 2026-12-31: if few visitors start or finish the check, we take it out.</p>
       </section>
       <section className="card" style={{ marginBottom: 18 }}>
         <b>How well we know them</b>

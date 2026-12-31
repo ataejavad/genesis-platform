@@ -63,7 +63,6 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           </nav>
           <div className="rt">
             <button id="snd" type="button" hidden aria-hidden="true" tabIndex={-1} />
-            <a className="btn cta" href={`${home}/checkup`}>{n.check}</a>
             <a className="msign" href="/portal/login">{n.util.signIn}</a>
             <button className="burger" id="burger" type="button" aria-label={n.menu}><i /><i /></button>
           </div>

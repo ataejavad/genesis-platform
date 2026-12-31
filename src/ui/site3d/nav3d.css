@@ -76,3 +76,17 @@ header.h3d .util .ab:hover{filter:brightness(1.08)}
 html[lang^="fa"] header.h3d .util .ab{font-family:"Vazirmatn",system-ui,sans-serif!important}
 header.h3d .msign{display:none;font:600 13px/1 Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid currentColor;text-decoration:none;color:inherit}
 @media(max-width:1100px){header.h3d .msign{display:inline-block}}
+
+/* home: the free check button under the title (Javad 2026-12-31), opens the check in the chat box further down */
+[data-p3d] .hcheck{display:inline-block;margin:6px 0 18px;padding:13px 24px;border-radius:999px;background:#ff5a1f;color:#fff!important;font:700 16px/1 Inter,system-ui,sans-serif;text-decoration:none;box-shadow:0 10px 30px rgba(255,90,31,.28);position:relative;z-index:3;pointer-events:auto}
+[data-p3d] .hcheck:hover{filter:brightness(1.06);transform:translateY(-1px)}
+html[lang^="fa"] [data-p3d] .hcheck{font-family:"Vazirmatn",system-ui,sans-serif!important}
+
+/* Products · Solutions · Industries easier to see (Javad 2026-12-31): a soft frosted pill, a bit larger, and room below */
+header.h3d .nv{padding:4px;border-radius:99px;background:color-mix(in srgb,currentColor 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 12%,transparent)}
+.nv .top{font-size:16px;font-weight:700;padding:9px 18px}
+.nv .top:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+header.h3d{padding-bottom:18px}
+/* home hero: title starts lower and slightly smaller, so it no longer touches the menu */
+[data-p3d] #s1t{padding-top:clamp(110px,16vh,170px)}
+[data-p3d] .s1t h1{font-size:clamp(42px,6.2vw,100px)}
