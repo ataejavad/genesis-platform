@@ -69,7 +69,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const myHub = theirs[0];
   const soon = v.fy?.cards.filter((x) => x.kind === "deadline" && x.daysLeft !== null && x.daysLeft <= 90).length ?? 0;
   return (
-    <html lang={lang} dir={dir}>
+    <html lang={lang} dir={dir} className="light-site">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" />

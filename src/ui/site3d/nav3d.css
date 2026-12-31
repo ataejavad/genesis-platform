@@ -93,3 +93,25 @@ header.h3d{padding-bottom:18px}
 @media(max-width:700px){[data-p3d] #s1t #h1{max-width:12ch;font-size:clamp(36px,10.5vw,60px)}}
 [data-p3d] #s1t .lead{margin:0 0 10px}
 [data-p3d] .hcheck{margin:2px 0 12px;padding:11px 22px;font-size:15px}
+/* personalisation strip: readable on the cream box, compact on phones (Javad 2026-12-31 22:20) */
+.lp-strip3 .lp-fy-strip,.lp-strip3 .lp-fy-strip span{color:#3d3f45}
+.lp-strip3 .lp-fy-strip b{color:#111318}
+.lp-strip3 .lp-fy-strip .why summary{color:#3d3f45}
+.lp-strip3 .lp-fy-strip a{color:#c2410c}
+@media(max-width:700px){
+  .lp-strip3{left:10px;bottom:12px;max-width:calc(100vw - 160px);font-size:12px;border-radius:12px}
+  .lp-strip3 .lp-wrap{padding:6px 10px!important}
+  .lp-strip3 .lp-fy-strip{gap:2px 10px;line-height:1.35}
+  .lp-strip3 .lp-fy-strip .why{display:none}
+}
+/* the public site is a light design: keep the shared light palette even when the device is in dark mode, so the
+   cookie popup, forms and chat stay readable (Javad 2026-12-31 22:21: black cookie popup on his computer) */
+html.light-site{color-scheme:light;--bg:#f4f2ee;--panel:#ffffff;--fg:#111318;--muted:#5e636c;--line:#e4e1db;--brand-soft:#fff1ea;--link:#c93c0a;--ok-soft:#e7f7ee;--warn-soft:#fff4e0;--bad-soft:#fdecea;--info-soft:#e9f4ff;--sidebar:#111318}
+html.light-site .cookie{background:#fff;color:#111318;border-color:#e4e1db}
+html.light-site .cookie{z-index:60}
+/* mega panels size to their content; a long single list flows into columns (Javad 2026-12-31 22:25) */
+.mi-in{width:fit-content;min-width:min(620px,100%)}
+.mc .ml{display:block}
+.mc.wide{flex:none}.mc.wide .ml{display:grid;grid-template-columns:repeat(var(--cols),minmax(190px,230px));column-gap:26px}
+.mfoot{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.mfoot a{color:#ff5a1f;text-decoration:none;font:600 14px Inter}.mfoot a:hover{text-decoration:underline}
