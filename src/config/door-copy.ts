@@ -81,3 +81,68 @@ const ALL: Record<string, DoorLang> = { en, it, de, fa };
 export const doorCopy = (lang: string): DoorLang => ALL[lang.slice(0, 2)] ?? en;
 /** portal language → public site locale (for links back to the site) */
 export const siteLocale = (lang: string) => ({ en: "en-gb", it: "it-it", de: "de-de", fa: "fa-ir" } as Record<string, string>)[lang.slice(0, 2)] ?? "en-gb";
+
+/*
+ * Sign-in redesign after the big-company study (Javad 2026-12-31 19:38: "this new login design is better"): no stack
+ * picture; a short example of what waits inside, sign in with another account, email first, then the password.
+ */
+type Row = { n: string; t: string };
+export type DoorMore = {
+  example: string;
+  preview: Partial<Record<DoorKind, { title: string; rows: Row[] }>>;
+  trust: string;
+  or: string; continueWith: string; notYet: string; noAccount: string;
+  next: string; change: string; forgot: string;
+  remember: string; legal: string;
+};
+
+const moreEn: DoorMore = {
+  example: "Example",
+  preview: {
+    client: { title: "This month for Officina Rossi", rows: [{ n: "3", t: "meetings booked with new buyers" }, { n: "€18,400", t: "in old quotes brought back to life" }, { n: "1", t: "offer waiting for your OK" }] },
+    partner: { title: "Your week", rows: [{ n: "2", t: "new offers that fit your skills" }, { n: "Fri", t: "next delivery: CRM set-up, client in Brescia" }, { n: "€940", t: "next payout" }] },
+    signup: { title: "What you get on day one", rows: [{ n: "01", t: "your company file, filled from public sources" }, { n: "02", t: "suggested buyers and suppliers for your trade" }, { n: "03", t: "answers in your dashboard; prices always wait for your yes" }] },
+  },
+  trust: "Encrypted connection · data stored in Frankfurt (EU) · GDPR",
+  or: "or", continueWith: "Continue with", notYet: "Not available yet. Please continue with your email.",
+  noAccount: "We have no account with that email yet. Create one, or sign in with your email.",
+  next: "Continue", change: "Change", forgot: "Forgot password?", remember: "Keep me signed in", legal: "Privacy and terms",
+};
+const moreIt: DoorMore = {
+  example: "Esempio",
+  preview: {
+    client: { title: "Questo mese per Officina Rossi", rows: [{ n: "3", t: "incontri fissati con nuovi acquirenti" }, { n: "€18.400", t: "di vecchi preventivi riattivati" }, { n: "1", t: "offerta in attesa del vostro OK" }] },
+    partner: { title: "La vostra settimana", rows: [{ n: "2", t: "nuove offerte adatte alle vostre competenze" }, { n: "Ven", t: "prossima consegna: CRM, cliente a Brescia" }, { n: "€940", t: "prossimo pagamento" }] },
+    signup: { title: "Cosa ricevete dal primo giorno", rows: [{ n: "01", t: "il fascicolo aziendale, compilato da fonti pubbliche" }, { n: "02", t: "acquirenti e fornitori suggeriti per il vostro settore" }, { n: "03", t: "risposte nella dashboard; i prezzi aspettano sempre il vostro sì" }] },
+  },
+  trust: "Connessione cifrata · dati a Francoforte (UE) · GDPR",
+  or: "oppure", continueWith: "Continua con", notYet: "Non ancora disponibile. Continuate con la vostra email.",
+  noAccount: "Non abbiamo ancora un account con questa email. Createne uno o accedete con l'email.",
+  next: "Continua", change: "Cambia", forgot: "Password dimenticata?", remember: "Resta connesso", legal: "Privacy e condizioni",
+};
+const moreDe: DoorMore = {
+  example: "Beispiel",
+  preview: {
+    client: { title: "Dieser Monat für Officina Rossi", rows: [{ n: "3", t: "Termine mit neuen Käufern" }, { n: "18.400 €", t: "aus alten Angeboten zurückgeholt" }, { n: "1", t: "Angebot wartet auf Ihr OK" }] },
+    partner: { title: "Ihre Woche", rows: [{ n: "2", t: "neue Angebote, die zu Ihnen passen" }, { n: "Fr", t: "nächste Lieferung: CRM, Kunde in Brescia" }, { n: "940 €", t: "nächste Auszahlung" }] },
+    signup: { title: "Was Sie ab Tag eins bekommen", rows: [{ n: "01", t: "Ihre Firmenakte, aus öffentlichen Quellen gefüllt" }, { n: "02", t: "passende Käufer und Lieferanten Ihrer Branche" }, { n: "03", t: "Antworten im Dashboard; Preise warten immer auf Ihr Ja" }] },
+  },
+  trust: "Verschlüsselte Verbindung · Daten in Frankfurt (EU) · DSGVO",
+  or: "oder", continueWith: "Weiter mit", notYet: "Noch nicht verfügbar. Bitte mit Ihrer E-Mail fortfahren.",
+  noAccount: "Zu dieser E-Mail gibt es noch kein Konto. Legen Sie eines an oder melden Sie sich mit der E-Mail an.",
+  next: "Weiter", change: "Ändern", forgot: "Passwort vergessen?", remember: "Angemeldet bleiben", legal: "Datenschutz und AGB",
+};
+const moreFa: DoorMore = {
+  example: "نمونه",
+  preview: {
+    client: { title: "این ماه برای Officina Rossi", rows: [{ n: "۳", t: "جلسه با خریدار تازه" }, { n: "€۱۸٬۴۰۰", t: "از پیش‌فاکتورهای قدیمی که دوباره زنده شد" }, { n: "۱", t: "پیشنهاد منتظر تأیید شما" }] },
+    partner: { title: "هفته شما", rows: [{ n: "۲", t: "پیشنهاد کار تازه متناسب با مهارت شما" }, { n: "جمعه", t: "تحویل بعدی: راه‌اندازی CRM، مشتری در برشا" }, { n: "€۹۴۰", t: "پرداخت بعدی" }] },
+    signup: { title: "از روز اول چه می‌گیرید", rows: [{ n: "۰۱", t: "پرونده شرکت شما، پر شده از منابع عمومی" }, { n: "۰۲", t: "خریدار و تأمین‌کننده پیشنهادی برای صنعت شما" }, { n: "۰۳", t: "پاسخ در داشبورد؛ قیمت‌ها همیشه منتظر تأیید شما می‌مانند" }] },
+  },
+  trust: "اتصال رمزگذاری‌شده · داده‌ها در فرانکفورت (اتحادیه اروپا) · GDPR",
+  or: "یا", continueWith: "ادامه با", notYet: "هنوز فعال نیست. لطفاً با ایمیل خود ادامه دهید.",
+  noAccount: "هنوز حسابی با این ایمیل نداریم. یک حساب بسازید یا با ایمیل وارد شوید.",
+  next: "ادامه", change: "تغییر", forgot: "رمز را فراموش کرده‌اید؟", remember: "مرا وارد نگه دار", legal: "حریم خصوصی و شرایط",
+};
+const MORE: Record<string, DoorMore> = { en: moreEn, it: moreIt, de: moreDe, fa: moreFa };
+export const doorMore = (lang: string): DoorMore => MORE[lang.slice(0, 2)] ?? moreEn;

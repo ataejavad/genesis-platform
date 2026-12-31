@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { DoorStage } from "@/ui/door3d/DoorStage";
 import { doorState } from "@/ui/door3d/Stack3D";
-import { reportFill } from "@/ui/shared/LoginForm";
 import { PasswordInput } from "@/ui/shared/PasswordInput";
 
 // Team (cockpit) login. The cockpit is English (Javad's choice). The demo password hint shows only on a laptop.
@@ -38,7 +37,7 @@ export default function LoginPage() {
 
   return (
     <DoorStage door="team" lang="en" title="Cockpit login">
-      <form onSubmit={onSubmit} onInput={(e) => reportFill(e.currentTarget)} className="card stack">
+      <form onSubmit={onSubmit} className="card stack">
         <label className="field">Email<input name="email" type="email" required autoComplete="email" dir="ltr" /></label>
         <label className="field">Password<PasswordInput name="password" required autoComplete="current-password" showLabel="Show password" hideLabel="Hide password" /></label>
         <button className="btn primary" disabled={busy}>{busy ? "…" : "Sign in"}</button>

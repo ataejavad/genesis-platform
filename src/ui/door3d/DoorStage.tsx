@@ -1,20 +1,20 @@
 import Link from "next/link";
-import { doorCopy, siteLocale, type DoorKind } from "@/config/door-copy";
+import { doorCopy, doorMore, siteLocale, type DoorKind } from "@/config/door-copy";
 import { FONTS_3D } from "./fonts";
-import { Stack3D } from "./Stack3D";
 import "./door3d.css";
 
-
 /**
- * The 3D door (2026-12-31, same look as the 3D site): the company file as a stack of slabs on the dark side, the form on
- * the light side. Used by the client, partner and team sign-in, sign-up and the invitation page. The form itself stays
- * the one that already works; it only reports how far the visitor is (doorProgress / doorState) so the stack can follow.
+ * Sign-in, sign-up and invitation pages (redesign approved by Javad 2026-12-31 19:38, after studying Supabase, Stripe,
+ * Google, Microsoft and NVIDIA): the form on the light side with the Client | Partner choice; on the dark side what the
+ * place does and a short example of what waits inside. No stack picture: it meant nothing to a customer.
  */
 export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false, children }: {
   door: DoorKind; lang: string; title: string; sub?: string; tabs?: boolean; inSite?: boolean; children: React.ReactNode;
 }) {
   const c = doorCopy(lang);
+  const m = doorMore(lang);
   const s = c.scene[door];
+  const pv = m.preview[door];
   const site = `/${siteLocale(lang)}`;
   const doors = [
     { id: "client", href: "/portal/login", label: c.tabs.client },
@@ -29,17 +29,8 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
   return (
     <div className={`door3d d3-${door}${inSite ? " in-site" : ""}`} dir={rtl ? "rtl" : "ltr"}>
       <link rel="stylesheet" href={FONTS_3D} precedence="default" />
-      <section className="d3-scene">
-        {!inSite && <a className="d3-logo" href={site}><i />Legend Partner</a>}
-        <div className="d3-canvas"><Stack3D start={door === "signup" ? 0 : 1} /></div>
-        <div className="d3-copy">
-          <small>{s.kicker}</small>
-          <h2>{s.head}</h2>
-          <p>{s.line}</p>
-          <em>{c.hint}</em>
-        </div>
-      </section>
       <section className="d3-panel">
+        {!inSite && <a className="d3-logo" href={site}><i />Legend Partner</a>}
         <div className="d3-panel-in">
           {tabs && (
             <nav className="d3-tabs" aria-label="doors">
@@ -51,15 +42,36 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
           <h1>{title}</h1>
           {sub && <p className="d3-sub">{sub}</p>}
           {children}
+          <p className="d3-trust"><i aria-hidden="true" />{m.trust}</p>
           <div className="d3-more">
             {door === "client" && <span>{c.newHere} <a href={`${site}/signup`}>{c.createAccount} <i className="d3-arr">→</i></a></span>}
             {door === "partner" && <span>{c.partnerAsk} <a href={`${site}/partners`}>{c.partnerJoin} <i className="d3-arr">→</i></a></span>}
             {door === "signup" && <span>{c.haveAccount} <a href="/portal/login">{c.signIn} <i className="d3-arr">→</i></a></span>}
-            {!inSite && <a className="d3-back" href={site}><i className="d3-arr">←</i> {c.back}</a>}
-            {(door === "client" || door === "partner") && <a className="d3-team" href="/login">{c.teamLogin}</a>}
+            <div className="d3-foot">
+              {!inSite && <a className="d3-back" href={site}><i className="d3-arr">←</i> {c.back}</a>}
+              <span className="d3-small">
+                <a href={`${site}/legal`}>{m.legal}</a>
+                {(door === "client" || door === "partner") && <a href="/login">{c.teamLogin}</a>}
+              </span>
+            </div>
           </div>
         </div>
       </section>
+      <aside className="d3-scene">
+        <div className="d3-copy">
+          <small>{s.kicker}</small>
+          <h2>{s.head}</h2>
+          <p>{s.line}</p>
+        </div>
+        {pv && (
+          <div className="d3-preview" aria-label={m.example}>
+            <div className="d3-pv-head"><span>{m.example}</span><b>{pv.title}</b></div>
+            {pv.rows.map((r) => (
+              <div key={r.t} className="d3-pv-row"><strong>{r.n}</strong><span>{r.t}</span></div>
+            ))}
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

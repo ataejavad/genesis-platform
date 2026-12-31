@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { extraOrigins } from "@/lib/platform";
 import { adminChatFromEnv } from "@/providers/admin-chat";
+import { signInChoices, socialProviders, TRUSTED_FOR_LINKING } from "@/providers/sign-in";
 import { mailerFromEnv } from "@/server/mailer";
 import { passwordWasReset, sendResetLink } from "@/server/team-login";
 
@@ -13,7 +14,11 @@ function createAuth() {
   return betterAuth({
     database: drizzleAdapter(getDb(), { provider: "pg", schema }),
     // Vercel preview links may sign in too (APP_URL / BETTER_AUTH_URL is the main address)
-    trustedOrigins: extraOrigins(),
+    trustedOrigins: [...extraOrigins(), ...(signInChoices().includes("apple") ? ["https://appleid.apple.com"] : [])],
+    // Google, Microsoft, Apple, Facebook, GitHub, LinkedIn when their keys are set (Javad 2026-12-31). They sign in only
+    // people we already have: no new account without a company and a role (new people use the sign-up).
+    socialProviders: socialProviders(),
+    account: { accountLinking: { enabled: true, trustedProviders: TRUSTED_FOR_LINKING } },
     emailAndPassword: {
       enabled: true,
       // Accounts are created by scripts/seed.ts (team) and, later, by the customer onboarding flow.
