@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { contentItems, industrySites } from "@/db/schema";
-import { researchEnabled, researchHub } from "@/agents/hub-research";
+import { researchEnabled, researchHub, researchVoice } from "@/agents/hub-research";
 import { missingLangs, modelTranslator, translateEnabled, translateResearch, type Translator } from "@/agents/translate";
 import { LOCALES, type Locale } from "@/config/locales";
 import type { Actor } from "./actor";
@@ -32,6 +32,8 @@ const actor: Actor = { type: "system", id: "hub-factory" };
 
 export type FactoryDeps = {
   research?: (prev: HubResearch, now: Date, lessons: string[]) => Promise<{ research: HubResearch }>;
+  /** culture profile on its own (a timed run researches facts first and the voice in a later run) */
+  voice?: (prev: HubResearch, now: Date) => Promise<{ research: HubResearch }>;
   translate?: Translator;
   writePack?: typeof writeTradePack;
   /** time this run may take (a web request on Vercel ends at 300 s): a slow research leaves the pack for the next run */
@@ -108,6 +110,24 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   }
   if (run.researched.length) latest = await latestResearch(db);
 
+  // 2b. culture profile for a researched site that has none yet (its own smaller answer, when this run researched nothing)
+  const doVoice = deps.voice ?? (deps.research ? undefined : (p: HubResearch, n: Date) => researchVoice(p, n, deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined));
+  const needVoice = sites.filter((s) => { const r = find(s)?.research; return r && !r.voice && !r.researcher.startsWith("new site"); });
+  // a trade pack that can be written goes first (it needs the run's time); the voice waits for the next run
+  const packFirst = deps.budgetMs ? (await packsWaiting(db, latest)) > 0 : false;
+  if (doVoice && !packFirst && (deps.force || deps.voice || researchEnabled()) && !run.researched.length && !run.failed.length && needVoice.length && (await agentStatus(db, "hub-research")).allowed) {
+    const s = needVoice[0];
+    const key = `${s.industry}-${s.country}`;
+    try {
+      const { research } = await runAgent(db, "hub-research", "voice", () => doVoice(find(s)!.research, now), { hub: key });
+      await db.transaction((tx) => saveResearch(tx, actor, research, "agent"));
+      run.researched.push(`${key} (voice)`);
+      latest = await latestResearch(db);
+    } catch (err) {
+      run.failed.push(`${key} (voice): ${err instanceof Error ? err.message.slice(0, 300) : "voice research failed"}`);
+    }
+  } else if (needVoice.length) run.waiting.push(...needVoice.map((s) => `${s.industry}-${s.country} (voice)`));
+
   // 3. translations for the languages each site is published in (light model, cached per sentence)
   const canTranslate = deps.force || deps.translate || translateEnabled();
   for (const s of sites) {
@@ -140,7 +160,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // 5. a new industry's page pack, written natively per language from its research and culture profile (a person approves)
   const timeLeft = !deps.budgetMs || Date.now() - started < deps.budgetMs * 0.35;
   const writerOn = timeLeft && (deps.force || !!deps.writePack || packWriterEnabled()) && (await agentStatus(db, "trade-pack-writer")).allowed;
-  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun });
+  const packs = await draftTradePacks(db, actor, { write: deps.writePack, enabled: writerOn, limit: FACTORY.packsPerRun, deadline: deps.budgetMs ? started + deps.budgetMs * 0.85 : undefined });
   run.packs.push(...packs.drafted);
   run.failed.push(...packs.failed);
   run.waiting.push(...packs.waiting.map((w) => `pack ${w}`));
@@ -159,8 +179,12 @@ export async function factoryWorkWaiting(db: Db, now = new Date()) {
   if (sites.some((s) => s.nextResearchAt && s.nextResearchAt <= now)) return "research asked for";
   const all = await latestResearch(db);
   if (sites.some((s) => all.find((x) => x.research.industry === s.industry && x.research.country === s.country)?.research.researcher.startsWith("new site"))) return "new site waiting for research";
+  return (await packsWaiting(db, all)) ? "trade pack to write" : null;
+}
+
+/** Industries whose research (with a culture profile) is done but that have no trade pack yet. */
+async function packsWaiting(db: Db, all?: Awaited<ReturnType<typeof latestResearch>>) {
   const packs = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   const has = new Set([...loadPackFiles().map((p) => p.industry), ...packs.filter((p) => p.status !== "rejected").map((p) => p.slug.replace(/^trade-pack\//, ""))]);
-  const researched = all.map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry));
-  return researched.length ? "trade pack to write" : null;
+  return (all ?? (await latestResearch(db))).map((x) => x.research).filter((r) => r.voice && !r.researcher.startsWith("new site") && !has.has(r.industry)).length;
 }

@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { Db } from "@/db";
-import { contentItems, industrySites } from "@/db/schema";
+import { agentRuns, contentItems, industrySites } from "@/db/schema";
 import { writeTradePack } from "@/agents/trade-pack-writer";
 import { LOCALES, type Locale } from "@/config/locales";
 import type { Actor } from "./actor";
@@ -23,14 +23,21 @@ type Write = typeof writeTradePack;
 
 const langOf = (l: string) => LOCALES[l as Locale]?.lang ?? l.slice(0, 2);
 
-export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Write; enabled: boolean; limit?: number; files?: TradePack[] }): Promise<PackRun> {
+export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Write; enabled: boolean; limit?: number; files?: TradePack[]; deadline?: number }): Promise<PackRun> {
   const run: PackRun = { drafted: [], waiting: [], failed: [] };
   const files = opts.files ?? loadPackFiles();
   const sites = (await db.select().from(industrySites)).filter((s) => s.status !== "paused");
   const items = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   // an industry has a pack when a file is in Git or any language of it is drafted, waiting or published (not only rejected)
   const has = new Set([...files.map((p) => p.industry), ...items.filter((i) => i.status !== "rejected").map((i) => i.slug.replace(/^trade-pack\//, ""))]);
-  const industries = (await listIndustriesRaw(db)).filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug));
+  // an industry whose pack failed in the last 6 hours waits, so one hard case does not hold up the others
+  const failedRecently = new Set(
+    (await db.select({ meta: agentRuns.meta }).from(agentRuns).where(and(eq(agentRuns.agent, "trade-pack-writer"), eq(agentRuns.ok, false), gte(agentRuns.createdAt, new Date(Date.now() - 6 * 36e5)))))
+      .map((r) => String((r.meta as { industry?: string }).industry ?? "")),
+  );
+  const industries = (await listIndustriesRaw(db))
+    .filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug))
+    .sort((a, b) => Number(failedRecently.has(a.slug)) - Number(failedRecently.has(b.slug)));
   if (!industries.length) return run;
   const latest = (await latestResearch(db)).map((x) => x.research);
   const reference = files[0];
@@ -53,7 +60,7 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
     try {
       const lessons = (await lessonsFor(db, "content").catch(() => [])).map((l) => l.text);
       const write = opts.write ?? writeTradePack;
-      const { pack } = await runAgent(db, "trade-pack-writer", "write", () => write({ industry: { slug: ind.slug, name: ind.name, nace: ind.nace }, research, langs, reference, services, shared, lessons }), { industry: ind.slug, langs });
+      const { pack } = await runAgent(db, "trade-pack-writer", "write", () => write({ industry: { slug: ind.slug, name: ind.name, nace: ind.nace }, research, langs, reference, services, shared, lessons }, 2, opts.deadline), { industry: ind.slug, langs });
       const { drafts, issues } = tradeDrafts(pack);
       if (!drafts.length) throw new Error(issues.filter((i) => i.level === "error").map((i) => i.why).join("; ") || "no language could be drafted");
       for (const d of drafts) await createDraft(db, actor, d);
