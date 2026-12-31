@@ -14,7 +14,7 @@ export type Pt = [number, number, number];
 type Poly = { p: Pt[]; c: number; noStroke?: boolean; /** drawn after the face it sits on (a fan on the front of a unit) */ front?: boolean };
 type Line = { pts: Pt[]; prog: number; weld?: boolean; dim?: boolean };
 export type SceneOut = { s: number; st: number; emit: [number, number] | null };
-export type SceneArgs = { ctx: CanvasRenderingContext2D; W: number; H: number; p: number; seg: number; yaw: number; pit: number; dpr: number; mobile: boolean; time: number };
+export type SceneArgs = { ctx: CanvasRenderingContext2D; W: number; H: number; p: number; seg: number; yaw: number; pit: number; dpr: number; mobile: boolean; time: number; /** objects per stage of this segment (config/scene-props.ts) */ props?: string[][] };
 export type Scene = { draw: (a: SceneArgs) => SceneOut; sparks: boolean };
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -42,7 +42,8 @@ function proj(q: Pt, yaw: number, pit: number, cx: number, cy: number, sc: numbe
   return [cx + x * sc * d, cy - y * sc * d, z];
 }
 
-const COL = [[232, 228, 219], [205, 200, 190], [30, 32, 38], [176, 182, 188], [255, 90, 31]];
+// 0 light, 1 warm grey, 2 dark glass, 3 steel, 4 brand orange, 5 baked crust, 6 dark crust, 7 dough / flour
+const COL = [[232, 228, 219], [205, 200, 190], [30, 32, 38], [176, 182, 188], [255, 90, 31], [214, 158, 88], [158, 98, 48], [244, 236, 214]];
 
 function render(a: SceneArgs, P: Poly[], L: Line[], weld: Pt | null, ghost = 1, emitLine = true, zoom = 1): [number, number] | null {
   const { ctx, W, H, yaw, pit, dpr, mobile } = a;
@@ -297,20 +298,65 @@ function siteToSystem(a: SceneArgs): SceneOut {
   return { s, st, emit: s >= 3 ? null : emit };
 }
 
-/* general: four steps of the trade as plates on a rising path; a job travels over them and lights each one */
+/*
+ * Objects of the trade (config/scene-props.ts), drawn at a station: x, y = top of the plate, z; h = 0..1 how far it has
+ * risen. Each is a few boxes and cylinders, sized to sit on a plate 0.84 wide, so any trade's stage can show its work.
+ */
+type Prop = (x: number, y: number, z: number, h: number, t: number, on: boolean) => { P: Poly[]; L: Line[] };
+const loaf = (x: number, y: number, z: number, h: number, c = 5): Poly[] => [...box(x - 0.09, x + 0.09, y, y + 0.05 * h, z - 0.05, z + 0.05, c), ...box(x - 0.07, x + 0.07, y + 0.05 * h, y + 0.08 * h, z - 0.035, z + 0.035, c)];
+const PROPS: Record<string, Prop> = {
+  sack: (x, y, z, h) => ({ P: [...box(x - 0.13, x + 0.13, y, y + 0.3 * h, z - 0.1, z + 0.1, 7), ...box(x - 0.09, x + 0.09, y + 0.3 * h, y + 0.36 * h, z - 0.07, z + 0.07, 7), ...box(x + 0.16, x + 0.36, y, y + 0.2 * h, z - 0.08, z + 0.08, 7)], L: [] }),
+  mixer: (x, y, z, h, t, on) => ({
+    P: [...box(x - 0.2, x + 0.2, y, y + 0.06 * h, z - 0.16, z + 0.16, 3), ...cylinder(x - 0.04, z, y + 0.06 * h, y + 0.26 * h, 0.14, 3), ...box(x + 0.12, x + 0.18, y + 0.06 * h, y + 0.46 * h, z - 0.05, z + 0.05, 3), ...box(x - 0.06, x + 0.18, y + 0.4 * h, y + 0.46 * h, z - 0.05, z + 0.05, 3)],
+    L: on ? [{ pts: circ(x - 0.04, y + 0.27 * h, z, 0.08 + 0.02 * Math.sin(t * 6), "y", 14), prog: 1, dim: true }] : [],
+  }),
+  dough: (x, y, z, h) => ({ P: [...box(x - 0.3, x + 0.3, y, y + 0.03, z - 0.2, z + 0.2, 1), ...[-0.18, 0, 0.18].flatMap((dx, i) => cylinder(x + dx, z + (i % 2 ? 0.08 : -0.06), y + 0.03, y + 0.03 + 0.06 * h, 0.07, 7, 14))], L: [] }),
+  oven: (x, y, z, h, _t, on) => ({
+    P: [...box(x - 0.3, x + 0.3, y, y + 0.42 * h, z - 0.22, z + 0.22, 3), { p: [[x - 0.24, y + 0.12 * h, z - 0.222], [x + 0.24, y + 0.12 * h, z - 0.222], [x + 0.24, y + 0.18 * h, z - 0.222], [x - 0.24, y + 0.18 * h, z - 0.222]], c: on ? 4 : 2, front: true }, { p: [[x - 0.24, y + 0.26 * h, z - 0.222], [x + 0.24, y + 0.26 * h, z - 0.222], [x + 0.24, y + 0.32 * h, z - 0.222], [x - 0.24, y + 0.32 * h, z - 0.222]], c: on ? 4 : 2, front: true }],
+    L: [],
+  }),
+  tray: (x, y, z, h) => ({ P: [...box(x - 0.28, x + 0.28, y, y + 0.03, z - 0.18, z + 0.18, 3), ...[-0.16, 0, 0.16].flatMap((dx) => [-0.08, 0.08].flatMap((dz) => box(x + dx - 0.06, x + dx + 0.06, y + 0.03, y + 0.03 + 0.06 * h, z + dz - 0.05, z + dz + 0.05, 5)))], L: [] }),
+  bread: (x, y, z, h) => ({ P: [...box(x - 0.3, x - 0.27, y, y + 0.5 * h, z - 0.16, z + 0.16, 3), ...box(x + 0.27, x + 0.3, y, y + 0.5 * h, z - 0.16, z + 0.16, 3), ...[0.08, 0.3].flatMap((yy) => [...box(x - 0.27, x + 0.27, y + yy * h, y + yy * h + 0.02, z - 0.16, z + 0.16, 1), ...[-0.15, 0.05].flatMap((dx) => loaf(x + dx + 0.05, y + yy * h + 0.02, z, h, yy > 0.2 ? 6 : 5))])], L: [] }),
+  counter: (x, y, z, h) => ({ P: [...box(x - 0.34, x + 0.34, y, y + 0.26 * h, z - 0.14, z + 0.14, 0), ...box(x - 0.34, x + 0.34, y + 0.26 * h, y + 0.28 * h, z - 0.16, z + 0.16, 3), ...[-0.2, 0, 0.2].flatMap((dx) => loaf(x + dx, y + 0.28 * h, z, h))], L: [] }),
+  van: (x, y, z, h) => ({ P: [...box(x - 0.34, x + 0.14, y + 0.05, y + 0.05 + 0.28 * h, z - 0.15, z + 0.15, 0), ...box(x + 0.14, x + 0.32, y + 0.05, y + 0.05 + 0.2 * h, z - 0.15, z + 0.15, 0), ...box(x + 0.2, x + 0.31, y + 0.12 * h + 0.05, y + 0.05 + 0.19 * h, z - 0.152, z - 0.15, 2), ...[-0.22, 0.2].flatMap((dx) => [-0.16, 0.16].flatMap((dz) => box(x + dx - 0.05, x + dx + 0.05, y, y + 0.09, z + dz - 0.015, z + dz + 0.015, 2)))], L: [] }),
+  crates: (x, y, z, h) => ({ P: [...box(x - 0.28, x - 0.02, y, y + 0.16 * h, z - 0.13, z + 0.13, 1), ...box(x + 0.02, x + 0.28, y, y + 0.16 * h, z - 0.13, z + 0.13, 1), ...box(x - 0.14, x + 0.12, y + 0.16 * h, y + 0.32 * h, z - 0.13, z + 0.13, 1)], L: [] }),
+  document: (x, y, z, h) => {
+    const y0 = y + 0.02, top = y0 + 0.4 * h;
+    return { P: [{ p: [[x - 0.15, y0, z + 0.06], [x + 0.15, y0, z + 0.06], [x + 0.15, top, z - 0.02], [x - 0.15, top, z - 0.02]], c: 0 }], L: h > 0.6 ? [0, 1, 2, 3].map((i) => ({ pts: [[x - 0.1, top - 0.08 - i * 0.07, z - 0.02 + (i + 1) * 0.013], [x + (i === 3 ? 0 : 0.1), top - 0.08 - i * 0.07, z - 0.02 + (i + 1) * 0.013]] as Pt[], prog: clamp((h - 0.6) * 4 - i * 0.2), dim: true })) : [] };
+  },
+  screen: (x, y, z, h, _t, on) => ({ P: [...box(x - 0.04, x + 0.04, y, y + 0.14 * h, z - 0.03, z + 0.03, 3), ...box(x - 0.24, x + 0.24, y + 0.14 * h, y + 0.44 * h, z - 0.02, z + 0.02, 2), ...(on ? box(x - 0.18, x + 0.04, y + 0.3 * h, y + 0.36 * h, z - 0.024, z - 0.021, 4) : [])], L: [] }),
+  shelf: (x, y, z, h) => ({ P: [...box(x - 0.3, x - 0.27, y, y + 0.5 * h, z - 0.14, z + 0.14, 3), ...box(x + 0.27, x + 0.3, y, y + 0.5 * h, z - 0.14, z + 0.14, 3), ...[0.1, 0.3].flatMap((yy) => [...box(x - 0.27, x + 0.27, y + yy * h, y + yy * h + 0.02, z - 0.14, z + 0.14, 3), ...box(x - 0.2, x - 0.02, y + yy * h + 0.02, y + yy * h + 0.14 * h, z - 0.1, z + 0.1, 1), ...box(x + 0.04, x + 0.22, y + yy * h + 0.02, y + yy * h + 0.12 * h, z - 0.1, z + 0.1, 1)])], L: [] }),
+  machine: (x, y, z, h, _t, on) => ({ P: [...box(x - 0.3, x + 0.3, y, y + 0.36 * h, z - 0.2, z + 0.2, 3), { p: [[x - 0.2, y + 0.14 * h, z - 0.202], [x + 0.1, y + 0.14 * h, z - 0.202], [x + 0.1, y + 0.3 * h, z - 0.202], [x - 0.2, y + 0.3 * h, z - 0.202]], c: 2, front: true }, ...box(x + 0.16, x + 0.24, y + 0.22 * h, y + 0.28 * h, z - 0.21, z - 0.2, on ? 4 : 1)], L: [] }),
+  tank: (x, y, z, h) => ({ P: [...cylinder(x, z, y, y + 0.46 * h, 0.17, 3), ...box(x + 0.17, x + 0.32, y + 0.1 * h, y + 0.14 * h, z - 0.02, z + 0.02, 3)], L: [] }),
+};
+
+/* general: four steps of the trade as plates on a rising path; a job travels over them and lights each one. With the
+   trade's objects per stage (props), each plate shows that work instead of plain blocks. */
 function general(a: SceneArgs): SceneOut {
   const s = clamp(a.p * 1.15) * 4, st = Math.min(3, Math.floor(s));
-  const P: Poly[] = [];
+  const P: Poly[] = [], L: Line[] = [];
   const plates: Pt[] = [[-1.5, -0.6, 0.6], [-0.5, -0.2, -0.2], [0.5, 0.2, 0.6], [1.5, 0.6, -0.2]];
   plates.forEach(([x, y, z], i) => {
     const on = s >= i + 0.6;
     const rise = ease(clamp(s * 1.6 - i * 0.5));
+    const kit = (a.props?.[i] ?? []).filter((k) => PROPS[k]);
     P.push(...box(x - 0.42, x + 0.42, y - 0.08, y + 0.04 * rise, z - 0.42, z + 0.42, on ? 4 : i % 2));
-    // a small stack per plate: the work done at this step
-    for (let j = 0; j < 3; j++) if (on && s >= i + 0.6 + j * 0.12) P.push(...box(x - 0.28 + j * 0.2, x - 0.14 + j * 0.2, y + 0.04, y + 0.12 + j * 0.06, z - 0.12, z + 0.12, 3));
+    if (kit.length) {
+      // the trade's objects at this step rise as the job reaches it; before that they wait low and grey
+      const h = 0.25 + 0.75 * ease(clamp((s - i) * 1.4 + 0.2));
+      const spots = kit.length === 1 ? [[0, 0]] : kit.length === 2 ? [[-0.17, 0.05], [0.2, -0.1]] : [[-0.2, 0.12], [0.2, 0.12], [0, -0.2]];
+      kit.forEach((k, j) => {
+        const o = PROPS[k](x + spots[j][0] * (kit.length > 1 ? 1 : 0), y + 0.04 * rise, z + spots[j][1], h, a.time, on);
+        P.push(...o.P);
+        L.push(...o.L);
+      });
+    } else {
+      // a small stack per plate: the work done at this step
+      for (let j = 0; j < 3; j++) if (on && s >= i + 0.6 + j * 0.12) P.push(...box(x - 0.28 + j * 0.2, x - 0.14 + j * 0.2, y + 0.04, y + 0.12 + j * 0.06, z - 0.12, z + 0.12, 3));
+    }
   });
   const path: Pt[] = plates.map(([x, y, z]) => [x, y + 0.06, z]);
-  const L: Line[] = [{ pts: path, prog: clamp(s / 3.2) }];
+  L.push({ pts: path, prog: clamp(s / 3.2) });
   // the job: a card that moves from plate to plate
   const f = clamp(s / 3.2) * 3, i0 = Math.min(2, Math.floor(f)), t = ease(f - i0);
   const A = plates[i0], B = plates[i0 + 1];
