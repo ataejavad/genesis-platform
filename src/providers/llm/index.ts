@@ -116,6 +116,8 @@ export function extractJson(text: string, open: "{" | "[" = "{"): unknown {
   const fenced = [...text.matchAll(/```json\s*([\s\S]*?)```/g)].at(-1)?.[1];
   const close = open === "{" ? "}" : "]";
   const raw = fenced ?? text.slice(text.indexOf(open), text.lastIndexOf(close) + 1);
+  // say what came back instead of "Unexpected end of JSON input" (road haulage GB, 2026-12-31)
+  if (!raw.trim()) throw new Error(`the answer had no JSON in it (${text.trim().length} chars${text.trim() ? `, ends ${JSON.stringify(text.trim().slice(-60))}` : ""})`);
   try {
     return JSON.parse(raw);
   } catch (err) {
