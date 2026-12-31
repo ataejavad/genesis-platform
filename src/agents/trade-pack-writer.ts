@@ -131,7 +131,9 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
       }
       pack = parsed.data;
     } catch {
-      fix = [{ level: "error", where: "format", why: "the answer was not one valid JSON object" }];
+      // say what came back (length and how it ends), so a cut-off or chatty answer can be told apart in the run log
+      const t = r.text.trim();
+      fix = [{ level: "error", where: "format", why: `the answer was not one valid JSON object (${t.length} chars, ends ${JSON.stringify(t.slice(-60))})` }];
       last = { pack: null, issues: fix };
       continue;
     }

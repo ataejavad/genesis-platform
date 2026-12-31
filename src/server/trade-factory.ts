@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { Db } from "@/db";
-import { contentItems, industrySites } from "@/db/schema";
+import { agentRuns, contentItems, industrySites } from "@/db/schema";
 import { writeTradePack } from "@/agents/trade-pack-writer";
 import { LOCALES, type Locale } from "@/config/locales";
 import type { Actor } from "./actor";
@@ -30,7 +30,14 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
   const items = await db.select({ slug: contentItems.slug, status: contentItems.status }).from(contentItems).where(eq(contentItems.type, "trade-pack"));
   // an industry has a pack when a file is in Git or any language of it is drafted, waiting or published (not only rejected)
   const has = new Set([...files.map((p) => p.industry), ...items.filter((i) => i.status !== "rejected").map((i) => i.slug.replace(/^trade-pack\//, ""))]);
-  const industries = (await listIndustriesRaw(db)).filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug));
+  // an industry whose pack failed in the last 6 hours waits, so one hard case does not hold up the others
+  const failedRecently = new Set(
+    (await db.select({ meta: agentRuns.meta }).from(agentRuns).where(and(eq(agentRuns.agent, "trade-pack-writer"), eq(agentRuns.ok, false), gte(agentRuns.createdAt, new Date(Date.now() - 6 * 36e5)))))
+      .map((r) => String((r.meta as { industry?: string }).industry ?? "")),
+  );
+  const industries = (await listIndustriesRaw(db))
+    .filter((i) => sites.some((s) => s.industry === i.slug) && !has.has(i.slug))
+    .sort((a, b) => Number(failedRecently.has(a.slug)) - Number(failedRecently.has(b.slug)));
   if (!industries.length) return run;
   const latest = (await latestResearch(db)).map((x) => x.research);
   const reference = files[0];
