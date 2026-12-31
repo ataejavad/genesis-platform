@@ -119,4 +119,15 @@ describe("hub factory step 5: a third industry from one row", () => {
     const next = await hubFactory(db, now, { research: fakeResearch, translate: fakeTranslate, writePack: writer, budgetMs: 240_000 });
     expect(next.packs.some((p) => p.startsWith("bakery"))).toBe(true);
   });
+
+  it("a researched site without a culture profile gets it in its own smaller step", async () => {
+    await newIndustry();
+    setLlmForTests(mockLlm(() => answer()));
+    const noVoice = async (p: HubResearch) => { const r = await fakeResearch(p); return { research: { ...r.research, voice: undefined } }; };
+    const first = await hubFactory(db, now, { research: noVoice, translate: fakeTranslate, writePack: writer });
+    expect(first.waiting.some((w) => w.endsWith("(voice)"))).toBe(true);
+    const voiced = async (p: HubResearch) => ({ research: { ...p, voice: (await fakeResearch(p)).research.voice } });
+    const second = await hubFactory(db, new Date(now.getTime() + 1000), { voice: voiced, translate: fakeTranslate, writePack: writer, force: true });
+    expect(second.researched.some((r) => r.endsWith("(voice)"))).toBe(true);
+  });
 });
