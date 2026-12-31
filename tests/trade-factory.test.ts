@@ -4,7 +4,7 @@ import { saveIndustry, saveSite } from "@/server/catalog";
 import { FACTORY, factoryWorkWaiting, hubFactory } from "@/server/hub-factory";
 import { type HubResearch, loadResearch } from "@/server/hubs";
 import { getTradePage, loadPackFiles, textsOf, type TradePack } from "@/server/trades";
-import { type PackWriterInput, writeTradePack } from "@/agents/trade-pack-writer";
+import { PACK_WRITER, type PackWriterInput, writeTradePack } from "@/agents/trade-pack-writer";
 import type { Translator } from "@/agents/translate";
 import { setLlmForTests } from "@/providers/llm";
 import { mockLlm } from "@/providers/llm/mock";
@@ -30,8 +30,12 @@ const fakeTranslate: Translator = async (lang, items) => ({ texts: items.map((x)
 const answer = (over: (p: TradePack) => TradePack = (p) => p) => "```json\n" + JSON.stringify(over({ ...structuredClone(installers), industry: "x", slug: { en: "bakeries", it: "panifici" }, media: [], example: undefined })) + "\n```";
 
 const limits = { ...FACTORY };
-beforeEach(() => Object.assign(FACTORY, { researchPerRun: 10, translatePerRun: 10, packsPerRun: 1 }));
+beforeEach(() => {
+  Object.assign(FACTORY, { researchPerRun: 10, translatePerRun: 10, packsPerRun: 1 });
+  PACK_WRITER.englishOnly = false;
+});
 afterEach(() => {
+  PACK_WRITER.englishOnly = true;
   Object.assign(FACTORY, limits);
   setLlmForTests(null);
 });
@@ -48,6 +52,35 @@ const writer = (input: PackWriterInput) => writeTradePack({ ...input, reference:
 const shared = textsOf(metal).map((t) => t.en).filter((t) => textsOf(installers).some((x) => x.en === t));
 
 describe("trade-pack writer", () => {
+  it("in the test phase the pack is written in English only (Javad 2026-12-31)", async () => {
+    PACK_WRITER.englishOnly = true;
+    const m = mockLlm(() => answer());
+    setLlmForTests(m);
+    const input: PackWriterInput = { industry: { slug: "bakery", name: { en: "Bakeries" }, nace: ["C10.71"] }, research: [{ ...base, industry: "bakery" }], langs: ["it"], reference: metal, shared, services: [...new Set(files.flatMap((p) => p.day.moments.map((x) => x.service.ref)))] };
+    await writeTradePack(input);
+    expect(m.calls).toHaveLength(1);
+    expect(m.calls[0].messages[0].content).toContain("exactly these languages: en.");
+  });
+
+  it("a language the answer left out is written in its own call with that language's trade words", async () => {
+    // the answer has English only; the second call gets the numbered English texts and answers {"1": …}
+    const enOnly = answer((p) => JSON.parse(JSON.stringify(p, (k, v) => (v && typeof v === "object" && !Array.isArray(v) && typeof v.en === "string" && Object.values(v).every((x) => typeof x === "string") ? { en: v.en } : v))));
+    const m = mockLlm((req) => {
+      const c = req.messages[0].content as string;
+      if (!c.startsWith('You write the "it" version')) return enOnly;
+      const n = (c.match(/^\d+\. /gm) ?? []).length;
+      // the Italian texts the trade would write: reuse the real Italian installers texts in order
+      const it = textsOf(installers).map((t) => (t as Record<string, string>).it);
+      return JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), it[i] ?? "testo"])));
+    });
+    setLlmForTests(m);
+    const input: PackWriterInput = { industry: { slug: "bakery", name: { en: "Bakeries" }, nace: ["C10.71"] }, research: [{ ...base, industry: "bakery" }], langs: ["it"], reference: metal, shared, services: [...new Set(files.flatMap((p) => p.day.moments.map((x) => x.service.ref)))] };
+    const r = await writeTradePack(input);
+    const fill = m.calls.find((c) => (c.messages[0].content as string).startsWith('You write the "it" version'))!.messages[0].content as string;
+    expect(fill).toContain(base.voice!.glossary.find((g) => g.term.it)!.term.it);
+    expect(textsOf(r.pack).every((t) => (t as Record<string, string>).it)).toBe(true);
+  });
+
   it("prompt carries the culture profile and the allowed services; the model cannot set pictures, scene or industry", async () => {
     const m = mockLlm(() => answer((p) => ({ ...p, scene: "drawing-to-part", media: [{ slot: "trade.hero", src: "https://x.test/a.jpg", alt: { en: "a" }, licence: "none", credit: "x", sourceUrl: "https://x.test", countries: ["DE"] }] })));
     setLlmForTests(m);
