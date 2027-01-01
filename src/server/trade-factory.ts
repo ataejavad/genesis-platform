@@ -51,9 +51,9 @@ export async function draftTradePacks(db: Db, actor: Actor, opts: { write?: Writ
   const shared = [...seen].filter(([, n]) => n > 1).map(([t]) => t);
   const services = [...new Set(files.flatMap((p) => p.day.moments.map((m) => m.service.ref)))];
   for (const ind of industries) {
-    const research = latest.filter((r) => r.industry === ind.slug && !r.researcher.startsWith("new site") && r.voice);
+    const research = latest.filter((r) => r.industry === ind.slug && !r.researcher.startsWith("new site") && !/no web search/.test(r.researcher) && r.voice);
     if (!research.length || !reference) {
-      run.waiting.push(`${ind.slug}: ${reference ? "needs researched countries with a culture profile" : "no approved pack to show the format"}`);
+      run.waiting.push(`${ind.slug}: ${reference ? "needs countries researched with a web search and a culture profile" : "no approved pack to show the format"}`);
       continue;
     }
     if (!opts.enabled || run.drafted.length + run.failed.length >= (opts.limit ?? 1)) {

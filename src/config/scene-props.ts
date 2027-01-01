@@ -5,11 +5,16 @@
  * the stage names by the word lists below (the trade's own words in each language). Unknown words fall back to crates.
  */
 
-export const SCENE_PROPS = ["sack", "mixer", "dough", "oven", "tray", "bread", "counter", "van", "crates", "document", "screen", "shelf", "machine", "tank"] as const;
+export const SCENE_PROPS = ["sack", "mixer", "dough", "oven", "tray", "bread", "counter", "van", "crates", "document", "screen", "shelf", "machine", "tank", "chair", "calendar", "phone", "truck"] as const;
 export type SceneProp = (typeof SCENE_PROPS)[number];
 
 // word stems per object, all languages together (stage names are short and the stems rarely collide)
 const WORDS: [SceneProp, RegExp][] = [
+  // service trades (clinics, salons, offices) and haulage, added after dental practices DE and road haulage GB
+  ["chair", /treat|patient|chair|clinic|dental|surgery|salon|hair|beauty|therap|consult|check-?up|prophyla|behandl|stuhl|paziente|poltron|visita|cura\b|درمان|بیمار|صندلی/i],
+  ["calendar", /appoint|book(?!keep)|schedul|calendar|recall|roster|shift|termin|kalender|dienstplan|appuntament|agenda|turni|نوبت|تقویم/i],
+  ["phone", /phone|call|inquir|enquir|reception|front desk|telefon|anruf|empfang|chiamat|accoglien|تلفن|تماس|پذیرش/i],
+  ["truck", /truck|lorry|haul|freight|trailer|fleet|tachograph|lkw|fracht|camion|autotrasport|flotta|کامیون|باربری/i],
   ["oven", /oven|bak|roast|forn|cott|ofen|back|brenn|تنور|پخت|کوره/i],
   ["dough", /dough|ferment|proof|rise|lievit|impast|teig|gär|خمیر/i],
   ["mixer", /mix|knead|prepar|blend|kneten|misch|مخلوط|ورز/i],
@@ -19,7 +24,7 @@ const WORDS: [SceneProp, RegExp][] = [
   ["counter", /counter|retail|shop|store front|storefront|display|sale|banco|negozi|vendit|laden|theke|verkauf|فروش|ویترین/i],
   ["van", /deliver|transport|route|dispatch|ship|consegn|spedi|liefer|versand|ارسال|تحویل|حمل/i],
   ["crates", /pack|order|stock|batch|ordin|confez|bestell|verpack|سفارش|بسته/i],
-  ["document", /invoice|receipt|till|scontrin|corrispettiv|kasse|بن فروش|رسید|document|record|log|haccp|complian|certif|trace|quote|permit|fattur|registr|preventiv|rechnung|nachweis|angebot|فاکتور|سند|مدرک/i],
+  ["document", /invoice|bill|plan\b|receipt|till|scontrin|corrispettiv|kasse|بن فروش|رسید|document|record|log|haccp|complian|certif|trace|quote|permit|fattur|registr|preventiv|rechnung|nachweis|angebot|فاکتور|سند|مدرک/i],
   ["screen", /digital|online|portal|app\b|software|monitor|booking|prenot|buchung|سامانه|نرم‌افزار/i],
   ["shelf", /storage|warehouse|shelf|magazzin|scaffal|lager|regal|انبار/i],
   ["machine", /machin|cnc|cut|weld|press|bend|install|macchin|maschin|montag|دستگاه|برش|جوش/i],

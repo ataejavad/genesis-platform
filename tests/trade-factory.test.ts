@@ -137,7 +137,7 @@ describe("hub factory step 5: a third industry from one row", () => {
     await newIndustry();
     const run = await hubFactory(db, now, { research: async (p) => ({ research: { ...(await fakeResearch(p)).research, voice: undefined } }), translate: fakeTranslate });
     expect(run.packs).toEqual([]);
-    expect(run.waiting).toContain("pack bakery: needs researched countries with a culture profile");
+    expect(run.waiting).toContain("pack bakery: needs countries researched with a web search and a culture profile");
     expect(run.packs).toEqual([]);
   });
 

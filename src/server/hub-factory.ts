@@ -85,7 +85,7 @@ export async function hubFactory(db: Db, now = new Date(), deps: FactoryDeps = {
   // a new site that failed waits for its retry time like any other row, so one bad answer does not block the queue
   const resting = (s: (typeof sites)[number]) => !!s.lastError && !!s.nextResearchAt && s.nextResearchAt > now;
   const due = sites
-    .filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || (find(s)?.research.researcher.startsWith("new site") && !resting(s)))
+    .filter((s) => researchDue(s, find(s)?.research.researchedAt ?? null, now) || ((find(s)?.research.researcher.startsWith("new site") || /no web search/.test(find(s)?.research.researcher ?? "")) && !resting(s)))
     .sort((a, b) => rank(a) - rank(b) || Number(!!a.lastError) - Number(!!b.lastError));
   for (const s of due) {
     const key = `${s.industry}-${s.country}`;

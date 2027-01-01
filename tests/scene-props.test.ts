@@ -14,6 +14,10 @@ describe("trade page engine, any industry", () => {
     expect(propsForStage("Consegna ai bar")).toEqual(["van"]);
     expect(propsForStage("Rechnung und Nachweis")).toEqual(["document"]);
     expect(propsForStage("Something unheard of")).toEqual(["crates"]);
+    // service trades and haulage (dental practices DE, road haulage GB)
+    expect(propsForStage("Treatment")).toEqual(["chair"]);
+    expect(propsForStage("Booking")[0]).toBe("calendar");
+    expect(propsForStage("Tachograph check")).toEqual(["truck"]);
     expect(propsFor(["a", "b", "c", "d"], [["oven"], [], ["tank", "screen"], ["van"]])).toEqual([["oven"], ["crates"], ["tank", "screen"], ["van"]]);
   });
 
