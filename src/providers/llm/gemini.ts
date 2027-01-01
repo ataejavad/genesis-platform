@@ -96,7 +96,9 @@ export function geminiLlm(env: Env = process.env, fetchImpl: typeof fetch = fetc
       // answered without the search tool (the agents already pass the news they know), so a weekly job is not lost
       if (!res.ok && req.webSearch && res.status === 429) {
         const plain = await this.complete({ ...req, webSearch: undefined });
-        return { ...plain, model: `${plain.model} (no web search: ${used} 429)` };
+        // name which quota ran out (per minute or per day), so the run log says when search works again
+        tried.push(`${used}: ${res.status}${quotaLine(body.error)}`);
+        return { ...plain, model: `${plain.model} (no web search: ${tried.join(" · ").slice(0, 400)})` };
       }
       if (!res.ok) throw new Error(`gemini ${res.status} (${used}): ${(body.error?.message ?? "error").slice(0, 120)}${quotaLine(body.error)}${tried.length ? ` · tried ${tried.join(" · ")}` : ""}`);
       const c = body.candidates?.[0];
