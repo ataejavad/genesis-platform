@@ -130,7 +130,7 @@ export function claimIssues(pack: TradePack, research: HubResearch[]): CultureIs
     if (p) promises.add(t.length > 80 ? `${t.slice(0, 77)}…` : t);
   }
   if (numbers.size) out.push({ level: "error", lang: "en", where: "numbers", why: `numbers not in the research: ${[...numbers].slice(0, 8).join(", ")} (say it in words or use a researched figure)` });
-  if (names.size) out.push({ level: "error", lang: "en", where: "names", why: `names not in the research: ${[...names].slice(0, 8).join(", ")} (use a role, e.g. "a trattoria nearby")` });
+  if (names.size) out.push({ level: "error", lang: "en", where: "names", why: `names not in the research: ${[...names].slice(0, 8).join(", ")} (use a role, e.g. "a customer", "a nearby firm", or drop it)` });
   if (promises.size) out.push({ level: "error", lang: "en", where: "promises", why: `promised results: ${[...promises].slice(0, 4).map((x) => `"${x}"`).join("; ")} (say what the service does, not a guaranteed outcome)` });
   return out;
 }
@@ -289,6 +289,51 @@ ${missing.map((t, n) => `${n + 1}. ${t.en}`).join("\n")}`;
  */
 export const PACK_WRITER = { englishOnly: true };
 
+/** A fault in the wording of single texts, which a rewrite of those texts can fix. */
+export const wordingFault = (i: CultureIssue) => (!i.lang || i.lang === "en") && /^(?:names|numbers|promises)$|(?:^|\s)words$/.test(i.where);
+
+/** The texts behind wording faults: the generic words, names and figures the issues list, and every promise. */
+export function faultyTexts(pack: TradePack, issues: CultureIssue[]) {
+  const terms: string[] = [];
+  for (const i of issues) {
+    const w = i.why.match(/^"([^"]+)" reads translated/);
+    if (w) terms.push(w[1]);
+    const list = i.why.match(/^(?:names|numbers) not in the research: (.*?) \((?:use|say)/);
+    if (list) terms.push(...list[1].split(", "));
+  }
+  const low = terms.map((t) => t.toLowerCase()).filter(Boolean);
+  return { terms: [...new Set(terms)], texts: textsOf(pack).filter((t) => PROMISES.test(t.en) || low.some((x) => t.en.toLowerCase().includes(x))) };
+}
+
+/** Rewrites only the texts that carry a wording fault, in English; answers how many were replaced. */
+export async function fixTexts(pack: TradePack, issues: CultureIssue[], input: PackWriterInput, usage: { input: number; output: number }): Promise<number> {
+  const { terms, texts } = faultyTexts(pack, issues);
+  if (!texts.length) return 0;
+  const words = [...new Set(input.research.flatMap((r) => r.voice?.glossary.filter((g) => g.term.en).map((g) => g.term.en) ?? []))];
+  const prompt = `These texts are from an industry page for "${input.industry.name.en ?? input.industry.slug}" (Legend Partner sets up AI and digital services for small firms). Rewrite each one so it keeps its meaning, its length and the trade's own words, with these faults gone:
+- never use these words or names: ${terms.length ? terms.join(", ") : "(none listed)"}. A business, person or law we cannot source becomes a role or a plain description ("a customer", "the working-time rules"); a price or percentage becomes words ("a few cents a kilo").
+- no promised result ("zero …", "guaranteed", "never again", "no more", "100%", "always on time"): say what the service does.
+${words.length ? `Trade words you may use: ${words.slice(0, 30).join(", ")}.` : ""}
+Answer with one JSON object only, {"1": "...", "2": "...", ...}, one entry per number.
+
+${texts.map((t, n) => `${n + 1}. ${t.en}`).join("\n")}`;
+  const r = await llm().complete({ tier: "deep", maxTokens: 20000, effort: "medium", messages: [{ role: "user", content: prompt }] });
+  usage.input += r.usage.input ?? 0;
+  usage.output += r.usage.output ?? 0;
+  let ans: Record<string, unknown> = {};
+  try {
+    ans = (extractJson(r.text) as Record<string, unknown>) ?? {};
+  } catch {
+    return 0;
+  }
+  let done = 0;
+  texts.forEach((t, n) => {
+    const v = ans[String(n + 1)];
+    if (typeof v === "string" && v.trim()) ((t as Record<string, string>).en = v.trim()), done++;
+  });
+  return done;
+}
+
 export async function writeTradePack(input: PackWriterInput, maxRounds = 2, deadline?: number): Promise<PackWriterResult> {
   const langs = deadline || PACK_WRITER.englishOnly ? ["en"] : [...new Set(["en", ...input.langs])];
   if (deadline) maxRounds = 1;
@@ -328,7 +373,13 @@ export async function writeTradePack(input: PackWriterInput, maxRounds = 2, dead
         await fillLanguage(pack, l, input, usage);
         if (!pack.slug[l]) pack.slug[l] = pack.slug.en;
       }
-    const issues = [...packIssues(pack), ...writerIssues(pack, input, langs), ...claimIssues(pack, input.research)];
+    let issues = [...packIssues(pack), ...writerIssues(pack, input, langs), ...claimIssues(pack, input.research)];
+    // wording faults (a generic word, a name, a figure or a promise) are fixed in the texts that carry them: a whole
+    // new pack fixes one and brings in another (road haulage and glass 2026-12-31: three rounds, a new "Zero …" each time)
+    for (let pass = 0; pass < 2 && issues.some((i) => i.level === "error") && issues.filter((i) => i.level === "error").every(wordingFault); pass++) {
+      if (!(await fixTexts(pack, issues, input, usage))) break;
+      issues = [...packIssues(pack), ...writerIssues(pack, input, langs), ...claimIssues(pack, input.research)];
+    }
     last = { pack, issues };
     if (!issues.some((i) => i.level === "error")) return { pack, issues, rounds: round, usage };
     fix = issues.filter((i) => i.level === "error");

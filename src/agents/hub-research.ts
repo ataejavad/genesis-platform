@@ -57,6 +57,9 @@ export async function researchHub(prev: HubResearch, now = new Date(), lessons: 
   });
   if (r.stop === "refusal") throw new Error("research refused by the model");
   if (r.stop === "max_tokens") throw new Error("research answer was cut off (max_tokens)");
+  // facts without a web search are the model's memory: dates, deadlines and sources made up (dental practices DE,
+  // 2027-01-01: search quota used up, a billing deadline and homepage "sources" came back). Try again next run.
+  if (/no web search/.test(r.model)) throw new Error(`research needs a web search and the search quota is used up (${r.model}); it runs again next time`);
   const answer = normalise(extractJson(r.text)) as Record<string, unknown>;
   // a facts-only answer keeps the culture profile it had (researchVoice fills a missing one)
   if (deadline) answer.voice = prev.voice;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalise, repairShape } from "@/agents/hub-research";
 import { starterResearch } from "@/server/industry-sites";
 import { termVariants } from "@/server/trade-culture";
-import { addressWords, claimIssues, plainSources, repairPackShape, tidyProps } from "@/agents/trade-pack-writer";
+import { addressWords, claimIssues, faultyTexts, plainSources, wordingFault, repairPackShape, tidyProps } from "@/agents/trade-pack-writer";
 import { extractJson } from "@/providers/llm";
 import { loadPackFiles } from "@/server/trades";
 
@@ -115,5 +115,15 @@ describe("hub research answer shape", () => {
     expect(why).toMatch(/Rossi Panifici Srl/);
     expect(why).toMatch(/Bar Centrale/);
     expect(why).not.toMatch(/Traditional Bakeries|Energy Sync|Legend Partner/);
+  });
+
+  it("picks only the texts behind wording faults for a targeted rewrite (road haulage, glass 2026-12-31)", () => {
+    const pack = { a: { en: "Zero touch dispatch" }, b: { en: "Drivers follow the Working Time Regulations on every trip" }, c: { en: "A seamless link to your yard" }, d: { en: "Loads planned the evening before" } };
+    const issues = [...claimIssues(pack as never, [] as never), { level: "error" as const, lang: "en", where: "GB words", why: '"seamless" reads translated or generic in this trade' }];
+    expect(issues.every(wordingFault)).toBe(true);
+    const { terms, texts } = faultyTexts(pack as never, issues);
+    expect(terms).toEqual(expect.arrayContaining(["Working Time Regulations", "seamless"]));
+    expect(texts.map((t) => t.en)).toEqual([pack.a.en, pack.b.en, pack.c.en]);
+    expect(wordingFault({ level: "error", where: "texts", why: "3 text(s) copied from the reference trade" })).toBe(false);
   });
 });
