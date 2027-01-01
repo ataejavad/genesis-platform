@@ -11,9 +11,14 @@ export type NavSite = { name: string; href: string; live: boolean };
  * main row with three grouped menus (Javad 2026-12-27, grouped like nvidia.com). Plain links: every 3D page loads fresh.
  */
 
-export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]; cur?: "products" | "solutions" | "industries" }) {
+export function Nav3D({ locale, sites, cur, signedIn = null, known = null }: { locale: Locale; sites: NavSite[]; cur?: "products" | "solutions" | "industries"; signedIn?: "client" | "partner" | "team" | null; known?: "client" | "partner" | null }) {
   const n = nav3dCopy(locale);
   const home = `/${locale}`;
+  // account button (Javad 2027-01-01): signed in → straight to their own dashboard; otherwise the rolling Sign up / Sign in
+  // label, opening sign-in for a browser that has signed in before and the sign-up page for everyone else
+  const acct = signedIn
+    ? { href: { client: "/portal", partner: "/partner", team: "/cockpit" }[signedIn], label: <>{n.util.dashboard} →</> }
+    : { href: known === "client" ? "/portal/login" : known === "partner" ? "/partner/login" : `${home}/signup`, label: <RollWords words={[n.util.signUp, n.util.signIn]} /> };
   const to = (x: NavItem) => (x.to.startsWith("//") ? x.to.slice(1) : `${home}${x.to}`);
   const ind: NavGroup[] = [
     { g: n.ind.g, items: sites.map((x) => ({ t: x.name, s: x.live ? n.ind.live : n.ind.soon, to: `//${x.href}`.replace("///", "//") })) },
@@ -54,7 +59,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <LanguageSwitcher locale={locale} />
           <span className="acct">
             {/* one button on the desktop too, label rolling sign up / sign in; the page it opens offers both (Javad 23:53) */}
-            <a className="ab up rollbtn" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
+            <a className="ab up rollbtn" href={acct.href}>{acct.label}</a>
           </span>
         </div>
         <div className="mainrow">
@@ -69,7 +74,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           </nav>
           <div className="rt">
             <button id="snd" type="button" hidden aria-hidden="true" tabIndex={-1} />
-            <a className="msign" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
+            <a className="msign" href={acct.href}>{acct.label}</a>
             <button className="burger" id="burger" type="button" aria-label={n.menu}><i /><i /></button>
           </div>
         </div>

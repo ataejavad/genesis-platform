@@ -52,7 +52,7 @@ export async function startFreePersona(db: Db, raw: unknown, ctx: { ip: string |
   const actor: Actor = { type: "system", id: "public-site" };
   const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (existing) {
-    await db.transaction((tx) => emit(tx, actor, "persona.started", { type: "user", id: existing.id }, { who, outcome: "existing_account" }));
+    await db.transaction((tx) => emit(tx, actor, "persona.started", { type: "user", id: existing.id }, { who, outcome: "existing_account", locale: v.locale }));
     return { status: "sent" };
   }
   const { lang, country: localeCountry } = LOCALES[v.locale as keyof typeof LOCALES];

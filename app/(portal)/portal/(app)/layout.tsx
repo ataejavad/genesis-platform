@@ -1,4 +1,5 @@
 import { trustCopy } from "@/config/trust-copy";
+import { RememberAccount } from "@/ui/shared/RememberAccount";
 import { buyersCopy } from "@/config/buyers-copy";
 import { buyersToAct } from "@/server/buyer-finder";
 import { appsCopy } from "@/config/apps-copy";
@@ -45,6 +46,7 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <AppShell door={t.door} nav={nav} brand={BRAND} company={org.name} user={user.name} banner={viewingAs ? t.viewingAs.replace("{company}", org.name) : null}
       lang={lang} langLabel={t.page.settings.lang} setLanguage={setLanguage} loginPath="/portal/login">
+      {!viewingAs && <RememberAccount kind="client" />}
       {children}
     </AppShell>
   );

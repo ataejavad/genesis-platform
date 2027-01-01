@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { customerRequests, events, marketplaceListings, organizations, personaFacts, personaIntakes, personas, subscriptions, user } from "@/db/schema";
+import { customerRequests, events, notifications, marketplaceListings, organizations, personaFacts, personaIntakes, personas, subscriptions, user } from "@/db/schema";
 import { setLlmForTests } from "@/providers/llm";
 import { mockLlm } from "@/providers/llm/mock";
 import { handleMcp } from "@/server/mcp";
@@ -11,6 +11,7 @@ import { decideSuggestion, fetchPage, ingest, isPublicAddress, keepAllSuggestion
 import { askForPersona, askPersona, onlyKnownNumbers, PERSONA_PRODUCT, publicPersona, publishPersona, publicSide, syncPublicListing, withdrawPersona } from "@/server/persona-public";
 import { startFreePersona, STARTS_PER_HOUR } from "@/server/persona-start";
 import { createCustomer } from "@/server/portal";
+import { notifyEvent } from "@/server/notify";
 import { javad, useTestDb } from "./helpers";
 
 const db = useTestDb();
@@ -245,6 +246,12 @@ describe("open your free company file (not a Persona)", () => {
     const again = await start({ company: "Altra Srl" });
     expect(again).toEqual({ status: "sent" });
     expect(await db.select().from(organizations).where(eq(organizations.name, "Altra Srl"))).toHaveLength(0);
+    // only the owner of the address learns it has an account, by email, with the way to sign in
+    const [ev] = await db.select().from(events).where(and(eq(events.type, "persona.started"), sql`${events.payload}->>'outcome' = 'existing_account'`));
+    await notifyEvent(db, ev);
+    const [mail] = await db.select().from(notifications).where(eq(notifications.template, "accountExists"));
+    expect(mail.body).toContain("/portal/login");
+    expect(mail.body).toContain("/login/forgot");
     for (let i = 2; i < STARTS_PER_HOUR; i++) await start({ email: `x${i}@verdi.test`, website: "" });
     await expect(start({ email: "late@verdi.test", website: "" })).rejects.toThrow(/too many/);
     await expect(start({ consent: false }, "8.8.8.8")).rejects.toThrow();

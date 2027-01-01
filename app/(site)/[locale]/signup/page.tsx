@@ -5,6 +5,7 @@ import { Signup } from "@/ui/site/Signup";
 import { getCatalog } from "@/server/catalog";
 import { personaPublicCopy } from "@/config/persona-public-copy";
 import { BRAND } from "@/mock/data";
+import { sendSignedInHome } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Sign up" };
 
@@ -13,6 +14,7 @@ const T: Record<string, string> = { en: "Create your company account", it: "Crea
 
 export default async function SignupPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  await sendSignedInHome();
   const country = (await visitorCountries(locale))[0] ?? "DE";
   return (
     <DoorStage door="signup" lang={locale} title={T[locale.slice(0, 2)] ?? T.en} inSite>

@@ -6,6 +6,7 @@ import { customerOrgFor } from "@/server/portal";
 import { forYou, resolveVisitor, type VisitorProfile } from "@/server/visitor";
 import { allResearch } from "@/server/hubs";
 import { VIEW_COOKIE } from "@/ui/site/view";
+import { ACCOUNT_COOKIE, type AccountKind } from "@/ui/site/account-cookie";
 
 type Search = { k?: string; q?: string; utm_term?: string; all?: string; as?: string };
 
@@ -33,5 +34,10 @@ export async function currentVisitor(locale: string, sp: Search = {}) {
   const trade = research ? (research.site?.label?.[lang] ?? research.site?.label?.en ?? research.name[lang] ?? research.name.en) : null;
   // the visitor chose the general mother site (Javad 2026-12-13): the home stays general until they switch back
   const general = jar.get(VIEW_COOKIE)?.value === "general";
-  return { profile, fy: fy && fy.cards.length ? fy : null, trade, who: profile.company?.name ?? trade, general };
+  // account-aware header (Javad 2027-01-01): signed in → "My dashboard"; a browser that signed in before → the
+  // button opens sign-in. The cookie holds only "client" or "partner", never who it is.
+  const signedIn: AccountKind | "team" | null = user ? (user.role === "partner" ? "partner" : user.role === "admin" ? "team" : "client") : null;
+  const seen = jar.get(ACCOUNT_COOKIE)?.value;
+  const known: AccountKind | null = seen === "client" || seen === "partner" ? seen : null;
+  return { profile, fy: fy && fy.cards.length ? fy : null, trade, who: profile.company?.name ?? trade, general, signedIn, known };
 }

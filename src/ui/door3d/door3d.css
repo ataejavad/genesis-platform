@@ -116,3 +116,6 @@
 .d3-mode a:hover{color:#111318}
 .d3-mode .on{color:#111318;border-bottom-color:#ff5a1f}
 @media (prefers-color-scheme: dark){.d3-mode{border-bottom-color:#2a2e37}.d3-mode a,.d3-mode span{color:#9aa0a8}.d3-mode a:hover,.d3-mode .on{color:#f3f1ec}}
+/* on Create account the way back to Sign in is orange, so an account holder on a new device sees it at once */
+.d3-signup .d3-mode a{color:#c2410c}.d3-signup .d3-mode a:after{content:' →'}
+[dir=rtl] .d3-signup .d3-mode a:after{content:' ←'}

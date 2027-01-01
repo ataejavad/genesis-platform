@@ -4,9 +4,11 @@ import { guestLang } from "@/lib/portal-auth";
 import { signInChoices } from "@/providers/sign-in";
 import { DoorStage } from "@/ui/door3d/DoorStage";
 import { LoginForm } from "@/ui/shared/LoginForm";
+import { sendSignedInHome } from "@/lib/auth";
 
 // Partner sign-in (redesign 2026-12-31: another account or email first, then the password).
-export default async function PartnerLogin() {
+export default async function PartnerLogin({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
+  await sendSignedInHome((await searchParams).error);
   const lang = await guestLang((await headers()).get("accept-language"));
   const t = partnerCopy(lang).login;
   return (
