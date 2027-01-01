@@ -116,3 +116,7 @@
 .d3-mode a:hover{color:#111318}
 .d3-mode .on{color:#111318;border-bottom-color:#ff5a1f}
 @media (prefers-color-scheme: dark){.d3-mode{border-bottom-color:#2a2e37}.d3-mode a,.d3-mode span{color:#9aa0a8}.d3-mode a:hover,.d3-mode .on{color:#f3f1ec}}
+/* Create account: same size as the Sign in button, right under it (Javad 2027-01-01) */
+.d3-panel .d3-login .btn.d3-create{height:50px;border-radius:12px;padding:0 22px;font:600 15.5px Inter,Vazirmatn,sans-serif;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;background:#fff;color:#111318;border:1.5px solid #111318;text-decoration:none!important}
+.d3-panel .d3-login .btn.d3-create:hover{background:#111318;color:#fff}
+@media (prefers-color-scheme: dark){.d3-login .btn.d3-create{background:transparent;color:#f3f1ec;border-color:#f3f1ec}.d3-login .btn.d3-create:hover{background:#f3f1ec;color:#111318}}

@@ -116,3 +116,8 @@ html.light-site .cookie{z-index:60}
 .mfoot{margin-top:18px;display:flex;flex-direction:column;gap:8px}
 .mfoot a{color:#ff5a1f;text-decoration:none;font:600 14px Inter}.mfoot a:hover{text-decoration:underline}
 header.h3d .msign,.rollbtn{white-space:nowrap}
+/* moving the mouse from one top item to the next switches the panel (Javad 2027-01-01): the hover bridge above a panel
+   no longer reaches up over the other menu items, and the panel being opened sits above the one fading out */
+.mega:before{top:-10px;height:10px}
+.nv .mi:hover .mega{z-index:51}
+.nv:hover .mi:not(:hover) .mega{opacity:0;pointer-events:none;transition-duration:.12s}

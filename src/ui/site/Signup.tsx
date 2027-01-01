@@ -134,7 +134,7 @@ export function Signup({ locale, country, catalog, start, brand }: { locale: str
             <div className="callout">✓ {t("هنوز هاب تخصصی برای این صنعت نداریم. همین حالا می‌توانید از همه چیز با محتوای عمومی استفاده کنید. صنعت شما به‌عنوان تقاضا ثبت شد و وقتی هابش باز شود اول به شما خبر می‌دهیم.", "We don't have a specialist hub for this industry yet. You can use everything now with general content. Your industry is logged as demand, and you'll be the first to know when its hub opens.", "Non abbiamo ancora un hub dedicato a questo settore. Potete usare subito tutto con contenuti generali. Il vostro settore è registrato come richiesta e sarete i primi a sapere quando apre il suo hub.", "Für diese Branche haben wir noch keinen eigenen Hub. Sie können schon jetzt alles mit allgemeinen Inhalten nutzen. Ihre Branche ist als Bedarf vermerkt, und Sie erfahren als Erste, wenn ihr Hub startet.")}</div>
           )}
           <div className="row">
-            <Link className="btn" href="/portal/login">{t("ورود به داشبورد", "Sign in to my dashboard", "Accedi alla mia area", "Zu meinem Bereich anmelden")}</Link>
+            <Link className="btn" href={`/portal/login?lang=${locale.slice(0, 2)}`}>{t("ورود به داشبورد", "Sign in to my dashboard", "Accedi alla mia area", "Zu meinem Bereich anmelden")}</Link>
             {hub && found && <Link className="btn" href={`/${locale}/hub/${hub.slug}/${found.country.toLowerCase()}`}>{t("هاب صنعت من", "My industry hub", "L'hub del mio settore", "Hub meiner Branche")}</Link>}
           </div>
         </div>

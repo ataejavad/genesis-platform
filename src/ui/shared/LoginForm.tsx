@@ -19,8 +19,10 @@ function shake() {
  * Email and password together on one screen (password managers fill both; Smashing Magazine 2024 on the 2-page pattern),
  * then "or continue with" the other accounts below the main button (Javad 2026-12-31 19:55).
  */
-export function LoginForm({ t, next, lang = "en", social = [], back = "/portal/login" }: {
+export function LoginForm({ t, next, lang = "en", social = [], back = "/portal/login", create }: {
   t: PortalCopy["login"]; next: string; lang?: string; social?: string[]; back?: string;
+  /** a second button of the same size under Sign in, for people without an account (Javad 2027-01-01) */
+  create?: { href: string; label: string };
 }) {
   const m = doorMore(lang);
   const [error, setError] = useState(false);
@@ -51,6 +53,7 @@ export function LoginForm({ t, next, lang = "en", social = [], back = "/portal/l
         {!error && flag === "social" && <p role="alert" style={{ margin: 0 }}>{m.noAccount}</p>}
         {!error && flag && flag !== "social" && <p role="alert" style={{ margin: 0 }}>{t.wrongDoor}</p>}
         <button className="btn primary" disabled={busy} aria-busy={busy}>{busy ? <span className="d3-spin" aria-hidden="true" /> : null}{t.go}</button>
+        {create && <a className="btn d3-create" href={create.href}>{create.label}</a>}
       </form>
       <SocialSignIn t={m} on={social} next={next} back={back} />
     </div>
