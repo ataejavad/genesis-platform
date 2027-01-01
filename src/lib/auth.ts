@@ -59,3 +59,15 @@ export async function requireAdmin() {
   if (user.role !== "admin") redirect("/login?error=forbidden");
   return user;
 }
+
+/**
+ * Sign-in and sign-up pages send someone who is already signed in straight to their own dashboard (Javad 2027-01-01).
+ * The team is left alone (it opens client pages on purpose), and a page showing an error never redirects, so a person
+ * whose company is missing is not bounced between the dashboard and the sign-in page.
+ */
+export async function sendSignedInHome(error?: string | string[]) {
+  if (error) return;
+  const u = await getCurrentUser().catch(() => null);
+  if (!u || u.role === "admin") return;
+  redirect(u.role === "partner" ? "/partner" : "/portal");
+}

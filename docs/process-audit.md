@@ -155,25 +155,25 @@ None.
 
 ## Autonomy roadmap: when each person's step moves to an agent
 
-45 of 84 steps have a date, **1 due this month**, 39 stay with a person on purpose (money, law, strategy).
+45 of 84 steps have a date, **14 due this month**, 39 stay with a person on purpose (money, law, strategy); **1 overdue**.
 
 | When | Step | How the agent takes over |
 |---|---|---|
-| 2026-12 ⏳ this month | order.convert | Standard packages convert by themselves once the contract template is lawyer-reviewed; Javad only custom work |
-| 2027-01 | hero.ab_test | monthly audit reads PostHog via API and proposes the winner in the brief |
-| 2027-01 | consulting.request | Booking link sent automatically with the reply; AI drafts the talk summary email for Javad's approval |
-| 2027-01 | custom.answer | Answer agent drafts the reply from the filter, the catalogue and past decisions; 'fit' + listed match go out by themselves, Javad approves diagnoses and declines |
-| 2027-01 | buyer_preview.hand | run the buyer finder for the lead's own site automatically once a paid search budget is approved |
-| 2027-01 | reply.received | Agent drafts the answer and books the meeting; Javad joins meetings |
-| 2027-01 | mk.forward | Auto-forward email to the listing's contact with the requester in reply-to; later the company's Persona answers itself |
-| 2027-01 | crm.won | Self-serve purchase: a signed contract marks the deal won by itself |
-| 2027-01 | invoice.mark_paid | PSD2 bank feed matches transfers by reference |
-| 2027-01 | input.added | File redaction (text extraction + identity removal) for PDF, office files and images; Javad sees only flagged files |
-| 2027-01 | input.decided | Same file redaction; Javad sees only flagged files |
-| 2027-01 | partner.decide | Auto-accept score 80+ with checked documents after a paid trial job; Javad decides borderline cases |
-| 2027-01 | partner.document | Document agent checks VAT in VIES, reads expiry dates, flags mismatches |
-| 2027-01 | data.delete | Identity-verified requests erase by themselves; Javad sees the log |
-| 2027-01 | service.cost | Usage pulled from the voice and automation providers' APIs each month once their keys exist |
+| 2026-12 ⚠ overdue | order.convert | Standard packages convert by themselves once the contract template is lawyer-reviewed; Javad only custom work |
+| 2027-01 ⏳ this month | hero.ab_test | monthly audit reads PostHog via API and proposes the winner in the brief |
+| 2027-01 ⏳ this month | consulting.request | Booking link sent automatically with the reply; AI drafts the talk summary email for Javad's approval |
+| 2027-01 ⏳ this month | custom.answer | Answer agent drafts the reply from the filter, the catalogue and past decisions; 'fit' + listed match go out by themselves, Javad approves diagnoses and declines |
+| 2027-01 ⏳ this month | buyer_preview.hand | run the buyer finder for the lead's own site automatically once a paid search budget is approved |
+| 2027-01 ⏳ this month | reply.received | Agent drafts the answer and books the meeting; Javad joins meetings |
+| 2027-01 ⏳ this month | mk.forward | Auto-forward email to the listing's contact with the requester in reply-to; later the company's Persona answers itself |
+| 2027-01 ⏳ this month | crm.won | Self-serve purchase: a signed contract marks the deal won by itself |
+| 2027-01 ⏳ this month | invoice.mark_paid | PSD2 bank feed matches transfers by reference |
+| 2027-01 ⏳ this month | input.added | File redaction (text extraction + identity removal) for PDF, office files and images; Javad sees only flagged files |
+| 2027-01 ⏳ this month | input.decided | Same file redaction; Javad sees only flagged files |
+| 2027-01 ⏳ this month | partner.decide | Auto-accept score 80+ with checked documents after a paid trial job; Javad decides borderline cases |
+| 2027-01 ⏳ this month | partner.document | Document agent checks VAT in VIES, reads expiry dates, flags mismatches |
+| 2027-01 ⏳ this month | data.delete | Identity-verified requests erase by themselves; Javad sees the log |
+| 2027-01 ⏳ this month | service.cost | Usage pulled from the voice and automation providers' APIs each month once their keys exist |
 | 2027-02 | consulting.deliver | Diagnosis agent drafts the report from the check-up answers, the Persona and an interview transcript; a partner consultant reviews and presents; training material generated per trade and language |
 | 2027-02 | buyers.profile_confirmed | switch on by itself once the service has a confirmed price and the company a subscription |
 | 2027-02 | persona.add_request | A model with file input reads PDF/Office/pictures the same way, proposes facts, customer confirms |

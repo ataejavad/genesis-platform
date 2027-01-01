@@ -1,4 +1,5 @@
 import { trustCopy } from "@/config/trust-copy";
+import { RememberAccount } from "@/ui/shared/RememberAccount";
 import { buyersCopy } from "@/config/buyers-copy";
 import { buyersToAct } from "@/server/buyer-finder";
 import { appsCopy } from "@/config/apps-copy";
@@ -47,6 +48,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   return (
     <AppShell door={t.door} nav={nav} brand={BRAND} company={partner.name} user={user.name} banner={viewingAs ? `Admin view: ${partner.name}` : null}
       lang={lang} langLabel={t.page.profile.languages} setLanguage={setLanguage} loginPath="/partner/login">
+      {!viewingAs && <RememberAccount kind="partner" />}
       {children}
     </AppShell>
   );

@@ -78,7 +78,7 @@ export default async function SiteLayout({ children, params }: { children: React
         <a className="skip" href="#main">Skip to content</a>
         <LanguageSuggest locale={locale} />
         {/* 3D site header (Javad 2026-12-31: the 3D sample replaces the live design; grouping like nvidia.com, 2026-12-27) */}
-        <Nav3D locale={locale} sites={sites.map((x) => ({ name: x.name, href: x.href, live: x.live }))} />
+        <Nav3D locale={locale} sites={sites.map((x) => ({ name: x.name, href: x.href, live: x.live }))} signedIn={v.signedIn} known={v.known} />
         {/* the personal strip: under the header on plain pages, a small bar at the bottom on 3D pages */}
         <div className="lp-strip3">
           {v.general && v.who && v.profile.industry ? (

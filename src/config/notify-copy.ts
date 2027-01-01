@@ -7,6 +7,7 @@ import { sloganFor } from "./brand";
 
 export type Template =
   | "invite"
+  | "accountExists"
   | "contract"
   | "orderReceived"
   | "accessRevoked"
@@ -120,6 +121,7 @@ const it: T = {
   cancelDeclined: { subject: "Sulla vostra richiesta di annullamento: {title}", body: "Buongiorno {name},\n\nabbiamo esaminato la richiesta di annullare {title} e continuiamo il lavoro.{note}\n\nSe volete parlarne, rispondete a questa email.\n{link}" + sign },
   jobCancelled: { subject: "Incarico annullato: {title}", body: "Buongiorno {name},\n\nil cliente ha annullato il progetto {title}: l'incarico non è più attivo. Il lavoro già consegnato e accettato vi viene pagato come previsto.\n{link}" + sign },
   reviewExtended: { subject: "Più tempo per la verifica: {title}", body: "Buongiorno {name},\n\navete 7 giorni in più per verificare {title}: ora fino al {auto}.\n{link}" + sign },
+  accountExists: { subject: "Avete già un account da noi", body: "Buongiorno {name},\n\nqualcuno (probabilmente voi) ha provato a creare un account con questa email, ma ne avete già uno. Non abbiamo creato nulla di nuovo.\n\nAccedete qui:\n{login}\n\nPassword dimenticata? Sceglietene una nuova qui:\n{reset}\n\nSe non siete stati voi, ignorate questa email." + sign },
   invite: { subject: "La vostra area {company} è pronta", body: "Buongiorno {name},\n\nla vostra area è pronta. Scegliete la password qui (valido 7 giorni):\n{link}" + sign },
   projectStarted: { subject: "Pagamento ricevuto: il progetto «{title}» è partito", body: "Buongiorno {name},\n\ngrazie, abbiamo ricevuto il pagamento. Il progetto «{title}» ({code}) è partito; pronto previsto entro il {due}.\n\n{needs}\n\nLo seguite e ci scrivete qui:\n{link}" + sign },
   inputsReminder: { subject: "Ci serve ancora qualcosa per «{title}»", body: "Buongiorno {name},\n\nper andare avanti con «{title}» ci manca ancora:\n{needs}\n\nFinché non arriva, il lavoro resta fermo. Basta scriverlo o caricarlo nella chat della vostra area:\n{link}" + sign },
@@ -194,6 +196,7 @@ const en: T = {
   cancelDeclined: { subject: "About your cancel request: {title}", body: "Hello {name},\n\nwe looked at your request to cancel {title} and are continuing the work.{note}\n\nIf you want to talk about it, just reply to this email.\n{link}" + sign },
   jobCancelled: { subject: "Job cancelled: {title}", body: "Hello {name},\n\nthe customer cancelled the project {title}, so the job is no longer active. Work you already delivered and we accepted is paid as agreed.\n{link}" + sign },
   reviewExtended: { subject: "More time to check: {title}", body: "Hello {name},\n\nyou have 7 more days to check {title}: now until {auto}.\n{link}" + sign },
+  accountExists: { subject: "You already have an account with us", body: "Hello {name},\n\nsomeone (probably you) tried to create an account with this email, but you already have one. We did not create anything new.\n\nSign in here:\n{login}\n\nForgot your password? Choose a new one here:\n{reset}\n\nIf this was not you, ignore this email." + sign },
   invite: { subject: "Your {company} area is ready", body: "Hello {name},\n\nyour area is ready. Choose your password here (valid 7 days):\n{link}" + sign },
   projectStarted: { subject: "Payment received: your project \"{title}\" has started", body: "Hello {name},\n\nthank you, we have received your payment. Your project \"{title}\" ({code}) has started; planned ready by {due}.\n\n{needs}\n\nFollow it and write to us here:\n{link}" + sign },
   inputsReminder: { subject: "We still need something for \"{title}\"", body: "Hello {name},\n\nto move on with \"{title}\" we still need:\n{needs}\n\nUntil it arrives the work stays on hold. Just write it or upload it in the chat of your area:\n{link}" + sign },
@@ -268,6 +271,7 @@ const de: T = {
   cancelDeclined: { subject: "Zu Ihrer Stornoanfrage: {title}", body: "Guten Tag {name},\n\nwir haben Ihre Anfrage, {title} zu stornieren, geprüft und arbeiten weiter.{note}\n\nWenn Sie darüber sprechen möchten, antworten Sie einfach auf diese E-Mail.\n{link}" + sign },
   jobCancelled: { subject: "Auftrag storniert: {title}", body: "Guten Tag {name},\n\nder Kunde hat das Projekt {title} storniert, der Auftrag ist nicht mehr aktiv. Bereits gelieferte und abgenommene Arbeit wird wie vereinbart bezahlt.\n{link}" + sign },
   reviewExtended: { subject: "Mehr Zeit zur Prüfung: {title}", body: "Guten Tag {name},\n\nSie haben 7 Tage mehr, um {title} zu prüfen: jetzt bis zum {auto}.\n{link}" + sign },
+  accountExists: { subject: "Sie haben bereits ein Konto bei uns", body: "Guten Tag {name},\n\njemand (vermutlich Sie) wollte mit dieser E-Mail ein Konto anlegen, aber Sie haben bereits eines. Wir haben nichts Neues angelegt.\n\nHier melden Sie sich an:\n{login}\n\nPasswort vergessen? Hier wählen Sie ein neues:\n{reset}\n\nFalls Sie das nicht waren, ignorieren Sie diese E-Mail." + sign },
   invite: { subject: "Ihr {company}-Bereich ist bereit", body: "Guten Tag {name},\n\nIhr Bereich ist bereit. Wählen Sie hier Ihr Passwort (7 Tage gültig):\n{link}" + sign },
   projectStarted: { subject: "Zahlung erhalten: Ihr Projekt „{title}“ hat begonnen", body: "Guten Tag {name},\n\nvielen Dank, wir haben Ihre Zahlung erhalten. Ihr Projekt „{title}“ ({code}) hat begonnen; geplant fertig bis {due}.\n\n{needs}\n\nHier verfolgen Sie es und schreiben uns:\n{link}" + sign },
   inputsReminder: { subject: "Für „{title}“ fehlt noch etwas", body: "Guten Tag {name},\n\ndamit es mit „{title}“ weitergeht, fehlt uns noch:\n{needs}\n\nBis es da ist, ruht die Arbeit. Schreiben oder laden Sie es einfach im Chat Ihres Bereichs hoch:\n{link}" + sign },
@@ -342,6 +346,7 @@ const fa: T = {
   cancelDeclined: { subject: "درباره‌ی درخواست لغو: {title}", body: "سلام {name}،\n\nدرخواست لغو {title} را بررسی کردیم و کار ادامه پیدا می‌کند.{note}\n\nاگر می‌خواهید درباره‌اش صحبت کنیم، به همین ایمیل جواب دهید.\n{link}" + sign },
   jobCancelled: { subject: "کار لغو شد: {title}", body: "سلام {name}،\n\nمشتری پروژه‌ی {title} را لغو کرد و این کار دیگر فعال نیست. کاری که تحویل داده‌اید و پذیرفته شده، طبق توافق پرداخت می‌شود.\n{link}" + sign },
   reviewExtended: { subject: "زمان بیشتر برای بررسی: {title}", body: "سلام {name}،\n\n۷ روز بیشتر برای بررسی {title} دارید: حالا تا {auto}.\n{link}" + sign },
+  accountExists: { subject: "شما از قبل نزد ما حساب دارید", body: "سلام {name}،\n\nکسی (احتمالاً خود شما) خواست با این ایمیل حساب بسازد، ولی شما از قبل حساب دارید. چیز تازه‌ای ساخته نشد.\n\nاز اینجا وارد شوید:\n{login}\n\nرمز را فراموش کرده‌اید؟ از اینجا رمز تازه بگذارید:\n{reset}\n\nاگر شما نبودید، این ایمیل را نادیده بگیرید." + sign },
   invite: { subject: "فضای شما در {company} آماده است", body: "سلام {name}،\n\nفضای شما آماده است. رمز عبورتان را اینجا انتخاب کنید (۷ روز اعتبار):\n{link}" + sign },
   projectStarted: { subject: "پرداخت رسید: پروژه «{title}» شروع شد", body: "سلام {name}،\n\nممنون، پرداخت شما رسید. پروژه «{title}» ({code}) شروع شد؛ تاریخ آماده شدن: {due}.\n\n{needs}\n\nپیگیری و پیام به ما از اینجا:\n{link}" + sign },
   inputsReminder: { subject: "برای «{title}» هنوز چیزی لازم داریم", body: "سلام {name}،\n\nبرای ادامه «{title}» هنوز این‌ها را لازم داریم:\n{needs}\n\nتا نرسد، کار متوقف می‌ماند. کافی است در چت فضای خودتان بنویسید یا بارگذاری کنید:\n{link}" + sign },

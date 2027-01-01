@@ -24,7 +24,11 @@ export async function requireCustomer() {
 }
 
 /** Language for pages without a session (login): cookie, then the browser's languages. */
-export async function guestLang(acceptLanguage: string | null) {
+export async function guestLang(acceptLanguage: string | null, prefer?: string | string[]) {
+  // the language the visitor was just reading on the public site wins (?lang= on links from the site and the
+  // account pages), so Sign in never switches language under them (Javad 2027-01-01)
+  const p = known(typeof prefer === "string" ? prefer.slice(0, 2).toLowerCase() : undefined);
+  if (p) return p;
   const c = known((await cookies()).get(LANG_COOKIE)?.value);
   if (c) return c;
   for (const part of (acceptLanguage ?? "").split(",")) {

@@ -133,6 +133,18 @@ export async function notifyEvent(db: Db, e: Event) {
       for (const r of await customerPeople(db, id!)) await queue(db, r, "invite", { link: await createInvite(db, r.userId) }, e.id);
       return;
     }
+    case "persona.started": {
+      // someone signed up with an email that already has an account: the page answers the same as always (no account
+      // discovery); only the owner of the address learns it, with the way to sign in (Javad 2027-01-01)
+      if (p.outcome !== "existing_account" || !id) return;
+      const [u] = await db.select({ email: user.email, name: user.name, role: user.role }).from(user).where(eq(user.id, id));
+      if (!u) return;
+      const partner = u.role === "partner";
+      const locale = typeof p.locale === "string" ? p.locale : "en-gb";
+      await queue(db, { audience: partner ? "partner" : "customer", email: u.email, locale, name: u.name }, "accountExists",
+        { name: u.name, login: `${appUrl()}${partner ? "/partner/login" : "/portal/login"}`, reset: `${appUrl()}/login/forgot` }, e.id);
+      return;
+    }
     case "order.created": {
       // the buyer hears at once that the order arrived and what happens next; orders Javad types in himself do not
       if (!p.orgId || p.source === "crm" || p.source === "cockpit") return;
