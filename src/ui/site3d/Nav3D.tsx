@@ -14,11 +14,12 @@ export type NavSite = { name: string; href: string; live: boolean };
 export function Nav3D({ locale, sites, cur, signedIn = null, known = null }: { locale: Locale; sites: NavSite[]; cur?: "products" | "solutions" | "industries"; signedIn?: "client" | "partner" | "team" | null; known?: "client" | "partner" | null }) {
   const n = nav3dCopy(locale);
   const home = `/${locale}`;
+  const lq = `?lang=${locale.slice(0, 2)}`; // sign-in opens in the language being read
   // account button (Javad 2027-01-01): signed in → straight to their own dashboard; otherwise the rolling Sign up / Sign in
   // label, opening sign-in for a browser that has signed in before and the sign-up page for everyone else
   const acct = signedIn
     ? { href: { client: "/portal", partner: "/partner", team: "/cockpit" }[signedIn], label: <>{n.util.dashboard} →</> }
-    : { href: known === "client" ? "/portal/login" : known === "partner" ? "/partner/login" : `${home}/signup`, label: <RollWords words={[n.util.signUp, n.util.signIn]} /> };
+    : { href: known === "client" ? `/portal/login${lq}` : known === "partner" ? `/partner/login${lq}` : `${home}/signup`, label: <RollWords words={[n.util.signUp, n.util.signIn]} /> };
   const to = (x: NavItem) => (x.to.startsWith("//") ? x.to.slice(1) : `${home}${x.to}`);
   const ind: NavGroup[] = [
     { g: n.ind.g, items: sites.map((x) => ({ t: x.name, s: x.live ? n.ind.live : n.ind.soon, to: `//${x.href}`.replace("///", "//") })) },
@@ -97,7 +98,7 @@ export function Nav3D({ locale, sites, cur, signedIn = null, known = null }: { l
           <a href={`${home}/about`}>{n.util.about}</a>
           <a href={`${home}/investors`}>{n.util.investors}</a>
           <a href={`${home}/partners`}>{n.util.partners}</a>
-          <a href="/portal/login">{n.util.signIn}</a>
+          <a href={`/portal/login${lq}`}>{n.util.signIn}</a>
           <a href={`${home}/signup`}>{n.util.signUp}</a>
         </div>
         <div className="mlang"><LanguageSwitcher locale={locale} /></div>
