@@ -124,6 +124,11 @@ describe("hub research answer shape", () => {
     const { terms, texts } = faultyTexts(pack as never, issues);
     expect(terms).toEqual(expect.arrayContaining(["Working Time Regulations", "seamless"]));
     expect(texts.map((t) => t.en)).toEqual([pack.a.en, pack.b.en, pack.c.en]);
+    const generic = { hero: { h1: { en: "Digital services and AI automation for modern dental practices" } }, b: { en: "Recall cards go out on Monday" } };
+    const head = claimIssues(generic as never, [] as never);
+    expect(head.map((i) => i.where)).toEqual(["headline"]);
+    expect(faultyTexts(generic as never, head).texts).toEqual([generic.hero.h1]);
+    expect(claimIssues({ hero: { h1: { en: "The drawing comes in. The quote goes out the same day." } } } as never, [] as never)).toEqual([]);
     expect(wordingFault({ level: "error", where: "texts", why: "3 text(s) copied from the reference trade" })).toBe(false);
   });
 });

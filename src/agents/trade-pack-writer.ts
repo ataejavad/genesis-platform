@@ -67,7 +67,7 @@ Rules:
 4. levels = 6 items (L0 to L5) of how far the business runs with our help; board columns = 4 stages of their own order flow, cards in the trade's words.
 4b. Each segment gets "props": for each of its 4 stages, 1-3 objects the opening 3D scene draws for that stage, chosen from: ${SCENE_PROPS.join(", ")} (the work you would see at that step). "lanes.buyers" and "lanes.suppliers" stay empty lists: the page shows real marketplace listings there, never examples.
 5. "slug" = the word people of the trade search for, per language, lowercase-hyphenated (no country). "industry" = "${input.industry.slug}". "scene" = "general". Leave out "media" and "example".
-6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike.
+6. No hype ("cutting-edge", "innovative", "solutions for every need", "leader"): short, concrete, businesslike. The headline (hero.h1) names a moment or a pain of this trade's own work in its words (e.g. a bakery: "Night shifts in the workshop. Clear margins on every loaf."), never "digital services", "AI", "automation", "solutions" or "software": it must not still be true for another trade.
 7. No made-up specifics: every price, amount of money and percentage must appear in the research; otherwise describe it in words ("a few cents a kilo", "a better margin"). Plain example data of the example shop (a quote number, a batch size) is fine. Never name a business, person or customer that is not in the research: use roles ("a trattoria nearby", "the bar on the corner"). Never promise a result ("zero missed orders", "guaranteed", "never again", "100%"): say what the service does.
 ${fix.length ? `\nYour previous answer failed these checks; fix every one:\n${fix.map((i) => `- ${i.lang ? `[${i.lang}] ` : ""}${i.where}: ${i.why}`).join("\n")}\n` : ""}${input.lessons?.length ? `\nWhat we learned from earlier pages (follow it):\n${input.lessons.map((l) => `- ${l}`).join("\n")}\n` : ""}
 The research per country:
@@ -85,6 +85,7 @@ Reply with the complete trade pack as one JSON object in a \`\`\`json block and 
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+const GENERIC_HEADLINE = /\b(?:AI|digital|automation|automated|solutions?|software|technology|modern)\b/i;
 const PROMISES = /\b(zero|guarantee[ds]?|never (?:miss|lose|again)|no more|always on time|every single|100\s?%)\b/i;
 const OWN_NAMES = new Set(["legend partner", "legend circle", "persona"]);
 const numKey = (n: string) => n.replace(/\s/g, "").replace(",", ".").replace(/\.0+$/, "");
@@ -131,6 +132,9 @@ export function claimIssues(pack: TradePack, research: HubResearch[]): CultureIs
   }
   if (numbers.size) out.push({ level: "error", lang: "en", where: "numbers", why: `numbers not in the research: ${[...numbers].slice(0, 8).join(", ")} (say it in words or use a researched figure)` });
   if (names.size) out.push({ level: "error", lang: "en", where: "names", why: `names not in the research: ${[...names].slice(0, 8).join(", ")} (use a role, e.g. "a customer", "a nearby firm", or drop it)` });
+  // the swap test: a headline about "digital services / AI automation" fits every trade (dental practices DE 2027-01-01)
+  const h1 = (pack as { hero?: { h1?: { en?: string } } }).hero?.h1?.en ?? "";
+  if (GENERIC_HEADLINE.test(h1)) out.push({ level: "error", lang: "en", where: "headline", why: `the headline "${h1}" fits any trade: name a moment or pain of this trade's own work instead of digital services, AI or software` });
   if (promises.size) out.push({ level: "error", lang: "en", where: "promises", why: `promised results: ${[...promises].slice(0, 4).map((x) => `"${x}"`).join("; ")} (say what the service does, not a guaranteed outcome)` });
   return out;
 }
@@ -290,7 +294,7 @@ ${missing.map((t, n) => `${n + 1}. ${t.en}`).join("\n")}`;
 export const PACK_WRITER = { englishOnly: true };
 
 /** A fault in the wording of single texts, which a rewrite of those texts can fix. */
-export const wordingFault = (i: CultureIssue) => (!i.lang || i.lang === "en") && /^(?:names|numbers|promises)$|(?:^|\s)words$/.test(i.where);
+export const wordingFault = (i: CultureIssue) => (!i.lang || i.lang === "en") && /^(?:names|numbers|promises|headline)$|(?:^|\s)words$/.test(i.where);
 
 /** The texts behind wording faults: the generic words, names and figures the issues list, and every promise. */
 export function faultyTexts(pack: TradePack, issues: CultureIssue[]) {
@@ -302,7 +306,8 @@ export function faultyTexts(pack: TradePack, issues: CultureIssue[]) {
     if (list) terms.push(...list[1].split(", "));
   }
   const low = terms.map((t) => t.toLowerCase()).filter(Boolean);
-  return { terms: [...new Set(terms)], texts: textsOf(pack).filter((t) => PROMISES.test(t.en) || low.some((x) => t.en.toLowerCase().includes(x))) };
+  const h1 = issues.some((i) => i.where === "headline") ? (pack as { hero?: { h1?: unknown } }).hero?.h1 : undefined;
+  return { terms: [...new Set(terms)], texts: textsOf(pack).filter((t) => t === h1 || PROMISES.test(t.en) || low.some((x) => t.en.toLowerCase().includes(x))) };
 }
 
 /** Rewrites only the texts that carry a wording fault, in English; answers how many were replaced. */
@@ -312,6 +317,7 @@ export async function fixTexts(pack: TradePack, issues: CultureIssue[], input: P
   const words = [...new Set(input.research.flatMap((r) => r.voice?.glossary.filter((g) => g.term.en).map((g) => g.term.en) ?? []))];
   const prompt = `These texts are from an industry page for "${input.industry.name.en ?? input.industry.slug}" (Legend Partner sets up AI and digital services for small firms). Rewrite each one so it keeps its meaning, its length and the trade's own words, with these faults gone:
 - never use these words or names: ${terms.length ? terms.join(", ") : "(none listed)"}. A business, person or law we cannot source becomes a role or a plain description ("a customer", "the working-time rules"); a price or percentage becomes words ("a few cents a kilo").
+- a headline names a moment or pain of this trade's own work, never "digital services", "AI", "automation", "solutions" or "software".
 - no promised result ("zero …", "guaranteed", "never again", "no more", "100%", "always on time"): say what the service does.
 ${words.length ? `Trade words you may use: ${words.slice(0, 30).join(", ")}.` : ""}
 Answer with one JSON object only, {"1": "...", "2": "...", ...}, one entry per number.
