@@ -1,0 +1,9 @@
+/* RollWords: each label is shown for one step, then slides up while the next slides in from below */
+.rollw{white-space:nowrap}
+.rollw-slot{display:inline-grid;vertical-align:top;overflow:hidden;height:1.15em;line-height:1.15em;margin:-.075em 0}
+.rollw-slot>span{grid-area:1/1;text-align:start;animation:var(--rollw-cycle,3s) cubic-bezier(.7,0,.3,1) infinite both}
+.rollw-2>span{animation-name:rollw2}.rollw-3>span{animation-name:rollw3}.rollw-4>span{animation-name:rollw4}
+@keyframes rollw2{0%,40%{transform:translateY(0)}50%{transform:translateY(-110%)}50.01%,90%{transform:translateY(110%)}100%{transform:translateY(0)}}
+@keyframes rollw3{0%,26.6%{transform:translateY(0)}33.3%{transform:translateY(-110%)}33.34%,93.3%{transform:translateY(110%)}100%{transform:translateY(0)}}
+@keyframes rollw4{0%,20%{transform:translateY(0)}25%{transform:translateY(-110%)}25.01%,95%{transform:translateY(110%)}100%{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.rollw-slot>span{animation:none}.rollw-slot>span:not(:first-child){visibility:hidden}}

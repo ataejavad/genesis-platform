@@ -32,6 +32,12 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
       <section className="d3-panel">
         {!inSite && <a className="d3-logo" href={site}><i />Legend Partner</a>}
         <div className="d3-panel-in">
+          {/* sign in or create an account, always at the top so a new visitor never has to hunt (Javad 2026-12-31 23:49) */}
+          <nav className="d3-mode" aria-label={`${c.signIn} / ${c.signUpShort}`}>
+            {door === "signup"
+              ? <><a href="/portal/login">{c.signIn}</a><span className="on" aria-current="page">{c.signUpShort}</span></>
+              : <><span className="on" aria-current="page">{c.signIn}</span><a href={door === "partner" ? `${site}/partners` : `${site}/signup`}>{c.signUpShort}</a></>}
+          </nav>
           {tabs && (
             <nav className="d3-tabs" aria-label="doors">
               {(door === "signup" ? signupDoors : doors).map((d) => (

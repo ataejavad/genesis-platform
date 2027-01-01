@@ -1,6 +1,7 @@
 import { nav3dCopy, type NavGroup, type NavItem } from "@/config/nav3d-copy";
 import type { Locale } from "@/config/locales";
 import { LanguageSwitcher } from "@/ui/site/Language";
+import { RollWords } from "@/ui/shared/RollWords";
 import "./nav3d.css";
 
 export type NavSite = { name: string; href: string; live: boolean };
@@ -9,6 +10,7 @@ export type NavSite = { name: string; href: string; live: boolean };
  * Header of the 3D site: small top row (Insights, Future research, About, Investors, Partners, language, sign-in) and the
  * main row with three grouped menus (Javad 2026-12-27, grouped like nvidia.com). Plain links: every 3D page loads fresh.
  */
+
 export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]; cur?: "products" | "solutions" | "industries" }) {
   const n = nav3dCopy(locale);
   const home = `/${locale}`;
@@ -51,8 +53,8 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <span className="sep" />
           <LanguageSwitcher locale={locale} />
           <span className="acct">
-            <a className="ab in" href="/portal/login">{n.util.signIn}</a>
-            <a className="ab up" href={`${home}/signup`}>{n.util.signUp}</a>
+            {/* one button on the desktop too, label rolling sign up / sign in; the page it opens offers both (Javad 23:53) */}
+            <a className="ab up rollbtn" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
           </span>
         </div>
         <div className="mainrow">
@@ -67,7 +69,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           </nav>
           <div className="rt">
             <button id="snd" type="button" hidden aria-hidden="true" tabIndex={-1} />
-            <a className="msign" href="/portal/login">{n.util.signIn}</a>
+            <a className="msign" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
             <button className="burger" id="burger" type="button" aria-label={n.menu}><i /><i /></button>
           </div>
         </div>

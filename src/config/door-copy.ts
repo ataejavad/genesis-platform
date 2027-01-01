@@ -8,7 +8,7 @@ type DoorLang = {
   tabs: { client: string; partner: string; team: string };
   newHere: string; createAccount: string;
   partnerAsk: string; partnerJoin: string;
-  haveAccount: string; signIn: string;
+  haveAccount: string; signIn: string; signUpShort: string;
   back: string;
   teamLogin: string;
 };
@@ -25,7 +25,7 @@ const en: DoorLang = {
   tabs: { client: "Client", partner: "Partner", team: "Team" },
   newHere: "New here?", createAccount: "Create a company account",
   partnerAsk: "Not a partner yet?", partnerJoin: "Work with us",
-  haveAccount: "Already have an account?", signIn: "Sign in",
+  haveAccount: "Already have an account?", signIn: "Sign in", signUpShort: "Create account",
   back: "Back to the site", teamLogin: "Team login",
 };
 
@@ -41,7 +41,7 @@ const it: DoorLang = {
   tabs: { client: "Cliente", partner: "Partner", team: "Team" },
   newHere: "Prima volta qui?", createAccount: "Create un account aziendale",
   partnerAsk: "Non siete ancora partner?", partnerJoin: "Lavorate con noi",
-  haveAccount: "Avete già un account?", signIn: "Accedi",
+  haveAccount: "Avete già un account?", signIn: "Accedi", signUpShort: "Create un account",
   back: "Torna al sito", teamLogin: "Accesso team",
 };
 
@@ -57,7 +57,7 @@ const de: DoorLang = {
   tabs: { client: "Kunde", partner: "Partner", team: "Team" },
   newHere: "Neu hier?", createAccount: "Firmenkonto anlegen",
   partnerAsk: "Noch kein Partner?", partnerJoin: "Mit uns arbeiten",
-  haveAccount: "Schon ein Konto?", signIn: "Anmelden",
+  haveAccount: "Schon ein Konto?", signIn: "Anmelden", signUpShort: "Konto anlegen",
   back: "Zurück zur Website", teamLogin: "Team-Login",
 };
 
@@ -73,7 +73,7 @@ const fa: DoorLang = {
   tabs: { client: "مشتری", partner: "همکار", team: "تیم" },
   newHere: "تازه آمده‌اید؟", createAccount: "ساخت حساب شرکت",
   partnerAsk: "هنوز همکار ما نیستید؟", partnerJoin: "با ما کار کنید",
-  haveAccount: "حساب دارید؟", signIn: "ورود",
+  haveAccount: "حساب دارید؟", signIn: "ورود", signUpShort: "ساخت حساب",
   back: "بازگشت به سایت", teamLogin: "ورود تیم",
 };
 
