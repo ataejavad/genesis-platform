@@ -16,9 +16,10 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
   const s = c.scene[door];
   const pv = m.preview[door];
   const site = `/${siteLocale(lang)}`;
+  const q = `?lang=${lang.slice(0, 2)}`; // sign-in pages keep the language the person is reading (Javad 2027-01-01)
   const doors = [
-    { id: "client", href: "/portal/login", label: c.tabs.client },
-    { id: "partner", href: "/partner/login", label: c.tabs.partner },
+    { id: "client", href: `/portal/login${q}`, label: c.tabs.client },
+    { id: "partner", href: `/partner/login${q}`, label: c.tabs.partner },
   ];
   // sign-up: the same choice, a company account here, partners apply on the partners page (Javad 2026-12-31)
   const signupDoors = [
@@ -35,7 +36,7 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
           {/* sign in or create an account, always at the top so a new visitor never has to hunt (Javad 2026-12-31 23:49) */}
           <nav className="d3-mode" aria-label={`${c.signIn} / ${c.signUpShort}`}>
             {door === "signup"
-              ? <><a href="/portal/login">{c.signIn}</a><span className="on" aria-current="page">{c.signUpShort}</span></>
+              ? <><a href={`/portal/login${q}`}>{c.signIn}</a><span className="on" aria-current="page">{c.signUpShort}</span></>
               : <><span className="on" aria-current="page">{c.signIn}</span><a href={door === "partner" ? `${site}/partners` : `${site}/signup`}>{c.signUpShort}</a></>}
           </nav>
           {tabs && (
@@ -52,7 +53,7 @@ export function DoorStage({ door, lang, title, sub, tabs = true, inSite = false,
           <div className="d3-more">
             {door === "client" && <span>{c.newHere} <a href={`${site}/signup`}>{c.createAccount} <i className="d3-arr">→</i></a></span>}
             {door === "partner" && <span>{c.partnerAsk} <a href={`${site}/partners`}>{c.partnerJoin} <i className="d3-arr">→</i></a></span>}
-            {door === "signup" && <span>{c.haveAccount} <a href="/portal/login">{c.signIn} <i className="d3-arr">→</i></a></span>}
+            {door === "signup" && <span>{c.haveAccount} <a href={`/portal/login${q}`}>{c.signIn} <i className="d3-arr">→</i></a></span>}
             <div className="d3-foot">
               {!inSite && <a className="d3-back" href={site}><i className="d3-arr">←</i> {c.back}</a>}
               <span className="d3-small">

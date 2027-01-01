@@ -3,6 +3,7 @@ import { LOCALES } from "@/config/locales";
 import { sectionWords } from "@/config/trade-copy";
 
 const SECTION = sectionWords();
+const PORTAL_LANGS = ["en", "it", "de", "fa"];
 // /<language>-<country>/<section word of that language>/<industry word>[/<news word>]
 const TRADE = /^\/([a-z]{2})-([a-z]{2})\/([a-z]+)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([a-z]+))?\/?$/;
 
@@ -12,6 +13,16 @@ const TRADE = /^\/([a-z]{2})-([a-z]{2})\/([a-z]+)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:
 //    engines show visitors their own language without us redirecting anyone by IP.
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // 3. Sign-in pages opened from the site carry ?lang=: the whole page (text and direction) follows the language the
+  //    person was reading, and the portal keeps it (Javad 2027-01-01: Sign in switched him into Persian)
+  if (path === "/portal/login" || path === "/partner/login") {
+    const lang = request.nextUrl.searchParams.get("lang");
+    if (!lang || !PORTAL_LANGS.includes(lang)) return NextResponse.next();
+    request.cookies.set("portal_lang", lang);
+    const response = NextResponse.next({ request: { headers: request.headers } });
+    response.cookies.set("portal_lang", lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    return response;
+  }
   const m = TRADE.exec(path);
   if (m && SECTION[m[1]] === m[3]) {
     const url = request.nextUrl.clone();
@@ -37,4 +48,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!api|_next|portal|partner|cockpit|map|.*\\..*).*)"] };
+export const config = { matcher: ["/portal/login", "/partner/login", "/((?!api|_next|portal|partner|cockpit|map|.*\\..*).*)"] };

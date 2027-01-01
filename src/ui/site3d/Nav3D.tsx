@@ -14,6 +14,7 @@ export type NavSite = { name: string; href: string; live: boolean };
 export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]; cur?: "products" | "solutions" | "industries" }) {
   const n = nav3dCopy(locale);
   const home = `/${locale}`;
+  const lq = `?lang=${locale.slice(0, 2)}`; // sign-in opens in the language being read
   const to = (x: NavItem) => (x.to.startsWith("//") ? x.to.slice(1) : `${home}${x.to}`);
   const ind: NavGroup[] = [
     { g: n.ind.g, items: sites.map((x) => ({ t: x.name, s: x.live ? n.ind.live : n.ind.soon, to: `//${x.href}`.replace("///", "//") })) },
@@ -54,7 +55,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <LanguageSwitcher locale={locale} />
           <span className="acct">
             {/* one button on the desktop too, label rolling sign up / sign in; the page it opens offers both (Javad 23:53) */}
-            <a className="ab up rollbtn" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
+            <a className="ab up rollbtn" href={`/portal/login${lq}`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
           </span>
         </div>
         <div className="mainrow">
@@ -69,7 +70,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           </nav>
           <div className="rt">
             <button id="snd" type="button" hidden aria-hidden="true" tabIndex={-1} />
-            <a className="msign" href={`${home}/signup`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
+            <a className="msign" href={`/portal/login${lq}`}><RollWords words={[n.util.signUp, n.util.signIn]} /></a>
             <button className="burger" id="burger" type="button" aria-label={n.menu}><i /><i /></button>
           </div>
         </div>
@@ -92,7 +93,7 @@ export function Nav3D({ locale, sites, cur }: { locale: Locale; sites: NavSite[]
           <a href={`${home}/about`}>{n.util.about}</a>
           <a href={`${home}/investors`}>{n.util.investors}</a>
           <a href={`${home}/partners`}>{n.util.partners}</a>
-          <a href="/portal/login">{n.util.signIn}</a>
+          <a href={`/portal/login${lq}`}>{n.util.signIn}</a>
           <a href={`${home}/signup`}>{n.util.signUp}</a>
         </div>
         <div className="mlang"><LanguageSwitcher locale={locale} /></div>
