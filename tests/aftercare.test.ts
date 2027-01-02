@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { events, notifications, satisfactionChecks } from "@/db/schema";
 import { answerSatisfaction, askSatisfaction, inputsWatch, openSatisfaction, satisfactionToken, waitingOnCustomer } from "@/server/aftercare";
 import { scoreCustomer } from "@/server/health";
+import { emit } from "@/server/events";
 import { notifyEvent } from "@/server/notify";
 import { addSubscription, createCustomer } from "@/server/portal";
 import { addInput, createProject, projectNeeds, seedDelivery } from "@/server/projects";
@@ -82,5 +83,16 @@ describe("aftercare", () => {
     const after = await scoreCustomer(db, org.id);
     expect(after.score).toBe(Math.max(0, before.score - 15));
     expect(after.signals.reasons.join(" ")).toContain("30-day question");
+  });
+
+  it("a company that took all its data scores lower for 30 days and says why (process audit 2027-01)", async () => {
+    const org = await customer();
+    const before = await scoreCustomer(db, org.id);
+    await db.transaction((tx) => emit(tx, javad, "data.exported", { type: "organization", id: org.id }, { parts: 1 }));
+    const after = await scoreCustomer(db, org.id);
+    expect(after.score).toBe(Math.max(0, before.score - 10));
+    expect(after.signals.reasons.join(" ")).toContain("took all its data");
+    const later = await scoreCustomer(db, org.id, new Date(Date.now() + 31 * DAY));
+    expect(later.signals.reasons.join(" ")).not.toContain("took all its data");
   });
 });

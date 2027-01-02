@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { auditLog, events, jobs, notifications, projectInputs, projects, projectSecrets, subscriptions } from "@/db/schema";
 import { applyPartner, decideApplication } from "@/server/partners";
 import { notifyEvent } from "@/server/notify";
+import { opsWatch } from "@/server/ops-watch";
 import { addSubscription, createCustomer } from "@/server/portal";
 import { createProject, projectNeeds, seedDelivery } from "@/server/projects";
-import { giveAccess, isAccessNeed, revealAccess, revokeAccess, projectsOfJob, supplierVault, vaultOf, wipeProject, wipeService } from "@/server/vault";
+import { giveAccess, isAccessNeed, longKeptAccess, revealAccess, revokeAccess, projectsOfJob, supplierVault, vaultOf, wipeProject, wipeService } from "@/server/vault";
 import { javad, useTestDb } from "./helpers";
 
 /* Secure access (2026-12-26): logins the customer gives at "needs your input", encrypted, logged, wiped at the end. */
@@ -118,5 +119,19 @@ describe("secure access vault", () => {
     expect(isAccessNeed("Access to your email inbox")).toBe(true);
     expect(isAccessNeed("Accesso al CRM")).toBe(true);
     expect(isAccessNeed("Logo files")).toBe(false);
+  });
+
+  it("flags a login kept over a year so the customer changes the password (process audit 2027-01)", async () => {
+    const { org, p, need } = await setup();
+    const s = await giveAccess(db, javad, org.id, { projectId: p.id, label: need, system: "Gmail", secret: SECRET });
+    expect(await longKeptAccess(db)).toEqual([]);
+    const later = new Date(Date.now() + 366 * 864e5);
+    expect((await longKeptAccess(db, later)).map((a) => [a.id, a.years])).toEqual([[s.id, 1]]);
+    const r = await opsWatch(db, later);
+    const item = r.items.find((i) => i.key === `vault_renew:${s.id}:1`);
+    expect(item?.text).toContain("change that password");
+    expect(item?.text).not.toContain(SECRET);
+    await revokeAccess(db, javad, s.id, "customer", org.id);
+    expect(await longKeptAccess(db, later)).toEqual([]);
   });
 });

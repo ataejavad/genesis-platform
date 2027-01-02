@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { jobs, projectInputs, projects, projectSecrets, projectSecretViews, subscriptions } from "@/db/schema";
+import { jobs, organizations, projectInputs, projects, projectSecrets, projectSecretViews, subscriptions } from "@/db/schema";
 import type { Actor } from "./actor";
 import { AppError, notFound } from "./errors";
 import { audit, emit } from "./events";
@@ -125,6 +125,21 @@ export async function wipeService(db: Db, orgId: string, product: string) {
   const open = await db.select({ id: projectSecrets.id }).from(projectSecrets).where(and(inArray(projectSecrets.projectId, ps.map((p) => p.id)), isNull(projectSecrets.revokedAt)));
   for (const s of open) await revokeAccess(db, { type: "system", id: "vault" }, s.id, "service_ended");
   return { wiped: open.length };
+}
+
+/**
+ * Logins kept a long time (a monthly service keeps them): after a year, the customer should change the password and
+ * hand over the new one (process audit 2027-01). Flagged by ops-watch once per year of age.
+ */
+export const VAULT_WATCH = { renewDays: 365 };
+export async function longKeptAccess(db: Db, now = new Date()) {
+  const cutoff = new Date(now.getTime() - VAULT_WATCH.renewDays * 864e5);
+  const rows = await db
+    .select({ id: projectSecrets.id, system: projectSecrets.system, label: projectSecrets.label, at: projectSecrets.createdAt, company: organizations.name, demo: organizations.demo })
+    .from(projectSecrets)
+    .innerJoin(organizations, eq(organizations.id, projectSecrets.orgId))
+    .where(and(isNull(projectSecrets.revokedAt), lt(projectSecrets.createdAt, cutoff)));
+  return rows.filter((r) => !r.demo).map((r) => ({ ...r, years: Math.floor((now.getTime() - r.at.getTime()) / (VAULT_WATCH.renewDays * 864e5)) }));
 }
 
 /** What a project holds in the vault, with who looked when, for the customer (delivery team, never a name) and our team. */
