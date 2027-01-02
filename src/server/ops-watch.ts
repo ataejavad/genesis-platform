@@ -2,6 +2,7 @@ import { cancelRequests, refundsDue } from "./order-cancel";
 import { choicesWithoutOrder, quietMissions, staleHeld } from "./rooms";
 import { sourcingStuck } from "./sourcing";
 import { unseenInbound } from "./workspace";
+import { longKeptAccess } from "./vault";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { changeRequests, contracts, organizations, customerApprovals, customerRequests, deliveries, events, jobOffers, jobs, leads, mediaPosts, orders, socialStats, radarItems, partnerDocuments, partners, payouts, projectInputs } from "@/db/schema";
@@ -115,6 +116,8 @@ export async function opsWatch(db: Db, now = new Date()) {
   for (const r of await choicesWithoutOrder(db, now)) items.push({ key: `room_order:${r.id}`, kind: "request", text: `A customer chose a supplier in "${r.title}" ${age(now, r.at)}h ago and has not placed the order. To do: ask in the room what is still missing (scope, price, date)`, link: `/cockpit/rooms/${r.id}` });
   // Chat workspace: a file a customer or partner sent us that nobody opened within a working day.
   for (const c of await brokenConnections(db)) items.push({ key: `brain_conn:${c.id}`, kind: "request", text: `${c.name}'s ${c.connector === "mailbox" ? "mailbox" : c.connector === "team_chat" ? "Slack" : c.connector} connection to its Persona stopped working (${c.lastError ?? "error"}). To do: ask them in their chat to connect it again`, link: "/cockpit/personas" });
+  // a login kept over a year for a monthly service: ask the customer to change the password and hand over the new one
+  for (const a of await longKeptAccess(db, now)) items.push({ key: `vault_renew:${a.id}:${a.years}`, kind: "request", text: `${a.company}'s ${a.system} login ("${a.label}") has been in the vault for over ${a.years} year(s). To do: ask them in their chat to change that password and give the new one through the secure vault (then remove the old one)`, link: "/cockpit/customers" });
   // the chat runs on a free model (prompts may train it): real customers/partners get no AI until a paid one is set
   const free = await realPeopleOnFreeModel(db);
   if (free && free.customers + free.partners > 0) items.push({ key: `chat_model_free:${free.customers}:${free.partners}`, kind: "supply", text: `${free.customers} real customer(s) and ${free.partners} active partner(s) chat without AI: the chat model is a free tier (${free.model.label}). To do: set a paid model (GEMINI_PAID_TIER=1 or Claude key) and pick it in Cockpit › API & connections`, link: "/cockpit/api#chat-model" });
